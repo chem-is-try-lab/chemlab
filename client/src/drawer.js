@@ -1,0 +1,77 @@
+export function el(tag, attrs = {}, children = []) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') node.className = v;
+    else if (k === 'text') node.textContent = v;
+    else if (k.startsWith('on') && typeof v === 'function') {
+      node.addEventListener(k.slice(2).toLowerCase(), v);
+    } else if (v !== undefined && v !== null && v !== false) {
+      node.setAttribute(k, v === true ? '' : String(v));
+    }
+  }
+  for (const child of [children].flat()) {
+    if (child === null || child === undefined || child === false) continue;
+    node.appendChild(typeof child === 'string' ? document.createTextNode(child) : child);
+  }
+  return node;
+}
+
+export class DrawerController {
+  constructor(rootEl, toastEl, onClose) {
+    this.rootEl = rootEl;
+    this.toastEl = toastEl;
+    this.onClose = onClose;
+    this.currentName = null;
+    this.toastTimer = null;
+  }
+
+  showToast(message, durationMs = 2800) {
+    this.toastEl.textContent = message;
+    this.toastEl.hidden = false;
+    clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => {
+      this.toastEl.hidden = true;
+    }, durationMs);
+  }
+
+  open(name, title, renderBody) {
+    this.currentName = name;
+    this.rootEl.innerHTML = '';
+
+    const body = el('div', { class: 'drawer-body' });
+    renderBody(body);
+
+    const card = el('div', { class: 'drawer-card', role: 'dialog', 'aria-label': title }, [
+      el('div', { class: 'drawer-head' }, [
+        el('h2', { class: 'drawer-title', text: title }),
+        el('button', {
+          class: 'btn',
+          style: 'min-height:36px;padding:4px 12px',
+          text: '關閉',
+          onClick: () => this.close()
+        })
+      ]),
+      body
+    ]);
+
+    const backdrop = el(
+      'div',
+      {
+        class: 'drawer-backdrop',
+        onClick: (e) => {
+          if (e.target === backdrop) this.close();
+        }
+      },
+      [card]
+    );
+
+    this.rootEl.appendChild(backdrop);
+  }
+
+  close() {
+    if (!this.currentName) return;
+    this.currentName = null;
+    this.rootEl.innerHTML = '';
+    this.onClose?.();
+  }
+}
