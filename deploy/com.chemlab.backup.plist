@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.chemlab.backup</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Applications/Node24/bin/node</string>
+    <string>server/scripts/backup.js</string>
+  </array>
+
+  <key>WorkingDirectory</key>
+  <string>/Users/kw/KW_PROCOWORK/CHEM LAB/ChemLab</string>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>DB_PATH</key>
+    <string>/Users/kw/ChemPrivate/class.sqlite</string>
+    <key>QUESTION_DB_PATH</key>
+    <string>/Users/kw/ChemPrivate/questions.json</string>
+    <key>BACKUP_DIR</key>
+    <string>/Users/kw/ChemPrivate/backups</string>
+  </dict>
+
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>2</integer>
+    <key>Minute</key>
+    <integer>30</integer>
+  </dict>
+
+  <key>StandardOutPath</key>
+  <string>/Users/kw/ChemPrivate/backup.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/kw/ChemPrivate/backup.err.log</string>
+</dict>
+</plist>

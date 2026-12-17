@@ -4,6 +4,6 @@ chemlab.school.local {
     tls /Users/kw/ChemPrivate/certs/chemlab.crt /Users/kw/ChemPrivate/certs/chemlab.key
     reverse_proxy 127.0.0.1:3100 {
         header_up X-Forwarded-Proto https
-        header_up X-Forwarded-Host {host}
+        header_up X-Forwarded-Host {http.request.hostport}
     }
 }

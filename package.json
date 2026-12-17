@@ -16,8 +16,10 @@
     "reset-password": "node server/scripts/reset-password.js",
     "backup": "node server/scripts/backup.js",
     "restore": "node server/scripts/restore.js",
+    "verify-backup": "node server/scripts/verify-latest-backup.js",
     "validate-questions": "node server/scripts/validate-questions.js",
-    "bench": "node tests/bench-31.js"
+    "bench": "node tests/bench-31.js",
+    "soak": "node tests/soak-https.js"
   },
   "keywords": [],
   "author": "",

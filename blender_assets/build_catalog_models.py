@@ -546,11 +546,7 @@ BUILDERS = {
     'a6.glb': build_wear_a6,
 }
 
-AO_TARGETS = {
-    'bench.glb', 'lamp.glb', 'trolley.glb', 'scope.glb',
-    'titrate.glb', 'sink.glb', 'shelf.glb', 'sofa.glb',
-    'cabinet.glb', 'prism.glb', 'hood.glb', 'observatory.glb',
-}
+AO_TARGETS = set(BUILDERS.keys())
 
 
 def apply_ao_bake(mats, res=512, samples=32):

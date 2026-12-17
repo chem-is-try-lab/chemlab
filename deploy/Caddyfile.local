@@ -1,0 +1,13 @@
+# Local Mac mini HTTPS smoke/test Caddyfile (self-signed internal TLS on :8443 -> 127.0.0.1:3100)
+{
+    admin off
+    skip_install_trust
+}
+
+https://127.0.0.1:8443, https://localhost:8443 {
+    tls internal
+    reverse_proxy 127.0.0.1:3100 {
+        header_up X-Forwarded-Proto https
+        header_up X-Forwarded-Host {http.request.hostport}
+    }
+}
