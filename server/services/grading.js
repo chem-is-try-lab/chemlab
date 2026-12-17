@@ -1,33 +1,49 @@
 import { bonus } from '../../config/gameConfig.js';
 import { ApiError } from './transactions.js';
 
-const SEGMENT_SPLIT_RE = /[。！？!?\n\r;；,，]+/;
-const NEGATION_RE = /(並非|不是)/;
+const SEGMENT_SPLIT_RE = /(?<![0-9])\.|\.(?![0-9])|[!?。！？\n\r;；,，]+/;
+const NEGATION_TOKEN_RE = /(?:^|\b)(?:not|isn't|isnt|aren't|arent|doesn't|doesnt|don't|dont|never|cannot|can't)\b|並非|不是/i;
+const SYNONYM_HAS_NEGATION_RE = /\b(?:not|no|never|unchanged|constant|same)\b|並非|不是|不變/i;
 
-function normalizeText(s) {
+function normalizeSpaced(s) {
+  return s.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+function normalizeCompact(s) {
   return s.normalize('NFKC').toLowerCase().replace(/\s+/g, '');
 }
 
 /**
- * Check if a normalized phrase appears in a normalized segment,
- * ensuring numeric endings are not immediately followed by extra digits or '.'.
+ * Check whether normalized phrase matches normalized segment while respecting
+ * negation prefixes and numeric trailing boundaries.
  */
-function matchesPhrase(segment, phrase) {
-  if (!phrase) return false;
-  const endsWithDigit = /[0-9]$/.test(phrase);
-  let fromIndex = 0;
-  while (true) {
-    const idx = segment.indexOf(phrase, fromIndex);
-    if (idx === -1) return false;
-    // Exclude negated segments where 並非 or 不是 precedes the phrase
-    const prefix = segment.slice(0, idx);
-    if (!NEGATION_RE.test(prefix) && !segment.startsWith('並非') && !segment.startsWith('不是')) {
-      if (!endsWithDigit) return true;
-      const nextChar = segment[idx + phrase.length] || '';
-      if (!/[0-9.]/.test(nextChar)) return true;
+function matchesSegment(segSpaced, segCompact, rawSynonym) {
+  const phraseSpaced = normalizeSpaced(rawSynonym);
+  const phraseCompact = normalizeCompact(rawSynonym);
+  if (!phraseCompact) return false;
+
+  const synonymIsNegative = SYNONYM_HAS_NEGATION_RE.test(phraseSpaced);
+  const endsWithDigit = /[0-9]$/.test(phraseCompact);
+
+  const searchIn = (haystack, needle, checkSpacedNegation) => {
+    let from = 0;
+    while (true) {
+      const idx = haystack.indexOf(needle, from);
+      if (idx === -1) return false;
+      const prefix = haystack.slice(0, idx);
+      const negated =
+        !synonymIsNegative &&
+        (checkSpacedNegation ? NEGATION_TOKEN_RE.test(prefix) : /(?:並非|不是)/.test(prefix));
+      if (!negated) {
+        if (!endsWithDigit) return true;
+        const nextChar = haystack[idx + needle.length] || '';
+        if (!/[0-9.]/.test(nextChar)) return true;
+      }
+      from = idx + 1;
     }
-    fromIndex = idx + 1;
-  }
+  };
+
+  return searchIn(segSpaced, phraseSpaced, true) || searchIn(segCompact, phraseCompact, false);
 }
 
 /**
@@ -44,8 +60,8 @@ export function gradeExtension(rawText, rubricPoints) {
 
   const segments = trimmed
     .split(SEGMENT_SPLIT_RE)
-    .map(normalizeText)
-    .filter(Boolean);
+    .map((s) => ({ spaced: normalizeSpaced(s), compact: normalizeCompact(s) }))
+    .filter((s) => s.compact.length > 0);
 
   const points = [];
   let hits = 0;
@@ -54,7 +70,7 @@ export function gradeExtension(rawText, rubricPoints) {
   for (const group of rubricPoints) {
     const label = group[0];
     const matched = segments.some((seg) =>
-      group.some((synonym) => matchesPhrase(seg, normalizeText(synonym)))
+      group.some((synonym) => matchesSegment(seg.spaced, seg.compact, synonym))
     );
     if (matched) hits++;
     points.push([label, matched]);

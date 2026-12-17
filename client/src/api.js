@@ -27,31 +27,31 @@ function makeUuid() {
 }
 
 const ERROR_MESSAGES = {
-  INVALID_CREDENTIALS: '帳號或密碼錯誤',
-  RATE_LIMITED: '嘗試過多，請稍後再試',
-  MUST_CHANGE_PASSWORD: '首次登入必須先更改密碼',
-  PASSWORD_TOO_SHORT: '新密碼至少需要 12 個字元',
-  PASSWORD_UNCHANGED: '新密碼不可與舊密碼相同',
-  INVALID_OLD_PASSWORD: '舊密碼不正確',
-  INVALID_DISPLAY_NAME: '暱稱須為 1–12 個字元（僅限中英文、數字、底線及空白）',
-  FORBIDDEN_DISPLAY_NAME: '暱稱包含禁用字詞或冒認老師名稱',
-  FREE_LIMIT: '免費家具已領滿 10 件上限',
-  LEVEL_TOO_LOW: '等級尚未解鎖此商品',
-  INSUFFICIENT_TOKENS: '元素幣不足',
-  ALREADY_OWNED: '你已擁有此款穿戴或主題',
-  REVISION_CONFLICT: '房間版本已更新，請重新整理後再試',
-  HIGH_ITEM_NOT_ON_WALL: '高身家具必須貼齊後牆（x=0 或 z=0）',
-  TILE_COLLISION: '該格位已被其他家具佔用',
-  OUT_OF_BOUNDS: '家具超出 8×8 實驗室範圍',
-  ENTRANCE_BLOCKED: '不可遮擋入口 (7,7)',
-  INSUFFICIENT_WALKABLE_SPACE: '入口連通空格不可少於 6 格',
-  ALREADY_CHECKED_IN: '今日已完成簽到',
-  SIM_DAILY_LIMIT: '今日已完成 3 次模擬實驗',
-  SIM_COOLDOWN: '模擬實驗冷卻中',
-  SIM_EXPIRED: '模擬實驗已逾時，請重新開始',
-  SKILL_DATA_UNAVAILABLE: '此題沒有對應的技能提示資料（未扣除技能卡）',
-  QUEST_NOT_ELIGIBLE: '尚未達成領取條件',
-  QUEST_ALREADY_CLAIMED: '此任務獎勵已領取'
+  INVALID_CREDENTIALS: 'Incorrect username or password',
+  RATE_LIMITED: 'Too many attempts — please wait a moment and try again',
+  MUST_CHANGE_PASSWORD: 'You must change your initial password before continuing',
+  PASSWORD_TOO_SHORT: 'New password must be at least 12 characters',
+  PASSWORD_UNCHANGED: 'New password must differ from your current password',
+  INVALID_OLD_PASSWORD: 'Current password is incorrect',
+  INVALID_DISPLAY_NAME: 'Nickname must be 1–12 characters (letters, numbers, spaces, or _)',
+  FORBIDDEN_DISPLAY_NAME: 'Nickname contains restricted words or reserved teacher titles',
+  FREE_LIMIT: 'You have claimed all 10 free furniture items',
+  LEVEL_TOO_LOW: 'Level requirement not yet met for this item',
+  INSUFFICIENT_TOKENS: 'Not enough Element Coins',
+  ALREADY_OWNED: 'You already own this wearable or theme',
+  REVISION_CONFLICT: 'Room version changed — please refresh and try again',
+  HIGH_ITEM_NOT_ON_WALL: 'Tall furniture must sit against a back wall (x=0 or z=0)',
+  TILE_COLLISION: 'Those grid tiles are already occupied',
+  OUT_OF_BOUNDS: 'Item extends outside the 8×8 lab grid',
+  ENTRANCE_BLOCKED: 'Cannot block the lab entrance at (7,7)',
+  INSUFFICIENT_WALKABLE_SPACE: 'At least 6 walkable tiles must stay reachable from the entrance',
+  ALREADY_CHECKED_IN: 'You have already checked in today',
+  SIM_DAILY_LIMIT: 'Daily simulation limit reached (3/3)',
+  SIM_COOLDOWN: 'Simulation is cooling down',
+  SIM_EXPIRED: 'Simulation timed out — please start a new one',
+  SKILL_DATA_UNAVAILABLE: 'No hint data available for this question (card not consumed)',
+  QUEST_NOT_ELIGIBLE: 'Quest requirements not yet met',
+  QUEST_ALREADY_CLAIMED: 'Quest reward already claimed'
 };
 
 export class ClientApiError extends Error {
@@ -118,5 +118,6 @@ export const api = {
   startVisitChallenge: (visitId) => request('POST', `/visits/${visitId}/challenge`, {}, { idempotent: true }),
   getQuests: () => request('GET', '/quests'),
   claimQuest: (id) => request('POST', `/quests/${id}/claim`, {}, { idempotent: true }),
-  createQuest: (q) => request('POST', '/teacher/quests', q, { idempotent: true })
+  createQuest: (q) => request('POST', '/teacher/quests', q, { idempotent: true }),
+  getTeacherOverview: () => request('GET', '/teacher/overview')
 };

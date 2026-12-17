@@ -209,9 +209,9 @@ test('01 Baseline: production path checks, question validation, and HK countdown
   assert.throws(() => validateQuestionsArray([noConcept]), /requires concept/);
 
   assert.equal(examCountdown('2027-01-10', '2027-04-20').days, 100);
-  assert.match(examCountdown('2027-03-21', '2027-04-20').milestone, /30 天/);
-  assert.equal(examCountdown('2027-04-20', '2027-04-20').milestone, '今天考試');
-  assert.equal(examCountdown('2027-04-21', '2027-04-20').milestone, '辛苦了');
+  assert.match(examCountdown('2027-03-21', '2027-04-20').milestone, /30 days left/);
+  assert.equal(examCountdown('2027-04-20', '2027-04-20').milestone, 'Exam Day — good luck!');
+  assert.equal(examCountdown('2027-04-21', '2027-04-20').milestone, 'Exam completed — well done!');
   // HK midnight rollover: 2027-01-10T16:00:00Z is 2027-01-11 00:00:00+08:00
   assert.equal(hkDay(Date.UTC(2027, 0, 10, 15, 59, 59) / 1000), '2027-01-10');
   assert.equal(hkDay(Date.UTC(2027, 0, 10, 16, 0, 0) / 1000), '2027-01-11');
@@ -525,7 +525,7 @@ test('04-07 Shop concurrency, layout validation, visits, checkins, sims, quests,
     });
     assert.equal(simStart.statusCode, 201);
     const simTask = simStart.json();
-    const answerMap = { 'Na⁺': '黃色', 'K⁺': '淡紫色', 'Ca²⁺': '磚紅色' };
+    const answerMap = { 'Na⁺': 'Golden Yellow', 'K⁺': 'Lilac', 'Ca²⁺': 'Brick Red' };
     const simSubmit = await app.inject({
       method: 'POST',
       url: `/api/v1/simulations/${simTask.id}/submit`,
@@ -887,6 +887,20 @@ test('09 Config overrides & validate-questions dry-run CLI', async () => {
   assert.equal(sampleCheck.summary.mainCount, 1);
   assert.equal(sampleCheck.summary.visitCount, 1);
 
+  // English extension grading: decimals preserved, English negation rejected, negative-phrased rubric matched
+  const sampleBank = JSON.parse(
+    (await import('node:fs')).readFileSync(join(process.cwd(), 'data/questions_sample.json'), 'utf8')
+  );
+  const engPoints = sampleBank[0].extension.points;
+  const engGood = gradeExtension(
+    'Volume increases tenfold. Moles of H+ do not change, so concentration is 0.001 mol dm-3 and pH = 3.',
+    engPoints
+  );
+  assert.equal(engGood.hits, 4);
+  assert.equal(engGood.token, 2);
+  const engNegated = gradeExtension('pH is not 3 and pH = 30. Volume increases tenfold.', engPoints);
+  assert.equal(engNegated.hits, 1); // only volume increases tenfold
+
   const env = createTempEnv([{ ...EXTRA_QUESTIONS[0], extension: { ...EXTRA_QUESTIONS[0].extension, points: [] } }]);
   try {
     const badCheck = dryRunValidateQuestions(env.qPath);
@@ -898,6 +912,27 @@ test('09 Config overrides & validate-questions dry-run CLI', async () => {
     const app = await buildApp({ db: openDatabase(':memory:'), skipQuestionImport: true, quiet: true });
     try {
       assert.equal(app.examDate, '2028-04-15');
+      const accounts = await provisionClassroom(app.db, { studentCount: 2 });
+      const tCred = accounts.find((a) => a.username === 'teacher');
+      const sCred = accounts.find((a) => a.username === 'class_01');
+      const tSess = await loginAs(app, tCred.username, tCred.password, { newPassword: 'TeacherPass2028!' });
+      const sSess = await loginAs(app, sCred.username, sCred.password, { newPassword: 'StudentPass2028!' });
+
+      const stuDenied = await app.inject({
+        method: 'GET',
+        url: '/api/v1/teacher/overview',
+        headers: { cookie: sSess.cookie }
+      });
+      assert.equal(stuDenied.statusCode, 403);
+
+      const ov = await app.inject({
+        method: 'GET',
+        url: '/api/v1/teacher/overview',
+        headers: { cookie: tSess.cookie }
+      });
+      assert.equal(ov.statusCode, 200);
+      assert.equal(ov.json().summary.totalStudents, 2);
+      assert.equal(ov.json().students.length, 2);
     } finally {
       await app.close();
       if (prevExam === undefined) delete process.env.EXAM_DATE;

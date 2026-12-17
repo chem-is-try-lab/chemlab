@@ -78,6 +78,9 @@ export class LabRoom {
     this.showAll = false;
     this.selectedTile = null;
     this.actor = null;
+    this.zoom = 1;
+    this.animClock = 0;
+    this.reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false;
 
     // Smooth lighting transition (600ms)
     this.lightMode = 'morning';
@@ -240,7 +243,19 @@ export class LabRoom {
     this.camera.right = cx + halfW;
     this.camera.top = cy + halfH;
     this.camera.bottom = cy - halfH;
+    this.camera.zoom = this.zoom;
     this.camera.updateProjectionMatrix();
+  }
+
+  setZoom(nextZoom) {
+    this.zoom = Math.max(0.75, Math.min(1.8, nextZoom));
+    this.camera.zoom = this.zoom;
+    this.camera.updateProjectionMatrix();
+    return this.zoom;
+  }
+
+  resetView() {
+    return this.setZoom(1);
   }
 
   async setPlacements(placements, catalogById) {
@@ -271,7 +286,8 @@ export class LabRoom {
               mat,
               origOpacity: mat.opacity,
               origTransparent: mat.transparent,
-              origDepthWrite: mat.depthWrite
+              origDepthWrite: mat.depthWrite,
+              origEmissive: mat.emissiveIntensity || 0
             });
           }
         });
@@ -373,6 +389,24 @@ export class LabRoom {
 
     if (this.actor) {
       this._updateNearestGlowLight();
+    }
+
+    if (!this.reducedMotion) {
+      this.animClock += dt;
+      for (let i = 0; i < this.placedEntries.length; i++) {
+        const entry = this.placedEntries[i];
+        for (const m of entry.meshes) {
+          if (m.origEmissive > 0.2) {
+            m.mat.emissiveIntensity = m.origEmissive * (1 + 0.12 * Math.sin(this.animClock * 2.2 + i));
+          }
+        }
+        if (entry.item.item_id === 'observatory') {
+          const outer = entry.root.getObjectByName('OuterRing');
+          const inner = entry.root.getObjectByName('InnerRing');
+          if (outer) outer.rotation.y += dt * 0.45;
+          if (inner) inner.rotation.x += dt * 0.6;
+        }
+      }
     }
 
     this._updateOcclusionFading(dt);

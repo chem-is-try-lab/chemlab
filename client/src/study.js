@@ -2,15 +2,15 @@ import { api } from './api.js';
 import { el } from './drawer.js';
 
 export async function openStudyDrawer({ drawer, state, refreshUser, showToast }) {
-  drawer.open('study', '化學練習室', (body) => {
-    body.appendChild(el('p', { class: 'muted', text: '載入題目中…' }));
+  drawer.open('study', 'Chemistry Practice', (body) => {
+    body.appendChild(el('p', { class: 'muted', text: 'Loading question…' }));
   });
 
   try {
     const run = await api.startRun();
     renderRunInDrawer({ drawer, state, run, refreshUser, showToast });
   } catch (err) {
-    drawer.open('study', '化學練習室', (body) => {
+    drawer.open('study', 'Chemistry Practice', (body) => {
       body.appendChild(el('p', { text: err.message }));
     });
   }
@@ -20,25 +20,30 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast }) {
   const skillTipBox = el('div', { class: 'card', hidden: true });
 
   const render = (cur) => {
-    drawer.open('study', '化學練習室', (body) => {
+    drawer.open('study', 'Chemistry Practice', (body) => {
       if (cur.phase === 'empty') {
-        body.appendChild(el('div', { class: 'card' }, [
-          el('strong', { text: '已完成現有題庫的所有主線題目！' }),
-          el('p', { class: 'muted', text: '待老師匯入更多題目後即可繼續練習，也可先進行模擬實驗或探訪同學。' })
-        ]));
+        body.appendChild(
+          el('div', { class: 'card' }, [
+            el('strong', { text: 'All available main questions completed!' }),
+            el('p', {
+              class: 'muted',
+              text: 'Check back when your teacher adds more questions, or try a Flame Test simulation and visit classmates.'
+            })
+          ])
+        );
         return;
       }
 
       const phaseLabel =
         cur.phase === 'main'
-          ? `主線題 · 第 ${cur.trial || 1} 次作答`
+          ? `Main · Attempt #${cur.trial || 1}`
           : cur.phase === 'concept'
-            ? '概念釐清（答對即可重試主線題）'
-            : '延伸思考（首答獎勵加碼）';
+            ? 'Concept Check (solve to retry main)'
+            : 'Extension Thinking (bonus coins)';
 
       body.appendChild(
         el('div', { class: 'row' }, [
-          el('span', { class: 'badge', text: cur.unit || 'DSE 化學' }),
+          el('span', { class: 'badge', text: cur.unit || 'DSE Chemistry' }),
           el('span', { class: 'badge amber', text: phaseLabel })
         ])
       );
@@ -48,7 +53,7 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast }) {
       if (cur.hint) {
         body.appendChild(
           el('div', { class: 'card', style: 'background:#fdecd8;' }, [
-            el('strong', { text: '提示：' }),
+            el('strong', { text: 'Hint: ' }),
             el('span', { text: cur.hint })
           ])
         );
@@ -64,9 +69,13 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast }) {
             for (const s of skills) {
               if (!grouped.has(s.item_id)) grouped.set(s.item_id, s);
             }
-            const labelMap = { hint: '概念提示卡', formula: '公式卡', unit: '單位換算卡' };
+            const labelMap = {
+              hint: 'Concept Hint',
+              formula: 'Formula Card',
+              unit: 'Unit Card'
+            };
             const bar = el('div', { class: 'row' }, [
-              el('span', { class: 'muted', text: '可用技能卡：' }),
+              el('span', { class: 'muted', text: 'Skill Cards:' }),
               ...[...grouped.values()].map((inv) =>
                 el('button', {
                   class: 'tab-btn',
@@ -76,7 +85,7 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast }) {
                       const res = await api.useSkill(cur.id, inv.id, cur.rev);
                       const msg = res.hint || res.formula || res.unitNote;
                       skillTipBox.innerHTML = '';
-                      skillTipBox.appendChild(el('strong', { text: `${labelMap[inv.item_id]}：` }));
+                      skillTipBox.appendChild(el('strong', { text: `${labelMap[inv.item_id]}: ` }));
                       skillTipBox.appendChild(el('span', { text: msg }));
                       skillTipBox.hidden = false;
                       await refreshUser();
@@ -105,13 +114,13 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast }) {
                   if (res.phase === 'done') {
                     showDone(body, res);
                   } else if (res.phase === 'extension') {
-                    showToast(`首答成功！+${res.token} 幣 · +${res.exp} EXP`);
+                    showToast(`First-try correct! +${res.token} Coins · +${res.exp} EXP`);
                     render({ ...cur, ...res });
                   } else if (cur.phase === 'main' && !res.correct) {
-                    showToast('先來做一題概念提示題吧！');
+                    showToast('Let’s check the underlying concept first!');
                     render({ ...cur, ...res, hint: null });
                   } else if (cur.phase === 'concept' && res.correct) {
-                    showToast('概念正確，回到原題再試一次！');
+                    showToast('Concept mastered! Now retry the main question.');
                     render({ ...cur, ...res, hint: null });
                   } else {
                     render({ ...cur, ...res });
@@ -128,15 +137,15 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast }) {
         const ta = el('textarea', {
           class: 'textarea',
           maxlength: '600',
-          placeholder: '寫下化學推理解釋（最多 600 字；亦可留空提交以查看參考解析）'
+          placeholder: 'Write your chemistry explanation (max 600 chars, or submit blank to view the model answer)'
         });
         body.appendChild(ta);
         body.appendChild(
           el('div', { class: 'row' }, [
-            el('span', { class: 'muted', text: '達 80% +2 幣 · 達 50% +1 幣' }),
+            el('span', { class: 'muted', text: '≥80% = +2 Coins · ≥50% = +1 Coin' }),
             el('button', {
               class: 'btn primary',
-              text: '提交延伸作答',
+              text: 'Submit Explanation',
               onClick: async () => {
                 try {
                   const res = await api.submitExtension(cur.id, cur.rev, ta.value);
@@ -157,14 +166,14 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast }) {
     body.innerHTML = '';
     body.appendChild(
       el('div', { class: 'card' }, [
-        el('strong', { text: '作答完成！' }),
-        el('p', { text: `獲得獎勵：+${res.token || 0} 元素幣、+${res.exp || 0} EXP` })
+        el('strong', { text: 'Question Complete!' }),
+        el('p', { text: `Rewards earned: +${res.token || 0} Element Coins, +${res.exp || 0} EXP` })
       ])
     );
     body.appendChild(
       el('button', {
         class: 'btn primary',
-        text: '下一題',
+        text: 'Next Question',
         onClick: () => openStudyDrawer({ drawer, state, refreshUser, showToast })
       })
     );
@@ -174,13 +183,13 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast }) {
     body.innerHTML = '';
     body.appendChild(
       el('div', { class: 'row' }, [
-        el('span', { class: 'badge', text: `重點命中率 ${res.percent}%` }),
-        el('span', { class: 'badge amber', text: `延伸獎勵 +${res.token} 元素幣` })
+        el('span', { class: 'badge', text: `Key Points Hit: ${res.percent}%` }),
+        el('span', { class: 'badge amber', text: `Extension Bonus +${res.token} Coins` })
       ])
     );
     body.appendChild(
       el('div', { class: 'card' }, [
-        el('strong', { text: '參考解析' }),
+        el('strong', { text: 'Model Answer' }),
         el('p', { text: res.reference })
       ])
     );
@@ -189,7 +198,7 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast }) {
       list.appendChild(
         el('div', { class: `rubric-item ${hit ? 'hit' : ''}` }, [
           el('span', { text: label }),
-          el('span', { text: hit ? '命中 ✓' : '未命中' })
+          el('span', { text: hit ? 'Matched ✓' : 'Missed' })
         ])
       );
     }
@@ -197,7 +206,7 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast }) {
     body.appendChild(
       el('button', {
         class: 'btn primary',
-        text: '繼續下一題',
+        text: 'Continue to Next Question',
         onClick: () => openStudyDrawer({ drawer, state, refreshUser, showToast })
       })
     );
@@ -207,16 +216,18 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast }) {
 }
 
 export async function openVisitChallengeDrawer({ drawer, visitId, hostName, refreshUser, showToast }) {
-  drawer.open('visit_challenge', `${hostName} 的小挑戰`, (body) => {
-    body.appendChild(el('p', { class: 'muted', text: '載入題目中…' }));
+  drawer.open('visit_challenge', `${hostName}'s Challenge`, (body) => {
+    body.appendChild(el('p', { class: 'muted', text: 'Loading challenge…' }));
   });
   try {
     const ch = await api.startVisitChallenge(visitId);
-    drawer.open('visit_challenge', `${hostName} 的小挑戰`, (body) => {
-      body.appendChild(el('div', { class: 'row' }, [
-        el('span', { class: 'badge', text: ch.unit || '探訪挑戰' }),
-        el('span', { class: 'badge amber', text: '每訪限答一次 · 答對 +3 EXP（每日最多 3 位場主）' })
-      ]));
+    drawer.open('visit_challenge', `${hostName}'s Challenge`, (body) => {
+      body.appendChild(
+        el('div', { class: 'row' }, [
+          el('span', { class: 'badge', text: ch.unit || 'Visit Challenge' }),
+          el('span', { class: 'badge amber', text: '1 attempt per visit · +3 EXP (up to 3 hosts/day)' })
+        ])
+      );
       body.appendChild(el('div', { class: 'card' }, [el('strong', { text: ch.stem })]));
       for (const [key, text] of Object.entries(ch.choices || {})) {
         body.appendChild(
@@ -230,13 +241,13 @@ export async function openVisitChallengeDrawer({ drawer, visitId, hostName, refr
                 body.innerHTML = '';
                 body.appendChild(
                   el('div', { class: 'card' }, [
-                    el('strong', { text: res.correct ? '挑戰成功！' : '答錯了，下次再來挑戰！' }),
+                    el('strong', { text: res.correct ? 'Challenge Cleared!' : 'Not quite — try again on your next visit!' }),
                     el('p', {
                       text: res.correct
                         ? res.exp > 0
-                          ? `獲得 +${res.exp} EXP！`
-                          : '你今天已獲得此場主或今日上限 (3 位) 的探訪 EXP。'
-                        : '本次探訪挑戰結束。'
+                          ? `Earned +${res.exp} EXP!`
+                          : 'You already earned today’s visit EXP for this host or reached the 3-host daily cap.'
+                        : 'This visit challenge has ended.'
                     })
                   ])
                 );
@@ -249,7 +260,7 @@ export async function openVisitChallengeDrawer({ drawer, visitId, hostName, refr
       }
     });
   } catch (err) {
-    drawer.open('visit_challenge', `${hostName} 的小挑戰`, (body) => {
+    drawer.open('visit_challenge', `${hostName}'s Challenge`, (body) => {
       body.appendChild(el('p', { text: err.message }));
     });
   }

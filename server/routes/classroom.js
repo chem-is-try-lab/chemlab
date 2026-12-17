@@ -7,6 +7,7 @@ import {
 } from '../http.js';
 import { normalizeDisplayName } from '../services/auth.js';
 import { examCountdown, hkDay } from '../services/clock.js';
+import { ApiError } from '../services/transactions.js';
 import { caps, levels, lighting, streak } from '../../config/gameConfig.js';
 
 export function samplePeers(db, studentId) {
@@ -111,6 +112,69 @@ export default async function classroomRoutes(fastify) {
       levels,
       streak,
       caps
+    };
+  });
+
+  fastify.get('/teacher/overview', async (req) => {
+    const auth = authenticate(fastify.db, req);
+    if (auth.user.role !== 'teacher') {
+      throw new ApiError(403, 'TEACHER_ONLY');
+    }
+    const today = hkDay(fastify.now());
+    const rows = fastify.db
+      .prepare(
+        `SELECT s.id, s.username, s.display_name, s.level, s.exp, s.tokens,
+                CASE WHEN d.checked_at IS NOT NULL THEN 1 ELSE 0 END AS checked_in_today,
+                COALESCE(d.streak, 0) AS streak,
+                (SELECT COUNT(DISTINCT r.qid) FROM runs r
+                 WHERE r.student_id = s.id AND r.visit_id IS NULL AND r.phase = 'done') AS solved_count,
+                (SELECT COALESCE(SUM(qa.correct), 0) FROM question_attempts qa
+                 JOIN runs r ON r.id = qa.run_id
+                 WHERE r.student_id = s.id AND r.visit_id IS NULL AND qa.stage = 'main' AND qa.trial = 1) AS first_hits,
+                (SELECT COUNT(*) FROM question_attempts qa
+                 JOIN runs r ON r.id = qa.run_id
+                 WHERE r.student_id = s.id AND r.visit_id IS NULL AND qa.stage = 'main' AND qa.trial = 1) AS first_total
+         FROM students s
+         LEFT JOIN daily_logs d ON d.student_id = s.id AND d.day = ?
+         WHERE s.role = 'student'
+         ORDER BY s.id ASC`
+      )
+      .all(today);
+
+    let checkedInToday = 0;
+    let totalSolvedRuns = 0;
+    let sumHits = 0;
+    let sumTotal = 0;
+
+    const students = rows.map((r) => {
+      if (r.checked_in_today) checkedInToday++;
+      totalSolvedRuns += r.solved_count;
+      sumHits += Number(r.first_hits);
+      sumTotal += Number(r.first_total);
+      return {
+        id: r.id,
+        username: r.username,
+        display_name: r.display_name,
+        level: r.level,
+        exp: r.exp,
+        tokens: r.tokens,
+        checkedInToday: r.checked_in_today === 1,
+        streak: r.streak,
+        solvedCount: r.solved_count,
+        firstTryHits: Number(r.first_hits),
+        firstTryTotal: Number(r.first_total)
+      };
+    });
+
+    return {
+      today,
+      summary: {
+        totalStudents: students.length,
+        checkedInToday,
+        totalSolvedRuns,
+        avgFirstTryAccuracyPct: sumTotal > 0 ? Math.round((sumHits * 100) / sumTotal) : null
+      },
+      students
     };
   });
 }

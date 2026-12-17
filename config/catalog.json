@@ -1,7 +1,7 @@
 [
   {
     "item_id": "bench",
-    "name": "素木實驗桌",
+    "name": "Starter Lab Bench",
     "kind": "starter",
     "min_level": 1,
     "price": 0,
@@ -16,7 +16,7 @@
     "variants": [
       {
         "variant_id": "bench_1",
-        "name": "原木奶油",
+        "name": "Cream Wood",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6DBAC",
@@ -36,7 +36,7 @@
   },
   {
     "item_id": "f01",
-    "name": "圓凳",
+    "name": "Round Stool",
     "kind": "furniture",
     "min_level": 1,
     "price": 0,
@@ -51,7 +51,7 @@
     "variants": [
       {
         "variant_id": "f01_1",
-        "name": "原木奶油",
+        "name": "Cream Wood",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6DBAC",
@@ -71,7 +71,7 @@
   },
   {
     "item_id": "f02",
-    "name": "筆筒",
+    "name": "Pen Cup",
     "kind": "furniture",
     "min_level": 1,
     "price": 0,
@@ -86,7 +86,7 @@
     "variants": [
       {
         "variant_id": "f02_1",
-        "name": "原木奶油",
+        "name": "Cream Wood",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6DBAC",
@@ -106,7 +106,7 @@
   },
   {
     "item_id": "f03",
-    "name": "試管架",
+    "name": "Test Tube Rack",
     "kind": "furniture",
     "min_level": 1,
     "price": 0,
@@ -121,7 +121,7 @@
     "variants": [
       {
         "variant_id": "f03_1",
-        "name": "原木奶油",
+        "name": "Cream Wood",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6DBAC",
@@ -141,7 +141,7 @@
   },
   {
     "item_id": "f04",
-    "name": "軟木墊",
+    "name": "Cork Coaster",
     "kind": "furniture",
     "min_level": 1,
     "price": 0,
@@ -156,7 +156,7 @@
     "variants": [
       {
         "variant_id": "f04_1",
-        "name": "原木奶油",
+        "name": "Cream Wood",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6DBAC",
@@ -176,7 +176,7 @@
   },
   {
     "item_id": "f05",
-    "name": "幼苗盆",
+    "name": "Sprout Pot",
     "kind": "furniture",
     "min_level": 1,
     "price": 0,
@@ -191,7 +191,7 @@
     "variants": [
       {
         "variant_id": "f05_1",
-        "name": "原木奶油",
+        "name": "Cream Wood",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6DBAC",
@@ -211,7 +211,7 @@
   },
   {
     "item_id": "f06",
-    "name": "白瓷杯",
+    "name": "Ceramic Mug",
     "kind": "furniture",
     "min_level": 1,
     "price": 0,
@@ -226,7 +226,7 @@
     "variants": [
       {
         "variant_id": "f06_1",
-        "name": "原木奶油",
+        "name": "Cream Wood",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6DBAC",
@@ -246,7 +246,7 @@
   },
   {
     "item_id": "f07",
-    "name": "筆記簿",
+    "name": "Lab Notebook",
     "kind": "furniture",
     "min_level": 1,
     "price": 0,
@@ -261,7 +261,7 @@
     "variants": [
       {
         "variant_id": "f07_1",
-        "name": "原木奶油",
+        "name": "Cream Wood",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6DBAC",
@@ -281,7 +281,7 @@
   },
   {
     "item_id": "f08",
-    "name": "小黑板",
+    "name": "Mini Chalkboard",
     "kind": "furniture",
     "min_level": 1,
     "price": 0,
@@ -296,7 +296,7 @@
     "variants": [
       {
         "variant_id": "f08_1",
-        "name": "原木奶油",
+        "name": "Cream Wood",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6DBAC",
@@ -316,7 +316,7 @@
   },
   {
     "item_id": "f09",
-    "name": "木矮櫃",
+    "name": "Low Wood Cabinet",
     "kind": "furniture",
     "min_level": 1,
     "price": 0,
@@ -331,7 +331,7 @@
     "variants": [
       {
         "variant_id": "f09_1",
-        "name": "原木奶油",
+        "name": "Cream Wood",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6DBAC",
@@ -351,7 +351,7 @@
   },
   {
     "item_id": "f10",
-    "name": "砂時計",
+    "name": "Hourglass",
     "kind": "furniture",
     "min_level": 1,
     "price": 0,
@@ -366,7 +366,7 @@
     "variants": [
       {
         "variant_id": "f10_1",
-        "name": "原木奶油",
+        "name": "Cream Wood",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6DBAC",
@@ -386,7 +386,7 @@
   },
   {
     "item_id": "f11",
-    "name": "毛氈墊",
+    "name": "Felt Mat",
     "kind": "furniture",
     "min_level": 1,
     "price": 0,
@@ -401,7 +401,7 @@
     "variants": [
       {
         "variant_id": "f11_1",
-        "name": "原木奶油",
+        "name": "Cream Wood",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6DBAC",
@@ -421,7 +421,7 @@
   },
   {
     "item_id": "f12",
-    "name": "滴瓶組",
+    "name": "Dropper Bottles",
     "kind": "furniture",
     "min_level": 1,
     "price": 0,
@@ -436,7 +436,7 @@
     "variants": [
       {
         "variant_id": "f12_1",
-        "name": "原木奶油",
+        "name": "Cream Wood",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6DBAC",
@@ -456,7 +456,7 @@
   },
   {
     "item_id": "beakers",
-    "name": "螢光燒杯組",
+    "name": "Glowing Beakers",
     "kind": "furniture",
     "min_level": 1,
     "price": 12,
@@ -471,7 +471,7 @@
     "variants": [
       {
         "variant_id": "beakers_1",
-        "name": "原木奶油",
+        "name": "Cream Wood",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6DBAC",
@@ -489,7 +489,7 @@
       },
       {
         "variant_id": "beakers_2",
-        "name": "薄荷清新",
+        "name": "Mint Fresh",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#ACDECA",
@@ -507,7 +507,7 @@
       },
       {
         "variant_id": "beakers_3",
-        "name": "櫻花粉彩",
+        "name": "Sakura Pink",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6BFCB",
@@ -525,7 +525,7 @@
       },
       {
         "variant_id": "beakers_4",
-        "name": "星空深藍",
+        "name": "Starry Navy",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#354D78",
@@ -543,7 +543,7 @@
       },
       {
         "variant_id": "beakers_5",
-        "name": "復古胡桃木",
+        "name": "Vintage Walnut",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#815543",
@@ -561,7 +561,7 @@
       },
       {
         "variant_id": "beakers_6",
-        "name": "透明實驗風",
+        "name": "Clear Lab",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#C9E8F6",
@@ -582,7 +582,7 @@
   },
   {
     "item_id": "lamp",
-    "name": "蘑菇檯燈",
+    "name": "Mushroom Lamp",
     "kind": "furniture",
     "min_level": 1,
     "price": 16,
@@ -597,7 +597,7 @@
     "variants": [
       {
         "variant_id": "lamp_1",
-        "name": "原木奶油",
+        "name": "Cream Wood",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6DBAC",
@@ -615,7 +615,7 @@
       },
       {
         "variant_id": "lamp_2",
-        "name": "薄荷清新",
+        "name": "Mint Fresh",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#ACDECA",
@@ -633,7 +633,7 @@
       },
       {
         "variant_id": "lamp_3",
-        "name": "櫻花粉彩",
+        "name": "Sakura Pink",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6BFCB",
@@ -651,7 +651,7 @@
       },
       {
         "variant_id": "lamp_4",
-        "name": "星空深藍",
+        "name": "Starry Navy",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#354D78",
@@ -669,7 +669,7 @@
       },
       {
         "variant_id": "lamp_5",
-        "name": "復古胡桃木",
+        "name": "Vintage Walnut",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#815543",
@@ -687,7 +687,7 @@
       },
       {
         "variant_id": "lamp_6",
-        "name": "透明實驗風",
+        "name": "Clear Lab",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#C9E8F6",
@@ -708,7 +708,7 @@
   },
   {
     "item_id": "trolley",
-    "name": "試劑推車",
+    "name": "Reagent Trolley",
     "kind": "furniture",
     "min_level": 2,
     "price": 25,
@@ -723,7 +723,7 @@
     "variants": [
       {
         "variant_id": "trolley_1",
-        "name": "原木奶油",
+        "name": "Cream Wood",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6DBAC",
@@ -741,7 +741,7 @@
       },
       {
         "variant_id": "trolley_2",
-        "name": "薄荷清新",
+        "name": "Mint Fresh",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#ACDECA",
@@ -759,7 +759,7 @@
       },
       {
         "variant_id": "trolley_3",
-        "name": "櫻花粉彩",
+        "name": "Sakura Pink",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6BFCB",
@@ -777,7 +777,7 @@
       },
       {
         "variant_id": "trolley_4",
-        "name": "星空深藍",
+        "name": "Starry Navy",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#354D78",
@@ -795,7 +795,7 @@
       },
       {
         "variant_id": "trolley_5",
-        "name": "復古胡桃木",
+        "name": "Vintage Walnut",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#815543",
@@ -813,7 +813,7 @@
       },
       {
         "variant_id": "trolley_6",
-        "name": "透明實驗風",
+        "name": "Clear Lab",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#C9E8F6",
@@ -834,7 +834,7 @@
   },
   {
     "item_id": "scope",
-    "name": "顯微鏡",
+    "name": "Microscope",
     "kind": "furniture",
     "min_level": 2,
     "price": 32,
@@ -849,7 +849,7 @@
     "variants": [
       {
         "variant_id": "scope_1",
-        "name": "原木奶油",
+        "name": "Cream Wood",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6DBAC",
@@ -867,7 +867,7 @@
       },
       {
         "variant_id": "scope_2",
-        "name": "薄荷清新",
+        "name": "Mint Fresh",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#ACDECA",
@@ -885,7 +885,7 @@
       },
       {
         "variant_id": "scope_3",
-        "name": "櫻花粉彩",
+        "name": "Sakura Pink",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6BFCB",
@@ -903,7 +903,7 @@
       },
       {
         "variant_id": "scope_4",
-        "name": "星空深藍",
+        "name": "Starry Navy",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#354D78",
@@ -921,7 +921,7 @@
       },
       {
         "variant_id": "scope_5",
-        "name": "復古胡桃木",
+        "name": "Vintage Walnut",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#815543",
@@ -939,7 +939,7 @@
       },
       {
         "variant_id": "scope_6",
-        "name": "透明實驗風",
+        "name": "Clear Lab",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#C9E8F6",
@@ -960,7 +960,7 @@
   },
   {
     "item_id": "titrate",
-    "name": "滴定台",
+    "name": "Titration Stand",
     "kind": "furniture",
     "min_level": 3,
     "price": 40,
@@ -975,7 +975,7 @@
     "variants": [
       {
         "variant_id": "titrate_1",
-        "name": "原木奶油",
+        "name": "Cream Wood",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6DBAC",
@@ -993,7 +993,7 @@
       },
       {
         "variant_id": "titrate_2",
-        "name": "薄荷清新",
+        "name": "Mint Fresh",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#ACDECA",
@@ -1011,7 +1011,7 @@
       },
       {
         "variant_id": "titrate_3",
-        "name": "櫻花粉彩",
+        "name": "Sakura Pink",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6BFCB",
@@ -1029,7 +1029,7 @@
       },
       {
         "variant_id": "titrate_4",
-        "name": "星空深藍",
+        "name": "Starry Navy",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#354D78",
@@ -1047,7 +1047,7 @@
       },
       {
         "variant_id": "titrate_5",
-        "name": "復古胡桃木",
+        "name": "Vintage Walnut",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#815543",
@@ -1065,7 +1065,7 @@
       },
       {
         "variant_id": "titrate_6",
-        "name": "透明實驗風",
+        "name": "Clear Lab",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#C9E8F6",
@@ -1086,7 +1086,7 @@
   },
   {
     "item_id": "sink",
-    "name": "陶瓷洗槽",
+    "name": "Ceramic Sink",
     "kind": "furniture",
     "min_level": 3,
     "price": 46,
@@ -1101,7 +1101,7 @@
     "variants": [
       {
         "variant_id": "sink_1",
-        "name": "原木奶油",
+        "name": "Cream Wood",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6DBAC",
@@ -1119,7 +1119,7 @@
       },
       {
         "variant_id": "sink_2",
-        "name": "薄荷清新",
+        "name": "Mint Fresh",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#ACDECA",
@@ -1137,7 +1137,7 @@
       },
       {
         "variant_id": "sink_3",
-        "name": "櫻花粉彩",
+        "name": "Sakura Pink",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6BFCB",
@@ -1155,7 +1155,7 @@
       },
       {
         "variant_id": "sink_4",
-        "name": "星空深藍",
+        "name": "Starry Navy",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#354D78",
@@ -1173,7 +1173,7 @@
       },
       {
         "variant_id": "sink_5",
-        "name": "復古胡桃木",
+        "name": "Vintage Walnut",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#815543",
@@ -1191,7 +1191,7 @@
       },
       {
         "variant_id": "sink_6",
-        "name": "透明實驗風",
+        "name": "Clear Lab",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#C9E8F6",
@@ -1212,7 +1212,7 @@
   },
   {
     "item_id": "shelf",
-    "name": "標本架",
+    "name": "Specimen Shelf",
     "kind": "furniture",
     "min_level": 4,
     "price": 60,
@@ -1227,7 +1227,7 @@
     "variants": [
       {
         "variant_id": "shelf_1",
-        "name": "原木奶油",
+        "name": "Cream Wood",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6DBAC",
@@ -1245,7 +1245,7 @@
       },
       {
         "variant_id": "shelf_2",
-        "name": "薄荷清新",
+        "name": "Mint Fresh",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#ACDECA",
@@ -1263,7 +1263,7 @@
       },
       {
         "variant_id": "shelf_3",
-        "name": "櫻花粉彩",
+        "name": "Sakura Pink",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6BFCB",
@@ -1281,7 +1281,7 @@
       },
       {
         "variant_id": "shelf_4",
-        "name": "星空深藍",
+        "name": "Starry Navy",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#354D78",
@@ -1299,7 +1299,7 @@
       },
       {
         "variant_id": "shelf_5",
-        "name": "復古胡桃木",
+        "name": "Vintage Walnut",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#815543",
@@ -1317,7 +1317,7 @@
       },
       {
         "variant_id": "shelf_6",
-        "name": "透明實驗風",
+        "name": "Clear Lab",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#C9E8F6",
@@ -1338,7 +1338,7 @@
   },
   {
     "item_id": "sofa",
-    "name": "雲朵沙發",
+    "name": "Cloud Sofa",
     "kind": "furniture",
     "min_level": 5,
     "price": 72,
@@ -1353,7 +1353,7 @@
     "variants": [
       {
         "variant_id": "sofa_1",
-        "name": "原木奶油",
+        "name": "Cream Wood",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6DBAC",
@@ -1371,7 +1371,7 @@
       },
       {
         "variant_id": "sofa_2",
-        "name": "薄荷清新",
+        "name": "Mint Fresh",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#ACDECA",
@@ -1389,7 +1389,7 @@
       },
       {
         "variant_id": "sofa_3",
-        "name": "櫻花粉彩",
+        "name": "Sakura Pink",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6BFCB",
@@ -1407,7 +1407,7 @@
       },
       {
         "variant_id": "sofa_4",
-        "name": "星空深藍",
+        "name": "Starry Navy",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#354D78",
@@ -1425,7 +1425,7 @@
       },
       {
         "variant_id": "sofa_5",
-        "name": "復古胡桃木",
+        "name": "Vintage Walnut",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#815543",
@@ -1443,7 +1443,7 @@
       },
       {
         "variant_id": "sofa_6",
-        "name": "透明實驗風",
+        "name": "Clear Lab",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#C9E8F6",
@@ -1464,7 +1464,7 @@
   },
   {
     "item_id": "cabinet",
-    "name": "藥品櫃",
+    "name": "Reagent Cabinet",
     "kind": "furniture",
     "min_level": 6,
     "price": 90,
@@ -1479,7 +1479,7 @@
     "variants": [
       {
         "variant_id": "cabinet_1",
-        "name": "原木奶油",
+        "name": "Cream Wood",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6DBAC",
@@ -1497,7 +1497,7 @@
       },
       {
         "variant_id": "cabinet_2",
-        "name": "薄荷清新",
+        "name": "Mint Fresh",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#ACDECA",
@@ -1515,7 +1515,7 @@
       },
       {
         "variant_id": "cabinet_3",
-        "name": "櫻花粉彩",
+        "name": "Sakura Pink",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6BFCB",
@@ -1533,7 +1533,7 @@
       },
       {
         "variant_id": "cabinet_4",
-        "name": "星空深藍",
+        "name": "Starry Navy",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#354D78",
@@ -1551,7 +1551,7 @@
       },
       {
         "variant_id": "cabinet_5",
-        "name": "復古胡桃木",
+        "name": "Vintage Walnut",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#815543",
@@ -1569,7 +1569,7 @@
       },
       {
         "variant_id": "cabinet_6",
-        "name": "透明實驗風",
+        "name": "Clear Lab",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#C9E8F6",
@@ -1590,7 +1590,7 @@
   },
   {
     "item_id": "prism",
-    "name": "光譜儀",
+    "name": "Spectrometer",
     "kind": "furniture",
     "min_level": 7,
     "price": 110,
@@ -1605,7 +1605,7 @@
     "variants": [
       {
         "variant_id": "prism_1",
-        "name": "原木奶油",
+        "name": "Cream Wood",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6DBAC",
@@ -1623,7 +1623,7 @@
       },
       {
         "variant_id": "prism_2",
-        "name": "薄荷清新",
+        "name": "Mint Fresh",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#ACDECA",
@@ -1641,7 +1641,7 @@
       },
       {
         "variant_id": "prism_3",
-        "name": "櫻花粉彩",
+        "name": "Sakura Pink",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6BFCB",
@@ -1659,7 +1659,7 @@
       },
       {
         "variant_id": "prism_4",
-        "name": "星空深藍",
+        "name": "Starry Navy",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#354D78",
@@ -1677,7 +1677,7 @@
       },
       {
         "variant_id": "prism_5",
-        "name": "復古胡桃木",
+        "name": "Vintage Walnut",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#815543",
@@ -1695,7 +1695,7 @@
       },
       {
         "variant_id": "prism_6",
-        "name": "透明實驗風",
+        "name": "Clear Lab",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#C9E8F6",
@@ -1716,7 +1716,7 @@
   },
   {
     "item_id": "hood",
-    "name": "通風櫃",
+    "name": "Fume Hood",
     "kind": "furniture",
     "min_level": 8,
     "price": 145,
@@ -1731,7 +1731,7 @@
     "variants": [
       {
         "variant_id": "hood_1",
-        "name": "原木奶油",
+        "name": "Cream Wood",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6DBAC",
@@ -1749,7 +1749,7 @@
       },
       {
         "variant_id": "hood_2",
-        "name": "薄荷清新",
+        "name": "Mint Fresh",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#ACDECA",
@@ -1767,7 +1767,7 @@
       },
       {
         "variant_id": "hood_3",
-        "name": "櫻花粉彩",
+        "name": "Sakura Pink",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6BFCB",
@@ -1785,7 +1785,7 @@
       },
       {
         "variant_id": "hood_4",
-        "name": "星空深藍",
+        "name": "Starry Navy",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#354D78",
@@ -1803,7 +1803,7 @@
       },
       {
         "variant_id": "hood_5",
-        "name": "復古胡桃木",
+        "name": "Vintage Walnut",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#815543",
@@ -1821,7 +1821,7 @@
       },
       {
         "variant_id": "hood_6",
-        "name": "透明實驗風",
+        "name": "Clear Lab",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#C9E8F6",
@@ -1842,7 +1842,7 @@
   },
   {
     "item_id": "observatory",
-    "name": "星軌觀測台",
+    "name": "Star Observatory",
     "kind": "furniture",
     "min_level": 10,
     "price": 210,
@@ -1857,7 +1857,7 @@
     "variants": [
       {
         "variant_id": "observatory_1",
-        "name": "原木奶油",
+        "name": "Cream Wood",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6DBAC",
@@ -1875,7 +1875,7 @@
       },
       {
         "variant_id": "observatory_2",
-        "name": "薄荷清新",
+        "name": "Mint Fresh",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#ACDECA",
@@ -1893,7 +1893,7 @@
       },
       {
         "variant_id": "observatory_3",
-        "name": "櫻花粉彩",
+        "name": "Sakura Pink",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6BFCB",
@@ -1911,7 +1911,7 @@
       },
       {
         "variant_id": "observatory_4",
-        "name": "星空深藍",
+        "name": "Starry Navy",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#354D78",
@@ -1929,7 +1929,7 @@
       },
       {
         "variant_id": "observatory_5",
-        "name": "復古胡桃木",
+        "name": "Vintage Walnut",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#815543",
@@ -1947,7 +1947,7 @@
       },
       {
         "variant_id": "observatory_6",
-        "name": "透明實驗風",
+        "name": "Clear Lab",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#C9E8F6",
@@ -1968,7 +1968,7 @@
   },
   {
     "item_id": "a1",
-    "name": "護目鏡",
+    "name": "Safety Goggles",
     "kind": "wear",
     "min_level": 1,
     "price": 10,
@@ -1983,7 +1983,7 @@
     "variants": [
       {
         "variant_id": "a1_1",
-        "name": "原木奶油",
+        "name": "Cream Wood",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6DBAC",
@@ -2001,7 +2001,7 @@
       },
       {
         "variant_id": "a1_2",
-        "name": "薄荷清新",
+        "name": "Mint Fresh",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#ACDECA",
@@ -2019,7 +2019,7 @@
       },
       {
         "variant_id": "a1_3",
-        "name": "櫻花粉彩",
+        "name": "Sakura Pink",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6BFCB",
@@ -2037,7 +2037,7 @@
       },
       {
         "variant_id": "a1_4",
-        "name": "星空深藍",
+        "name": "Starry Navy",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#354D78",
@@ -2055,7 +2055,7 @@
       },
       {
         "variant_id": "a1_5",
-        "name": "復古胡桃木",
+        "name": "Vintage Walnut",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#815543",
@@ -2073,7 +2073,7 @@
       },
       {
         "variant_id": "a1_6",
-        "name": "透明實驗風",
+        "name": "Clear Lab",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#C9E8F6",
@@ -2094,7 +2094,7 @@
   },
   {
     "item_id": "a2",
-    "name": "貓耳帽",
+    "name": "Cat-Ear Cap",
     "kind": "wear",
     "min_level": 2,
     "price": 22,
@@ -2109,7 +2109,7 @@
     "variants": [
       {
         "variant_id": "a2_1",
-        "name": "原木奶油",
+        "name": "Cream Wood",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6DBAC",
@@ -2127,7 +2127,7 @@
       },
       {
         "variant_id": "a2_2",
-        "name": "薄荷清新",
+        "name": "Mint Fresh",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#ACDECA",
@@ -2145,7 +2145,7 @@
       },
       {
         "variant_id": "a2_3",
-        "name": "櫻花粉彩",
+        "name": "Sakura Pink",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6BFCB",
@@ -2163,7 +2163,7 @@
       },
       {
         "variant_id": "a2_4",
-        "name": "星空深藍",
+        "name": "Starry Navy",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#354D78",
@@ -2181,7 +2181,7 @@
       },
       {
         "variant_id": "a2_5",
-        "name": "復古胡桃木",
+        "name": "Vintage Walnut",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#815543",
@@ -2199,7 +2199,7 @@
       },
       {
         "variant_id": "a2_6",
-        "name": "透明實驗風",
+        "name": "Clear Lab",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#C9E8F6",
@@ -2220,7 +2220,7 @@
   },
   {
     "item_id": "a3",
-    "name": "葉芽髮夾",
+    "name": "Sprout Clip",
     "kind": "wear",
     "min_level": 3,
     "price": 30,
@@ -2235,7 +2235,7 @@
     "variants": [
       {
         "variant_id": "a3_1",
-        "name": "原木奶油",
+        "name": "Cream Wood",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6DBAC",
@@ -2253,7 +2253,7 @@
       },
       {
         "variant_id": "a3_2",
-        "name": "薄荷清新",
+        "name": "Mint Fresh",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#ACDECA",
@@ -2271,7 +2271,7 @@
       },
       {
         "variant_id": "a3_3",
-        "name": "櫻花粉彩",
+        "name": "Sakura Pink",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6BFCB",
@@ -2289,7 +2289,7 @@
       },
       {
         "variant_id": "a3_4",
-        "name": "星空深藍",
+        "name": "Starry Navy",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#354D78",
@@ -2307,7 +2307,7 @@
       },
       {
         "variant_id": "a3_5",
-        "name": "復古胡桃木",
+        "name": "Vintage Walnut",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#815543",
@@ -2325,7 +2325,7 @@
       },
       {
         "variant_id": "a3_6",
-        "name": "透明實驗風",
+        "name": "Clear Lab",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#C9E8F6",
@@ -2346,7 +2346,7 @@
   },
   {
     "item_id": "a4",
-    "name": "實驗袍",
+    "name": "Lab Coat",
     "kind": "wear",
     "min_level": 4,
     "price": 48,
@@ -2361,7 +2361,7 @@
     "variants": [
       {
         "variant_id": "a4_1",
-        "name": "原木奶油",
+        "name": "Cream Wood",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6DBAC",
@@ -2379,7 +2379,7 @@
       },
       {
         "variant_id": "a4_2",
-        "name": "薄荷清新",
+        "name": "Mint Fresh",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#ACDECA",
@@ -2397,7 +2397,7 @@
       },
       {
         "variant_id": "a4_3",
-        "name": "櫻花粉彩",
+        "name": "Sakura Pink",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6BFCB",
@@ -2415,7 +2415,7 @@
       },
       {
         "variant_id": "a4_4",
-        "name": "星空深藍",
+        "name": "Starry Navy",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#354D78",
@@ -2433,7 +2433,7 @@
       },
       {
         "variant_id": "a4_5",
-        "name": "復古胡桃木",
+        "name": "Vintage Walnut",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#815543",
@@ -2451,7 +2451,7 @@
       },
       {
         "variant_id": "a4_6",
-        "name": "透明實驗風",
+        "name": "Clear Lab",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#C9E8F6",
@@ -2472,7 +2472,7 @@
   },
   {
     "item_id": "a5",
-    "name": "星砂背包",
+    "name": "Stardust Backpack",
     "kind": "wear",
     "min_level": 6,
     "price": 75,
@@ -2487,7 +2487,7 @@
     "variants": [
       {
         "variant_id": "a5_1",
-        "name": "原木奶油",
+        "name": "Cream Wood",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6DBAC",
@@ -2505,7 +2505,7 @@
       },
       {
         "variant_id": "a5_2",
-        "name": "薄荷清新",
+        "name": "Mint Fresh",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#ACDECA",
@@ -2523,7 +2523,7 @@
       },
       {
         "variant_id": "a5_3",
-        "name": "櫻花粉彩",
+        "name": "Sakura Pink",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6BFCB",
@@ -2541,7 +2541,7 @@
       },
       {
         "variant_id": "a5_4",
-        "name": "星空深藍",
+        "name": "Starry Navy",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#354D78",
@@ -2559,7 +2559,7 @@
       },
       {
         "variant_id": "a5_5",
-        "name": "復古胡桃木",
+        "name": "Vintage Walnut",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#815543",
@@ -2577,7 +2577,7 @@
       },
       {
         "variant_id": "a5_6",
-        "name": "透明實驗風",
+        "name": "Clear Lab",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#C9E8F6",
@@ -2598,7 +2598,7 @@
   },
   {
     "item_id": "a6",
-    "name": "月桂冠",
+    "name": "Laurel Crown",
     "kind": "wear",
     "min_level": 9,
     "price": 130,
@@ -2613,7 +2613,7 @@
     "variants": [
       {
         "variant_id": "a6_1",
-        "name": "原木奶油",
+        "name": "Cream Wood",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6DBAC",
@@ -2631,7 +2631,7 @@
       },
       {
         "variant_id": "a6_2",
-        "name": "薄荷清新",
+        "name": "Mint Fresh",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#ACDECA",
@@ -2649,7 +2649,7 @@
       },
       {
         "variant_id": "a6_3",
-        "name": "櫻花粉彩",
+        "name": "Sakura Pink",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6BFCB",
@@ -2667,7 +2667,7 @@
       },
       {
         "variant_id": "a6_4",
-        "name": "星空深藍",
+        "name": "Starry Navy",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#354D78",
@@ -2685,7 +2685,7 @@
       },
       {
         "variant_id": "a6_5",
-        "name": "復古胡桃木",
+        "name": "Vintage Walnut",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#815543",
@@ -2703,7 +2703,7 @@
       },
       {
         "variant_id": "a6_6",
-        "name": "透明實驗風",
+        "name": "Clear Lab",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#C9E8F6",
@@ -2724,7 +2724,7 @@
   },
   {
     "item_id": "t1",
-    "name": "晨霧溫室",
+    "name": "Morning Greenhouse",
     "kind": "theme",
     "min_level": 2,
     "price": 35,
@@ -2739,14 +2739,14 @@
     "variants": [
       {
         "variant_id": "t1_1",
-        "name": "晨霧溫室",
+        "name": "Morning Greenhouse",
         "variantMaterialOverrides": {}
       }
     ]
   },
   {
     "item_id": "t2",
-    "name": "海岸研究所",
+    "name": "Coastal Research Lab",
     "kind": "theme",
     "min_level": 5,
     "price": 80,
@@ -2761,14 +2761,14 @@
     "variants": [
       {
         "variant_id": "t2_1",
-        "name": "海岸研究所",
+        "name": "Coastal Research Lab",
         "variantMaterialOverrides": {}
       }
     ]
   },
   {
     "item_id": "t3",
-    "name": "午夜天文館",
+    "name": "Midnight Planetarium",
     "kind": "theme",
     "min_level": 8,
     "price": 155,
@@ -2783,14 +2783,14 @@
     "variants": [
       {
         "variant_id": "t3_1",
-        "name": "午夜天文館",
+        "name": "Midnight Planetarium",
         "variantMaterialOverrides": {}
       }
     ]
   },
   {
     "item_id": "hint",
-    "name": "概念提示",
+    "name": "Concept Hint Card",
     "kind": "skill",
     "min_level": 1,
     "price": 2,
@@ -2805,14 +2805,14 @@
     "variants": [
       {
         "variant_id": "hint_1",
-        "name": "概念提示",
+        "name": "Concept Hint Card",
         "variantMaterialOverrides": {}
       }
     ]
   },
   {
     "item_id": "formula",
-    "name": "公式卡",
+    "name": "Formula Card",
     "kind": "skill",
     "min_level": 1,
     "price": 3,
@@ -2827,14 +2827,14 @@
     "variants": [
       {
         "variant_id": "formula_1",
-        "name": "公式卡",
+        "name": "Formula Card",
         "variantMaterialOverrides": {}
       }
     ]
   },
   {
     "item_id": "unit",
-    "name": "單位換算卡",
+    "name": "Unit Conversion Card",
     "kind": "skill",
     "min_level": 1,
     "price": 1,
@@ -2849,7 +2849,7 @@
     "variants": [
       {
         "variant_id": "unit_1",
-        "name": "單位換算卡",
+        "name": "Unit Conversion Card",
         "variantMaterialOverrides": {}
       }
     ]

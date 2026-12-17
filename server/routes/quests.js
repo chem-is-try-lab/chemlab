@@ -5,11 +5,11 @@ import { ApiError, creditStudent, runIdempotentTx } from '../services/transactio
 import { caps, streak as STREAK_TABLE } from '../../config/gameConfig.js';
 
 const FLAME_IONS = [
-  { ion: 'Na⁺', answer: '黃色' },
-  { ion: 'K⁺', answer: '淡紫色' },
-  { ion: 'Ca²⁺', answer: '磚紅色' }
+  { ion: 'Na⁺', answer: 'Golden Yellow' },
+  { ion: 'K⁺', answer: 'Lilac' },
+  { ion: 'Ca²⁺', answer: 'Brick Red' }
 ];
-const FLAME_LABELS = ['黃色', '磚紅色', '淡紫色'];
+const FLAME_LABELS = ['Golden Yellow', 'Brick Red', 'Lilac'];
 
 function shuffle(arr) {
   const copy = [...arr];

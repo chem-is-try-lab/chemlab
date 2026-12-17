@@ -8,11 +8,49 @@ export class RoomInput {
     this.ndc = new T.Vector2();
     this.dragging = false;
     this.downPos = null;
+    this.pinchDist = null;
 
     const canvas = room.canvas;
     canvas.addEventListener('pointerdown', (e) => this._onDown(e));
     canvas.addEventListener('pointermove', (e) => this._onMove(e));
     canvas.addEventListener('pointerup', (e) => this._onUp(e));
+    canvas.addEventListener(
+      'wheel',
+      (e) => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.08 : 0.92;
+        this.callbacks.onZoomFactor?.(factor);
+      },
+      { passive: false }
+    );
+    canvas.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2) {
+        this.pinchDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+      }
+    });
+    canvas.addEventListener(
+      'touchmove',
+      (e) => {
+        if (e.touches.length === 2 && this.pinchDist) {
+          e.preventDefault();
+          const dist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          if (dist > 0) {
+            this.callbacks.onZoomFactor?.(dist / this.pinchDist);
+            this.pinchDist = dist;
+          }
+        }
+      },
+      { passive: false }
+    );
+    canvas.addEventListener('touchend', () => {
+      this.pinchDist = null;
+    });
   }
 
   _setNdc(e) {

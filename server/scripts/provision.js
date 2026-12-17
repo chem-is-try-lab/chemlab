@@ -15,14 +15,14 @@ export async function provisionClassroom(db, { now = Math.floor(Date.now() / 100
     const num = String(i).padStart(2, '0');
     accounts.push({
       username: `class_${num}`,
-      displayName: `${num}號同學`,
+      displayName: `Student ${num}`,
       role: 'student',
       password: generateInitialPassword()
     });
   }
   accounts.push({
     username: 'teacher',
-    displayName: '化學老師',
+    displayName: 'Chem Teacher',
     role: 'teacher',
     password: generateInitialPassword()
   });

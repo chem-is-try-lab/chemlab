@@ -5,6 +5,7 @@ import { LabAvatar } from './avatar.js';
 import { RoomInput } from './input.js';
 import { DrawerController, el } from './drawer.js';
 import { openStudyDrawer, openVisitChallengeDrawer } from './study.js';
+import { ShopPreviewStage } from './preview.js';
 
 const appEl = document.getElementById('app');
 appEl.innerHTML = `
@@ -37,6 +38,8 @@ const state = {
   selectedPlacedId: null,
   showAll: false,
   lightMode: 'morning',
+  manualLightOverride: false,
+  zoomed: false,
   room: null,
   avatar: null
 };
@@ -68,7 +71,6 @@ function validateDraftPlacement(draftPlacements, candidate) {
       grid.add(k);
     }
   }
-  // BFS from (7,7) >= 6 reachable cells
   const visited = new Set(['7,7']);
   const q = [[7, 7]];
   while (q.length > 0) {
@@ -116,7 +118,6 @@ async function refreshScene() {
     }
   }
 
-  // Auto-align lighting to theme default if user hasn't manually overridden? Keep current or subtle default
   await state.room.setPlacements(activeLab.placements || [], state.catalogById);
   state.avatar.updatePlacements(activeLab.placements || []);
 
@@ -146,10 +147,10 @@ function updateHud() {
   const me = state.boot.me;
   const dayText =
     state.boot.days === 0
-      ? '今天考試'
+      ? 'DSE Chemistry · Exam Day!'
       : state.boot.days < 0
-        ? '辛苦了'
-        : `DSE Chemistry · 尚餘 ${state.boot.days} 天`;
+        ? 'DSE Chemistry · Complete'
+        : `DSE Chemistry · ${state.boot.days}d left`;
 
   const topBar = el('div', { class: 'hud-top' }, [
     el('div', { class: 'hud-pill' }, [
@@ -163,8 +164,8 @@ function updateHud() {
     el('div', { class: 'hud-actions' }, [
       el('button', {
         class: 'icon-btn',
-        title: '切換燈光',
-        text: state.lightMode === 'morning' ? '☀️ 晨' : state.lightMode === 'dusk' ? '🌇 暮' : '🌙 夜',
+        title: 'Switch Lighting',
+        text: state.lightMode === 'morning' ? '☀️ Day' : state.lightMode === 'dusk' ? '🌇 Dusk' : '🌙 Night',
         onClick: () => {
           const order = ['morning', 'dusk', 'night'];
           const next = order[(order.indexOf(state.lightMode) + 1) % order.length];
@@ -176,17 +177,30 @@ function updateHud() {
       }),
       el('button', {
         class: `icon-btn ${state.showAll ? 'active' : ''}`,
-        text: state.showAll ? '顯示全部 ✓' : '防遮擋',
+        text: state.showAll ? 'Show All ✓' : 'X-Ray',
+        title: 'Toggle furniture occlusion fade',
         onClick: () => {
           state.showAll = !state.showAll;
           state.room?.setShowAll(state.showAll);
           updateHud();
         }
       }),
+      state.zoomed
+        ? el('button', {
+            class: 'icon-btn',
+            text: '1×',
+            title: 'Reset camera zoom',
+            onClick: () => {
+              state.room?.resetView();
+              state.zoomed = false;
+              updateHud();
+            }
+          })
+        : null,
       el('button', {
         class: 'icon-btn',
         text: '⚙',
-        title: '帳號設定',
+        title: 'Account Settings',
         onClick: openAccountDrawer
       })
     ])
@@ -197,11 +211,11 @@ function updateHud() {
     const v = state.visiting;
     hudRoot.appendChild(
       el('div', { class: 'visit-banner' }, [
-        el('span', { text: `正在探訪：${v.host.display_name}（點角色可揮手答題）` }),
+        el('span', { text: `Visiting: ${v.host.display_name} (tap avatar to challenge)` }),
         el('button', {
           class: `btn ${v.liked ? 'amber' : ''}`,
           style: 'min-height:34px;padding:4px 10px',
-          text: v.liked ? '❤️ 已讚' : '🤍 讚',
+          text: v.liked ? '❤️ Liked' : '🤍 Like',
           onClick: async () => {
             try {
               const res = await api.likeVisit(v.visitId, !v.liked);
@@ -215,7 +229,7 @@ function updateHud() {
         el('button', {
           class: 'btn',
           style: 'min-height:34px;padding:4px 10px',
-          text: '返回我的實驗室',
+          text: 'Return Home',
           onClick: async () => {
             state.visiting = null;
             updateHud();
@@ -231,12 +245,12 @@ function updateHud() {
       el('div', { class: 'edit-toolbar' }, [
         el('button', {
           class: 'btn',
-          text: '挑選家具/換裝',
+          text: 'Items & Look',
           onClick: openLayoutDrawer
         }),
         el('button', {
           class: 'btn',
-          text: `旋轉 ${state.placeRotation}°`,
+          text: `Rotate ${state.placeRotation}°`,
           onClick: () => {
             state.placeRotation = (state.placeRotation + 90) % 360;
             if (state.selectedPlacedId) {
@@ -248,23 +262,23 @@ function updateHud() {
         el('button', {
           class: 'btn',
           disabled: !state.selectedPlacedId,
-          text: '收回倉庫',
+          text: 'Store',
           onClick: removeSelectedPlaced
         }),
         el('button', {
           class: 'btn',
           disabled: state.editUndoStack.length === 0,
-          text: '撤回',
+          text: 'Undo',
           onClick: undoEdit
         }),
         el('button', {
           class: 'btn primary',
-          text: '確認存檔',
+          text: 'Save',
           onClick: saveLabLayout
         }),
         el('button', {
           class: 'btn',
-          text: '取消',
+          text: 'Cancel',
           onClick: async () => {
             state.editMode = false;
             state.editDraft = null;
@@ -283,27 +297,27 @@ function updateHud() {
   const nav = el('div', { class: 'hud-bottom' }, [
     el('button', {
       class: `nav-btn ${drawer.currentName === 'study' ? 'active' : ''}`,
-      text: '練習',
+      text: 'Practice',
       onClick: () => openStudyDrawer({ drawer, state, refreshUser: refreshUserData, showToast })
     }),
     el('button', {
       class: `nav-btn ${drawer.currentName === 'shop' ? 'active' : ''}`,
-      text: '商店',
+      text: 'Shop',
       onClick: openShopDrawer
     }),
     el('button', {
       class: `nav-btn ${state.editMode ? 'active' : ''}`,
-      text: '佈置',
+      text: 'Decor',
       onClick: enterEditMode
     }),
     el('button', {
       class: `nav-btn ${drawer.currentName === 'visits' ? 'active' : ''}`,
-      text: '探訪',
+      text: 'Visit',
       onClick: () => openVisitsDrawer('peers')
     }),
     el('button', {
       class: `nav-btn ${drawer.currentName === 'quests' ? 'active' : ''}`,
-      text: state.boot.me.checkedInToday ? '任務' : '任務 •',
+      text: state.boot.me.checkedInToday ? 'Quests' : 'Quests •',
       onClick: openQuestsDrawer
     })
   ]);
@@ -316,11 +330,11 @@ function showLoginOverlay(mode = 'login', prefillUser = '') {
   const card = el('div', { class: 'drawer-card', style: 'max-width:400px;padding:20px;gap:12px;' });
 
   if (mode === 'login') {
-    const userIn = el('input', { class: 'input', placeholder: '帳號（例如 class_01 或 teacher）', value: prefillUser });
-    const passIn = el('input', { class: 'input', type: 'password', placeholder: '密碼' });
+    const userIn = el('input', { class: 'input', placeholder: 'Username (e.g. class_01 or teacher)', value: prefillUser });
+    const passIn = el('input', { class: 'input', type: 'password', placeholder: 'Password' });
     const submitBtn = el('button', {
       class: 'btn primary',
-      text: '進入微光化學室',
+      text: 'Enter Chem Lab',
       onClick: async () => {
         try {
           const res = await api.login(userIn.value.trim(), passIn.value);
@@ -337,23 +351,23 @@ function showLoginOverlay(mode = 'login', prefillUser = '') {
       }
     });
     card.append(
-      el('h2', { class: 'drawer-title', text: '微光化學室 · 登入' }),
-      el('p', { class: 'muted', text: '香港 DSE 化學練習與專屬實驗室' }),
+      el('h2', { class: 'drawer-title', text: 'Luminous Chem Lab · Sign In' }),
+      el('p', { class: 'muted', text: 'HKDSE Chemistry Practice & Personal 3D Lab' }),
       userIn,
       passIn,
       submitBtn
     );
   } else {
-    const oldIn = el('input', { class: 'input', type: 'password', placeholder: '初始密碼' });
-    const newIn = el('input', { class: 'input', type: 'password', placeholder: '新密碼（至少 12 個字元）' });
+    const oldIn = el('input', { class: 'input', type: 'password', placeholder: 'Initial password' });
+    const newIn = el('input', { class: 'input', type: 'password', placeholder: 'New password (min 12 characters)' });
     const submitBtn = el('button', {
       class: 'btn primary',
-      text: '設定新密碼並重新登入',
+      text: 'Set Password & Sign In Again',
       onClick: async () => {
         try {
           await api.changePassword(oldIn.value, newIn.value);
           setCsrfToken('');
-          showToast('密碼已更新，請使用新密碼重新登入');
+          showToast('Password updated — please sign in with your new password');
           showLoginOverlay('login', prefillUser);
         } catch (err) {
           showToast(err.message);
@@ -361,8 +375,8 @@ function showLoginOverlay(mode = 'login', prefillUser = '') {
       }
     });
     card.append(
-      el('h2', { class: 'drawer-title', text: '首次登入更改密碼' }),
-      el('p', { class: 'muted', text: '為保障帳號安全，首次登入須設定至少 12 字元的新密碼。' }),
+      el('h2', { class: 'drawer-title', text: 'First Sign-In Password Update' }),
+      el('p', { class: 'muted', text: 'For security, you must set a new password of at least 12 characters on first sign-in.' }),
       oldIn,
       newIn,
       submitBtn
@@ -374,22 +388,22 @@ function showLoginOverlay(mode = 'login', prefillUser = '') {
 
 function openAccountDrawer() {
   const me = state.boot.me;
-  drawer.open('account', '帳號與暱稱設定', (body) => {
+  drawer.open('account', 'Account & Profile', (body) => {
     const nickIn = el('input', { class: 'input', value: me.display_name, maxlength: '24' });
     body.appendChild(
       el('div', { class: 'card' }, [
-        el('strong', { text: `帳號：${me.username}（${me.role === 'teacher' ? '教師' : '學生'}）` }),
+        el('strong', { text: `Account: ${me.username} (${me.role === 'teacher' ? 'Teacher' : 'Student'})` }),
         el('p', { class: 'muted', text: state.boot.milestone }),
-        el('label', { text: '公開暱稱（1–12 字）' }),
+        el('label', { text: 'Display Name (1–12 characters)' }),
         nickIn,
         el('button', {
           class: 'btn primary',
-          text: '更新暱稱',
+          text: 'Update Name',
           onClick: async () => {
             try {
               await api.updateNickname(nickIn.value);
               await refreshUserData();
-              showToast('暱稱已更新');
+              showToast('Display name updated');
             } catch (err) {
               showToast(err.message);
             }
@@ -398,16 +412,16 @@ function openAccountDrawer() {
       ])
     );
 
-    const oldIn = el('input', { class: 'input', type: 'password', placeholder: '目前密碼' });
-    const newIn = el('input', { class: 'input', type: 'password', placeholder: '新密碼（至少 12 字元）' });
+    const oldIn = el('input', { class: 'input', type: 'password', placeholder: 'Current password' });
+    const newIn = el('input', { class: 'input', type: 'password', placeholder: 'New password (min 12 chars)' });
     body.appendChild(
       el('div', { class: 'card' }, [
-        el('strong', { text: '變更密碼' }),
+        el('strong', { text: 'Change Password' }),
         oldIn,
         newIn,
         el('button', {
           class: 'btn',
-          text: '修改密碼',
+          text: 'Update Password',
           onClick: async () => {
             try {
               await api.changePassword(oldIn.value, newIn.value);
@@ -425,7 +439,7 @@ function openAccountDrawer() {
     body.appendChild(
       el('button', {
         class: 'btn danger',
-        text: '登出',
+        text: 'Sign Out',
         onClick: async () => {
           await api.logout().catch(() => {});
           setCsrfToken('');
@@ -437,116 +451,190 @@ function openAccountDrawer() {
   });
 }
 
-// ---------- Shop ----------
+// ---------- Shop with Live 3D Model Preview ----------
 function openShopDrawer() {
   let activeTab = 'free';
+  let previewStage = null;
+  let previewItemId = null;
   const selectedVariantByItem = new Map();
+
+  const getTabItems = () =>
+    state.catalog.filter((i) => {
+      if (activeTab === 'free') return i.is_free;
+      if (activeTab === 'furniture') return i.kind === 'furniture' && !i.is_free;
+      return i.kind === activeTab;
+    });
 
   const render = () => {
     const me = state.boot.me;
-    drawer.open('shop', `共通商店 · 🪙 ${me.tokens}`, (body) => {
-      const tabs = [
-        ['free', `免費家具 (${me.free_items_claimed}/10)`],
-        ['furniture', '付費家具'],
-        ['wear', '穿戴造型'],
-        ['theme', '實驗室主題'],
-        ['skill', '答題技能']
-      ];
-      body.appendChild(
-        el('div', { class: 'tabs' }, tabs.map(([id, label]) =>
-          el('button', {
-            class: `tab-btn ${activeTab === id ? 'active' : ''}`,
-            text: label,
-            onClick: () => {
-              activeTab = id;
-              render();
-            }
-          })
-        ))
-      );
+    const list = getTabItems();
+    if (!previewItemId || !list.some((i) => i.item_id === previewItemId)) {
+      previewItemId = list[0]?.item_id || null;
+    }
+    const previewItem = list.find((i) => i.item_id === previewItemId) || list[0] || null;
+    const previewVarId = previewItem ? selectedVariantByItem.get(previewItem.item_id) || previewItem.variants[0]?.variant_id : null;
+    const previewVar = previewItem?.variants.find((v) => v.variant_id === previewVarId) || previewItem?.variants[0] || null;
 
-      const list = state.catalog.filter((i) => {
-        if (activeTab === 'free') return i.is_free;
-        if (activeTab === 'furniture') return i.kind === 'furniture' && !i.is_free;
-        return i.kind === activeTab;
-      });
+    if (previewStage) {
+      previewStage.destroy();
+      previewStage = null;
+    }
 
-      const grid = el('div', { class: 'grid-cards' });
-      for (const item of list) {
-        const curVarId = selectedVariantByItem.get(item.item_id) || item.variants[0]?.variant_id;
-        const curVar = item.variants.find((v) => v.variant_id === curVarId) || item.variants[0];
-        const locked = me.level < item.min_level;
-        const alreadyOwnedSingle =
-          (item.kind === 'wear' && state.inventory.some((x) => x.item_id === item.item_id && x.variant_id === curVar.variant_id)) ||
-          (item.kind === 'theme' && state.inventory.some((x) => x.item_id === item.item_id));
-        const cantAfford = !item.is_free && me.tokens < item.price;
-        const freeExhausted = item.is_free && me.free_items_claimed >= 10;
-
-        const swatchRow = el('div', { class: 'swatches' });
-        if (item.variants.length > 1) {
-          for (const v of item.variants) {
-            const hex = v.variantMaterialOverrides?.mat_primary?.color || '#ccc';
-            const accent = v.variantMaterialOverrides?.mat_accent?.color || hex;
-            swatchRow.appendChild(
-              el('button', {
-                class: `swatch ${v.variant_id === curVar.variant_id ? 'active' : ''}`,
-                style: `background:linear-gradient(135deg, ${hex} 60%, ${accent} 60%);`,
-                title: v.name,
-                onClick: () => {
-                  selectedVariantByItem.set(item.item_id, v.variant_id);
-                  render();
-                }
-              })
-            );
-          }
-        }
-
-        const sizeText =
-          item.kind === 'furniture'
-            ? `${item.footprint[0]}×${item.footprint[1]} · ${item.heightTier}`
-            : item.slot || (item.kind === 'theme' ? '主題' : '技能');
-
-        grid.appendChild(
-          el('div', { class: 'card' }, [
-            el('div', { class: 'row' }, [
-              el('strong', { text: item.name }),
-              el('span', { class: 'badge', text: `Lv.${item.min_level}` })
-            ]),
-            el('span', { class: 'muted', text: `${sizeText} · ${curVar?.name || ''}` }),
-            item.variants.length > 1 ? swatchRow : null,
+    drawer.open(
+      'shop',
+      `Lab Shop · 🪙 ${me.tokens}`,
+      (body) => {
+        const tabs = [
+          ['free', `Free (${me.free_items_claimed}/10)`],
+          ['furniture', 'Furniture'],
+          ['wear', 'Wearables'],
+          ['theme', 'Themes'],
+          ['skill', 'Skill Cards']
+        ];
+        body.appendChild(
+          el('div', { class: 'tabs' }, tabs.map(([id, label]) =>
             el('button', {
-              class: `btn ${item.is_free ? 'primary' : 'amber'}`,
-              disabled: locked || alreadyOwnedSingle || cantAfford || freeExhausted,
-              text: locked
-                ? `需 Lv.${item.min_level}`
-                : alreadyOwnedSingle
-                  ? '已擁有'
-                  : item.is_free
-                    ? freeExhausted
-                      ? '額度已滿'
-                      : '免費領取'
-                    : `${item.price} 幣購買`,
-              onClick: async () => {
-                try {
-                  if (item.is_free) {
-                    await api.claimFree(item.item_id, curVar.variant_id);
-                    showToast(`已領取 ${item.name}`);
-                  } else {
-                    await api.purchase(item.item_id, curVar.variant_id);
-                    showToast(`已購買 ${item.name}（${curVar.name}）`);
-                  }
-                  await refreshUserData();
-                  render();
-                } catch (err) {
-                  showToast(err.message);
-                }
+              class: `tab-btn ${activeTab === id ? 'active' : ''}`,
+              text: label,
+              onClick: () => {
+                activeTab = id;
+                previewItemId = null;
+                render();
               }
             })
-          ])
+          ))
         );
+
+        if (previewItem && previewItem.glbUrl) {
+          const previewCanvas = el('canvas', { class: 'shop-preview-canvas' });
+          const previewBox = el('div', { class: 'shop-preview-box' }, [
+            previewCanvas,
+            el('div', { class: 'shop-preview-meta' }, [
+              el('strong', { text: `${previewItem.name} — ${previewVar?.name || ''}` }),
+              el('span', {
+                class: 'badge',
+                text: previewItem.kind === 'wear'
+                  ? `Slot: ${previewItem.slot}`
+                  : `${previewItem.footprint[0]}×${previewItem.footprint[1]} · Tier ${previewItem.heightTier}`
+              })
+            ])
+          ]);
+          body.appendChild(previewBox);
+          requestAnimationFrame(() => {
+            if (!previewCanvas.isConnected) return;
+            previewStage = new ShopPreviewStage(previewCanvas);
+            previewStage.showItem(previewItem, previewVar);
+          });
+        } else if (previewItem) {
+          body.appendChild(
+            el('div', { class: 'card', style: 'background:rgba(210,239,228,0.3);' }, [
+              el('strong', { text: previewItem.name }),
+              el('span', {
+                class: 'muted',
+                text: previewItem.kind === 'theme'
+                  ? 'Changes room walls, flooring, and ambient lighting preset.'
+                  : 'Single-use boost card usable during main practice questions.'
+              })
+            ])
+          );
+        }
+
+        const grid = el('div', { class: 'grid-cards' });
+        for (const item of list) {
+          const curVarId = selectedVariantByItem.get(item.item_id) || item.variants[0]?.variant_id;
+          const curVar = item.variants.find((v) => v.variant_id === curVarId) || item.variants[0];
+          const locked = me.level < item.min_level;
+          const alreadyOwnedSingle =
+            (item.kind === 'wear' && state.inventory.some((x) => x.item_id === item.item_id && x.variant_id === curVar.variant_id)) ||
+            (item.kind === 'theme' && state.inventory.some((x) => x.item_id === item.item_id));
+          const cantAfford = !item.is_free && me.tokens < item.price;
+          const freeExhausted = item.is_free && me.free_items_claimed >= 10;
+
+          const swatchRow = el('div', { class: 'swatches' });
+          if (item.variants.length > 1) {
+            for (const v of item.variants) {
+              const hex = v.variantMaterialOverrides?.mat_primary?.color || '#ccc';
+              const accent = v.variantMaterialOverrides?.mat_accent?.color || hex;
+              swatchRow.appendChild(
+                el('button', {
+                  class: `swatch ${v.variant_id === curVar.variant_id ? 'active' : ''}`,
+                  style: `background:linear-gradient(135deg, ${hex} 60%, ${accent} 60%);`,
+                  title: v.name,
+                  onClick: (e) => {
+                    e.stopPropagation();
+                    previewItemId = item.item_id;
+                    selectedVariantByItem.set(item.item_id, v.variant_id);
+                    render();
+                  }
+                })
+              );
+            }
+          }
+
+          const sizeText =
+            item.kind === 'furniture'
+              ? `${item.footprint[0]}×${item.footprint[1]} · ${item.heightTier}`
+              : item.slot || (item.kind === 'theme' ? 'Theme' : 'Skill');
+
+          const cardEl = el(
+            'div',
+            {
+              class: `card ${previewItemId === item.item_id ? 'selected' : ''}`,
+              style: 'cursor:pointer;',
+              onClick: () => {
+                previewItemId = item.item_id;
+                render();
+              }
+            },
+            [
+              el('div', { class: 'row' }, [
+                el('strong', { text: item.name }),
+                el('span', { class: 'badge', text: `Lv.${item.min_level}` })
+              ]),
+              el('span', { class: 'muted', text: `${sizeText} · ${curVar?.name || ''}` }),
+              item.variants.length > 1 ? swatchRow : null,
+              el('button', {
+                class: `btn ${item.is_free ? 'primary' : 'amber'}`,
+                disabled: locked || alreadyOwnedSingle || cantAfford || freeExhausted,
+                text: locked
+                  ? `Needs Lv.${item.min_level}`
+                  : alreadyOwnedSingle
+                    ? 'Owned'
+                    : item.is_free
+                      ? freeExhausted
+                        ? 'Limit 10/10'
+                        : 'Claim Free'
+                      : `Buy (${item.price} Coins)`,
+                onClick: async (e) => {
+                  e.stopPropagation();
+                  try {
+                    if (item.is_free) {
+                      await api.claimFree(item.item_id, curVar.variant_id);
+                      showToast(`Claimed ${item.name}`);
+                    } else {
+                      await api.purchase(item.item_id, curVar.variant_id);
+                      showToast(`Purchased ${item.name} (${curVar.name})`);
+                    }
+                    await refreshUserData();
+                    render();
+                  } catch (err) {
+                    showToast(err.message);
+                  }
+                }
+              })
+            ]
+          );
+          grid.appendChild(cardEl);
+        }
+        body.appendChild(grid);
+      },
+      () => {
+        if (previewStage) {
+          previewStage.destroy();
+          previewStage = null;
+        }
       }
-      body.appendChild(grid);
-    });
+    );
   };
   render();
 }
@@ -595,7 +683,7 @@ async function rotateSelectedPlaced() {
   const d = rotated ? item.footprint[0] : item.footprint[1];
   const candidate = { ...p, rotation: nextRot, w, d };
   if (!validateDraftPlacement(state.editDraft.placements, candidate)) {
-    showToast('旋轉後會碰撞或超出邊界');
+    showToast('Cannot rotate here — would collide or go out of bounds');
     return;
   }
   pushUndo();
@@ -609,7 +697,7 @@ async function removeSelectedPlaced() {
   if (idx === -1) return;
   const candidateList = state.editDraft.placements.filter((_, i) => i !== idx);
   if (candidateList.length > 0 && !validateDraftPlacement(candidateList, candidateList[0])) {
-    showToast('無法移除');
+    showToast('Cannot remove item');
     return;
   }
   pushUndo();
@@ -634,7 +722,7 @@ async function saveLabLayout() {
     state.room.setEditMode(false);
     state.room.setSelectedTile(null);
     await refreshUserData();
-    showToast(`佈置已保存（版本 #${res.revision}）`);
+    showToast(`Layout saved (rev #${res.revision})`);
   } catch (err) {
     showToast(err.message);
   }
@@ -643,13 +731,13 @@ async function saveLabLayout() {
 function openLayoutDrawer() {
   let tab = 'place';
   const render = () => {
-    drawer.open('layout', '實驗室佈置與換裝', (body) => {
+    drawer.open('layout', 'Lab Decor & Wardrobe', (body) => {
       body.appendChild(
         el('div', { class: 'tabs' }, [
-          el('button', { class: `tab-btn ${tab === 'place' ? 'active' : ''}`, text: '擺放倉庫', onClick: () => { tab = 'place'; render(); } }),
-          el('button', { class: `tab-btn ${tab === 'placed' ? 'active' : ''}`, text: '已擺清單（選取遮擋物）', onClick: () => { tab = 'placed'; render(); } }),
-          el('button', { class: `tab-btn ${tab === 'theme' ? 'active' : ''}`, text: '房間主題', onClick: () => { tab = 'theme'; render(); } }),
-          el('button', { class: `tab-btn ${tab === 'wear' ? 'active' : ''}`, text: '角色換裝', onClick: () => { tab = 'wear'; render(); } })
+          el('button', { class: `tab-btn ${tab === 'place' ? 'active' : ''}`, text: 'Inventory', onClick: () => { tab = 'place'; render(); } }),
+          el('button', { class: `tab-btn ${tab === 'placed' ? 'active' : ''}`, text: 'Placed List', onClick: () => { tab = 'placed'; render(); } }),
+          el('button', { class: `tab-btn ${tab === 'theme' ? 'active' : ''}`, text: 'Themes', onClick: () => { tab = 'theme'; render(); } }),
+          el('button', { class: `tab-btn ${tab === 'wear' ? 'active' : ''}`, text: 'Wardrobe', onClick: () => { tab = 'wear'; render(); } })
         ])
       );
 
@@ -660,9 +748,9 @@ function openLayoutDrawer() {
           return item && (item.kind === 'starter' || item.kind === 'furniture') && !placedSet.has(inv.id);
         });
         if (available.length === 0) {
-          body.appendChild(el('p', { class: 'muted', text: '倉庫沒有未擺放的家具，可先到商店領取免費家具或購買新品！' }));
+          body.appendChild(el('p', { class: 'muted', text: 'No unplaced furniture in storage. Visit the Shop to claim free items or buy new gear!' }));
         } else {
-          body.appendChild(el('p', { class: 'muted', text: '選取家具後關閉視窗，點擊房間地板格位即可擺放。' }));
+          body.appendChild(el('p', { class: 'muted', text: 'Select an item, close this panel, then tap any floor tile to place it.' }));
           const grid = el('div', { class: 'grid-cards' });
           for (const inv of available) {
             const item = state.catalogById.get(inv.item_id);
@@ -673,12 +761,12 @@ function openLayoutDrawer() {
                 el('span', { class: 'muted', text: `${v?.name || ''} · ${item.footprint[0]}×${item.footprint[1]} ${item.heightTier}` }),
                 el('button', {
                   class: 'btn primary',
-                  text: '選取擺放',
+                  text: 'Select to Place',
                   onClick: () => {
                     state.selectedInvToPlace = inv;
                     state.selectedPlacedId = null;
                     drawer.close();
-                    showToast(`請點選地板格位擺放 ${item.name}`);
+                    showToast(`Tap a floor tile to place ${item.name}`);
                   }
                 })
               ])
@@ -693,10 +781,10 @@ function openLayoutDrawer() {
           grid.appendChild(
             el('div', { class: `card ${state.selectedPlacedId === p.id ? 'selected' : ''}` }, [
               el('strong', { text: item?.name || p.item_id }),
-              el('span', { class: 'muted', text: `格位 (${p.x}, ${p.z}) · ${p.w}×${p.d} · ${p.rotation}°` }),
+              el('span', { class: 'muted', text: `Tile (${p.x}, ${p.z}) · ${p.w}×${p.d} · ${p.rotation}°` }),
               el('button', {
                 class: 'btn',
-                text: '選取此件',
+                text: 'Select',
                 onClick: () => {
                   state.selectedPlacedId = p.id;
                   state.selectedInvToPlace = null;
@@ -704,7 +792,7 @@ function openLayoutDrawer() {
                   state.room.setSelectedTile(p.x, p.z);
                   drawer.close();
                   updateHud();
-                  showToast(`已選取 ${item?.name}，可點地板移動、旋轉或收回倉庫`);
+                  showToast(`Selected ${item?.name} — tap floor to move, or Rotate / Store`);
                 }
               })
             ])
@@ -716,7 +804,7 @@ function openLayoutDrawer() {
         body.appendChild(
           el('button', {
             class: `btn ${state.editDraft.theme_id === null ? 'primary' : ''}`,
-            text: '預設素色實驗室',
+            text: 'Default Cream Lab',
             onClick: async () => {
               pushUndo();
               state.editDraft.theme_id = null;
@@ -741,19 +829,19 @@ function openLayoutDrawer() {
           );
         }
       } else if (tab === 'wear') {
-        const slots = [['Head', '頭部'], ['Face', '臉部'], ['Body', '身體'], ['Back', '背部']];
+        const slots = [['Head', 'Head'], ['Face', 'Face'], ['Body', 'Body'], ['Back', 'Back']];
         const draftAvatar = { ...state.lab.avatar };
         for (const [slot, label] of slots) {
           const owned = state.inventory.filter((inv) => state.catalogById.get(inv.item_id)?.slot === slot);
           const sel = el('select', { class: 'select' }, [
-            el('option', { value: '', text: `（未裝備 ${label}）` }),
+            el('option', { value: '', text: `(None equipped — ${label})` }),
             ...owned.map((inv) => {
               const item = state.catalogById.get(inv.item_id);
               const v = item.variants.find((x) => x.variant_id === inv.variant_id);
               return el('option', {
                 value: String(inv.id),
                 selected: draftAvatar[slot] === inv.id,
-                text: `${item.name}（${v?.name || ''}）`
+                text: `${item.name} (${v?.name || ''})`
               });
             })
           ]);
@@ -766,7 +854,7 @@ function openLayoutDrawer() {
               state.lab.avatar = { ...draftAvatar };
               state.lab.avatar_rev = res.avatar_rev;
               await refreshUserData();
-              showToast('角色穿戴已更新');
+              showToast('Avatar look updated');
             } catch (err) {
               showToast(err.message);
             }
@@ -807,12 +895,12 @@ async function openVisitsDrawer(initialTab = 'peers') {
   };
 
   const render = () => {
-    drawer.open('visits', '探訪與訪客日誌', (body) => {
+    drawer.open('visits', 'Visits & Visitor Log', (body) => {
       body.appendChild(
         el('div', { class: 'tabs' }, [
           el('button', {
             class: `tab-btn ${activeTab === 'peers' ? 'active' : ''}`,
-            text: '探訪同學',
+            text: 'Classmates',
             onClick: () => {
               activeTab = 'peers';
               render();
@@ -820,7 +908,7 @@ async function openVisitsDrawer(initialTab = 'peers') {
           }),
           el('button', {
             class: `tab-btn ${activeTab === 'log' ? 'active' : ''}`,
-            text: '訪客日誌',
+            text: 'Visitor Log',
             onClick: () => {
               activeTab = 'log';
               if (!logLoaded && !logLoading) {
@@ -838,10 +926,10 @@ async function openVisitsDrawer(initialTab = 'peers') {
         const byId = new Map(members.map((m) => [m.id, m]));
         body.appendChild(
           el('div', { class: 'row' }, [
-            el('span', { class: 'muted', text: '每日答對不同場主首題各 +3 EXP（最多 3 位）' }),
+            el('span', { class: 'muted', text: 'Earn +3 EXP per unique host challenge solved (max 3/day)' }),
             el('button', {
               class: 'btn',
-              text: '換一批同學',
+              text: 'Refresh List',
               onClick: async () => {
                 try {
                   const res = await api.refreshPeers();
@@ -863,7 +951,7 @@ async function openVisitsDrawer(initialTab = 'peers') {
                 el('strong', { text: `🎓 ${teacher.display_name}` }),
                 el('button', {
                   class: 'btn amber',
-                  text: '探訪老師',
+                  text: 'Visit Teacher',
                   onClick: () => enterVisit(teacher.id)
                 })
               ])
@@ -878,10 +966,10 @@ async function openVisitsDrawer(initialTab = 'peers') {
           grid.appendChild(
             el('div', { class: 'card' }, [
               el('strong', { text: p.display_name }),
-              el('span', { class: 'muted', text: `穿戴 ${Object.keys(p.avatar || {}).length} 件` }),
+              el('span', { class: 'muted', text: `${Object.keys(p.avatar || {}).length} wearables equipped` }),
               el('button', {
                 class: 'btn primary',
-                text: '拜訪房間',
+                text: 'Visit Lab',
                 onClick: () => enterVisit(p.id)
               })
             ])
@@ -890,7 +978,7 @@ async function openVisitsDrawer(initialTab = 'peers') {
         body.appendChild(grid);
       } else {
         if (logLoading && !logLoaded) {
-          body.appendChild(el('p', { class: 'muted', text: '載入訪客紀錄中…' }));
+          body.appendChild(el('p', { class: 'muted', text: 'Loading visitor log…' }));
           return;
         }
         if (logError && !logLoaded) {
@@ -898,11 +986,11 @@ async function openVisitsDrawer(initialTab = 'peers') {
           return;
         }
         if (logRows.length === 0) {
-          body.appendChild(el('p', { class: 'muted', text: '暫未有同學來訪。' }));
+          body.appendChild(el('p', { class: 'muted', text: 'No visitors yet.' }));
           return;
         }
         for (const r of logRows) {
-          const dt = new Date(r.visited_at * 1000).toLocaleString('zh-HK', { timeZone: 'Asia/Hong_Kong' });
+          const dt = new Date(r.visited_at * 1000).toLocaleString('en-HK', { timeZone: 'Asia/Hong_Kong' });
           body.appendChild(
             el('div', { class: 'card' }, [
               el('div', { class: 'row' }, [
@@ -910,8 +998,8 @@ async function openVisitsDrawer(initialTab = 'peers') {
                 el('span', { class: 'muted', text: dt })
               ]),
               el('div', { class: 'row' }, [
-                el('span', { class: 'badge', text: r.liked ? '❤️ 已按讚' : '未按讚' }),
-                el('span', { class: 'badge amber', text: r.challenge_done ? '挑戰成功 ✓' : '未完成挑戰' })
+                el('span', { class: 'badge', text: r.liked ? '❤️ Liked' : 'No like' }),
+                el('span', { class: 'badge amber', text: r.challenge_done ? 'Challenge Cleared ✓' : 'No challenge' })
               ])
             ])
           );
@@ -920,7 +1008,7 @@ async function openVisitsDrawer(initialTab = 'peers') {
           body.appendChild(
             el('button', {
               class: 'btn',
-              text: '載入更多',
+              text: 'Load More',
               onClick: async () => {
                 try {
                   const more = await api.getVisitors(nextCursor);
@@ -959,18 +1047,22 @@ async function enterVisit(hostId) {
     drawer.close();
     updateHud();
     await refreshScene();
-    showToast(`已進入 ${res.host.display_name} 的實驗室，點擊角色可開始挑戰！`);
+    showToast(`Entered ${res.host.display_name}'s lab — tap the avatar to challenge!`);
   } catch (err) {
     showToast(err.message);
   }
 }
 
-// ---------- Daily Checkin, Simulation, Quests ----------
+// ---------- Daily Check-in, Simulation, Quests & Teacher Overview ----------
 async function openSimulationModal(invId) {
   try {
     const sim = await api.startSim(invId);
-    drawer.open('sim', `實驗室模擬：${sim.ion} 焰色反應`, (body) => {
-      body.appendChild(el('p', { text: `請選出 ${sim.ion} 進行焰色試驗時的火焰顏色（限時 ${sim.ttl} 秒）：` }));
+    drawer.open('sim', `Flame Test Lab: ${sim.ion}`, (body) => {
+      body.appendChild(
+        el('p', {
+          text: `Identify the flame colour produced by ${sim.ion} ions (time limit: ${sim.ttl}s):`
+        })
+      );
       for (const opt of sim.options) {
         body.appendChild(
           el('button', {
@@ -983,11 +1075,11 @@ async function openSimulationModal(invId) {
                 body.innerHTML = '';
                 body.appendChild(
                   el('div', { class: 'card' }, [
-                    el('strong', { text: res.passed ? '實驗結果正確！' : '焰色判斷錯誤' }),
+                    el('strong', { text: res.passed ? 'Correct Flame Colour!' : 'Incorrect Flame Colour' }),
                     el('p', {
                       text: res.passed
-                        ? `獲得 +${res.token} 幣、+${res.exp} EXP（今日尚餘 ${res.remaining} 次）`
-                        : `今日尚餘 ${res.remaining} 次（冷卻 10 分鐘後可再試）`
+                        ? `Earned +${res.token} Coins and +${res.exp} EXP (${res.remaining} remaining today)`
+                        : `${res.remaining} remaining today (10-minute cooldown applies)`
                     })
                   ])
                 );
@@ -1004,149 +1096,239 @@ async function openSimulationModal(invId) {
   }
 }
 
-async function openQuestsDrawer() {
-  drawer.open('quests', '每日簽到 · 模擬實驗 · 特別任務', (body) => {
-    body.appendChild(el('p', { class: 'muted', text: '載入任務中…' }));
+async function openQuestsDrawer(initialTab = 'quests') {
+  const isTeacher = state.boot.me.role === 'teacher';
+  let activeTab = initialTab;
+  let questsData = null;
+  let overviewData = null;
+
+  drawer.open('quests', isTeacher ? 'Daily, Quests & Class Overview' : 'Daily Check-In & Quests', (body) => {
+    body.appendChild(el('p', { class: 'muted', text: 'Loading…' }));
   });
-  try {
-    const qRes = await api.getQuests();
-    const render = (quests) => {
-      const me = state.boot.me;
-      const benchPlacement = state.lab.placements.find((p) => p.item_id === 'bench' || p.item_id === 'titrate');
 
-      drawer.open('quests', '每日簽到 · 模擬實驗 · 特別任務', (body) => {
+  const render = () => {
+    const me = state.boot.me;
+    const benchPlacement = state.lab.placements.find((p) => p.item_id === 'bench' || p.item_id === 'titrate');
+
+    drawer.open('quests', isTeacher ? 'Daily, Quests & Class Overview' : 'Daily Check-In & Quests', (body) => {
+      if (isTeacher) {
         body.appendChild(
-          el('div', { class: 'card' }, [
-            el('div', { class: 'row' }, [
-              el('div', {}, [
-                el('strong', { text: `每日簽到（目前連簽 ${me.streakCount} 天）` }),
-                el('div', { class: 'muted', text: '連續第 7 天額外贈送概念提示卡！' })
-              ]),
-              el('button', {
-                class: 'btn primary',
-                disabled: me.checkedInToday,
-                text: me.checkedInToday ? '今日已簽到 ✓' : '立即簽到',
-                onClick: async () => {
+          el('div', { class: 'tabs' }, [
+            el('button', {
+              class: `tab-btn ${activeTab === 'quests' ? 'active' : ''}`,
+              text: 'Daily & Quests',
+              onClick: () => {
+                activeTab = 'quests';
+                render();
+              }
+            }),
+            el('button', {
+              class: `tab-btn ${activeTab === 'overview' ? 'active' : ''}`,
+              text: 'Class Overview',
+              onClick: async () => {
+                activeTab = 'overview';
+                if (!overviewData) {
                   try {
-                    const res = await api.checkin();
-                    showToast(`簽到成功！+${res.token} 幣、+${res.exp} EXP${res.gift ? ' + 提示卡！' : ''}`);
-                    await refreshUserData();
-                    openQuestsDrawer();
+                    overviewData = await api.getTeacherOverview();
                   } catch (err) {
                     showToast(err.message);
                   }
                 }
-              })
-            ])
+                render();
+              }
+            })
           ])
         );
+      }
+
+      if (activeTab === 'overview' && isTeacher) {
+        if (!overviewData) {
+          body.appendChild(el('p', { class: 'muted', text: 'Loading class overview…' }));
+          return;
+        }
+        const s = overviewData.summary;
+        body.appendChild(
+          el('div', { class: 'row' }, [
+            el('span', { class: 'badge', text: `Students: ${s.totalStudents}` }),
+            el('span', { class: 'badge', text: `Checked In Today: ${s.checkedInToday}/${s.totalStudents}` }),
+            el('span', { class: 'badge amber', text: `Solved Runs: ${s.totalSolvedRuns}` }),
+            el('span', {
+              class: 'badge',
+              text: `1st-Try Acc: ${s.avgFirstTryAccuracyPct !== null ? `${s.avgFirstTryAccuracyPct}%` : '—'}`
+            })
+          ])
+        );
+        const table = el('table', { class: 'overview-table' }, [
+          el('thead', {}, [
+            el('tr', {}, [
+              el('th', { text: 'Student' }),
+              el('th', { text: 'Lv' }),
+              el('th', { text: 'EXP' }),
+              el('th', { text: 'Coins' }),
+              el('th', { text: 'Check-In' }),
+              el('th', { text: 'Solved' }),
+              el('th', { text: '1st-Try' })
+            ])
+          ]),
+          el(
+            'tbody',
+            {},
+            overviewData.students.map((st) =>
+              el('tr', {}, [
+                el('td', { text: `${st.display_name} (${st.username})` }),
+                el('td', { text: String(st.level) }),
+                el('td', { text: String(st.exp) }),
+                el('td', { text: String(st.tokens) }),
+                el('td', { text: st.checkedInToday ? `✓ (${st.streak}d)` : '—' }),
+                el('td', { text: String(st.solvedCount) }),
+                el('td', {
+                  text: st.firstTryTotal > 0 ? `${st.firstTryHits}/${st.firstTryTotal}` : '—'
+                })
+              ])
+            )
+          )
+        ]);
+        body.appendChild(el('div', { class: 'overview-table-wrap' }, [table]));
+        return;
+      }
+
+      body.appendChild(
+        el('div', { class: 'card' }, [
+          el('div', { class: 'row' }, [
+            el('div', {}, [
+              el('strong', { text: `Daily Check-In (Streak: ${me.streakCount} day${me.streakCount === 1 ? '' : 's'})` }),
+              el('div', { class: 'muted', text: 'Day 7 bonus grants an extra Concept Hint Card!' })
+            ]),
+            el('button', {
+              class: 'btn primary',
+              disabled: me.checkedInToday,
+              text: me.checkedInToday ? 'Checked In ✓' : 'Check In',
+              onClick: async () => {
+                try {
+                  const res = await api.checkin();
+                  showToast(`Checked in! +${res.token} Coins, +${res.exp} EXP${res.gift ? ' + Hint Card!' : ''}`);
+                  await refreshUserData();
+                  openQuestsDrawer('quests');
+                } catch (err) {
+                  showToast(err.message);
+                }
+              }
+            })
+          ])
+        ])
+      );
+
+      body.appendChild(
+        el('div', { class: 'card' }, [
+          el('div', { class: 'row' }, [
+            el('div', {}, [
+              el('strong', { text: 'Flame Test Simulation' }),
+              el('div', { class: 'muted', text: `Successes today: ${me.simCountToday}/3 (10-min cooldown)` })
+            ]),
+            el('button', {
+              class: 'btn amber',
+              disabled: !benchPlacement,
+              text: benchPlacement ? 'Run Flame Test' : 'Place Bench First',
+              onClick: () => openSimulationModal(benchPlacement.id)
+            })
+          ])
+        ])
+      );
+
+      if (isTeacher) {
+        const titleIn = el('input', { class: 'input', placeholder: 'Quest title (e.g. Acids & Bases Week)' });
+        const kindSel = el('select', { class: 'select' }, [
+          el('option', { value: 'solve', text: 'Questions Solved (solve)' }),
+          el('option', { value: 'streak', text: 'Check-In Streak (streak)' }),
+          el('option', { value: 'visit', text: 'Host Challenges (visit)' }),
+          el('option', { value: 'accuracy', text: 'Unit 1st-Try Accuracy % (accuracy)' })
+        ]);
+        const unitIn = el('input', { class: 'input', placeholder: 'Unit (required for accuracy, e.g. Acids & Bases)' });
+        const targetIn = el('input', { class: 'input', type: 'number', value: '5', placeholder: 'Target' });
+        const rewardIn = el('input', { class: 'input', type: 'number', value: '12', placeholder: 'Reward (1-100)' });
+        const daysIn = el('input', { class: 'input', type: 'number', value: '7', placeholder: 'Days' });
 
         body.appendChild(
-          el('div', { class: 'card' }, [
-            el('div', { class: 'row' }, [
-              el('div', {}, [
-                el('strong', { text: '焰色反應模擬實驗' }),
-                el('div', { class: 'muted', text: `今日已成功 ${me.simCountToday}/3 次（冷卻 10 分鐘）` })
-              ]),
-              el('button', {
-                class: 'btn amber',
-                disabled: !benchPlacement,
-                text: benchPlacement ? '開始模擬' : '需擺放實驗桌',
-                onClick: () => openSimulationModal(benchPlacement.id)
-              })
-            ])
+          el('div', { class: 'card', style: 'background:#fdecd8;' }, [
+            el('strong', { text: '🎓 Teacher: Publish Special Quest' }),
+            titleIn,
+            kindSel,
+            unitIn,
+            el('div', { class: 'row' }, [targetIn, rewardIn, daysIn]),
+            el('button', {
+              class: 'btn amber',
+              text: 'Publish Quest',
+              onClick: async () => {
+                try {
+                  const nowSec = Math.floor(Date.now() / 1000);
+                  const dur = Math.max(1, Number(daysIn.value || 7)) * 86400;
+                  await api.createQuest({
+                    title: titleIn.value.trim(),
+                    kind: kindSel.value,
+                    unit: unitIn.value.trim() || null,
+                    target: Number(targetIn.value),
+                    min_n: kindSel.value === 'accuracy' ? 5 : 1,
+                    starts: nowSec,
+                    ends: nowSec + dur,
+                    claim_until: nowSec + dur + 2 * 86400,
+                    reward: Number(rewardIn.value)
+                  });
+                  showToast('Special quest published');
+                  openQuestsDrawer('quests');
+                } catch (err) {
+                  showToast(err.message);
+                }
+              }
+            })
           ])
         );
+      }
 
-        if (me.role === 'teacher') {
-          const titleIn = el('input', { class: 'input', placeholder: '任務名稱（例如：酸鹼小週）' });
-          const kindSel = el('select', { class: 'select' }, [
-            el('option', { value: 'solve', text: '解題數量 (solve)' }),
-            el('option', { value: 'streak', text: '連續簽到 (streak)' }),
-            el('option', { value: 'visit', text: '探訪挑戰 (visit)' }),
-            el('option', { value: 'accuracy', text: '單元首答率 % (accuracy)' })
-          ]);
-          const unitIn = el('input', { class: 'input', placeholder: '單元名稱（accuracy 必填，例如：酸與鹼）' });
-          const targetIn = el('input', { class: 'input', type: 'number', value: '5', placeholder: '目標值' });
-          const rewardIn = el('input', { class: 'input', type: 'number', value: '12', placeholder: '獎勵幣 (1-100)' });
-          const daysIn = el('input', { class: 'input', type: 'number', value: '7', placeholder: '天數' });
-
+      body.appendChild(el('strong', { text: 'Active Quests' }));
+      const quests = questsData || [];
+      if (quests.length === 0) {
+        body.appendChild(el('p', { class: 'muted', text: 'No special quests right now.' }));
+      } else {
+        for (const q of quests) {
+          const progText =
+            q.kind === 'accuracy'
+              ? `${q.value}/${q.denominator} (target ≥${q.target}%, min ${q.min_n}, claim after end)`
+              : `${q.value}/${q.target}`;
           body.appendChild(
-            el('div', { class: 'card', style: 'background:#fdecd8;' }, [
-              el('strong', { text: '🎓 教師發布特別任務' }),
-              titleIn,
-              kindSel,
-              unitIn,
-              el('div', { class: 'row' }, [targetIn, rewardIn, daysIn]),
-              el('button', {
-                class: 'btn amber',
-                text: '發布任務',
-                onClick: async () => {
-                  try {
-                    const nowSec = Math.floor(Date.now() / 1000);
-                    const dur = Math.max(1, Number(daysIn.value || 7)) * 86400;
-                    await api.createQuest({
-                      title: titleIn.value.trim(),
-                      kind: kindSel.value,
-                      unit: unitIn.value.trim() || null,
-                      target: Number(targetIn.value),
-                      min_n: kindSel.value === 'accuracy' ? 5 : 1,
-                      starts: nowSec,
-                      ends: nowSec + dur,
-                      claim_until: nowSec + dur + 2 * 86400,
-                      reward: Number(rewardIn.value)
-                    });
-                    showToast('已發布特別任務');
-                    openQuestsDrawer();
-                  } catch (err) {
-                    showToast(err.message);
+            el('div', { class: 'card' }, [
+              el('div', { class: 'row' }, [
+                el('strong', { text: q.title }),
+                el('span', { class: 'badge amber', text: `+${q.reward} Coins` })
+              ]),
+              el('div', { class: 'row' }, [
+                el('span', { class: 'muted', text: `Progress: ${progText}` }),
+                el('button', {
+                  class: 'btn primary',
+                  disabled: !q.eligible || q.claimed,
+                  text: q.claimed ? 'Claimed ✓' : q.eligible ? 'Claim' : 'In Progress',
+                  onClick: async () => {
+                    try {
+                      const res = await api.claimQuest(q.id);
+                      showToast(`Claimed +${res.token} Coins`);
+                      await refreshUserData();
+                      openQuestsDrawer('quests');
+                    } catch (err) {
+                      showToast(err.message);
+                    }
                   }
-                }
-              })
+                })
+              ])
             ])
           );
         }
+      }
+    });
+  };
 
-        body.appendChild(el('strong', { text: '特別任務進度' }));
-        if (quests.length === 0) {
-          body.appendChild(el('p', { class: 'muted', text: '目前沒有特別任務。' }));
-        } else {
-          for (const q of quests) {
-            const progText =
-              q.kind === 'accuracy'
-                ? `${q.value}/${q.denominator}（目標 ≥${q.target}%，最少 ${q.min_n} 題，期末領取）`
-                : `${q.value}/${q.target}`;
-            body.appendChild(
-              el('div', { class: 'card' }, [
-                el('div', { class: 'row' }, [
-                  el('strong', { text: q.title }),
-                  el('span', { class: 'badge amber', text: `+${q.reward} 幣` })
-                ]),
-                el('div', { class: 'row' }, [
-                  el('span', { class: 'muted', text: `進度：${progText}` }),
-                  el('button', {
-                    class: 'btn primary',
-                    disabled: !q.eligible || q.claimed,
-                    text: q.claimed ? '已領取 ✓' : q.eligible ? '領取獎勵' : '未達標',
-                    onClick: async () => {
-                      try {
-                        const res = await api.claimQuest(q.id);
-                        showToast(`已領取任務獎勵 +${res.token} 幣`);
-                        await refreshUserData();
-                        openQuestsDrawer();
-                      } catch (err) {
-                        showToast(err.message);
-                      }
-                    }
-                  })
-                ])
-              ])
-            );
-          }
-        }
-      });
-    };
-    render(qRes.rows);
+  try {
+    const qRes = await api.getQuests();
+    questsData = qRes.rows;
+    render();
   } catch (err) {
     showToast(err.message);
   }
@@ -1174,6 +1356,14 @@ async function initSession() {
 
     new RoomInput(state.room, {
       isEditMode: () => state.editMode,
+      onZoomFactor: (factor) => {
+        const z = state.room.setZoom(state.room.zoom * factor);
+        const nextZoomed = Math.abs(z - 1) > 0.04;
+        if (nextZoomed !== state.zoomed) {
+          state.zoomed = nextZoomed;
+          updateHud();
+        }
+      },
       onAvatarClick: () => {
         state.avatar.triggerWave();
         if (state.visiting) {
@@ -1218,7 +1408,7 @@ async function initSession() {
           const d = rotated ? item.footprint[0] : item.footprint[1];
           const candidate = { id: inv.id, item_id: inv.item_id, variant_id: inv.variant_id, x, z, rotation: state.placeRotation, w, d };
           if (!validateDraftPlacement(state.editDraft.placements, candidate)) {
-            showToast(item.heightTier === 'H' && x !== 0 && z !== 0 ? '高身家具須貼牆 (x=0 或 z=0)' : '此格位不可擺放');
+            showToast(item.heightTier === 'H' && x !== 0 && z !== 0 ? 'Tall furniture must touch a back wall (x=0 or z=0)' : 'Cannot place item on those tiles');
             return;
           }
           pushUndo();
@@ -1232,7 +1422,6 @@ async function initSession() {
           await refreshScene();
           return;
         }
-        // Tap existing placed furniture at tile
         const hit = state.editDraft.placements.find(
           (p) => x >= p.x && x < p.x + p.w && z >= p.z && z < p.z + p.d
         );
@@ -1241,7 +1430,7 @@ async function initSession() {
           state.placeRotation = hit.rotation;
           state.room.setSelectedTile(hit.x, hit.z);
           updateHud();
-          showToast(`已選取 ${state.catalogById.get(hit.item_id)?.name}`);
+          showToast(`Selected ${state.catalogById.get(hit.item_id)?.name}`);
         }
       }
     });

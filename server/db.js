@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { readFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { seed } from './catalog.js';
+import { seed, items as catalogItems } from './catalog.js';
 
 const SCHEMA_PATH = fileURLToPath(new URL('./schema.sql', import.meta.url));
 
@@ -27,7 +27,7 @@ export function openDatabase(dbPath) {
   if (!hasStudents) {
     db.exec(readFileSync(SCHEMA_PATH, 'utf8'));
     seed(db);
-    db.exec('PRAGMA user_version = 1;');
+    db.exec('PRAGMA user_version = 2;');
   } else {
     migrate(db);
   }
@@ -43,5 +43,23 @@ export function migrate(db) {
     db.exec('PRAGMA user_version = 1;');
     version = 1;
   }
-  // Future migrations: if (version < 2) { ...; db.exec('PRAGMA user_version = 2;'); }
+  if (version < 2) {
+    const updItem = db.prepare('UPDATE catalog_items SET name = ? WHERE item_id = ?');
+    const updVar = db.prepare('UPDATE item_variants SET name = ? WHERE variant_id = ?');
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      for (const it of catalogItems) {
+        updItem.run(it.name, it.item_id);
+        for (const v of it.variants) {
+          updVar.run(v.name, v.variant_id);
+        }
+      }
+      db.exec('PRAGMA user_version = 2;');
+      db.exec('COMMIT');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
+    version = 2;
+  }
 }

@@ -22,6 +22,7 @@ export class DrawerController {
     this.toastEl = toastEl;
     this.onClose = onClose;
     this.currentName = null;
+    this.onCleanup = null;
     this.toastTimer = null;
   }
 
@@ -34,8 +35,17 @@ export class DrawerController {
     }, durationMs);
   }
 
-  open(name, title, renderBody) {
+  open(name, title, renderBody, onCleanup = null) {
+    if (this.onCleanup) {
+      try {
+        this.onCleanup();
+      } catch {
+        // ignore cleanup error
+      }
+      this.onCleanup = null;
+    }
     this.currentName = name;
+    this.onCleanup = onCleanup;
     this.rootEl.innerHTML = '';
 
     const body = el('div', { class: 'drawer-body' });
@@ -47,7 +57,7 @@ export class DrawerController {
         el('button', {
           class: 'btn',
           style: 'min-height:36px;padding:4px 12px',
-          text: '關閉',
+          text: 'Close',
           onClick: () => this.close()
         })
       ]),
@@ -70,6 +80,14 @@ export class DrawerController {
 
   close() {
     if (!this.currentName) return;
+    if (this.onCleanup) {
+      try {
+        this.onCleanup();
+      } catch {
+        // ignore cleanup error
+      }
+      this.onCleanup = null;
+    }
     this.currentName = null;
     this.rootEl.innerHTML = '';
     this.onClose?.();

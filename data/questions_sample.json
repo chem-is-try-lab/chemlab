@@ -1,2 +1,55 @@
-[{"id":"acid01","version":1,"unit":"酸與鹼","pool":"main","stem":"25 °C 時，0.010 mol dm⁻³ HCl 完全電離，忽略水自電離並以濃度近似活度。pH 是多少？","choices":{"A":"1","B":"2","C":"3","D":"12"},"answer":"B","hint":"把濃度寫成十的冪。","formula":"pH ≈ −log₁₀([H⁺]/(mol dm⁻³))","unitNote":"1 dm³ = 1000 cm³","concept":{"stem":"每摩爾 HCl 完全電離產生多少摩爾 H⁺？","choices":{"A":"0","B":"1","C":"2","D":"3"},"answer":"B","hint":"留意 HCl 中氫的下標。"},"extension":{"stem":"以水將原溶液稀釋至原體積的十倍。解釋物質的量、濃度與 pH 的變化。","points":[["體積變為十倍","體積變為10倍"],["氫離子物質的量不變","氫離子摩爾數不變"],["濃度變為十分之一","濃度變為原來的1/10"],["pH增加1","pH上升一個單位"],["pH=3","pH變為3"]],"reference":"體積變為十倍，氫離子物質的量不變，故濃度變為十分之一（0.001 mol dm⁻³）。由負對數關係，pH增加1，即pH=3。"}},
-{"id":"atom01","version":1,"unit":"原子結構","pool":"visit","stem":"原子序為 6 的中性原子有多少個電子？","choices":{"A":"3","B":"6","C":"12","D":"18"},"answer":"B"}]
+[
+  {
+    "id": "acid01",
+    "version": 1,
+    "unit": "Acids & Bases",
+    "pool": "main",
+    "stem": "At 25 °C, 0.010 mol dm⁻³ HCl ionises completely. Neglecting the self-ionisation of water and approximating activity by concentration, what is the pH?",
+    "choices": {
+      "A": "1",
+      "B": "2",
+      "C": "3",
+      "D": "12"
+    },
+    "answer": "B",
+    "hint": "Write the concentration as a power of 10.",
+    "formula": "pH ≈ −log₁₀([H⁺] / mol dm⁻³)",
+    "unitNote": "1 dm³ = 1000 cm³",
+    "concept": {
+      "stem": "How many moles of H⁺ are produced when 1 mole of HCl ionises completely?",
+      "choices": {
+        "A": "0",
+        "B": "1",
+        "C": "2",
+        "D": "3"
+      },
+      "answer": "B",
+      "hint": "Look at the subscript of H in HCl."
+    },
+    "extension": {
+      "stem": "The original solution is diluted with water to ten times its original volume. Explain the changes in the number of moles of H⁺, [H⁺], and pH.",
+      "points": [
+        ["volume increases tenfold", "volume increases 10 times", "volume is 10 times"],
+        ["moles of H+ unchanged", "amount of H+ unchanged", "number of moles of H+ remains the same", "moles of hydrogen ions unchanged", "moles of H+ do not change", "moles of H+ does not change"],
+        ["concentration becomes one-tenth", "concentration decreases tenfold", "0.001 mol dm-3", "concentration is 1/10"],
+        ["pH increases by 1", "pH rises by 1", "pH goes up by 1"],
+        ["pH = 3", "pH=3", "pH becomes 3"]
+      ],
+      "reference": "When the volume increases tenfold, the number of moles of H⁺ remains unchanged, so [H⁺] becomes one-tenth of the original (0.001 mol dm⁻³). By the negative logarithmic relationship, pH increases by 1, giving pH = 3."
+    }
+  },
+  {
+    "id": "atom01",
+    "version": 1,
+    "unit": "Atomic Structure",
+    "pool": "visit",
+    "stem": "How many electrons does a neutral atom with atomic number 6 have?",
+    "choices": {
+      "A": "3",
+      "B": "6",
+      "C": "12",
+      "D": "18"
+    },
+    "answer": "B"
+  }
+]

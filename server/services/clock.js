@@ -40,13 +40,13 @@ export function examCountdown(todayStr, examDateStr = DEFAULT_EXAM_DATE) {
   const days = Math.round((dayToUtcMs(examDateStr) - dayToUtcMs(todayStr)) / MS_PER_DAY);
   let milestone;
   if (days < 0) {
-    milestone = '辛苦了';
+    milestone = 'Exam completed — well done!';
   } else if (days === 0) {
-    milestone = '今天考試';
+    milestone = 'Exam Day — good luck!';
   } else if (days <= 30) {
-    milestone = `尚餘 ${days} 天，每天重溫一個易錯概念。`;
+    milestone = `${days} days left — review one tricky concept each day.`;
   } else {
-    milestone = `還有 ${days} 天，今天先試一題。`;
+    milestone = `${days} days left — try a practice question today.`;
   }
   return { examDate: examDateStr, today: todayStr, days, milestone };
 }
