@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.chemlab.server</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Applications/Node24/bin/node</string>
+    <string>server/main.js</string>
+  </array>
+
+  <key>WorkingDirectory</key>
+  <string>/Users/kw/KW_PROCOWORK/CHEM LAB/ChemLab</string>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>NODE_ENV</key>
+    <string>production</string>
+    <key>HOST</key>
+    <string>127.0.0.1</string>
+    <key>PORT</key>
+    <string>3100</string>
+    <key>DB_PATH</key>
+    <string>/Users/kw/ChemPrivate/class.sqlite</string>
+    <key>QUESTION_DB_PATH</key>
+    <string>/Users/kw/ChemPrivate/questions.json</string>
+  </dict>
+
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>/Users/kw/ChemPrivate/chemlab.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/kw/ChemPrivate/chemlab.err.log</string>
+</dict>
+</plist>

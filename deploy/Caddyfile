@@ -1,0 +1,9 @@
+# School LAN HTTPS reverse proxy for 微光化學室 (ChemLab)
+# Replace chemlab.school.local and cert paths with your school LAN domain & trusted cert.
+chemlab.school.local {
+    tls /Users/kw/ChemPrivate/certs/chemlab.crt /Users/kw/ChemPrivate/certs/chemlab.key
+    reverse_proxy 127.0.0.1:3100 {
+        header_up X-Forwarded-Proto https
+        header_up X-Forwarded-Host {host}
+    }
+}
