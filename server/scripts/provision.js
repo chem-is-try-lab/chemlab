@@ -1,0 +1,98 @@
+import { writeFileSync, chmodSync, mkdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { openDatabase } from '../db.js';
+import { generateInitialPassword, hashPassword } from '../services/auth.js';
+
+/**
+ * Provision class_01..class_30 and teacher with unique scrypt hashes,
+ * seed bench_1 at (3,2), no theme, no wear.
+ * Hashes run outside SQLite transaction with max 4 concurrent scrypt jobs.
+ */
+export async function provisionClassroom(db, { now = Math.floor(Date.now() / 1000), studentCount = 30 } = {}) {
+  const accounts = [];
+  for (let i = 1; i <= studentCount; i++) {
+    const num = String(i).padStart(2, '0');
+    accounts.push({
+      username: `class_${num}`,
+      displayName: `${num}號同學`,
+      role: 'student',
+      password: generateInitialPassword()
+    });
+  }
+  accounts.push({
+    username: 'teacher',
+    displayName: '化學老師',
+    role: 'teacher',
+    password: generateInitialPassword()
+  });
+
+  const existingRows = db.prepare('SELECT username FROM students').all();
+  const existingSet = new Set(existingRows.map((r) => r.username));
+  const pending = accounts.filter((a) => !existingSet.has(a.username));
+
+  const hashed = await Promise.all(
+    pending.map(async (acc) => ({
+      ...acc,
+      hash: await hashPassword(acc.password)
+    }))
+  );
+
+  const insertStudent = db.prepare(
+    `INSERT INTO students(username, password_hash, must_change, display_name, role, free_items_claimed, level, exp, tokens, avatar, avatar_rev)
+     VALUES(?, ?, 1, ?, ?, 0, 1, 0, 0, '{}', 0)`
+  );
+  const insertSeedBench = db.prepare(
+    "INSERT INTO inventory(student_id, item_id, variant_id, source, acquired_at) VALUES(?, 'bench', 'bench_1', 'seed', ?)"
+  );
+  const insertLayout = db.prepare(
+    'INSERT INTO lab_layouts(student_id, revision, theme_id, placements, updated_at) VALUES(?, 0, NULL, ?, ?)'
+  );
+
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    for (const acc of hashed) {
+      const stuRes = insertStudent.run(acc.username, acc.hash, acc.displayName, acc.role);
+      const studentId = Number(stuRes.lastInsertRowid);
+      const invRes = insertSeedBench.run(studentId, now);
+      const invId = Number(invRes.lastInsertRowid);
+      const initialPlacements = [
+        { id: invId, item_id: 'bench', variant_id: 'bench_1', x: 3, z: 2, rotation: 0, w: 2, d: 1 }
+      ];
+      insertLayout.run(studentId, JSON.stringify(initialPlacements), now);
+    }
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+
+  return hashed.map(({ username, displayName, role, password }) => ({
+    username,
+    displayName,
+    role,
+    password
+  }));
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const dbPath = process.env.DB_PATH || join(process.env.HOME || '/tmp', 'ChemPrivate', 'class.sqlite');
+  const outPath = process.env.OUT_PATH || join(dirname(dbPath), 'initial_passwords.txt');
+  const studentCount = process.env.STUDENT_COUNT ? Number(process.env.STUDENT_COUNT) : 30;
+  if (!Number.isInteger(studentCount) || studentCount < 1 || studentCount > 100) {
+    throw new Error(`Invalid STUDENT_COUNT (expected integer 1..100): ${process.env.STUDENT_COUNT}`);
+  }
+  const db = openDatabase(dbPath);
+  const created = await provisionClassroom(db, { studentCount });
+  db.close();
+
+  if (created.length === 0) {
+    console.log('All 31 accounts already provisioned; no new passwords generated.');
+  } else {
+    mkdirSync(dirname(outPath), { recursive: true, mode: 0o700 });
+    const lines = created.map((c) => `${c.username}\t${c.role}\t${c.displayName}\t${c.password}`).join('\n') + '\n';
+    writeFileSync(outPath, lines, { mode: 0o600 });
+    chmodSync(outPath, 0o600);
+    console.log(`Provisioned ${created.length} accounts. Initial passwords written once (0600) to: ${outPath}`);
+  }
+}
