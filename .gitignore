@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.blend[0-9]*
+*.sqlite*
+.env*
+data/*
+!data/questions_sample.json
+.DS_Store

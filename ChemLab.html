@@ -1,0 +1,4130 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>微光化學室 · 技術藍本</title><style>
+body{margin:auto;max-width:1040px;padding:0 5% 10vh;background:#fcfaf4;color:#263e3b;font:17px/1.8 system-ui}nav{background:#204e48;position:sticky;top:0;display:flex;overflow:auto;white-space:nowrap;border-radius:0 0 14px 14px}a{color:#fff3d9;text-decoration:none;padding:12px 15px}a:hover{background:#43796d}section{scroll-margin-top:80px}h1{margin:2em 0 .5em;color:#18584d;line-height:1.3}section:first-of-type h1{font-size:3em}h2{color:#9a572b;font-size:1.25em}pre{background:#203d3b;color:#fff6da;padding:1em;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}table{display:block;overflow:auto;border-collapse:collapse;font-size:15px}td,th{padding:8px 12px;border-bottom:1px solid #ddd8c9;min-width:58px}th{background:#c9e6da;text-align:left}tr:nth-child(even){background:#f0efe6}summary{cursor:pointer;padding:12px;color:#155545;border-bottom:1px solid #cbdbce}strong{color:#a25629}@media print{nav{display:none}section{break-before:page}pre{background:white;color:black}}
+</style><nav><a href="#p0">總覽</a><a href="#p1">架構</a><a href="#p2">3D</a><a href="#p3">資料庫</a><a href="#p4">API</a><a href="#p5">經濟</a><a href="#p6">驗收</a><a href="#p7">原始碼</a></nav><section id="p0"><h1 id="微光化學室">微光化學室</h1>
+<p>香港 DSE 化學 · 30 位學生與 1 位老師 · Mac mini 本機部署</p>
+<p>這是六份技術藍本與可執行範例。先閱讀 01，再以 06 作開發清單。完整
+SQL、模型腳本、資料與載入器均在同名資料夾，HTML 版附原始碼。考期
+2027-04-20 只供示範。開班前請替換正式日期和私人題庫。尚未實作完整遊戲及
+API 服務。</p>
+</section><section id="p1"><h1 id="01-微光化學室mac-mini-架構">01　微光化學室｜Mac mini 架構</h1>
+<p>一班一個資料庫。用 Node.js 24 LTS 的
+node:sqlite、單一寫入程序、Fastify 5 和原生 ES modules +
+Three.js。學生各自編輯自己的房間，探訪讀取快照，場主在訪客裝置上播放動畫，無需同步連線。Blender
+只在製作時執行。</p>
+<h2 id="檔案分工">檔案分工</h2>
+<p>星號表示階段 1
+待建。其餘為本包提供的範例。專案根目錄永不直接對外服務。</p>
+<pre><code>config/gameConfig.js       伺服器設定、香港時區、考期、等級、簽到、獎勵、燈光
+config/catalog.json        商品唯一來源，含全部變體
+data/questions_sample.json 示範題型，僅限測試
+server/schema.sql          首次建庫
+server/catalog.js          新庫商品匯入，後續變更另寫 migration
+server/main.js *           Fastify、Cookie、CSRF、限制流量、靜態白名單
+server/routes/*.js *       auth / classroom / labs / study / visits / quests
+server/services/*.js *     transactions / layout / grading / import / clock
+server/scripts/*.js *      建帳、重設密碼、備份、還原
+client/models.js           GLB 載入與備援
+client/index.html *        Vite 入口
+client/src/*               room、avatar、input、drawer、study、api
+blender_assets/            beakers.py、beakers.blend
+assets/models/             beakers.glb；後續依 catalog.glbUrl 增加
+tests/check.js             基本整合測試
+dist/ *                    只發布前端編譯輸出與白名單模型</code></pre>
+<h2 id="mac-開工">Mac 開工</h2>
+<p>安裝 Node 24、Blender 4.3 或相容
+4.x。在解壓目錄執行以下指令。前三行可直接驗證本包，後兩行供建立應用程式時使用。</p>
+<pre><code>node -v
+npm ci
+npm test
+npm install fastify@5 @fastify/cookie @fastify/static @fastify/rate-limit
+npm install -D vite
+
+umask 077
+mkdir -p &quot;$HOME/ChemPrivate/backups&quot;
+export QUESTION_DB_PATH=&quot;$HOME/ChemPrivate/questions.json&quot;
+export DB_PATH=&quot;$HOME/ChemPrivate/class.sqlite&quot;</code></pre>
+<p>正式題庫使用與 sample 相同的 UTF-8 JSON 陣列。production
+必須明確提供兩個絕對路徑，realpath
+檢查拒絕公開目錄、示範檔與連結逃逸。缺檔、重複 id/version、空
+rubric、答案不屬選項或 main 缺 concept/extension
+均拒絕整批匯入。先驗證再交易寫入私庫，保留舊版本給未完成題。題庫更新只新增版本，同一
+qid 不重發獎。建置不得 import gameConfig 到 client，僅透過 bootstrap
+輸出白名單。</p>
+<h2 id="課室上線設計">課室上線設計</h2>
+<ol type="1">
+<li>準備 class_01 至 class_30 和 teacher。逐人
+randomBytes(12).toString('base64url')，獨立 16-byte salt，非同步 scrypt
+N=32768,r=8,p=3,maxmem=64MiB，雜湊連參數保存。限制同時 4
+個雜湊工作。初密只輸出一次至私有 0600 名單，個別派發後清除。首次改密至少
+12 字元，撤銷舊 session。每人同交易建立 bench_1，放
+(3,2)，無主題、無裝備。老師可用同一商店和練習功能，無權更改學生餘額。</li>
+<li>完成入口後以 vite build client --outDir ../dist 打包，Fastify 只掛
+dist 與 /assets/models，綁 127.0.0.1:3100。Mac 用 launchd LaunchAgent
+指定 node 絕對路徑、WorkingDirectory、環境與
+KeepAlive。接電時停用自動睡眠。校內 DNS 指向固定 LAN IP，Caddy
+以校方信任憑證代理 HTTPS 至 3100，防火牆只開校內 443，確認 Wi-Fi
+允許學生到主機。毋須公開轉發。iPad Safari、手機與電腦掃同一網址。</li>
+<li>只記請求 ID、狀態與延遲。禁記 cookie、作答、題文及密碼。每晚用
+node:sqlite backup 建一致快照，連題庫加密備份，輪替 14
+日。每週還原到空目錄驗 integrity_check、foreign_key_check
+和帳本。學期末按校方保存政策刪除。Git 追蹤
+migration、lockfile、腳本與小模型，大型 .blend 用 Git
+LFS。更新前備份，失敗還原相配的程式版本與快照。</li>
+</ol>
+</section><section id="p2"><h1 id="02-blender-製作畫面與操作">02　Blender 製作、畫面與操作</h1>
+<h2 id="可重建的發光燒杯組">可重建的發光燒杯組</h2>
+<pre><code>export PATH=&quot;/Applications/Blender.app/Contents/MacOS:$PATH&quot;
+blender --background --factory-startup --python-exit-code 1 --python blender_assets/beakers.py</code></pre>
+<p>從專案根執行。腳本會覆寫同名 .blend 和
+GLB，手工精修先另存。輸出為圓瓷托盤、三個不同高低的開口杯、杯沿、刻度、發光液面與氣泡。原點為父節點底心，模型朝
+Blender −Y，匯出 +Y up 後面向 +Z。示範採透明外殼和自發光，AO
+為下列製作步驟。</p>
+<h2 id="資產交接">資產交接</h2>
+<ul>
+<li>Metric scale 1，1 BU 一格。正交三視圖核對占地，每側留 0.04 BU。L
+≤0.50、M ≤1.20、H ≤2.60 BU。套用 Rotation/Scale、重算法線、Bevel
+0.015–0.05 BU 3–5 段、Shade Smooth 與 Weighted
+Normal。以弧形輪廓、接縫和非對稱小裝飾交代材質。每件普通家具目標 8k
+三角面，展示件 30k，角色 25k。</li>
+<li>Principled BSDF 非金屬 0、粗糙度 0.55–0.85。mat_primary
+主體、mat_accent 邊條、mat_liquid 液體，固定 mat_glass、mat_marks
+不換。避免 .001 後綴。玻璃可用 Transmission 0.2、IOR 1.45，手機改單層
+alpha。發光強度 0.6–1.3，實際照明另設燈。</li>
+<li>AO 烘焙用複本套用修改器。Cycles CPU 64 samples，實體表面 UV0
+獨立展開無重疊，1024² 圖集島距 ≥16 px。所有實體材質建立同一個 Non-Color
+Image Texture 並設為 active，隱藏玻璃、液體，Bake Ambient
+Occlusion，margin 8 px，存 PNG。建立 glTF Material Output
+節點群組，Float 輸入 Occlusion 接 AO 紅通道，匯出後查
+occlusionTexture。柔光另以白色漫反射複本烘 Diffuse Direct + Indirect、關
+Color，低強度乘入灰階底圖，避免烘死色票、方向影或時間。還原透明物與原材質。</li>
+<li>glTF 2.0 Binary，啟用 UV、Normals、Materials、+Y Up，靜物 Apply
+Modifiers，骨架保留蒙皮和 Idle / Walk / Wave
+clips。檢查原點、透明排序與材質名。先輸出未壓縮基準，量測後才加
+Meshopt/KTX2 及匹配解碼器。</li>
+</ul>
+<h2 id="threejs-接線">Three.js 接線</h2>
+<pre><code>import {model} from &#39;./models.js&#39;;
+const v = item.variants.find(x=&gt;x.variant_id===placement.variant_id);
+const obj = await model(item,v.variantMaterialOverrides);
+obj.rotation.y = -placement.rotation*Math.PI/180;
+obj.position.set(placement.x+placement.w/2-4,0,placement.z+placement.d/2-4);
+scene.add(obj);
+const host = await model({actor:true,glbUrl:&#39;/assets/models/host.glb&#39;});
+scene.add(host);</code></pre>
+<p>每次選色由快取原型再
+clone，替換後釋放舊實例材質，幾何與紋理由快取統一釋放。色碼為
+sRGB，粗糙度與 AO 為線性。模型缺失時家具用倒角代理，人物用約 2.22
+頭身膠囊、球體與腮紅。裝備用 Socket_Head / Face / Body /
+Back，正式角色將空節點掛相應骨骼。未完成配件先顯示 UI
+標記，避免家具代理套到頭上。</p>
+<h2 id="場景與視線驗收">場景與視線驗收</h2>
+<p>正交鏡頭位於 (10,14.142,10) 看向原點，方位及俯角 45°。只建 x=−4、z=−4
+兩牆，依房間八角投影計算 frustum，安全框留 6%。H
+拖放預覽吸附最近後牆。每幀從相機向頭、胸、腳與選中格四角投射平行視線，距離較近的遮擋家具整組
+120 ms 淡至原 alpha 的 15%，關 depthWrite，忽略其點選；離開 220 ms
+還原原材質狀態。仍遮擋時完全隱藏該組，提供「顯示全部」切換，名牌獨立螢幕層。編輯時用地面射線及格位清單選被遮物。</p>
+<p>角色從入口 (7,7) BFS 四鄰抽取可達空格，沿最短路以 0.85
+格/秒行走，轉身 slerp 180 ms，停 2–5 秒，點擊揮手並開挑戰。角色碰撞半徑
+0.32，禁斜穿，改版重算路徑。減少動態模式停在入口。</p>
+<p>渲染器輸出
+SRGBColorSpace、ACESFilmicToneMapping、shadowMap.enabled=true、PCFSoftShadowMap。依
+config lighting 套 HemisphereLight 天地色及強度、DirectionalLight
+(4,8,5) 投影 1024²、最近發光物 PointLight 強度 1.1 距離 2.5，晨／暮／夜
+600 ms 插值。手機 DPR 上限 1.5，降級先關局部光陰影及背景特效。</p>
+<p>頂欄常駐「DSE Chemistry · 尚餘 N 天」、Lv、EXP、元素幣。毛玻璃奶白
+#FFF9ED 90%、深墨 #30493F，薄荷選中框配文字，對比
+≥4.5:1。底欄「練習／商店／佈置／探訪／訪客日誌」顯示免費
+n/10、六色票含名稱／鎖級／預覽。上下常駐區共
+≤25dvh，橫屏窄高縮成單列，抽屜浮覆可收合，保留安全區及 44px
+觸控。拖放或點格放置、旋轉、撤回、確認存檔。先出狀態列與代理，再按可見性載入模型。</p>
+</section><section id="p3"><h1 id="03-sqlite-資料字典與交易">03　SQLite 資料字典與交易</h1>
+<p>完整可執行 DDL 見 server/schema.sql。SQLite ≥3.38 且啟用
+JSON。首次啟動以 DatabaseSync 開 DB_PATH，exec 建表，再呼叫
+server/catalog.js 的 seed(db)。後續按 PRAGMA user_version
+遷移，勿重跑初始 DDL。每條連線開 foreign_keys、busy_timeout=5000，WAL
+用本機磁碟。所有時間戳為 UTC Unix 秒，日界線為香港 00:00。布林用
+0/1，JSON 用 TEXT。數值主鍵均為內部 ID。</p>
+<table>
+<thead>
+<tr class="header">
+<th>表</th>
+<th>欄位意義與責任</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>students</td>
+<td>username 登入名固定，password_hash 含演算法參數及 salt，must_change
+首登旗標。display_name 公開暱稱，role 權限。free_items_claimed
+終身領取件數，level 由累積 exp 推算，tokens 可用餘額。avatar
+為插槽到庫存 ID 對照，avatar_rev 防舊寫入。</td>
+</tr>
+<tr class="even">
+<td>sessions</td>
+<td>digest 是隨機 32 bytes cookie 的 SHA-256，student_id
+指擁有人，expires 到期，csrf_hash 驗證寫請求。</td>
+</tr>
+<tr class="odd">
+<td>catalog_items</td>
+<td>item_id 穩定 SKU，name、kind 分類，min_level、price、is_free
+為全款共用規則，w/d 未旋轉寬深，height_tier 對應 heightTier，slot
+裝備位置，glb_url 共用模型。非家具忽略尺寸。</td>
+</tr>
+<tr class="even">
+<td>item_variants</td>
+<td>variant_id 全域唯一，item_id 歸屬，name 款名，overrides 為
+variantMaterialOverrides。只准指定材質槽、六位色碼與有限範圍數值。</td>
+</tr>
+<tr class="odd">
+<td>inventory</td>
+<td>每件一列，student_id、item_id、variant_id 確認持有。source
+為初始／免費／購買／贈送，acquired_at 取得時間，used_at
+消耗時間。移回倉庫只改佈置。</td>
+</tr>
+<tr class="even">
+<td>lab_layouts</td>
+<td>student_id 每人一列，revision 樂觀鎖，theme_id 指主題庫存實例，NULL
+素色。placements 為完整陣列，updated_at 最後保存。</td>
+</tr>
+<tr class="odd">
+<td>visit_logs</td>
+<td>visitor_id 訪客、host_id 場主、visited_at 入場、liked
+本次讚、challenge_done 本次已答對。日誌即時 JOIN students
+取得最新暱稱和造型。</td>
+</tr>
+<tr class="even">
+<td>questions_sample</td>
+<td>qid、version 鎖定題目，unit 單元、pool 分正題及訪客、payload
+完整私有快照。此表亦存正式匯入版本，與原檔同等保密。</td>
+</tr>
+<tr class="odd">
+<td>runs</td>
+<td>student_id、qid/version、visit_id 可空。phase 控制下一步，trials
+僅數正題提交，rev 每次有效作答加一，started_at 開始，solved_at
+正題或訪客答對時間。</td>
+</tr>
+<tr class="even">
+<td>question_attempts</td>
+<td>run_id、seq 按提交順序，stage 當時階段、trial 所屬正題次數，response
+選項或文字，correct 對錯，延伸用 NULL 及 hits/total 命中數，created_at
+交卷。</td>
+</tr>
+<tr class="odd">
+<td>daily_logs</td>
+<td>student_id、day 香港 YYYY-MM-DD，checked_at 簽到時間，streak
+實際連續天數，sim_count、visit_count 已獎次數，last_sim 成功時間。</td>
+</tr>
+<tr class="even">
+<td>simulations</td>
+<td>student_id、inv_id 綁家具，task 伺服器生成題目與答案，expires
+到期、consumed_at 提交，passed 成功旗標。</td>
+</tr>
+<tr class="odd">
+<td>special_quests</td>
+<td>teacher_id 發布者、title 名稱、kind 指標、unit 單元、target
+次數或整數百分比、min_n 最少題數、starts 含起點、ends
+不含終點、claim_until 領取截止不含、reward 額外幣。</td>
+</tr>
+<tr class="even">
+<td>quest_progress</td>
+<td>quest_id、student_id 唯一，value 實績或答對分子、denominator
+樣本數，claimed_at 非空即已領。</td>
+</tr>
+<tr class="odd">
+<td>ledger</td>
+<td>student_id、event 唯一業務事件，dt 幣增減、dx 經驗增減、created_at
+入帳。</td>
+</tr>
+<tr class="even">
+<td>receipts</td>
+<td>student_id、key 唯一操作，request_hash
+綁方法、路徑及標準化內容，result 保存可重播的安全回應。</td>
+</tr>
+</tbody>
+</table>
+<h2 id="寫入順序">寫入順序</h2>
+<p>驗證 session、CSRF、型別後 BEGIN IMMEDIATE。查 receipts，同 key 同
+hash 回原回應，不同內容 409。重新讀取業務狀態及
+revision，在同一交易內執行條件更新、寫 attempts 或 inventory、寫
+ledger、調整餘額和等級、存 receipts，最後 COMMIT。任何錯誤
+ROLLBACK，鎖超時 503 可用同 key 重試。交易內不做網路、雜湊或
+await。登入改密不用 receipts。帳本事件例
+main:42、ext:42、quest:8、day:2027-02-01、sim:9、visit:71、buy:庫存ID。新
+key 仍須通過業務唯一約束。</p>
+<pre><code>UPDATE students SET tokens=tokens-:price
+WHERE id=:me AND level&gt;=:lv AND tokens&gt;=:price;
+INSERT INTO inventory(student_id,item_id,variant_id,source,acquired_at)
+VALUES(:me,:item,:variant,&#39;buy&#39;,:now);</code></pre>
+<p>價格與等級查聯表，UPDATE changes 必須為 1 才可 INSERT。免費只 INSERT
+source='free'，觸發器自增，禁止 API
+另加。庫存禁止刪除及改來源。衣飾同款、主題不可重購，家具可多件。JSON
+內所有權、格位、老師權限、餘額與 ledger 一致性均須服務層檢查，不能只靠
+DDL。</p>
+</section><section id="p4"><h1 id="04-rest-apiv1">04　REST /api/v1</h1>
+<p>同源 HTTPS JSON。以下每列為獨立範例，→ 右側是回應或節錄。建立
+201、一般 200、登出 204。Cookie __Host-lab 為
+Secure、HttpOnly、SameSite=Strict、Path=/，有效 8 小時。登入限同源
+Origin，每帳號及 IP 組合每分鐘 5 次，另設班級共享 IP 上限 120。其餘從
+session 推導本人，寫入驗 Origin 和 X-CSRF-Token，業務寫入再附
+Idempotency-Key UUID。拒絕多餘欄位，正文上限 32 KiB。私有回應
+Cache-Control: no-store，Service Worker 禁快取
+API。禁止把整個題目物件展開傳回。</p>
+<p>錯誤例 {"error":{"code":"FREE_LIMIT","claimed":10}}。400 格式，401
+過期，403 越權或首登未改密，404 未找到，409 重複／舊版本／餘額不足，422
+無效格位或階段，429 冷卻附 retryAfter 秒。答錯是正常 200。</p>
+<h2 id="身分與房間">身分與房間</h2>
+<pre><code>POST /sessions {&quot;username&quot;:&quot;class_01&quot;,&quot;password&quot;:&quot;示例初密&quot;} → {&quot;mustChange&quot;:true,&quot;csrf&quot;:&quot;opaque&quot;}
+PUT /me/password {&quot;old&quot;:&quot;示例初密&quot;,&quot;new&quot;:&quot;僅示意，請使用獨立長密碼&quot;} → {&quot;loginAgain&quot;:true}
+DELETE /sessions/current → 204
+PATCH /me {&quot;display_name&quot;:&quot;小晴&quot;} → {&quot;id&quot;:1,&quot;display_name&quot;:&quot;小晴&quot;}
+GET /class → {&quot;members&quot;:[{&quot;id&quot;:1,&quot;display_name&quot;:&quot;小晴&quot;,&quot;role&quot;:&quot;student&quot;,&quot;avatar&quot;:{}}]}
+GET /bootstrap → {&quot;me&quot;:{&quot;id&quot;:1,&quot;level&quot;:2,&quot;exp&quot;:45,&quot;tokens&quot;:20,&quot;free_items_claimed&quot;:3},&quot;examDate&quot;:&quot;2027-04-20&quot;,&quot;today&quot;:&quot;2027-01-10&quot;,&quot;days&quot;:100,&quot;milestone&quot;:&quot;還有 100 天，今天先試一題。&quot;,&quot;teacherId&quot;:31,&quot;peers&quot;:[2,5,8,9,11,13,16,17,19,23]}
+GET /catalog → {&quot;items&quot;:[{&quot;item_id&quot;:&quot;beakers&quot;,&quot;min_level&quot;:1,&quot;price&quot;:12,&quot;is_free&quot;:false,&quot;variants&quot;:[{&quot;variant_id&quot;:&quot;beakers_2&quot;,&quot;name&quot;:&quot;薄荷清新&quot;}]}]}
+GET /me/inventory → {&quot;items&quot;:[{&quot;id&quot;:41,&quot;item_id&quot;:&quot;bench&quot;,&quot;variant_id&quot;:&quot;bench_1&quot;}]}
+POST /me/free {&quot;item_id&quot;:&quot;f01&quot;,&quot;variant_id&quot;:&quot;f01_1&quot;} → {&quot;id&quot;:42,&quot;free_items_claimed&quot;:4}
+POST /me/purchases {&quot;item_id&quot;:&quot;beakers&quot;,&quot;variant_id&quot;:&quot;beakers_2&quot;} → {&quot;id&quot;:43,&quot;tokens&quot;:8}
+GET /me/lab → {&quot;revision&quot;:2,&quot;theme_id&quot;:null,&quot;placements&quot;:[],&quot;avatar&quot;:{},&quot;avatar_rev&quot;:0}
+PUT /me/lab {&quot;revision&quot;:2,&quot;theme_id&quot;:null,&quot;placements&quot;:[{&quot;id&quot;:41,&quot;item_id&quot;:&quot;bench&quot;,&quot;variant_id&quot;:&quot;bench_1&quot;,&quot;x&quot;:3,&quot;z&quot;:2,&quot;rotation&quot;:90,&quot;w&quot;:1,&quot;d&quot;:2}]} → {&quot;revision&quot;:3}
+PUT /me/avatar {&quot;avatar_rev&quot;:0,&quot;avatar&quot;:{&quot;Face&quot;:55}} → {&quot;avatar_rev&quot;:1}</code></pre>
+<p>暱稱 NFKC、去首尾空格、1–12
+個字素，只收中英文字、數字、內部空格及底線，拒控制符、禁詞及冒認老師；輸出用
+textContent。同名加公開座號區分。首登只准改密或登出，改密撤回所有
+session。正常登入抽同學，bootstrap
+同時回最新公開造型、燈光和推薦。香港日期拆年月日轉 Date.UTC 相減除
+86400000，當日顯示「今天考試」、過後「辛苦了」，30
+天提示「每天重溫一個易錯概念」。午夜及回到前景重取。</p>
+<p>免費查 is_free、等級、變體配對，初始桌禁止領購。正式 catalog 回完整
+JSON。佈置逐件查本人未消耗實例、種類及款式、ID 不重覆。x,z
+為佔地最小角整數 0–7，旋轉限 0/90/180/270，90/270 交換
+w,d，伺服器重算並核對。遍歷 [x,x+w) × [z,z+d) 寫 64 格
+bitset，拒越界、撞格、H 未貼 x=0 或 z=0、入口被占或入口連通空格少於
+6。主題及插槽查本人種類與 slot。UPDATE WHERE revision=舊值，失敗 409
+取新版重新套用。</p>
+<h2 id="學習狀態機">學習狀態機</h2>
+<pre><code>POST /runs {} → {&quot;id&quot;:42,&quot;rev&quot;:0,&quot;phase&quot;:&quot;main&quot;,&quot;stem&quot;:&quot;25 °C 時，0.010 mol dm⁻³ HCl 完全電離，忽略水自電離並以濃度近似活度。pH 是多少？&quot;,&quot;choices&quot;:{&quot;A&quot;:&quot;1&quot;,&quot;B&quot;:&quot;2&quot;,&quot;C&quot;:&quot;3&quot;,&quot;D&quot;:&quot;12&quot;}}
+POST /runs/42/answers {&quot;rev&quot;:0,&quot;stage&quot;:&quot;main&quot;,&quot;choice&quot;:&quot;A&quot;} → {&quot;correct&quot;:false,&quot;phase&quot;:&quot;concept&quot;,&quot;rev&quot;:1,&quot;stem&quot;:&quot;每摩爾 HCl 完全電離產生多少摩爾 H⁺？&quot;,&quot;choices&quot;:{&quot;A&quot;:&quot;0&quot;,&quot;B&quot;:&quot;1&quot;,&quot;C&quot;:&quot;2&quot;,&quot;D&quot;:&quot;3&quot;}}
+POST /runs/42/answers {&quot;rev&quot;:1,&quot;stage&quot;:&quot;concept&quot;,&quot;choice&quot;:&quot;A&quot;} → {&quot;correct&quot;:false,&quot;phase&quot;:&quot;concept&quot;,&quot;rev&quot;:2,&quot;hint&quot;:&quot;留意 HCl 中氫的下標。&quot;}
+POST /runs/42/answers {&quot;rev&quot;:2,&quot;stage&quot;:&quot;concept&quot;,&quot;choice&quot;:&quot;B&quot;} → {&quot;phase&quot;:&quot;main&quot;,&quot;rev&quot;:3,&quot;trial&quot;:2}
+GET /runs/42 → {&quot;phase&quot;:&quot;main&quot;,&quot;rev&quot;:3,&quot;trial&quot;:2}
+POST /runs/42/answers {&quot;rev&quot;:3,&quot;stage&quot;:&quot;main&quot;,&quot;choice&quot;:&quot;B&quot;} → {&quot;phase&quot;:&quot;done&quot;,&quot;rev&quot;:4,&quot;token&quot;:3,&quot;exp&quot;:4}
+POST /runs/51/answers {&quot;rev&quot;:0,&quot;stage&quot;:&quot;main&quot;,&quot;choice&quot;:&quot;B&quot;} → {&quot;phase&quot;:&quot;extension&quot;,&quot;rev&quot;:1,&quot;token&quot;:4,&quot;exp&quot;:5,&quot;stem&quot;:&quot;以水將原溶液稀釋至原體積的十倍。解釋物質的量、濃度與 pH 的變化。&quot;}
+POST /runs/51/extension {&quot;rev&quot;:1,&quot;text&quot;:&quot;體積變為十倍，濃度變為十分之一，pH=3&quot;} → {&quot;phase&quot;:&quot;done&quot;,&quot;percent&quot;:60,&quot;token&quot;:1,&quot;reference&quot;:&quot;體積變為十倍，氫離子物質的量不變，故濃度變為十分之一（0.001 mol dm⁻³）。由負對數關係，pH增加1，即pH=3。&quot;,&quot;points&quot;:[[&quot;體積變為十倍&quot;,true],[&quot;氫離子物質的量不變&quot;,false],[&quot;濃度變為十分之一&quot;,true],[&quot;pH增加1&quot;,false],[&quot;pH=3&quot;,true]]}
+POST /runs/42/skills {&quot;inventoryId&quot;:63,&quot;rev&quot;:0} → {&quot;hint&quot;:&quot;把濃度寫成十的冪。&quot;}</code></pre>
+<p>42、51 示範兩名學生。抽題先續未完，再從未做 qid 最新版隨機選，耗盡回
+{"phase":"empty"}。GET 或轉回 MC 時附當階段
+stem、choices。只接受本人、相符 rev、階段、有效選項，每次有效提交記
+seq=rev+1。正題才加 trials，錯必轉
+concept，概念錯留原階段、對才重開正題。全程不回答案鍵。首次正確才開延伸，允許空白交卷看解析，離頁可續。技能只在
+main 消耗本人未用卡，used_at IS NULL 條件更新，同卡不可重播消耗。</p>
+<p>延伸限 600
+字，按句及換行分段，NFKC、小寫、去空格，逐組比對任一同義短語，數值尾不可接額外數字或小數點。否定前綴「並非／不是」的片段排除，重複只算一次。hits/total
+用整數交叉相乘判 80% 和
+50%，百分比顯示才取整。交卷後即使零分也回所有重點與參考，GET
+完成記錄可重看。關鍵詞會漏判同義句及矛盾句，只供練習獎勵。</p>
+<h2 id="日常社交與教師">日常、社交與教師</h2>
+<pre><code>POST /me/checkins {} → {&quot;streak&quot;:7,&quot;token&quot;:6,&quot;exp&quot;:6,&quot;gift&quot;:&quot;hint&quot;}
+POST /simulations {&quot;inventoryId&quot;:41} → {&quot;id&quot;:9,&quot;kind&quot;:&quot;flame&quot;,&quot;ion&quot;:&quot;Na⁺&quot;,&quot;options&quot;:[&quot;黃色&quot;,&quot;磚紅色&quot;,&quot;淡紫色&quot;],&quot;ttl&quot;:120}
+POST /simulations/9/submit {&quot;choice&quot;:&quot;黃色&quot;} → {&quot;passed&quot;:true,&quot;token&quot;:2,&quot;exp&quot;:3,&quot;remaining&quot;:2}
+POST /peers/refresh {} → {&quot;ids&quot;:[2,4,7,8,11,13,14,16,19,20],&quot;teacherId&quot;:31}
+POST /visits {&quot;hostId&quot;:2} → {&quot;id&quot;:71,&quot;host&quot;:{&quot;id&quot;:2,&quot;display_name&quot;:&quot;小葉&quot;,&quot;avatar&quot;:{&quot;Head&quot;:&quot;a2_3&quot;}},&quot;lab&quot;:{&quot;revision&quot;:9,&quot;theme&quot;:&quot;t1_1&quot;,&quot;placements&quot;:[{&quot;item_id&quot;:&quot;beakers&quot;,&quot;variant_id&quot;:&quot;beakers_2&quot;,&quot;x&quot;:2,&quot;z&quot;:3,&quot;rotation&quot;:0,&quot;w&quot;:1,&quot;d&quot;:1}]}}
+PUT /visits/71/like {&quot;liked&quot;:true} → {&quot;liked&quot;:true}
+GET /me/visitors?limit=20 → {&quot;rows&quot;:[{&quot;id&quot;:71,&quot;visitorId&quot;:1,&quot;display_name&quot;:&quot;小晴&quot;,&quot;avatar&quot;:{&quot;Face&quot;:&quot;a1_2&quot;},&quot;visited_at&quot;:1800000000,&quot;liked&quot;:true,&quot;challenge_done&quot;:false}],&quot;next&quot;:&quot;1800000000,71&quot;}
+POST /visits/71/challenge {} → {&quot;id&quot;:90,&quot;rev&quot;:0,&quot;phase&quot;:&quot;visit&quot;,&quot;stem&quot;:&quot;原子序為 6 的中性原子有多少個電子？&quot;,&quot;choices&quot;:{&quot;A&quot;:&quot;3&quot;,&quot;B&quot;:&quot;6&quot;,&quot;C&quot;:&quot;12&quot;,&quot;D&quot;:&quot;18&quot;}}
+POST /runs/90/answers {&quot;rev&quot;:0,&quot;stage&quot;:&quot;visit&quot;,&quot;choice&quot;:&quot;B&quot;} → {&quot;phase&quot;:&quot;done&quot;,&quot;exp&quot;:3,&quot;token&quot;:0}
+POST /teacher/quests {&quot;title&quot;:&quot;酸鹼小週&quot;,&quot;kind&quot;:&quot;accuracy&quot;,&quot;unit&quot;:&quot;酸與鹼&quot;,&quot;target&quot;:80,&quot;min_n&quot;:5,&quot;starts&quot;:1800000000,&quot;ends&quot;:1800604800,&quot;claim_until&quot;:1800777600,&quot;reward&quot;:12} → {&quot;id&quot;:8}
+GET /quests → {&quot;rows&quot;:[{&quot;id&quot;:8,&quot;value&quot;:4,&quot;denominator&quot;:5,&quot;eligible&quot;:true,&quot;claimed&quot;:false}]}
+POST /quests/8/claim {} → {&quot;claimed&quot;:true,&quot;token&quot;:12}</code></pre>
+<ul>
+<li>簽到先 upsert 當日列，僅 checked_at 為 NULL 才發。昨天有簽則
++1，否則 1。模擬查本人已擺 bench 或 titrate，伺服器抽 Na⁺ 黃、K⁺
+淡紫、Ca²⁺
+磚紅，打亂選項。驗擁有人、時效及未消耗，錯也結束，成功查跨日最近
+last_sim 相隔 ≥600 秒、當日最多 3 次。只接受答案，不接受自行報分。</li>
+<li>推薦查 role='student' AND id&lt;&gt;本人 ORDER BY random() LIMIT
+10，不足全取。老師固定入口。訪問同交易寫 log 和讀最新佈置，公開造型轉
+variant_id。日誌限場主按 (visited_at,id)
+降序游標。只有該訪客能改讚或開挑戰，每訪一次提交，錯即結束。每日不同場主首個成功各
++3 EXP，最多三位，按當日已成功紀錄去重，達限仍可參觀。</li>
+<li>發布限 teacher，生效後凍結。領取限學生，按期間重新查證。solve 計
+solved_at 落期內的不同正題，streak 計期內最長連續簽到日，visit
+計期內成功且獲獎的不同場主，accuracy 用期內單元正題 trial=1
+的答對數／提交數，含未完成錯題，達 min_n 且
+100×分子≥target×分母，期末才可領。其他達標即可領。查時以作答 created_at
+或簽到 checked_at 為準。交易內 upsert 進度、UPDATE WHERE claimed_at IS
+NULL，僅一列變更才記帳。過期 409。</li>
+</ul>
+</section><section id="p5"><h1 id="05-經濟與共通商店">05　經濟與共通商店</h1>
+<table>
+<thead>
+<tr class="header">
+<th>ID</th>
+<th>商品</th>
+<th>類別</th>
+<th style="text-align: right;">Lv</th>
+<th style="text-align: right;">元素幣</th>
+<th>佔格及高度／插槽</th>
+<th style="text-align: right;">款數</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>bench</td>
+<td>素木實驗桌</td>
+<td>starter</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0</td>
+<td>2×1M</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="even">
+<td>f01</td>
+<td>圓凳</td>
+<td>furniture</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0</td>
+<td>1×1L</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="odd">
+<td>f02</td>
+<td>筆筒</td>
+<td>furniture</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0</td>
+<td>1×1L</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="even">
+<td>f03</td>
+<td>試管架</td>
+<td>furniture</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0</td>
+<td>1×1L</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="odd">
+<td>f04</td>
+<td>軟木墊</td>
+<td>furniture</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0</td>
+<td>1×1L</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="even">
+<td>f05</td>
+<td>幼苗盆</td>
+<td>furniture</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0</td>
+<td>1×1M</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="odd">
+<td>f06</td>
+<td>白瓷杯</td>
+<td>furniture</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0</td>
+<td>1×1L</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="even">
+<td>f07</td>
+<td>筆記簿</td>
+<td>furniture</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0</td>
+<td>1×1L</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="odd">
+<td>f08</td>
+<td>小黑板</td>
+<td>furniture</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0</td>
+<td>2×1M</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="even">
+<td>f09</td>
+<td>木矮櫃</td>
+<td>furniture</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0</td>
+<td>2×1M</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="odd">
+<td>f10</td>
+<td>砂時計</td>
+<td>furniture</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0</td>
+<td>1×1L</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="even">
+<td>f11</td>
+<td>毛氈墊</td>
+<td>furniture</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0</td>
+<td>2×1L</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="odd">
+<td>f12</td>
+<td>滴瓶組</td>
+<td>furniture</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0</td>
+<td>1×1L</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="even">
+<td>beakers</td>
+<td>螢光燒杯組</td>
+<td>furniture</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">12</td>
+<td>1×1L</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr class="odd">
+<td>lamp</td>
+<td>蘑菇檯燈</td>
+<td>furniture</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">16</td>
+<td>1×1M</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr class="even">
+<td>trolley</td>
+<td>試劑推車</td>
+<td>furniture</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">25</td>
+<td>1×1M</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr class="odd">
+<td>scope</td>
+<td>顯微鏡</td>
+<td>furniture</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">32</td>
+<td>1×1M</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr class="even">
+<td>titrate</td>
+<td>滴定台</td>
+<td>furniture</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">40</td>
+<td>2×1M</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr class="odd">
+<td>sink</td>
+<td>陶瓷洗槽</td>
+<td>furniture</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">46</td>
+<td>2×1M</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr class="even">
+<td>shelf</td>
+<td>標本架</td>
+<td>furniture</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">60</td>
+<td>2×1H</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr class="odd">
+<td>sofa</td>
+<td>雲朵沙發</td>
+<td>furniture</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">72</td>
+<td>2×1M</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr class="even">
+<td>cabinet</td>
+<td>藥品櫃</td>
+<td>furniture</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">90</td>
+<td>2×1H</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr class="odd">
+<td>prism</td>
+<td>光譜儀</td>
+<td>furniture</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">110</td>
+<td>2×1M</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr class="even">
+<td>hood</td>
+<td>通風櫃</td>
+<td>furniture</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">145</td>
+<td>3×1H</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr class="odd">
+<td>observatory</td>
+<td>星軌觀測台</td>
+<td>furniture</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">210</td>
+<td>2×2H</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr class="even">
+<td>a1</td>
+<td>護目鏡</td>
+<td>wear</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">10</td>
+<td>Face</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr class="odd">
+<td>a2</td>
+<td>貓耳帽</td>
+<td>wear</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">22</td>
+<td>Head</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr class="even">
+<td>a3</td>
+<td>葉芽髮夾</td>
+<td>wear</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">30</td>
+<td>Head</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr class="odd">
+<td>a4</td>
+<td>實驗袍</td>
+<td>wear</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">48</td>
+<td>Body</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr class="even">
+<td>a5</td>
+<td>星砂背包</td>
+<td>wear</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">75</td>
+<td>Back</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr class="odd">
+<td>a6</td>
+<td>月桂冠</td>
+<td>wear</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">130</td>
+<td>Head</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr class="even">
+<td>t1</td>
+<td>晨霧溫室</td>
+<td>theme</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">35</td>
+<td>—</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="odd">
+<td>t2</td>
+<td>海岸研究所</td>
+<td>theme</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">80</td>
+<td>—</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="even">
+<td>t3</td>
+<td>午夜天文館</td>
+<td>theme</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">155</td>
+<td>—</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="odd">
+<td>hint</td>
+<td>概念提示</td>
+<td>skill</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">2</td>
+<td>—</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="even">
+<td>formula</td>
+<td>公式卡</td>
+<td>skill</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">3</td>
+<td>—</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="odd">
+<td>unit</td>
+<td>單位換算卡</td>
+<td>skill</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1</td>
+<td>—</td>
+<td style="text-align: right;">1</td>
+</tr>
+</tbody>
+</table>
+<h2 id="商店規則">商店規則</h2>
+<p>素木桌與素色牆地板隨帳號提供。f01–f12
+任取十件，可重選同款，收納不退額度。所有地面物件獨佔格位，包括小物與墊子，MVP
+暫不堆疊。付費只取得所選款式。六款順序固定，完整 108
+款付費家具及穿戴配色逐筆列於 config/catalog.json。</p>
+<table>
+<thead>
+<tr class="header">
+<th>尾碼</th>
+<th>名稱</th>
+<th>主體</th>
+<th>飾邊</th>
+<th>液體與發光</th>
+<th style="text-align: right;">粗糙度</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>原木奶油</td>
+<td>#F6DBAC</td>
+<td>#AA704E</td>
+<td>#FFAE54</td>
+<td style="text-align: right;">0.78</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>薄荷清新</td>
+<td>#ACDECA</td>
+<td>#326E69</td>
+<td>#41EECE</td>
+<td style="text-align: right;">0.64</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>櫻花粉彩</td>
+<td>#F6BFCB</td>
+<td>#974B68</td>
+<td>#FF799E</td>
+<td style="text-align: right;">0.72</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>星空深藍</td>
+<td>#354D78</td>
+<td>#EBCB82</td>
+<td>#93B8FF</td>
+<td style="text-align: right;">0.46</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>復古胡桃木</td>
+<td>#815543</td>
+<td>#DDB582</td>
+<td>#E3FF97</td>
+<td style="text-align: right;">0.69</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>透明實驗風</td>
+<td>#C9E8F6</td>
+<td>#668599</td>
+<td>#75F4FF</td>
+<td style="text-align: right;">0.22</td>
+</tr>
+</tbody>
+</table>
+<p>透明款主體 opacity 0.73。主題 t1 鼠尾草牆 #DDE9D7 配白橡木
+#E9CDA6、t2 海鹽藍 #C9E4ED 配漂流木 #D3BB9D、t3 靛藍 #374263 配深木
+#745346，預設依序晨／暮／夜，可另切燈光。技能各消耗一張，hint
+回傳思路、formula 顯示適用公式、unit
+顯示換算關係。缺對應資料時不扣卡，使用不減少首答資格。</p>
+<h2 id="升級與產出試算">升級與產出試算</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Lv</th>
+<th style="text-align: right;">1</th>
+<th style="text-align: right;">2</th>
+<th style="text-align: right;">3</th>
+<th style="text-align: right;">4</th>
+<th style="text-align: right;">5</th>
+<th style="text-align: right;">6</th>
+<th style="text-align: right;">7</th>
+<th style="text-align: right;">8</th>
+<th style="text-align: right;">9</th>
+<th style="text-align: right;">10</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>累計 EXP</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">40</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">180</td>
+<td style="text-align: right;">280</td>
+<td style="text-align: right;">410</td>
+<td style="text-align: right;">570</td>
+<td style="text-align: right;">760</td>
+<td style="text-align: right;">990</td>
+<td style="text-align: right;">1260</td>
+</tr>
+<tr class="even">
+<td>距前級</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">40</td>
+<td style="text-align: right;">60</td>
+<td style="text-align: right;">80</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">130</td>
+<td style="text-align: right;">160</td>
+<td style="text-align: right;">190</td>
+<td style="text-align: right;">230</td>
+<td style="text-align: right;">270</td>
+</tr>
+<tr class="odd">
+<td>每日 60 EXP 達成日</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">13</td>
+<td style="text-align: right;">17</td>
+<td style="text-align: right;">21</td>
+</tr>
+</tbody>
+</table>
+<p>等級為已達門檻最高級，Lv10 後仍累計 EXP。正題第 1、2、3、4+
+次答對依序給 (幣,EXP) 為
+(4,5)、(3,4)、(2,3)、(1,2)。概念題無獎，延伸只加 2／1／0 幣。每日簽到依
+(連續日−1) mod 7 取 (1,2)、(2,2)、(2,3)、(3,3)、(3,4)、(4,4)、(6,6
+加提示卡)。</p>
+<p>假設每日十題，六題首答、三題第二次、一題第三次，共 35 幣、45
+EXP。六題延伸有兩題達八成、兩題達五成，其餘未達，共 6 幣。兩次模擬 4
+幣、6 EXP，兩次探訪成功 6 EXP，加簽到週平均 3 幣、24/7 EXP，合計
+<strong>48 幣、60.43 EXP／日</strong>。每週教師任務若另給 14
+幣，平均升至 50 幣。這是情境估算，正題無每日硬上限，但每人每 qid
+只獎一次。三週需至少 210
+道不同正題；正式庫不足時應下調門檻。示例檔只示範一正題及一訪客題。</p>
+</section><section id="p6"><h1 id="06-antigravity階段-1-開發與驗收">06　Antigravity｜階段 1
+開發與驗收</h1>
+<p>按序提交小型 Git
+變更。保留現有檔案契約，每一步補自動測試、執行方法與回滾方法。下列均為交付前門檻。</p>
+<table>
+<thead>
+<tr class="header">
+<th>順序</th>
+<th>開發工作</th>
+<th>可驗收結果</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>01 基線</td>
+<td>跑 npm ci、npm test、Blender 重建，建立 Vite 與 Fastify
+入口、migration、測試私庫</td>
+<td>空機可重建，37 SKU、127
+款、模型三材質槽可讀。正式模式未設題庫即停止。</td>
+</tr>
+<tr class="even">
+<td>02 身分</td>
+<td>建帳、首登改密、暱稱、日曆及素房</td>
+<td>30+1 可獨立登入，第二老師遭拒，跨帳號寫入 403，首登 0 幣 0
+免費件。測 100、30、0、考後及香港跨日。</td>
+</tr>
+<tr class="odd">
+<td>03 學習</td>
+<td>先寫狀態機及交易，再接答題抽屜</td>
+<td>錯→概念錯→概念對→重試成功只發 3 幣；四錯後答對僅 1 幣。舊
+rev、刷新、兩裝置同交不增獎。首答才開延伸，0/49/50/79/80/100%
+均有對照。瀏覽器封包提交前無答案或 rubric。</td>
+</tr>
+<tr class="even">
+<td>04 物品</td>
+<td>商店、倉庫、等級、帳本、技能</td>
+<td>同帳號 20 個不同 key 並發免費領取只成功 10 次。重送同 key
+不重扣。錯款、低級、負餘額、重用技能均拒絕。查 ledger
+合計等於資產增減。</td>
+</tr>
+<tr class="odd">
+<td>05 佈置</td>
+<td>正交場景、佔格驗證、模型、換裝</td>
+<td>旋轉 2×1 後尺寸正確，越界、撞格、他人物品、重複
+ID、封入口、舊版均不能保存。同模型六色並排無串色。404
+有圓滑備援，角色無方塊。</td>
+</tr>
+<tr class="even">
+<td>06 探訪</td>
+<td>抽樣、老師入口、訪客日誌、場主動畫與挑戰</td>
+<td>滿班每次 10
+人無本人及老師。改名換裝後重新讀日誌及房間即更新。按讚可取消。隨機 100
+條路徑無穿模，遮擋淡出後可點場主。第四位成功不加 EXP。</td>
+</tr>
+<tr class="odd">
+<td>07 日常</td>
+<td>簽到、模擬、任務</td>
+<td>第七天送卡、第八天重回首檔、斷簽重置。23:59 完成後 00:01
+仍冷卻。拒過期模擬。四種任務逐一測期界、最少樣本及雙擊只發一次。</td>
+</tr>
+<tr class="even">
+<td>08 製作</td>
+<td>逐件替換代理，烘 AO、三套光色、觸控與可讀性</td>
+<td>以手機直向、iPad 橫直向及桌面截圖比對，常駐 3D 面積
+≥75%，三種燈光下各走一圈，無頭部或目標不可見。付費上架前完成相應模型與插槽檢查。</td>
+</tr>
+<tr class="odd">
+<td>09 試班</td>
+<td>在校內 HTTPS 測 31 人登入、作答、存檔與還原</td>
+<td>記錄機型及網速。目標 50 Mbps LAN 冷啟可操作 ≤2 秒、首批壓縮資源 ≤2
+MB、代表性 iPad ≥30 fps、已登入一般 API p95 &lt;250 ms。連跑 15
+分鐘無重發或遺失。檢查
+/data、/config、DB、備份均不可下載。還原後餘額及房間一致。</td>
+</tr>
+</tbody>
+</table>
+<p>移交時附測試報告、未過門檻清單、Mac
+啟停及備份指令。現附測試只覆蓋部分資料、獎勵及模型，沒有完成
+HTTP、實機或負載測試。</p>
+</section><section id="p7"><h1>附錄　原始碼與 JSON</h1><details><summary>config/gameConfig.js</summary><pre>import {fileURLToPath} from &#x27;node:url&#x27;;
+export const QUESTION_DB_PATH=process.env.QUESTION_DB_PATH || fileURLToPath(new URL(&#x27;../data/questions_sample.json&#x27;,import.meta.url));
+export const examDate=&#x27;2027-04-20&#x27;; // 示範日期，開班前按正式時間表更新
+export const zone=&#x27;Asia/Hong_Kong&#x27;;
+export const levels=[0,40,100,180,280,410,570,760,990,1260];
+export const streak=[[1,2],[2,2],[2,3],[3,3],[3,4],[4,4],[6,6,&#x27;hint&#x27;]];
+export const lighting={ // sky, ground, hemi, key, key強度, local, exposure
+ morning:[&#x27;#fff4dd&#x27;,&#x27;#e3c1ad&#x27;,1.65,&#x27;#fff2d2&#x27;,2.3,&#x27;#73ffe2&#x27;,1],
+ dusk:[&#x27;#ffd0bc&#x27;,&#x27;#ae88a5&#x27;,1.3,&#x27;#ffae77&#x27;,1.9,&#x27;#8efaf1&#x27;,.95],
+ night:[&#x27;#8799d9&#x27;,&#x27;#594a64&#x27;,.68,&#x27;#ffe2a2&#x27;,1.1,&#x27;#ffbf73&#x27;,.88]
+};
+export const caps={simulation:[3,600,2,3],visit:[3,0,0,3]}; // 次數、冷卻秒、幣、EXP
+export const reward=n=&gt;[Math.max(1,5-n),Math.max(2,6-n)]; // n 由後端正題次數得出，從 1 起
+export const bonus=(hit,total)=&gt;hit*5&gt;=total*4?2:hit*2&gt;=total?1:0;
+</pre></details><details><summary>blender_assets/beakers.py</summary><pre>import bpy as b, math as m
+from pathlib import Path
+root=Path(__file__).resolve().parents[1]
+out=root/&#x27;assets/models&#x27;
+out.mkdir(parents=True,exist_ok=True)
+b.ops.wm.read_factory_settings(use_empty=True)
+def material(name,color,glow=0,alpha=1):
+    mat=b.data.materials.new(name)
+    mat.use_nodes=True
+    p=mat.node_tree.nodes.get(&#x27;Principled BSDF&#x27;)
+    for k,v in {&#x27;Base Color&#x27;:(*color,1),&#x27;Roughness&#x27;:.48 if alpha==1 else .2,
+                &#x27;Metallic&#x27;:0,&#x27;Alpha&#x27;:alpha,&#x27;Emission Color&#x27;:(*color,1),&#x27;Emission Strength&#x27;:glow}.items():
+        p.inputs[k].default_value=v
+    if alpha&lt;1: mat.surface_render_method=&#x27;BLENDED&#x27;
+    return mat
+cream=material(&#x27;mat_primary&#x27;,(.91,.72,.43))
+trim=material(&#x27;mat_accent&#x27;,(.14,.5,.41))
+glass=material(&#x27;mat_glass&#x27;,(.62,.89,.96),0,.24)
+juice=material(&#x27;mat_liquid&#x27;,(.08,.86,.6),1.25)
+ink=material(&#x27;mat_marks&#x27;,(1,.97,.84))
+pivot=b.data.objects.new(&#x27;BeakerGarden&#x27;,None)
+b.context.collection.objects.link(pivot)
+def finish(mat,name):
+    ob=b.context.object
+    ob.name=name
+    ob.parent=pivot
+    ob.data.materials.append(mat)
+    for f in ob.data.polygons: f.use_smooth=True
+    return ob
+def disk(x,y,z,r,h,mat,name,bv=.009):
+    b.ops.mesh.primitive_cylinder_add(vertices=48,radius=r,depth=h,location=(x,y,z+h/2))
+    ob=finish(mat,name)
+    mod=ob.modifiers.new(&#x27;Fillet&#x27;,&#x27;BEVEL&#x27;)
+    mod.width=bv
+    mod.segments=4
+    ob.modifiers.new(&#x27;Normals&#x27;,&#x27;WEIGHTED_NORMAL&#x27;)
+def ring(x,y,z,r,t,mat):
+    b.ops.mesh.primitive_torus_add(major_radius=r,minor_radius=t,major_segments=48,minor_segments=10,location=(x,y,z))
+    finish(mat,&#x27;Rim&#x27;)
+disk(0,0,0,.46,.066,cream,&#x27;Porcelain&#x27;,.024)
+ring(0,0,.061,.438,.011,trim)
+for i,(x,y,r,h) in enumerate([(-.155,.092,.176,.46),(.19,.065,.137,.33),(.018,-.213,.105,.245)]):
+    z=.066
+    disk(x,y,z,r,.023,trim,&#x27;Foot&#x27;)
+    b.ops.mesh.primitive_cylinder_add(vertices=48,radius=r,depth=h,end_fill_type=&#x27;NOTHING&#x27;,location=(x,y,z+h/2))
+    wall=finish(glass,&#x27;OpenGlass&#x27;)
+    wall.data.materials[0].use_backface_culling=False
+    ring(x,y,z+h,r,.011,ink)
+    top=z+.60*h
+    disk(x,y,z+.023,r-.009,top-z-.023,juice,&#x27;Solution&#x27;)
+    ring(x,y,top-.003,r-.015,.006,juice)
+    for j in range(4):
+        b.ops.mesh.primitive_uv_sphere_add(segments=16,ring_count=8,location=(x,y-r-.002,z+h*(.32+.15*j)))
+        finish(ink,&#x27;Scale&#x27;).scale=(r*(.32 if j%2==0 else .18),.004,.005)
+    for j in range(3):
+        b.ops.mesh.primitive_uv_sphere_add(segments=16,ring_count=8,radius=.009+.003*j,location=(x+r*.38*m.cos(j*3),y+r*.36*m.sin(j*3),top+.026+j*.034))
+        finish(juice,&#x27;Pearl&#x27;)
+b.context.scene.unit_settings.system=&#x27;METRIC&#x27;
+b.ops.wm.save_as_mainfile(filepath=str(root/&#x27;blender_assets/beakers.blend&#x27;))
+b.ops.export_scene.gltf(filepath=str(out/&#x27;beakers.glb&#x27;),export_format=&#x27;GLB&#x27;,export_yup=True,export_apply=True,export_materials=&#x27;EXPORT&#x27;)
+</pre></details><details><summary>client/models.js</summary><pre>import * as T from &#x27;three&#x27;;
+import {GLTFLoader} from &#x27;three/addons/loaders/GLTFLoader.js&#x27;;
+import {clone} from &#x27;three/addons/utils/SkeletonUtils.js&#x27;;
+import {RoundedBoxGeometry} from &#x27;three/addons/geometries/RoundedBoxGeometry.js&#x27;;
+const cache=new Map(), loader=new GLTFLoader();
+function fallback(actor,[w,d]){
+ const g=new T.Group();
+ function part(geometry,name,color,x,y,z){
+  const m=new T.MeshStandardMaterial({color,roughness:.7});m.name=name;
+  const obj=new T.Mesh(geometry,m);obj.position.set(x,y,z);g.add(obj);return obj;
+ }
+ if(!actor){
+  part(new RoundedBoxGeometry(w-.12,.36,d-.12,5,.085),&#x27;mat_primary&#x27;,0xf2dbb1,0,.18,0);
+  part(new RoundedBoxGeometry(w-.08,.08,d-.08,4,.035),&#x27;mat_accent&#x27;,0x76b3a1,0,.39,0);
+  return g;
+ }
+ const ball=(r,...a)=&gt;part(new T.SphereGeometry(r,32,20),...a);
+ ball(.29,&#x27;skin&#x27;,0xffdcba,0,1,0);
+ part(new T.CapsuleGeometry(.186,.15,10,24),&#x27;mat_primary&#x27;,0x69bcae,0,.49,0);
+ for(const s of [-1,1]){
+  ball(.026,&#x27;eye&#x27;,0x463332,.106*s,1,.269);
+  ball(.047,&#x27;blush&#x27;,0xf79491,.155*s,.933,.239).scale.set(1,.54,.24);
+  part(new T.CapsuleGeometry(.067,.13,8,16),&#x27;skin&#x27;,0xffdcba,.215*s,.5,0).rotation.z=.25*s;
+  part(new T.CapsuleGeometry(.082,.13,8,16),&#x27;mat_accent&#x27;,0x926447,.092*s,.147,0);
+ }
+ for(const [n,y,z] of [[&#x27;Head&#x27;,1.28,0],[&#x27;Body&#x27;,.5,0],[&#x27;Face&#x27;,1,.29],[&#x27;Back&#x27;,.54,-.18]]){
+  const p=new T.Group();p.name=&#x27;Socket_&#x27;+n;p.position.set(0,y,z);g.add(p);
+ }
+ return g;
+}
+export function style(root,overrides={}){
+ root.traverse(o=&gt;{
+  if(!o.isMesh)return;
+  const copy=m=&gt;{
+   const v=m.clone(),p=overrides[m.name]||{};
+   for(const k of [&#x27;color&#x27;,&#x27;emissive&#x27;])if(p[k]&amp;&amp;v[k])v[k].set(p[k]);
+   for(const k of [&#x27;roughness&#x27;,&#x27;metalness&#x27;,&#x27;emissiveIntensity&#x27;,&#x27;opacity&#x27;])if(Number.isFinite(p[k]))v[k]=p[k];
+   if(v.opacity&lt;1){v.transparent=true;v.depthWrite=false}
+   return v;
+  };
+  o.material=Array.isArray(o.material)?o.material.map(copy):copy(o.material);
+  o.castShadow=!([o.material].flat().some(m=&gt;m.transparent));o.receiveShadow=true;
+ });
+ return root;
+}
+export async function model({glbUrl,footprint=[1,1],actor=false},variantMaterialOverrides={}){
+ let root;
+ if(glbUrl)try{
+  if(!cache.has(glbUrl))cache.set(glbUrl,loader.loadAsync(glbUrl));
+  const asset=await cache.get(glbUrl);root=clone(asset.scene);root.animations=asset.animations;
+ }catch(err){cache.delete(glbUrl);console.warn(&#x27;Asset fallback&#x27;,glbUrl,err.message)}
+ return style(root||fallback(actor,footprint),variantMaterialOverrides);
+}
+</pre></details><details><summary>server/schema.sql</summary><pre>PRAGMA foreign_keys=ON;
+PRAGMA journal_mode=WAL;
+PRAGMA busy_timeout=5000;
+BEGIN;
+CREATE TABLE students(
+ id INTEGER PRIMARY KEY, username TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL,
+ must_change INTEGER NOT NULL DEFAULT 1 CHECK(must_change IN(0,1)),
+ display_name TEXT NOT NULL CHECK(length(display_name) BETWEEN 1 AND 24),
+ role TEXT NOT NULL DEFAULT &#x27;student&#x27; CHECK(role IN(&#x27;student&#x27;,&#x27;teacher&#x27;)),
+ free_items_claimed INTEGER NOT NULL DEFAULT 0 CHECK(free_items_claimed BETWEEN 0 AND 10),
+ level INTEGER NOT NULL DEFAULT 1 CHECK(level BETWEEN 1 AND 10),
+ exp INTEGER NOT NULL DEFAULT 0 CHECK(exp&gt;=0),tokens INTEGER NOT NULL DEFAULT 0 CHECK(tokens&gt;=0),
+ avatar TEXT NOT NULL DEFAULT &#x27;{}&#x27; CHECK(json_type(avatar)=&#x27;object&#x27;), avatar_rev INTEGER NOT NULL DEFAULT 0
+) STRICT;
+CREATE UNIQUE INDEX teacher_only ON students(role) WHERE role=&#x27;teacher&#x27;;
+CREATE TABLE sessions(
+ digest TEXT PRIMARY KEY,student_id INTEGER NOT NULL REFERENCES students,expires INTEGER NOT NULL,csrf_hash TEXT NOT NULL
+) STRICT;
+CREATE TABLE catalog_items(
+ item_id TEXT PRIMARY KEY,name TEXT NOT NULL,kind TEXT NOT NULL CHECK(kind IN(&#x27;starter&#x27;,&#x27;furniture&#x27;,&#x27;wear&#x27;,&#x27;theme&#x27;,&#x27;skill&#x27;)),
+ min_level INTEGER NOT NULL CHECK(min_level BETWEEN 1 AND 10),price INTEGER NOT NULL CHECK(price&gt;=0),
+ is_free INTEGER NOT NULL CHECK(is_free IN(0,1)), w INTEGER NOT NULL CHECK(w BETWEEN 1 AND 8),
+ d INTEGER NOT NULL CHECK(d BETWEEN 1 AND 8),height_tier TEXT NOT NULL CHECK(height_tier IN(&#x27;L&#x27;,&#x27;M&#x27;,&#x27;H&#x27;)),
+ slot TEXT,glb_url TEXT, CHECK((price&gt;0 AND is_free=0 AND kind!=&#x27;starter&#x27;) OR
+ (price=0 AND ((kind=&#x27;starter&#x27; AND is_free=0) OR (kind=&#x27;furniture&#x27; AND is_free=1))))
+) STRICT;
+CREATE TABLE item_variants(
+ variant_id TEXT PRIMARY KEY,item_id TEXT NOT NULL REFERENCES catalog_items,name TEXT NOT NULL,
+ overrides TEXT NOT NULL CHECK(json_type(overrides)=&#x27;object&#x27;), UNIQUE(item_id,variant_id)
+) STRICT;
+CREATE TABLE inventory(
+ id INTEGER PRIMARY KEY,student_id INTEGER NOT NULL REFERENCES students,item_id TEXT NOT NULL,variant_id TEXT NOT NULL,
+ source TEXT NOT NULL CHECK(source IN(&#x27;seed&#x27;,&#x27;free&#x27;,&#x27;buy&#x27;,&#x27;gift&#x27;)), acquired_at INTEGER NOT NULL,used_at INTEGER,
+ FOREIGN KEY(item_id,variant_id) REFERENCES item_variants(item_id,variant_id)
+) STRICT;
+CREATE INDEX owned ON inventory(student_id,item_id,variant_id);
+CREATE UNIQUE INDEX one_seed ON inventory(student_id) WHERE source=&#x27;seed&#x27;;
+CREATE TRIGGER grant_check BEFORE INSERT ON inventory BEGIN
+ SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM catalog_items c WHERE c.item_id=NEW.item_id AND
+ ((NEW.source=&#x27;free&#x27; AND c.is_free=1) OR (NEW.source=&#x27;seed&#x27; AND c.kind=&#x27;starter&#x27;) OR
+ (NEW.source=&#x27;buy&#x27; AND c.price&gt;0) OR (NEW.source=&#x27;gift&#x27; AND c.kind=&#x27;skill&#x27;)))
+ THEN RAISE(ABORT,&#x27;SOURCE&#x27;) END;
+ SELECT CASE WHEN NEW.source=&#x27;free&#x27; AND (SELECT free_items_claimed FROM students WHERE id=NEW.student_id)&gt;=10
+ THEN RAISE(ABORT,&#x27;FREE_LIMIT&#x27;) END;
+END;
+CREATE TRIGGER free_count AFTER INSERT ON inventory WHEN NEW.source=&#x27;free&#x27; BEGIN
+ UPDATE students SET free_items_claimed=free_items_claimed+1 WHERE id=NEW.student_id;
+END;
+CREATE TABLE lab_layouts(
+ student_id INTEGER PRIMARY KEY REFERENCES students,revision INTEGER NOT NULL DEFAULT 0,
+ theme_id INTEGER REFERENCES inventory, placements TEXT NOT NULL DEFAULT &#x27;[]&#x27; CHECK(json_type(placements)=&#x27;array&#x27;), updated_at INTEGER NOT NULL
+) STRICT;
+CREATE TABLE visit_logs(
+ id INTEGER PRIMARY KEY,visitor_id INTEGER NOT NULL REFERENCES students,host_id INTEGER NOT NULL REFERENCES students,
+ visited_at INTEGER NOT NULL,liked INTEGER NOT NULL DEFAULT 0 CHECK(liked IN(0,1)),
+ challenge_done INTEGER NOT NULL DEFAULT 0 CHECK(challenge_done IN(0,1)),CHECK(visitor_id!=host_id)
+) STRICT;
+CREATE INDEX guests ON visit_logs(host_id,visited_at DESC,id DESC);
+CREATE TABLE questions_sample(
+ qid TEXT NOT NULL,version INTEGER NOT NULL,unit TEXT NOT NULL,pool TEXT NOT NULL CHECK(pool IN(&#x27;main&#x27;,&#x27;visit&#x27;)),
+ payload TEXT NOT NULL CHECK(json_type(payload)=&#x27;object&#x27;),PRIMARY KEY(qid,version)
+) STRICT;
+CREATE TABLE runs(
+ id INTEGER PRIMARY KEY,student_id INTEGER NOT NULL REFERENCES students,qid TEXT NOT NULL,version INTEGER NOT NULL,
+ visit_id INTEGER UNIQUE REFERENCES visit_logs,phase TEXT NOT NULL CHECK(phase IN(&#x27;main&#x27;,&#x27;concept&#x27;,&#x27;extension&#x27;,&#x27;visit&#x27;,&#x27;done&#x27;)),
+ trials INTEGER NOT NULL DEFAULT 0 CHECK(trials&gt;=0),rev INTEGER NOT NULL DEFAULT 0,started_at INTEGER NOT NULL,solved_at INTEGER,
+ FOREIGN KEY(qid,version) REFERENCES questions_sample
+) STRICT;
+CREATE UNIQUE INDEX once_main ON runs(student_id,qid) WHERE visit_id IS NULL;
+CREATE UNIQUE INDEX active_main ON runs(student_id) WHERE visit_id IS NULL AND phase!=&#x27;done&#x27;;
+CREATE TABLE question_attempts(
+ run_id INTEGER NOT NULL REFERENCES runs,seq INTEGER NOT NULL,stage TEXT NOT NULL CHECK(stage IN(&#x27;main&#x27;,&#x27;concept&#x27;,&#x27;extension&#x27;,&#x27;visit&#x27;)),
+ trial INTEGER NOT NULL, response TEXT NOT NULL,correct INTEGER CHECK(correct IN(0,1)),hits INTEGER,total INTEGER,
+ created_at INTEGER NOT NULL,PRIMARY KEY(run_id,seq)
+) STRICT;
+CREATE UNIQUE INDEX one_extension ON question_attempts(run_id) WHERE stage=&#x27;extension&#x27;;
+CREATE TABLE daily_logs(
+ student_id INTEGER NOT NULL REFERENCES students,day TEXT NOT NULL,checked_at INTEGER,streak INTEGER NOT NULL DEFAULT 0,
+ sim_count INTEGER NOT NULL DEFAULT 0 CHECK(sim_count BETWEEN 0 AND 3),last_sim INTEGER,
+ visit_count INTEGER NOT NULL DEFAULT 0 CHECK(visit_count BETWEEN 0 AND 3),PRIMARY KEY(student_id,day)
+) STRICT;
+CREATE TABLE simulations(
+ id INTEGER PRIMARY KEY,student_id INTEGER NOT NULL REFERENCES students,inv_id INTEGER NOT NULL REFERENCES inventory,
+ task TEXT NOT NULL CHECK(json_valid(task)),expires INTEGER NOT NULL,consumed_at INTEGER,passed INTEGER CHECK(passed IN(0,1))
+) STRICT;
+CREATE TABLE special_quests(
+ id INTEGER PRIMARY KEY,teacher_id INTEGER NOT NULL REFERENCES students,title TEXT NOT NULL,
+ kind TEXT NOT NULL CHECK(kind IN(&#x27;solve&#x27;,&#x27;streak&#x27;,&#x27;visit&#x27;,&#x27;accuracy&#x27;)),unit TEXT,
+ target INTEGER NOT NULL CHECK(target&gt;0),min_n INTEGER NOT NULL DEFAULT 1 CHECK(min_n&gt;0),
+ starts INTEGER NOT NULL,ends INTEGER NOT NULL,claim_until INTEGER NOT NULL,reward INTEGER NOT NULL CHECK(reward BETWEEN 1 AND 100),
+ CHECK(starts&lt;ends AND ends&lt;=claim_until),CHECK(kind!=&#x27;accuracy&#x27; OR (unit IS NOT NULL AND target&lt;=100))
+) STRICT;
+CREATE TABLE quest_progress(
+ quest_id INTEGER NOT NULL REFERENCES special_quests,student_id INTEGER NOT NULL REFERENCES students,
+ value INTEGER NOT NULL DEFAULT 0,denominator INTEGER NOT NULL DEFAULT 0,claimed_at INTEGER,PRIMARY KEY(quest_id,student_id)
+) STRICT;
+CREATE TABLE ledger(
+ student_id INTEGER NOT NULL REFERENCES students,event TEXT NOT NULL,dt INTEGER NOT NULL,dx INTEGER NOT NULL,
+ created_at INTEGER NOT NULL,PRIMARY KEY(student_id,event)
+) STRICT;
+CREATE TABLE receipts(
+ student_id INTEGER NOT NULL REFERENCES students,key TEXT NOT NULL,request_hash TEXT NOT NULL,result TEXT NOT NULL CHECK(json_valid(result)),
+ PRIMARY KEY(student_id,key)
+) STRICT;
+COMMIT;
+</pre></details><details><summary>server/catalog.js</summary><pre>import {readFileSync} from &#x27;node:fs&#x27;;
+export const items=JSON.parse(readFileSync(new URL(&#x27;../config/catalog.json&#x27;,import.meta.url)));
+export function seed(db){
+ db.exec(&#x27;BEGIN IMMEDIATE&#x27;);
+ try{
+ for(const i of items){
+ if([&#x27;wear&#x27;,&#x27;furniture&#x27;].includes(i.kind)&amp;&amp;i.price&amp;&amp;![5,6].includes(i.variants.length))throw Error(i.item_id);
+ db.prepare(&#x27;INSERT INTO catalog_items VALUES(?,?,?,?,?,?,?,?,?,?,?)&#x27;).run(i.item_id,i.name,i.kind,i.min_level,i.price,+i.is_free,...i.footprint,i.heightTier,i.slot,i.glbUrl);
+ for(const v of i.variants)db.prepare(&#x27;INSERT INTO item_variants VALUES(?,?,?,?)&#x27;).run(v.variant_id,i.item_id,v.name,JSON.stringify(v.variantMaterialOverrides));
+ }
+ db.exec(&#x27;COMMIT&#x27;);
+ }catch(e){db.exec(&#x27;ROLLBACK&#x27;);throw e}
+}
+</pre></details><details><summary>data/questions_sample.json</summary><pre>[
+  {
+    &quot;id&quot;: &quot;acid01&quot;,
+    &quot;version&quot;: 1,
+    &quot;unit&quot;: &quot;酸與鹼&quot;,
+    &quot;pool&quot;: &quot;main&quot;,
+    &quot;stem&quot;: &quot;25 °C 時，0.010 mol dm⁻³ HCl 完全電離，忽略水自電離並以濃度近似活度。pH 是多少？&quot;,
+    &quot;choices&quot;: {
+      &quot;A&quot;: &quot;1&quot;,
+      &quot;B&quot;: &quot;2&quot;,
+      &quot;C&quot;: &quot;3&quot;,
+      &quot;D&quot;: &quot;12&quot;
+    },
+    &quot;answer&quot;: &quot;B&quot;,
+    &quot;hint&quot;: &quot;把濃度寫成十的冪。&quot;,
+    &quot;formula&quot;: &quot;pH ≈ −log₁₀([H⁺]/(mol dm⁻³))&quot;,
+    &quot;unitNote&quot;: &quot;1 dm³ = 1000 cm³&quot;,
+    &quot;concept&quot;: {
+      &quot;stem&quot;: &quot;每摩爾 HCl 完全電離產生多少摩爾 H⁺？&quot;,
+      &quot;choices&quot;: {
+        &quot;A&quot;: &quot;0&quot;,
+        &quot;B&quot;: &quot;1&quot;,
+        &quot;C&quot;: &quot;2&quot;,
+        &quot;D&quot;: &quot;3&quot;
+      },
+      &quot;answer&quot;: &quot;B&quot;,
+      &quot;hint&quot;: &quot;留意 HCl 中氫的下標。&quot;
+    },
+    &quot;extension&quot;: {
+      &quot;stem&quot;: &quot;以水將原溶液稀釋至原體積的十倍。解釋物質的量、濃度與 pH 的變化。&quot;,
+      &quot;points&quot;: [
+        [
+          &quot;體積變為十倍&quot;,
+          &quot;體積變為10倍&quot;
+        ],
+        [
+          &quot;氫離子物質的量不變&quot;,
+          &quot;氫離子摩爾數不變&quot;
+        ],
+        [
+          &quot;濃度變為十分之一&quot;,
+          &quot;濃度變為原來的1/10&quot;
+        ],
+        [
+          &quot;pH增加1&quot;,
+          &quot;pH上升一個單位&quot;
+        ],
+        [
+          &quot;pH=3&quot;,
+          &quot;pH變為3&quot;
+        ]
+      ],
+      &quot;reference&quot;: &quot;體積變為十倍，氫離子物質的量不變，故濃度變為十分之一（0.001 mol dm⁻³）。由負對數關係，pH增加1，即pH=3。&quot;
+    }
+  },
+  {
+    &quot;id&quot;: &quot;atom01&quot;,
+    &quot;version&quot;: 1,
+    &quot;unit&quot;: &quot;原子結構&quot;,
+    &quot;pool&quot;: &quot;visit&quot;,
+    &quot;stem&quot;: &quot;原子序為 6 的中性原子有多少個電子？&quot;,
+    &quot;choices&quot;: {
+      &quot;A&quot;: &quot;3&quot;,
+      &quot;B&quot;: &quot;6&quot;,
+      &quot;C&quot;: &quot;12&quot;,
+      &quot;D&quot;: &quot;18&quot;
+    },
+    &quot;answer&quot;: &quot;B&quot;
+  }
+]</pre></details><details><summary>config/catalog.json</summary><pre>[
+  {
+    &quot;item_id&quot;: &quot;bench&quot;,
+    &quot;name&quot;: &quot;素木實驗桌&quot;,
+    &quot;kind&quot;: &quot;starter&quot;,
+    &quot;min_level&quot;: 1,
+    &quot;price&quot;: 0,
+    &quot;is_free&quot;: false,
+    &quot;footprint&quot;: [
+      2,
+      1
+    ],
+    &quot;heightTier&quot;: &quot;M&quot;,
+    &quot;slot&quot;: null,
+    &quot;glbUrl&quot;: &quot;/assets/models/bench.glb&quot;,
+    &quot;variants&quot;: [
+      {
+        &quot;variant_id&quot;: &quot;bench_1&quot;,
+        &quot;name&quot;: &quot;原木奶油&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6DBAC&quot;,
+            &quot;roughness&quot;: 0.78
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#AA704E&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FFAE54&quot;,
+            &quot;emissive&quot;: &quot;#FFAE54&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    &quot;item_id&quot;: &quot;f01&quot;,
+    &quot;name&quot;: &quot;圓凳&quot;,
+    &quot;kind&quot;: &quot;furniture&quot;,
+    &quot;min_level&quot;: 1,
+    &quot;price&quot;: 0,
+    &quot;is_free&quot;: true,
+    &quot;footprint&quot;: [
+      1,
+      1
+    ],
+    &quot;heightTier&quot;: &quot;L&quot;,
+    &quot;slot&quot;: null,
+    &quot;glbUrl&quot;: &quot;/assets/models/f01.glb&quot;,
+    &quot;variants&quot;: [
+      {
+        &quot;variant_id&quot;: &quot;f01_1&quot;,
+        &quot;name&quot;: &quot;原木奶油&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6DBAC&quot;,
+            &quot;roughness&quot;: 0.78
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#AA704E&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FFAE54&quot;,
+            &quot;emissive&quot;: &quot;#FFAE54&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    &quot;item_id&quot;: &quot;f02&quot;,
+    &quot;name&quot;: &quot;筆筒&quot;,
+    &quot;kind&quot;: &quot;furniture&quot;,
+    &quot;min_level&quot;: 1,
+    &quot;price&quot;: 0,
+    &quot;is_free&quot;: true,
+    &quot;footprint&quot;: [
+      1,
+      1
+    ],
+    &quot;heightTier&quot;: &quot;L&quot;,
+    &quot;slot&quot;: null,
+    &quot;glbUrl&quot;: &quot;/assets/models/f02.glb&quot;,
+    &quot;variants&quot;: [
+      {
+        &quot;variant_id&quot;: &quot;f02_1&quot;,
+        &quot;name&quot;: &quot;原木奶油&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6DBAC&quot;,
+            &quot;roughness&quot;: 0.78
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#AA704E&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FFAE54&quot;,
+            &quot;emissive&quot;: &quot;#FFAE54&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    &quot;item_id&quot;: &quot;f03&quot;,
+    &quot;name&quot;: &quot;試管架&quot;,
+    &quot;kind&quot;: &quot;furniture&quot;,
+    &quot;min_level&quot;: 1,
+    &quot;price&quot;: 0,
+    &quot;is_free&quot;: true,
+    &quot;footprint&quot;: [
+      1,
+      1
+    ],
+    &quot;heightTier&quot;: &quot;L&quot;,
+    &quot;slot&quot;: null,
+    &quot;glbUrl&quot;: &quot;/assets/models/f03.glb&quot;,
+    &quot;variants&quot;: [
+      {
+        &quot;variant_id&quot;: &quot;f03_1&quot;,
+        &quot;name&quot;: &quot;原木奶油&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6DBAC&quot;,
+            &quot;roughness&quot;: 0.78
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#AA704E&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FFAE54&quot;,
+            &quot;emissive&quot;: &quot;#FFAE54&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    &quot;item_id&quot;: &quot;f04&quot;,
+    &quot;name&quot;: &quot;軟木墊&quot;,
+    &quot;kind&quot;: &quot;furniture&quot;,
+    &quot;min_level&quot;: 1,
+    &quot;price&quot;: 0,
+    &quot;is_free&quot;: true,
+    &quot;footprint&quot;: [
+      1,
+      1
+    ],
+    &quot;heightTier&quot;: &quot;L&quot;,
+    &quot;slot&quot;: null,
+    &quot;glbUrl&quot;: &quot;/assets/models/f04.glb&quot;,
+    &quot;variants&quot;: [
+      {
+        &quot;variant_id&quot;: &quot;f04_1&quot;,
+        &quot;name&quot;: &quot;原木奶油&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6DBAC&quot;,
+            &quot;roughness&quot;: 0.78
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#AA704E&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FFAE54&quot;,
+            &quot;emissive&quot;: &quot;#FFAE54&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    &quot;item_id&quot;: &quot;f05&quot;,
+    &quot;name&quot;: &quot;幼苗盆&quot;,
+    &quot;kind&quot;: &quot;furniture&quot;,
+    &quot;min_level&quot;: 1,
+    &quot;price&quot;: 0,
+    &quot;is_free&quot;: true,
+    &quot;footprint&quot;: [
+      1,
+      1
+    ],
+    &quot;heightTier&quot;: &quot;M&quot;,
+    &quot;slot&quot;: null,
+    &quot;glbUrl&quot;: &quot;/assets/models/f05.glb&quot;,
+    &quot;variants&quot;: [
+      {
+        &quot;variant_id&quot;: &quot;f05_1&quot;,
+        &quot;name&quot;: &quot;原木奶油&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6DBAC&quot;,
+            &quot;roughness&quot;: 0.78
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#AA704E&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FFAE54&quot;,
+            &quot;emissive&quot;: &quot;#FFAE54&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    &quot;item_id&quot;: &quot;f06&quot;,
+    &quot;name&quot;: &quot;白瓷杯&quot;,
+    &quot;kind&quot;: &quot;furniture&quot;,
+    &quot;min_level&quot;: 1,
+    &quot;price&quot;: 0,
+    &quot;is_free&quot;: true,
+    &quot;footprint&quot;: [
+      1,
+      1
+    ],
+    &quot;heightTier&quot;: &quot;L&quot;,
+    &quot;slot&quot;: null,
+    &quot;glbUrl&quot;: &quot;/assets/models/f06.glb&quot;,
+    &quot;variants&quot;: [
+      {
+        &quot;variant_id&quot;: &quot;f06_1&quot;,
+        &quot;name&quot;: &quot;原木奶油&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6DBAC&quot;,
+            &quot;roughness&quot;: 0.78
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#AA704E&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FFAE54&quot;,
+            &quot;emissive&quot;: &quot;#FFAE54&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    &quot;item_id&quot;: &quot;f07&quot;,
+    &quot;name&quot;: &quot;筆記簿&quot;,
+    &quot;kind&quot;: &quot;furniture&quot;,
+    &quot;min_level&quot;: 1,
+    &quot;price&quot;: 0,
+    &quot;is_free&quot;: true,
+    &quot;footprint&quot;: [
+      1,
+      1
+    ],
+    &quot;heightTier&quot;: &quot;L&quot;,
+    &quot;slot&quot;: null,
+    &quot;glbUrl&quot;: &quot;/assets/models/f07.glb&quot;,
+    &quot;variants&quot;: [
+      {
+        &quot;variant_id&quot;: &quot;f07_1&quot;,
+        &quot;name&quot;: &quot;原木奶油&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6DBAC&quot;,
+            &quot;roughness&quot;: 0.78
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#AA704E&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FFAE54&quot;,
+            &quot;emissive&quot;: &quot;#FFAE54&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    &quot;item_id&quot;: &quot;f08&quot;,
+    &quot;name&quot;: &quot;小黑板&quot;,
+    &quot;kind&quot;: &quot;furniture&quot;,
+    &quot;min_level&quot;: 1,
+    &quot;price&quot;: 0,
+    &quot;is_free&quot;: true,
+    &quot;footprint&quot;: [
+      2,
+      1
+    ],
+    &quot;heightTier&quot;: &quot;M&quot;,
+    &quot;slot&quot;: null,
+    &quot;glbUrl&quot;: &quot;/assets/models/f08.glb&quot;,
+    &quot;variants&quot;: [
+      {
+        &quot;variant_id&quot;: &quot;f08_1&quot;,
+        &quot;name&quot;: &quot;原木奶油&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6DBAC&quot;,
+            &quot;roughness&quot;: 0.78
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#AA704E&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FFAE54&quot;,
+            &quot;emissive&quot;: &quot;#FFAE54&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    &quot;item_id&quot;: &quot;f09&quot;,
+    &quot;name&quot;: &quot;木矮櫃&quot;,
+    &quot;kind&quot;: &quot;furniture&quot;,
+    &quot;min_level&quot;: 1,
+    &quot;price&quot;: 0,
+    &quot;is_free&quot;: true,
+    &quot;footprint&quot;: [
+      2,
+      1
+    ],
+    &quot;heightTier&quot;: &quot;M&quot;,
+    &quot;slot&quot;: null,
+    &quot;glbUrl&quot;: &quot;/assets/models/f09.glb&quot;,
+    &quot;variants&quot;: [
+      {
+        &quot;variant_id&quot;: &quot;f09_1&quot;,
+        &quot;name&quot;: &quot;原木奶油&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6DBAC&quot;,
+            &quot;roughness&quot;: 0.78
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#AA704E&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FFAE54&quot;,
+            &quot;emissive&quot;: &quot;#FFAE54&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    &quot;item_id&quot;: &quot;f10&quot;,
+    &quot;name&quot;: &quot;砂時計&quot;,
+    &quot;kind&quot;: &quot;furniture&quot;,
+    &quot;min_level&quot;: 1,
+    &quot;price&quot;: 0,
+    &quot;is_free&quot;: true,
+    &quot;footprint&quot;: [
+      1,
+      1
+    ],
+    &quot;heightTier&quot;: &quot;L&quot;,
+    &quot;slot&quot;: null,
+    &quot;glbUrl&quot;: &quot;/assets/models/f10.glb&quot;,
+    &quot;variants&quot;: [
+      {
+        &quot;variant_id&quot;: &quot;f10_1&quot;,
+        &quot;name&quot;: &quot;原木奶油&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6DBAC&quot;,
+            &quot;roughness&quot;: 0.78
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#AA704E&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FFAE54&quot;,
+            &quot;emissive&quot;: &quot;#FFAE54&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    &quot;item_id&quot;: &quot;f11&quot;,
+    &quot;name&quot;: &quot;毛氈墊&quot;,
+    &quot;kind&quot;: &quot;furniture&quot;,
+    &quot;min_level&quot;: 1,
+    &quot;price&quot;: 0,
+    &quot;is_free&quot;: true,
+    &quot;footprint&quot;: [
+      2,
+      1
+    ],
+    &quot;heightTier&quot;: &quot;L&quot;,
+    &quot;slot&quot;: null,
+    &quot;glbUrl&quot;: &quot;/assets/models/f11.glb&quot;,
+    &quot;variants&quot;: [
+      {
+        &quot;variant_id&quot;: &quot;f11_1&quot;,
+        &quot;name&quot;: &quot;原木奶油&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6DBAC&quot;,
+            &quot;roughness&quot;: 0.78
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#AA704E&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FFAE54&quot;,
+            &quot;emissive&quot;: &quot;#FFAE54&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    &quot;item_id&quot;: &quot;f12&quot;,
+    &quot;name&quot;: &quot;滴瓶組&quot;,
+    &quot;kind&quot;: &quot;furniture&quot;,
+    &quot;min_level&quot;: 1,
+    &quot;price&quot;: 0,
+    &quot;is_free&quot;: true,
+    &quot;footprint&quot;: [
+      1,
+      1
+    ],
+    &quot;heightTier&quot;: &quot;L&quot;,
+    &quot;slot&quot;: null,
+    &quot;glbUrl&quot;: &quot;/assets/models/f12.glb&quot;,
+    &quot;variants&quot;: [
+      {
+        &quot;variant_id&quot;: &quot;f12_1&quot;,
+        &quot;name&quot;: &quot;原木奶油&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6DBAC&quot;,
+            &quot;roughness&quot;: 0.78
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#AA704E&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FFAE54&quot;,
+            &quot;emissive&quot;: &quot;#FFAE54&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    &quot;item_id&quot;: &quot;beakers&quot;,
+    &quot;name&quot;: &quot;螢光燒杯組&quot;,
+    &quot;kind&quot;: &quot;furniture&quot;,
+    &quot;min_level&quot;: 1,
+    &quot;price&quot;: 12,
+    &quot;is_free&quot;: false,
+    &quot;footprint&quot;: [
+      1,
+      1
+    ],
+    &quot;heightTier&quot;: &quot;L&quot;,
+    &quot;slot&quot;: null,
+    &quot;glbUrl&quot;: &quot;/assets/models/beakers.glb&quot;,
+    &quot;variants&quot;: [
+      {
+        &quot;variant_id&quot;: &quot;beakers_1&quot;,
+        &quot;name&quot;: &quot;原木奶油&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6DBAC&quot;,
+            &quot;roughness&quot;: 0.78
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#AA704E&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FFAE54&quot;,
+            &quot;emissive&quot;: &quot;#FFAE54&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;beakers_2&quot;,
+        &quot;name&quot;: &quot;薄荷清新&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#ACDECA&quot;,
+            &quot;roughness&quot;: 0.64
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#326E69&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#41EECE&quot;,
+            &quot;emissive&quot;: &quot;#41EECE&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;beakers_3&quot;,
+        &quot;name&quot;: &quot;櫻花粉彩&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6BFCB&quot;,
+            &quot;roughness&quot;: 0.72
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#974B68&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FF799E&quot;,
+            &quot;emissive&quot;: &quot;#FF799E&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;beakers_4&quot;,
+        &quot;name&quot;: &quot;星空深藍&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#354D78&quot;,
+            &quot;roughness&quot;: 0.46
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#EBCB82&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#93B8FF&quot;,
+            &quot;emissive&quot;: &quot;#93B8FF&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;beakers_5&quot;,
+        &quot;name&quot;: &quot;復古胡桃木&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#815543&quot;,
+            &quot;roughness&quot;: 0.69
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#DDB582&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#E3FF97&quot;,
+            &quot;emissive&quot;: &quot;#E3FF97&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;beakers_6&quot;,
+        &quot;name&quot;: &quot;透明實驗風&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#C9E8F6&quot;,
+            &quot;roughness&quot;: 0.22,
+            &quot;opacity&quot;: 0.73
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#668599&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#75F4FF&quot;,
+            &quot;emissive&quot;: &quot;#75F4FF&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    &quot;item_id&quot;: &quot;lamp&quot;,
+    &quot;name&quot;: &quot;蘑菇檯燈&quot;,
+    &quot;kind&quot;: &quot;furniture&quot;,
+    &quot;min_level&quot;: 1,
+    &quot;price&quot;: 16,
+    &quot;is_free&quot;: false,
+    &quot;footprint&quot;: [
+      1,
+      1
+    ],
+    &quot;heightTier&quot;: &quot;M&quot;,
+    &quot;slot&quot;: null,
+    &quot;glbUrl&quot;: &quot;/assets/models/lamp.glb&quot;,
+    &quot;variants&quot;: [
+      {
+        &quot;variant_id&quot;: &quot;lamp_1&quot;,
+        &quot;name&quot;: &quot;原木奶油&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6DBAC&quot;,
+            &quot;roughness&quot;: 0.78
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#AA704E&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FFAE54&quot;,
+            &quot;emissive&quot;: &quot;#FFAE54&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;lamp_2&quot;,
+        &quot;name&quot;: &quot;薄荷清新&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#ACDECA&quot;,
+            &quot;roughness&quot;: 0.64
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#326E69&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#41EECE&quot;,
+            &quot;emissive&quot;: &quot;#41EECE&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;lamp_3&quot;,
+        &quot;name&quot;: &quot;櫻花粉彩&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6BFCB&quot;,
+            &quot;roughness&quot;: 0.72
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#974B68&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FF799E&quot;,
+            &quot;emissive&quot;: &quot;#FF799E&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;lamp_4&quot;,
+        &quot;name&quot;: &quot;星空深藍&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#354D78&quot;,
+            &quot;roughness&quot;: 0.46
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#EBCB82&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#93B8FF&quot;,
+            &quot;emissive&quot;: &quot;#93B8FF&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;lamp_5&quot;,
+        &quot;name&quot;: &quot;復古胡桃木&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#815543&quot;,
+            &quot;roughness&quot;: 0.69
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#DDB582&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#E3FF97&quot;,
+            &quot;emissive&quot;: &quot;#E3FF97&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;lamp_6&quot;,
+        &quot;name&quot;: &quot;透明實驗風&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#C9E8F6&quot;,
+            &quot;roughness&quot;: 0.22,
+            &quot;opacity&quot;: 0.73
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#668599&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#75F4FF&quot;,
+            &quot;emissive&quot;: &quot;#75F4FF&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    &quot;item_id&quot;: &quot;trolley&quot;,
+    &quot;name&quot;: &quot;試劑推車&quot;,
+    &quot;kind&quot;: &quot;furniture&quot;,
+    &quot;min_level&quot;: 2,
+    &quot;price&quot;: 25,
+    &quot;is_free&quot;: false,
+    &quot;footprint&quot;: [
+      1,
+      1
+    ],
+    &quot;heightTier&quot;: &quot;M&quot;,
+    &quot;slot&quot;: null,
+    &quot;glbUrl&quot;: &quot;/assets/models/trolley.glb&quot;,
+    &quot;variants&quot;: [
+      {
+        &quot;variant_id&quot;: &quot;trolley_1&quot;,
+        &quot;name&quot;: &quot;原木奶油&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6DBAC&quot;,
+            &quot;roughness&quot;: 0.78
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#AA704E&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FFAE54&quot;,
+            &quot;emissive&quot;: &quot;#FFAE54&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;trolley_2&quot;,
+        &quot;name&quot;: &quot;薄荷清新&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#ACDECA&quot;,
+            &quot;roughness&quot;: 0.64
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#326E69&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#41EECE&quot;,
+            &quot;emissive&quot;: &quot;#41EECE&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;trolley_3&quot;,
+        &quot;name&quot;: &quot;櫻花粉彩&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6BFCB&quot;,
+            &quot;roughness&quot;: 0.72
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#974B68&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FF799E&quot;,
+            &quot;emissive&quot;: &quot;#FF799E&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;trolley_4&quot;,
+        &quot;name&quot;: &quot;星空深藍&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#354D78&quot;,
+            &quot;roughness&quot;: 0.46
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#EBCB82&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#93B8FF&quot;,
+            &quot;emissive&quot;: &quot;#93B8FF&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;trolley_5&quot;,
+        &quot;name&quot;: &quot;復古胡桃木&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#815543&quot;,
+            &quot;roughness&quot;: 0.69
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#DDB582&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#E3FF97&quot;,
+            &quot;emissive&quot;: &quot;#E3FF97&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;trolley_6&quot;,
+        &quot;name&quot;: &quot;透明實驗風&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#C9E8F6&quot;,
+            &quot;roughness&quot;: 0.22,
+            &quot;opacity&quot;: 0.73
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#668599&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#75F4FF&quot;,
+            &quot;emissive&quot;: &quot;#75F4FF&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    &quot;item_id&quot;: &quot;scope&quot;,
+    &quot;name&quot;: &quot;顯微鏡&quot;,
+    &quot;kind&quot;: &quot;furniture&quot;,
+    &quot;min_level&quot;: 2,
+    &quot;price&quot;: 32,
+    &quot;is_free&quot;: false,
+    &quot;footprint&quot;: [
+      1,
+      1
+    ],
+    &quot;heightTier&quot;: &quot;M&quot;,
+    &quot;slot&quot;: null,
+    &quot;glbUrl&quot;: &quot;/assets/models/scope.glb&quot;,
+    &quot;variants&quot;: [
+      {
+        &quot;variant_id&quot;: &quot;scope_1&quot;,
+        &quot;name&quot;: &quot;原木奶油&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6DBAC&quot;,
+            &quot;roughness&quot;: 0.78
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#AA704E&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FFAE54&quot;,
+            &quot;emissive&quot;: &quot;#FFAE54&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;scope_2&quot;,
+        &quot;name&quot;: &quot;薄荷清新&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#ACDECA&quot;,
+            &quot;roughness&quot;: 0.64
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#326E69&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#41EECE&quot;,
+            &quot;emissive&quot;: &quot;#41EECE&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;scope_3&quot;,
+        &quot;name&quot;: &quot;櫻花粉彩&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6BFCB&quot;,
+            &quot;roughness&quot;: 0.72
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#974B68&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FF799E&quot;,
+            &quot;emissive&quot;: &quot;#FF799E&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;scope_4&quot;,
+        &quot;name&quot;: &quot;星空深藍&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#354D78&quot;,
+            &quot;roughness&quot;: 0.46
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#EBCB82&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#93B8FF&quot;,
+            &quot;emissive&quot;: &quot;#93B8FF&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;scope_5&quot;,
+        &quot;name&quot;: &quot;復古胡桃木&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#815543&quot;,
+            &quot;roughness&quot;: 0.69
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#DDB582&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#E3FF97&quot;,
+            &quot;emissive&quot;: &quot;#E3FF97&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;scope_6&quot;,
+        &quot;name&quot;: &quot;透明實驗風&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#C9E8F6&quot;,
+            &quot;roughness&quot;: 0.22,
+            &quot;opacity&quot;: 0.73
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#668599&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#75F4FF&quot;,
+            &quot;emissive&quot;: &quot;#75F4FF&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    &quot;item_id&quot;: &quot;titrate&quot;,
+    &quot;name&quot;: &quot;滴定台&quot;,
+    &quot;kind&quot;: &quot;furniture&quot;,
+    &quot;min_level&quot;: 3,
+    &quot;price&quot;: 40,
+    &quot;is_free&quot;: false,
+    &quot;footprint&quot;: [
+      2,
+      1
+    ],
+    &quot;heightTier&quot;: &quot;M&quot;,
+    &quot;slot&quot;: null,
+    &quot;glbUrl&quot;: &quot;/assets/models/titrate.glb&quot;,
+    &quot;variants&quot;: [
+      {
+        &quot;variant_id&quot;: &quot;titrate_1&quot;,
+        &quot;name&quot;: &quot;原木奶油&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6DBAC&quot;,
+            &quot;roughness&quot;: 0.78
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#AA704E&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FFAE54&quot;,
+            &quot;emissive&quot;: &quot;#FFAE54&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;titrate_2&quot;,
+        &quot;name&quot;: &quot;薄荷清新&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#ACDECA&quot;,
+            &quot;roughness&quot;: 0.64
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#326E69&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#41EECE&quot;,
+            &quot;emissive&quot;: &quot;#41EECE&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;titrate_3&quot;,
+        &quot;name&quot;: &quot;櫻花粉彩&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6BFCB&quot;,
+            &quot;roughness&quot;: 0.72
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#974B68&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FF799E&quot;,
+            &quot;emissive&quot;: &quot;#FF799E&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;titrate_4&quot;,
+        &quot;name&quot;: &quot;星空深藍&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#354D78&quot;,
+            &quot;roughness&quot;: 0.46
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#EBCB82&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#93B8FF&quot;,
+            &quot;emissive&quot;: &quot;#93B8FF&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;titrate_5&quot;,
+        &quot;name&quot;: &quot;復古胡桃木&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#815543&quot;,
+            &quot;roughness&quot;: 0.69
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#DDB582&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#E3FF97&quot;,
+            &quot;emissive&quot;: &quot;#E3FF97&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;titrate_6&quot;,
+        &quot;name&quot;: &quot;透明實驗風&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#C9E8F6&quot;,
+            &quot;roughness&quot;: 0.22,
+            &quot;opacity&quot;: 0.73
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#668599&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#75F4FF&quot;,
+            &quot;emissive&quot;: &quot;#75F4FF&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    &quot;item_id&quot;: &quot;sink&quot;,
+    &quot;name&quot;: &quot;陶瓷洗槽&quot;,
+    &quot;kind&quot;: &quot;furniture&quot;,
+    &quot;min_level&quot;: 3,
+    &quot;price&quot;: 46,
+    &quot;is_free&quot;: false,
+    &quot;footprint&quot;: [
+      2,
+      1
+    ],
+    &quot;heightTier&quot;: &quot;M&quot;,
+    &quot;slot&quot;: null,
+    &quot;glbUrl&quot;: &quot;/assets/models/sink.glb&quot;,
+    &quot;variants&quot;: [
+      {
+        &quot;variant_id&quot;: &quot;sink_1&quot;,
+        &quot;name&quot;: &quot;原木奶油&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6DBAC&quot;,
+            &quot;roughness&quot;: 0.78
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#AA704E&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FFAE54&quot;,
+            &quot;emissive&quot;: &quot;#FFAE54&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;sink_2&quot;,
+        &quot;name&quot;: &quot;薄荷清新&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#ACDECA&quot;,
+            &quot;roughness&quot;: 0.64
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#326E69&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#41EECE&quot;,
+            &quot;emissive&quot;: &quot;#41EECE&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;sink_3&quot;,
+        &quot;name&quot;: &quot;櫻花粉彩&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6BFCB&quot;,
+            &quot;roughness&quot;: 0.72
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#974B68&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FF799E&quot;,
+            &quot;emissive&quot;: &quot;#FF799E&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;sink_4&quot;,
+        &quot;name&quot;: &quot;星空深藍&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#354D78&quot;,
+            &quot;roughness&quot;: 0.46
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#EBCB82&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#93B8FF&quot;,
+            &quot;emissive&quot;: &quot;#93B8FF&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;sink_5&quot;,
+        &quot;name&quot;: &quot;復古胡桃木&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#815543&quot;,
+            &quot;roughness&quot;: 0.69
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#DDB582&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#E3FF97&quot;,
+            &quot;emissive&quot;: &quot;#E3FF97&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;sink_6&quot;,
+        &quot;name&quot;: &quot;透明實驗風&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#C9E8F6&quot;,
+            &quot;roughness&quot;: 0.22,
+            &quot;opacity&quot;: 0.73
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#668599&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#75F4FF&quot;,
+            &quot;emissive&quot;: &quot;#75F4FF&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    &quot;item_id&quot;: &quot;shelf&quot;,
+    &quot;name&quot;: &quot;標本架&quot;,
+    &quot;kind&quot;: &quot;furniture&quot;,
+    &quot;min_level&quot;: 4,
+    &quot;price&quot;: 60,
+    &quot;is_free&quot;: false,
+    &quot;footprint&quot;: [
+      2,
+      1
+    ],
+    &quot;heightTier&quot;: &quot;H&quot;,
+    &quot;slot&quot;: null,
+    &quot;glbUrl&quot;: &quot;/assets/models/shelf.glb&quot;,
+    &quot;variants&quot;: [
+      {
+        &quot;variant_id&quot;: &quot;shelf_1&quot;,
+        &quot;name&quot;: &quot;原木奶油&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6DBAC&quot;,
+            &quot;roughness&quot;: 0.78
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#AA704E&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FFAE54&quot;,
+            &quot;emissive&quot;: &quot;#FFAE54&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;shelf_2&quot;,
+        &quot;name&quot;: &quot;薄荷清新&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#ACDECA&quot;,
+            &quot;roughness&quot;: 0.64
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#326E69&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#41EECE&quot;,
+            &quot;emissive&quot;: &quot;#41EECE&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;shelf_3&quot;,
+        &quot;name&quot;: &quot;櫻花粉彩&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6BFCB&quot;,
+            &quot;roughness&quot;: 0.72
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#974B68&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FF799E&quot;,
+            &quot;emissive&quot;: &quot;#FF799E&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;shelf_4&quot;,
+        &quot;name&quot;: &quot;星空深藍&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#354D78&quot;,
+            &quot;roughness&quot;: 0.46
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#EBCB82&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#93B8FF&quot;,
+            &quot;emissive&quot;: &quot;#93B8FF&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;shelf_5&quot;,
+        &quot;name&quot;: &quot;復古胡桃木&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#815543&quot;,
+            &quot;roughness&quot;: 0.69
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#DDB582&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#E3FF97&quot;,
+            &quot;emissive&quot;: &quot;#E3FF97&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;shelf_6&quot;,
+        &quot;name&quot;: &quot;透明實驗風&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#C9E8F6&quot;,
+            &quot;roughness&quot;: 0.22,
+            &quot;opacity&quot;: 0.73
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#668599&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#75F4FF&quot;,
+            &quot;emissive&quot;: &quot;#75F4FF&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    &quot;item_id&quot;: &quot;sofa&quot;,
+    &quot;name&quot;: &quot;雲朵沙發&quot;,
+    &quot;kind&quot;: &quot;furniture&quot;,
+    &quot;min_level&quot;: 5,
+    &quot;price&quot;: 72,
+    &quot;is_free&quot;: false,
+    &quot;footprint&quot;: [
+      2,
+      1
+    ],
+    &quot;heightTier&quot;: &quot;M&quot;,
+    &quot;slot&quot;: null,
+    &quot;glbUrl&quot;: &quot;/assets/models/sofa.glb&quot;,
+    &quot;variants&quot;: [
+      {
+        &quot;variant_id&quot;: &quot;sofa_1&quot;,
+        &quot;name&quot;: &quot;原木奶油&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6DBAC&quot;,
+            &quot;roughness&quot;: 0.78
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#AA704E&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FFAE54&quot;,
+            &quot;emissive&quot;: &quot;#FFAE54&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;sofa_2&quot;,
+        &quot;name&quot;: &quot;薄荷清新&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#ACDECA&quot;,
+            &quot;roughness&quot;: 0.64
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#326E69&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#41EECE&quot;,
+            &quot;emissive&quot;: &quot;#41EECE&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;sofa_3&quot;,
+        &quot;name&quot;: &quot;櫻花粉彩&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6BFCB&quot;,
+            &quot;roughness&quot;: 0.72
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#974B68&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FF799E&quot;,
+            &quot;emissive&quot;: &quot;#FF799E&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;sofa_4&quot;,
+        &quot;name&quot;: &quot;星空深藍&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#354D78&quot;,
+            &quot;roughness&quot;: 0.46
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#EBCB82&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#93B8FF&quot;,
+            &quot;emissive&quot;: &quot;#93B8FF&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;sofa_5&quot;,
+        &quot;name&quot;: &quot;復古胡桃木&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#815543&quot;,
+            &quot;roughness&quot;: 0.69
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#DDB582&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#E3FF97&quot;,
+            &quot;emissive&quot;: &quot;#E3FF97&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;sofa_6&quot;,
+        &quot;name&quot;: &quot;透明實驗風&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#C9E8F6&quot;,
+            &quot;roughness&quot;: 0.22,
+            &quot;opacity&quot;: 0.73
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#668599&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#75F4FF&quot;,
+            &quot;emissive&quot;: &quot;#75F4FF&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    &quot;item_id&quot;: &quot;cabinet&quot;,
+    &quot;name&quot;: &quot;藥品櫃&quot;,
+    &quot;kind&quot;: &quot;furniture&quot;,
+    &quot;min_level&quot;: 6,
+    &quot;price&quot;: 90,
+    &quot;is_free&quot;: false,
+    &quot;footprint&quot;: [
+      2,
+      1
+    ],
+    &quot;heightTier&quot;: &quot;H&quot;,
+    &quot;slot&quot;: null,
+    &quot;glbUrl&quot;: &quot;/assets/models/cabinet.glb&quot;,
+    &quot;variants&quot;: [
+      {
+        &quot;variant_id&quot;: &quot;cabinet_1&quot;,
+        &quot;name&quot;: &quot;原木奶油&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6DBAC&quot;,
+            &quot;roughness&quot;: 0.78
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#AA704E&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FFAE54&quot;,
+            &quot;emissive&quot;: &quot;#FFAE54&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;cabinet_2&quot;,
+        &quot;name&quot;: &quot;薄荷清新&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#ACDECA&quot;,
+            &quot;roughness&quot;: 0.64
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#326E69&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#41EECE&quot;,
+            &quot;emissive&quot;: &quot;#41EECE&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;cabinet_3&quot;,
+        &quot;name&quot;: &quot;櫻花粉彩&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6BFCB&quot;,
+            &quot;roughness&quot;: 0.72
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#974B68&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FF799E&quot;,
+            &quot;emissive&quot;: &quot;#FF799E&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;cabinet_4&quot;,
+        &quot;name&quot;: &quot;星空深藍&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#354D78&quot;,
+            &quot;roughness&quot;: 0.46
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#EBCB82&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#93B8FF&quot;,
+            &quot;emissive&quot;: &quot;#93B8FF&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;cabinet_5&quot;,
+        &quot;name&quot;: &quot;復古胡桃木&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#815543&quot;,
+            &quot;roughness&quot;: 0.69
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#DDB582&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#E3FF97&quot;,
+            &quot;emissive&quot;: &quot;#E3FF97&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;cabinet_6&quot;,
+        &quot;name&quot;: &quot;透明實驗風&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#C9E8F6&quot;,
+            &quot;roughness&quot;: 0.22,
+            &quot;opacity&quot;: 0.73
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#668599&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#75F4FF&quot;,
+            &quot;emissive&quot;: &quot;#75F4FF&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    &quot;item_id&quot;: &quot;prism&quot;,
+    &quot;name&quot;: &quot;光譜儀&quot;,
+    &quot;kind&quot;: &quot;furniture&quot;,
+    &quot;min_level&quot;: 7,
+    &quot;price&quot;: 110,
+    &quot;is_free&quot;: false,
+    &quot;footprint&quot;: [
+      2,
+      1
+    ],
+    &quot;heightTier&quot;: &quot;M&quot;,
+    &quot;slot&quot;: null,
+    &quot;glbUrl&quot;: &quot;/assets/models/prism.glb&quot;,
+    &quot;variants&quot;: [
+      {
+        &quot;variant_id&quot;: &quot;prism_1&quot;,
+        &quot;name&quot;: &quot;原木奶油&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6DBAC&quot;,
+            &quot;roughness&quot;: 0.78
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#AA704E&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FFAE54&quot;,
+            &quot;emissive&quot;: &quot;#FFAE54&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;prism_2&quot;,
+        &quot;name&quot;: &quot;薄荷清新&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#ACDECA&quot;,
+            &quot;roughness&quot;: 0.64
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#326E69&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#41EECE&quot;,
+            &quot;emissive&quot;: &quot;#41EECE&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;prism_3&quot;,
+        &quot;name&quot;: &quot;櫻花粉彩&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6BFCB&quot;,
+            &quot;roughness&quot;: 0.72
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#974B68&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FF799E&quot;,
+            &quot;emissive&quot;: &quot;#FF799E&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;prism_4&quot;,
+        &quot;name&quot;: &quot;星空深藍&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#354D78&quot;,
+            &quot;roughness&quot;: 0.46
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#EBCB82&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#93B8FF&quot;,
+            &quot;emissive&quot;: &quot;#93B8FF&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;prism_5&quot;,
+        &quot;name&quot;: &quot;復古胡桃木&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#815543&quot;,
+            &quot;roughness&quot;: 0.69
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#DDB582&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#E3FF97&quot;,
+            &quot;emissive&quot;: &quot;#E3FF97&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;prism_6&quot;,
+        &quot;name&quot;: &quot;透明實驗風&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#C9E8F6&quot;,
+            &quot;roughness&quot;: 0.22,
+            &quot;opacity&quot;: 0.73
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#668599&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#75F4FF&quot;,
+            &quot;emissive&quot;: &quot;#75F4FF&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    &quot;item_id&quot;: &quot;hood&quot;,
+    &quot;name&quot;: &quot;通風櫃&quot;,
+    &quot;kind&quot;: &quot;furniture&quot;,
+    &quot;min_level&quot;: 8,
+    &quot;price&quot;: 145,
+    &quot;is_free&quot;: false,
+    &quot;footprint&quot;: [
+      3,
+      1
+    ],
+    &quot;heightTier&quot;: &quot;H&quot;,
+    &quot;slot&quot;: null,
+    &quot;glbUrl&quot;: &quot;/assets/models/hood.glb&quot;,
+    &quot;variants&quot;: [
+      {
+        &quot;variant_id&quot;: &quot;hood_1&quot;,
+        &quot;name&quot;: &quot;原木奶油&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6DBAC&quot;,
+            &quot;roughness&quot;: 0.78
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#AA704E&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FFAE54&quot;,
+            &quot;emissive&quot;: &quot;#FFAE54&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;hood_2&quot;,
+        &quot;name&quot;: &quot;薄荷清新&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#ACDECA&quot;,
+            &quot;roughness&quot;: 0.64
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#326E69&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#41EECE&quot;,
+            &quot;emissive&quot;: &quot;#41EECE&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;hood_3&quot;,
+        &quot;name&quot;: &quot;櫻花粉彩&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6BFCB&quot;,
+            &quot;roughness&quot;: 0.72
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#974B68&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FF799E&quot;,
+            &quot;emissive&quot;: &quot;#FF799E&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;hood_4&quot;,
+        &quot;name&quot;: &quot;星空深藍&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#354D78&quot;,
+            &quot;roughness&quot;: 0.46
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#EBCB82&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#93B8FF&quot;,
+            &quot;emissive&quot;: &quot;#93B8FF&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;hood_5&quot;,
+        &quot;name&quot;: &quot;復古胡桃木&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#815543&quot;,
+            &quot;roughness&quot;: 0.69
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#DDB582&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#E3FF97&quot;,
+            &quot;emissive&quot;: &quot;#E3FF97&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;hood_6&quot;,
+        &quot;name&quot;: &quot;透明實驗風&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#C9E8F6&quot;,
+            &quot;roughness&quot;: 0.22,
+            &quot;opacity&quot;: 0.73
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#668599&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#75F4FF&quot;,
+            &quot;emissive&quot;: &quot;#75F4FF&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    &quot;item_id&quot;: &quot;observatory&quot;,
+    &quot;name&quot;: &quot;星軌觀測台&quot;,
+    &quot;kind&quot;: &quot;furniture&quot;,
+    &quot;min_level&quot;: 10,
+    &quot;price&quot;: 210,
+    &quot;is_free&quot;: false,
+    &quot;footprint&quot;: [
+      2,
+      2
+    ],
+    &quot;heightTier&quot;: &quot;H&quot;,
+    &quot;slot&quot;: null,
+    &quot;glbUrl&quot;: &quot;/assets/models/observatory.glb&quot;,
+    &quot;variants&quot;: [
+      {
+        &quot;variant_id&quot;: &quot;observatory_1&quot;,
+        &quot;name&quot;: &quot;原木奶油&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6DBAC&quot;,
+            &quot;roughness&quot;: 0.78
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#AA704E&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FFAE54&quot;,
+            &quot;emissive&quot;: &quot;#FFAE54&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;observatory_2&quot;,
+        &quot;name&quot;: &quot;薄荷清新&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#ACDECA&quot;,
+            &quot;roughness&quot;: 0.64
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#326E69&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#41EECE&quot;,
+            &quot;emissive&quot;: &quot;#41EECE&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;observatory_3&quot;,
+        &quot;name&quot;: &quot;櫻花粉彩&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6BFCB&quot;,
+            &quot;roughness&quot;: 0.72
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#974B68&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FF799E&quot;,
+            &quot;emissive&quot;: &quot;#FF799E&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;observatory_4&quot;,
+        &quot;name&quot;: &quot;星空深藍&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#354D78&quot;,
+            &quot;roughness&quot;: 0.46
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#EBCB82&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#93B8FF&quot;,
+            &quot;emissive&quot;: &quot;#93B8FF&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;observatory_5&quot;,
+        &quot;name&quot;: &quot;復古胡桃木&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#815543&quot;,
+            &quot;roughness&quot;: 0.69
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#DDB582&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#E3FF97&quot;,
+            &quot;emissive&quot;: &quot;#E3FF97&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;observatory_6&quot;,
+        &quot;name&quot;: &quot;透明實驗風&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#C9E8F6&quot;,
+            &quot;roughness&quot;: 0.22,
+            &quot;opacity&quot;: 0.73
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#668599&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#75F4FF&quot;,
+            &quot;emissive&quot;: &quot;#75F4FF&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    &quot;item_id&quot;: &quot;a1&quot;,
+    &quot;name&quot;: &quot;護目鏡&quot;,
+    &quot;kind&quot;: &quot;wear&quot;,
+    &quot;min_level&quot;: 1,
+    &quot;price&quot;: 10,
+    &quot;is_free&quot;: false,
+    &quot;footprint&quot;: [
+      1,
+      1
+    ],
+    &quot;heightTier&quot;: &quot;L&quot;,
+    &quot;slot&quot;: &quot;Face&quot;,
+    &quot;glbUrl&quot;: &quot;/assets/models/a1.glb&quot;,
+    &quot;variants&quot;: [
+      {
+        &quot;variant_id&quot;: &quot;a1_1&quot;,
+        &quot;name&quot;: &quot;原木奶油&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6DBAC&quot;,
+            &quot;roughness&quot;: 0.78
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#AA704E&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FFAE54&quot;,
+            &quot;emissive&quot;: &quot;#FFAE54&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;a1_2&quot;,
+        &quot;name&quot;: &quot;薄荷清新&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#ACDECA&quot;,
+            &quot;roughness&quot;: 0.64
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#326E69&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#41EECE&quot;,
+            &quot;emissive&quot;: &quot;#41EECE&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;a1_3&quot;,
+        &quot;name&quot;: &quot;櫻花粉彩&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6BFCB&quot;,
+            &quot;roughness&quot;: 0.72
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#974B68&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FF799E&quot;,
+            &quot;emissive&quot;: &quot;#FF799E&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;a1_4&quot;,
+        &quot;name&quot;: &quot;星空深藍&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#354D78&quot;,
+            &quot;roughness&quot;: 0.46
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#EBCB82&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#93B8FF&quot;,
+            &quot;emissive&quot;: &quot;#93B8FF&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;a1_5&quot;,
+        &quot;name&quot;: &quot;復古胡桃木&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#815543&quot;,
+            &quot;roughness&quot;: 0.69
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#DDB582&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#E3FF97&quot;,
+            &quot;emissive&quot;: &quot;#E3FF97&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;a1_6&quot;,
+        &quot;name&quot;: &quot;透明實驗風&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#C9E8F6&quot;,
+            &quot;roughness&quot;: 0.22,
+            &quot;opacity&quot;: 0.73
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#668599&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#75F4FF&quot;,
+            &quot;emissive&quot;: &quot;#75F4FF&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    &quot;item_id&quot;: &quot;a2&quot;,
+    &quot;name&quot;: &quot;貓耳帽&quot;,
+    &quot;kind&quot;: &quot;wear&quot;,
+    &quot;min_level&quot;: 2,
+    &quot;price&quot;: 22,
+    &quot;is_free&quot;: false,
+    &quot;footprint&quot;: [
+      1,
+      1
+    ],
+    &quot;heightTier&quot;: &quot;L&quot;,
+    &quot;slot&quot;: &quot;Head&quot;,
+    &quot;glbUrl&quot;: &quot;/assets/models/a2.glb&quot;,
+    &quot;variants&quot;: [
+      {
+        &quot;variant_id&quot;: &quot;a2_1&quot;,
+        &quot;name&quot;: &quot;原木奶油&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6DBAC&quot;,
+            &quot;roughness&quot;: 0.78
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#AA704E&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FFAE54&quot;,
+            &quot;emissive&quot;: &quot;#FFAE54&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;a2_2&quot;,
+        &quot;name&quot;: &quot;薄荷清新&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#ACDECA&quot;,
+            &quot;roughness&quot;: 0.64
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#326E69&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#41EECE&quot;,
+            &quot;emissive&quot;: &quot;#41EECE&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;a2_3&quot;,
+        &quot;name&quot;: &quot;櫻花粉彩&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6BFCB&quot;,
+            &quot;roughness&quot;: 0.72
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#974B68&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FF799E&quot;,
+            &quot;emissive&quot;: &quot;#FF799E&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;a2_4&quot;,
+        &quot;name&quot;: &quot;星空深藍&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#354D78&quot;,
+            &quot;roughness&quot;: 0.46
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#EBCB82&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#93B8FF&quot;,
+            &quot;emissive&quot;: &quot;#93B8FF&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;a2_5&quot;,
+        &quot;name&quot;: &quot;復古胡桃木&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#815543&quot;,
+            &quot;roughness&quot;: 0.69
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#DDB582&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#E3FF97&quot;,
+            &quot;emissive&quot;: &quot;#E3FF97&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;a2_6&quot;,
+        &quot;name&quot;: &quot;透明實驗風&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#C9E8F6&quot;,
+            &quot;roughness&quot;: 0.22,
+            &quot;opacity&quot;: 0.73
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#668599&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#75F4FF&quot;,
+            &quot;emissive&quot;: &quot;#75F4FF&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    &quot;item_id&quot;: &quot;a3&quot;,
+    &quot;name&quot;: &quot;葉芽髮夾&quot;,
+    &quot;kind&quot;: &quot;wear&quot;,
+    &quot;min_level&quot;: 3,
+    &quot;price&quot;: 30,
+    &quot;is_free&quot;: false,
+    &quot;footprint&quot;: [
+      1,
+      1
+    ],
+    &quot;heightTier&quot;: &quot;L&quot;,
+    &quot;slot&quot;: &quot;Head&quot;,
+    &quot;glbUrl&quot;: &quot;/assets/models/a3.glb&quot;,
+    &quot;variants&quot;: [
+      {
+        &quot;variant_id&quot;: &quot;a3_1&quot;,
+        &quot;name&quot;: &quot;原木奶油&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6DBAC&quot;,
+            &quot;roughness&quot;: 0.78
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#AA704E&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FFAE54&quot;,
+            &quot;emissive&quot;: &quot;#FFAE54&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;a3_2&quot;,
+        &quot;name&quot;: &quot;薄荷清新&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#ACDECA&quot;,
+            &quot;roughness&quot;: 0.64
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#326E69&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#41EECE&quot;,
+            &quot;emissive&quot;: &quot;#41EECE&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;a3_3&quot;,
+        &quot;name&quot;: &quot;櫻花粉彩&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6BFCB&quot;,
+            &quot;roughness&quot;: 0.72
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#974B68&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FF799E&quot;,
+            &quot;emissive&quot;: &quot;#FF799E&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;a3_4&quot;,
+        &quot;name&quot;: &quot;星空深藍&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#354D78&quot;,
+            &quot;roughness&quot;: 0.46
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#EBCB82&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#93B8FF&quot;,
+            &quot;emissive&quot;: &quot;#93B8FF&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;a3_5&quot;,
+        &quot;name&quot;: &quot;復古胡桃木&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#815543&quot;,
+            &quot;roughness&quot;: 0.69
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#DDB582&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#E3FF97&quot;,
+            &quot;emissive&quot;: &quot;#E3FF97&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;a3_6&quot;,
+        &quot;name&quot;: &quot;透明實驗風&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#C9E8F6&quot;,
+            &quot;roughness&quot;: 0.22,
+            &quot;opacity&quot;: 0.73
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#668599&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#75F4FF&quot;,
+            &quot;emissive&quot;: &quot;#75F4FF&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    &quot;item_id&quot;: &quot;a4&quot;,
+    &quot;name&quot;: &quot;實驗袍&quot;,
+    &quot;kind&quot;: &quot;wear&quot;,
+    &quot;min_level&quot;: 4,
+    &quot;price&quot;: 48,
+    &quot;is_free&quot;: false,
+    &quot;footprint&quot;: [
+      1,
+      1
+    ],
+    &quot;heightTier&quot;: &quot;L&quot;,
+    &quot;slot&quot;: &quot;Body&quot;,
+    &quot;glbUrl&quot;: &quot;/assets/models/a4.glb&quot;,
+    &quot;variants&quot;: [
+      {
+        &quot;variant_id&quot;: &quot;a4_1&quot;,
+        &quot;name&quot;: &quot;原木奶油&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6DBAC&quot;,
+            &quot;roughness&quot;: 0.78
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#AA704E&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FFAE54&quot;,
+            &quot;emissive&quot;: &quot;#FFAE54&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;a4_2&quot;,
+        &quot;name&quot;: &quot;薄荷清新&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#ACDECA&quot;,
+            &quot;roughness&quot;: 0.64
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#326E69&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#41EECE&quot;,
+            &quot;emissive&quot;: &quot;#41EECE&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;a4_3&quot;,
+        &quot;name&quot;: &quot;櫻花粉彩&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6BFCB&quot;,
+            &quot;roughness&quot;: 0.72
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#974B68&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FF799E&quot;,
+            &quot;emissive&quot;: &quot;#FF799E&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;a4_4&quot;,
+        &quot;name&quot;: &quot;星空深藍&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#354D78&quot;,
+            &quot;roughness&quot;: 0.46
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#EBCB82&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#93B8FF&quot;,
+            &quot;emissive&quot;: &quot;#93B8FF&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;a4_5&quot;,
+        &quot;name&quot;: &quot;復古胡桃木&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#815543&quot;,
+            &quot;roughness&quot;: 0.69
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#DDB582&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#E3FF97&quot;,
+            &quot;emissive&quot;: &quot;#E3FF97&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;a4_6&quot;,
+        &quot;name&quot;: &quot;透明實驗風&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#C9E8F6&quot;,
+            &quot;roughness&quot;: 0.22,
+            &quot;opacity&quot;: 0.73
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#668599&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#75F4FF&quot;,
+            &quot;emissive&quot;: &quot;#75F4FF&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    &quot;item_id&quot;: &quot;a5&quot;,
+    &quot;name&quot;: &quot;星砂背包&quot;,
+    &quot;kind&quot;: &quot;wear&quot;,
+    &quot;min_level&quot;: 6,
+    &quot;price&quot;: 75,
+    &quot;is_free&quot;: false,
+    &quot;footprint&quot;: [
+      1,
+      1
+    ],
+    &quot;heightTier&quot;: &quot;L&quot;,
+    &quot;slot&quot;: &quot;Back&quot;,
+    &quot;glbUrl&quot;: &quot;/assets/models/a5.glb&quot;,
+    &quot;variants&quot;: [
+      {
+        &quot;variant_id&quot;: &quot;a5_1&quot;,
+        &quot;name&quot;: &quot;原木奶油&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6DBAC&quot;,
+            &quot;roughness&quot;: 0.78
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#AA704E&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FFAE54&quot;,
+            &quot;emissive&quot;: &quot;#FFAE54&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;a5_2&quot;,
+        &quot;name&quot;: &quot;薄荷清新&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#ACDECA&quot;,
+            &quot;roughness&quot;: 0.64
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#326E69&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#41EECE&quot;,
+            &quot;emissive&quot;: &quot;#41EECE&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;a5_3&quot;,
+        &quot;name&quot;: &quot;櫻花粉彩&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6BFCB&quot;,
+            &quot;roughness&quot;: 0.72
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#974B68&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FF799E&quot;,
+            &quot;emissive&quot;: &quot;#FF799E&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;a5_4&quot;,
+        &quot;name&quot;: &quot;星空深藍&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#354D78&quot;,
+            &quot;roughness&quot;: 0.46
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#EBCB82&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#93B8FF&quot;,
+            &quot;emissive&quot;: &quot;#93B8FF&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;a5_5&quot;,
+        &quot;name&quot;: &quot;復古胡桃木&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#815543&quot;,
+            &quot;roughness&quot;: 0.69
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#DDB582&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#E3FF97&quot;,
+            &quot;emissive&quot;: &quot;#E3FF97&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;a5_6&quot;,
+        &quot;name&quot;: &quot;透明實驗風&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#C9E8F6&quot;,
+            &quot;roughness&quot;: 0.22,
+            &quot;opacity&quot;: 0.73
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#668599&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#75F4FF&quot;,
+            &quot;emissive&quot;: &quot;#75F4FF&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    &quot;item_id&quot;: &quot;a6&quot;,
+    &quot;name&quot;: &quot;月桂冠&quot;,
+    &quot;kind&quot;: &quot;wear&quot;,
+    &quot;min_level&quot;: 9,
+    &quot;price&quot;: 130,
+    &quot;is_free&quot;: false,
+    &quot;footprint&quot;: [
+      1,
+      1
+    ],
+    &quot;heightTier&quot;: &quot;L&quot;,
+    &quot;slot&quot;: &quot;Head&quot;,
+    &quot;glbUrl&quot;: &quot;/assets/models/a6.glb&quot;,
+    &quot;variants&quot;: [
+      {
+        &quot;variant_id&quot;: &quot;a6_1&quot;,
+        &quot;name&quot;: &quot;原木奶油&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6DBAC&quot;,
+            &quot;roughness&quot;: 0.78
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#AA704E&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FFAE54&quot;,
+            &quot;emissive&quot;: &quot;#FFAE54&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;a6_2&quot;,
+        &quot;name&quot;: &quot;薄荷清新&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#ACDECA&quot;,
+            &quot;roughness&quot;: 0.64
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#326E69&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#41EECE&quot;,
+            &quot;emissive&quot;: &quot;#41EECE&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;a6_3&quot;,
+        &quot;name&quot;: &quot;櫻花粉彩&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#F6BFCB&quot;,
+            &quot;roughness&quot;: 0.72
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#974B68&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#FF799E&quot;,
+            &quot;emissive&quot;: &quot;#FF799E&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;a6_4&quot;,
+        &quot;name&quot;: &quot;星空深藍&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#354D78&quot;,
+            &quot;roughness&quot;: 0.46
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#EBCB82&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#93B8FF&quot;,
+            &quot;emissive&quot;: &quot;#93B8FF&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;a6_5&quot;,
+        &quot;name&quot;: &quot;復古胡桃木&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#815543&quot;,
+            &quot;roughness&quot;: 0.69
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#DDB582&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#E3FF97&quot;,
+            &quot;emissive&quot;: &quot;#E3FF97&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      },
+      {
+        &quot;variant_id&quot;: &quot;a6_6&quot;,
+        &quot;name&quot;: &quot;透明實驗風&quot;,
+        &quot;variantMaterialOverrides&quot;: {
+          &quot;mat_primary&quot;: {
+            &quot;color&quot;: &quot;#C9E8F6&quot;,
+            &quot;roughness&quot;: 0.22,
+            &quot;opacity&quot;: 0.73
+          },
+          &quot;mat_accent&quot;: {
+            &quot;color&quot;: &quot;#668599&quot;
+          },
+          &quot;mat_liquid&quot;: {
+            &quot;color&quot;: &quot;#75F4FF&quot;,
+            &quot;emissive&quot;: &quot;#75F4FF&quot;,
+            &quot;emissiveIntensity&quot;: 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    &quot;item_id&quot;: &quot;t1&quot;,
+    &quot;name&quot;: &quot;晨霧溫室&quot;,
+    &quot;kind&quot;: &quot;theme&quot;,
+    &quot;min_level&quot;: 2,
+    &quot;price&quot;: 35,
+    &quot;is_free&quot;: false,
+    &quot;footprint&quot;: [
+      1,
+      1
+    ],
+    &quot;heightTier&quot;: &quot;L&quot;,
+    &quot;slot&quot;: null,
+    &quot;glbUrl&quot;: null,
+    &quot;variants&quot;: [
+      {
+        &quot;variant_id&quot;: &quot;t1_1&quot;,
+        &quot;name&quot;: &quot;晨霧溫室&quot;,
+        &quot;variantMaterialOverrides&quot;: {}
+      }
+    ]
+  },
+  {
+    &quot;item_id&quot;: &quot;t2&quot;,
+    &quot;name&quot;: &quot;海岸研究所&quot;,
+    &quot;kind&quot;: &quot;theme&quot;,
+    &quot;min_level&quot;: 5,
+    &quot;price&quot;: 80,
+    &quot;is_free&quot;: false,
+    &quot;footprint&quot;: [
+      1,
+      1
+    ],
+    &quot;heightTier&quot;: &quot;L&quot;,
+    &quot;slot&quot;: null,
+    &quot;glbUrl&quot;: null,
+    &quot;variants&quot;: [
+      {
+        &quot;variant_id&quot;: &quot;t2_1&quot;,
+        &quot;name&quot;: &quot;海岸研究所&quot;,
+        &quot;variantMaterialOverrides&quot;: {}
+      }
+    ]
+  },
+  {
+    &quot;item_id&quot;: &quot;t3&quot;,
+    &quot;name&quot;: &quot;午夜天文館&quot;,
+    &quot;kind&quot;: &quot;theme&quot;,
+    &quot;min_level&quot;: 8,
+    &quot;price&quot;: 155,
+    &quot;is_free&quot;: false,
+    &quot;footprint&quot;: [
+      1,
+      1
+    ],
+    &quot;heightTier&quot;: &quot;L&quot;,
+    &quot;slot&quot;: null,
+    &quot;glbUrl&quot;: null,
+    &quot;variants&quot;: [
+      {
+        &quot;variant_id&quot;: &quot;t3_1&quot;,
+        &quot;name&quot;: &quot;午夜天文館&quot;,
+        &quot;variantMaterialOverrides&quot;: {}
+      }
+    ]
+  },
+  {
+    &quot;item_id&quot;: &quot;hint&quot;,
+    &quot;name&quot;: &quot;概念提示&quot;,
+    &quot;kind&quot;: &quot;skill&quot;,
+    &quot;min_level&quot;: 1,
+    &quot;price&quot;: 2,
+    &quot;is_free&quot;: false,
+    &quot;footprint&quot;: [
+      1,
+      1
+    ],
+    &quot;heightTier&quot;: &quot;L&quot;,
+    &quot;slot&quot;: null,
+    &quot;glbUrl&quot;: null,
+    &quot;variants&quot;: [
+      {
+        &quot;variant_id&quot;: &quot;hint_1&quot;,
+        &quot;name&quot;: &quot;概念提示&quot;,
+        &quot;variantMaterialOverrides&quot;: {}
+      }
+    ]
+  },
+  {
+    &quot;item_id&quot;: &quot;formula&quot;,
+    &quot;name&quot;: &quot;公式卡&quot;,
+    &quot;kind&quot;: &quot;skill&quot;,
+    &quot;min_level&quot;: 1,
+    &quot;price&quot;: 3,
+    &quot;is_free&quot;: false,
+    &quot;footprint&quot;: [
+      1,
+      1
+    ],
+    &quot;heightTier&quot;: &quot;L&quot;,
+    &quot;slot&quot;: null,
+    &quot;glbUrl&quot;: null,
+    &quot;variants&quot;: [
+      {
+        &quot;variant_id&quot;: &quot;formula_1&quot;,
+        &quot;name&quot;: &quot;公式卡&quot;,
+        &quot;variantMaterialOverrides&quot;: {}
+      }
+    ]
+  },
+  {
+    &quot;item_id&quot;: &quot;unit&quot;,
+    &quot;name&quot;: &quot;單位換算卡&quot;,
+    &quot;kind&quot;: &quot;skill&quot;,
+    &quot;min_level&quot;: 1,
+    &quot;price&quot;: 1,
+    &quot;is_free&quot;: false,
+    &quot;footprint&quot;: [
+      1,
+      1
+    ],
+    &quot;heightTier&quot;: &quot;L&quot;,
+    &quot;slot&quot;: null,
+    &quot;glbUrl&quot;: null,
+    &quot;variants&quot;: [
+      {
+        &quot;variant_id&quot;: &quot;unit_1&quot;,
+        &quot;name&quot;: &quot;單位換算卡&quot;,
+        &quot;variantMaterialOverrides&quot;: {}
+      }
+    ]
+  }
+]</pre></details><details><summary>tests/check.js</summary><pre>import {DatabaseSync} from &#x27;node:sqlite&#x27;;
+import {readFileSync} from &#x27;node:fs&#x27;;
+import assert from &#x27;node:assert/strict&#x27;;
+import {seed,items} from &#x27;../server/catalog.js&#x27;;
+import {bonus,reward} from &#x27;../config/gameConfig.js&#x27;;
+import {model,style} from &#x27;../client/models.js&#x27;;
+import {GLTFLoader} from &#x27;three/addons/loaders/GLTFLoader.js&#x27;;
+const db=new DatabaseSync(&#x27;:memory:&#x27;);
+db.exec(readFileSync(&#x27;server/schema.sql&#x27;,&#x27;utf8&#x27;));seed(db);
+assert.equal(items.length,37);assert.equal(items.filter(i=&gt;i.is_free).length,12);
+db.exec(&quot;INSERT INTO students(username,password_hash,display_name) VALUES(&#x27;class_01&#x27;,&#x27;test&#x27;,&#x27;阿晴&#x27;)&quot;);
+const grant=db.prepare(&quot;INSERT INTO inventory(student_id,item_id,variant_id,source,acquired_at) VALUES(1,?,?,?,0)&quot;);
+grant.run(&#x27;bench&#x27;,&#x27;bench_1&#x27;,&#x27;seed&#x27;);
+assert.throws(()=&gt;grant.run(&#x27;f01&#x27;,&#x27;f02_1&#x27;,&#x27;free&#x27;),/FOREIGN/);
+for(let i=0;i&lt;10;i++)grant.run(&#x27;f01&#x27;,&#x27;f01_1&#x27;,&#x27;free&#x27;);
+assert.throws(()=&gt;grant.run(&#x27;f01&#x27;,&#x27;f01_1&#x27;,&#x27;free&#x27;),/FREE_LIMIT/);
+assert.equal(db.prepare(&#x27;SELECT free_items_claimed n FROM students&#x27;).get().n,10);
+assert.deepEqual([1,2,3,4,5].map(reward).map(x=&gt;x[0]),[4,3,2,1,1]);
+assert.deepEqual([49,50,79,80].map(x=&gt;bonus(x,100)),[0,1,1,2]);
+const {scene}=await new GLTFLoader().parseAsync(Uint8Array.from(readFileSync(&#x27;assets/models/beakers.glb&#x27;)).buffer,&#x27;&#x27;);
+let first;
+for(const v of items.find(i=&gt;i.item_id===&#x27;beakers&#x27;).variants){
+ const obj=style(scene.clone(),v.variantMaterialOverrides);
+ const names=new Set();
+ obj.traverse(o=&gt;{if(o.isMesh){names.add(o.material.name);if(o.material.name===&#x27;mat_primary&#x27;){
+ assert.equal(&#x27;#&#x27;+o.material.color.getHexString(),v.variantMaterialOverrides.mat_primary.color.toLowerCase());first??=o.material;
+ }}});
+ for(const n of [&#x27;mat_primary&#x27;,&#x27;mat_accent&#x27;,&#x27;mat_liquid&#x27;])assert(names.has(n));
+}
+assert.equal(first.color.getHexString(),&#x27;f6dbac&#x27;);
+assert((await model({actor:true})).getObjectByName(&#x27;Socket_Head&#x27;));
+assert((await model({})).children.length);
+console.log(&#x27;SQLite, catalog, rewards, GLB, variants and fallback OK&#x27;);
+</pre></details></section></html>

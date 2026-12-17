@@ -1,0 +1,152 @@
+import Fastify from 'fastify';
+import fastifyCookie from '@fastify/cookie';
+import fastifyRateLimit from '@fastify/rate-limit';
+import fastifyStatic from '@fastify/static';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { examDate as DEFAULT_EXAM_DATE, QUESTION_DB_PATH as DEFAULT_QUESTION_PATH } from '../config/gameConfig.js';
+import { openDatabase } from './db.js';
+import { assertProductionPaths, importQuestionsFromFile } from './services/import.js';
+import { ApiError } from './services/transactions.js';
+import authRoutes from './routes/auth.js';
+import classroomRoutes from './routes/classroom.js';
+import studyRoutes from './routes/study.js';
+import labRoutes from './routes/labs.js';
+import visitRoutes from './routes/visits.js';
+import questRoutes from './routes/quests.js';
+
+const PROJECT_ROOT = fileURLToPath(new URL('..', import.meta.url));
+const DIST_DIR = join(PROJECT_ROOT, 'dist');
+const MODELS_DIR = join(PROJECT_ROOT, 'assets', 'models');
+
+export async function buildApp(opts = {}) {
+  const isProd = process.env.NODE_ENV === 'production';
+  let dbPath = opts.dbPath ?? process.env.DB_PATH;
+  let questionDbPath = opts.questionDbPath ?? process.env.QUESTION_DB_PATH;
+
+  if (isProd && !opts.skipProdPathCheck) {
+    const checked = assertProductionPaths(dbPath, questionDbPath);
+    dbPath = checked.dbPath;
+    questionDbPath = checked.questionDbPath;
+  } else {
+    dbPath = dbPath || join(PROJECT_ROOT, 'dev.sqlite');
+    questionDbPath = questionDbPath || DEFAULT_QUESTION_PATH;
+  }
+
+  const db = opts.db ?? openDatabase(dbPath);
+  if (questionDbPath && !opts.skipQuestionImport) {
+    importQuestionsFromFile(db, questionDbPath);
+  }
+
+  const fastify = Fastify({
+    logger: false,
+    bodyLimit: 32 * 1024,
+    trustProxy: opts.trustProxy ?? isProd
+  });
+
+  const examDate = opts.examDate ?? process.env.EXAM_DATE ?? DEFAULT_EXAM_DATE;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(examDate)) {
+    throw new Error(`Invalid EXAM_DATE format (expected YYYY-MM-DD): ${examDate}`);
+  }
+
+  fastify.decorate('db', db);
+  fastify.decorate('now', opts.now ?? (() => Math.floor(Date.now() / 1000)));
+  fastify.decorate('examDate', examDate);
+
+  await fastify.register(fastifyCookie);
+  await fastify.register(fastifyRateLimit, {
+    global: false
+  });
+
+  // Safe minimal request logging: reqId, status, latency ms only (never cookies/answers/stems/passwords)
+  fastify.addHook('onRequest', async (req) => {
+    req._startedAt = performance.now();
+  });
+
+  fastify.addHook('onResponse', async (req, reply) => {
+    if (opts.quiet) return;
+    const ms = (performance.now() - (req._startedAt ?? performance.now())).toFixed(1);
+    const pathOnly = req.url.split('?')[0];
+    console.log(`${req.id} ${req.method} ${pathOnly} ${reply.statusCode} ${ms}ms`);
+  });
+
+  fastify.addHook('onSend', async (req, reply, payload) => {
+    if (req.url.startsWith('/api/')) {
+      reply.header('Cache-Control', 'no-store');
+    }
+    reply.header('X-Content-Type-Options', 'nosniff');
+    reply.header('X-Frame-Options', 'DENY');
+    return payload;
+  });
+
+  fastify.setErrorHandler((err, _req, reply) => {
+    if (err instanceof ApiError) {
+      return reply.code(err.status).send({
+        error: { code: err.code, ...err.extra }
+      });
+    }
+    if (err.statusCode === 400 || err.code === 'FST_ERR_CTP_INVALID_JSON_BODY') {
+      return reply.code(400).send({ error: { code: 'BAD_REQUEST' } });
+    }
+    if (err.statusCode === 413 || err.code === 'FST_ERR_CTP_BODY_TOO_LARGE') {
+      return reply.code(413).send({ error: { code: 'BODY_TOO_LARGE' } });
+    }
+    if (err.statusCode === 429) {
+      return reply.code(429).send({ error: { code: 'RATE_LIMITED', retryAfter: 60 } });
+    }
+    console.error('Unhandled server error:', err.message);
+    return reply.code(500).send({ error: { code: 'INTERNAL_ERROR' } });
+  });
+
+  await fastify.register(
+    async (api) => {
+      await api.register(authRoutes);
+      await api.register(classroomRoutes);
+      await api.register(studyRoutes);
+      await api.register(labRoutes);
+      await api.register(visitRoutes);
+      await api.register(questRoutes);
+    },
+    { prefix: '/api/v1' }
+  );
+
+  // Serve whitelisted .glb models only
+  if (existsSync(MODELS_DIR)) {
+    await fastify.register(fastifyStatic, {
+      root: MODELS_DIR,
+      prefix: '/assets/models/',
+      decorateReply: false,
+      allowedPath: (pathName) => pathName.endsWith('.glb')
+    });
+  }
+
+  // Serve built Vite dist/ only
+  if (existsSync(DIST_DIR)) {
+    await fastify.register(fastifyStatic, {
+      root: DIST_DIR,
+      prefix: '/',
+      decorateReply: true
+    });
+  }
+
+  fastify.setNotFoundHandler((_req, reply) => {
+    return reply.code(404).send({ error: { code: 'NOT_FOUND' } });
+  });
+
+  fastify.addHook('onClose', async () => {
+    if (!opts.keepDbOpen) {
+      db.close();
+    }
+  });
+
+  return fastify;
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const host = process.env.HOST || '127.0.0.1';
+  const port = Number(process.env.PORT || 3100);
+  const app = await buildApp();
+  await app.listen({ host, port });
+  console.log(`ChemLab server listening on http://${host}:${port}`);
+}

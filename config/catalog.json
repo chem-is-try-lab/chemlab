@@ -1,0 +1,2857 @@
+[
+  {
+    "item_id": "bench",
+    "name": "素木實驗桌",
+    "kind": "starter",
+    "min_level": 1,
+    "price": 0,
+    "is_free": false,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "M",
+    "slot": null,
+    "glbUrl": "/assets/models/bench.glb",
+    "variants": [
+      {
+        "variant_id": "bench_1",
+        "name": "原木奶油",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6DBAC",
+            "roughness": 0.78
+          },
+          "mat_accent": {
+            "color": "#AA704E"
+          },
+          "mat_liquid": {
+            "color": "#FFAE54",
+            "emissive": "#FFAE54",
+            "emissiveIntensity": 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "f01",
+    "name": "圓凳",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 0,
+    "is_free": true,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": null,
+    "glbUrl": "/assets/models/f01.glb",
+    "variants": [
+      {
+        "variant_id": "f01_1",
+        "name": "原木奶油",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6DBAC",
+            "roughness": 0.78
+          },
+          "mat_accent": {
+            "color": "#AA704E"
+          },
+          "mat_liquid": {
+            "color": "#FFAE54",
+            "emissive": "#FFAE54",
+            "emissiveIntensity": 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "f02",
+    "name": "筆筒",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 0,
+    "is_free": true,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": null,
+    "glbUrl": "/assets/models/f02.glb",
+    "variants": [
+      {
+        "variant_id": "f02_1",
+        "name": "原木奶油",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6DBAC",
+            "roughness": 0.78
+          },
+          "mat_accent": {
+            "color": "#AA704E"
+          },
+          "mat_liquid": {
+            "color": "#FFAE54",
+            "emissive": "#FFAE54",
+            "emissiveIntensity": 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "f03",
+    "name": "試管架",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 0,
+    "is_free": true,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": null,
+    "glbUrl": "/assets/models/f03.glb",
+    "variants": [
+      {
+        "variant_id": "f03_1",
+        "name": "原木奶油",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6DBAC",
+            "roughness": 0.78
+          },
+          "mat_accent": {
+            "color": "#AA704E"
+          },
+          "mat_liquid": {
+            "color": "#FFAE54",
+            "emissive": "#FFAE54",
+            "emissiveIntensity": 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "f04",
+    "name": "軟木墊",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 0,
+    "is_free": true,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": null,
+    "glbUrl": "/assets/models/f04.glb",
+    "variants": [
+      {
+        "variant_id": "f04_1",
+        "name": "原木奶油",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6DBAC",
+            "roughness": 0.78
+          },
+          "mat_accent": {
+            "color": "#AA704E"
+          },
+          "mat_liquid": {
+            "color": "#FFAE54",
+            "emissive": "#FFAE54",
+            "emissiveIntensity": 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "f05",
+    "name": "幼苗盆",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 0,
+    "is_free": true,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "slot": null,
+    "glbUrl": "/assets/models/f05.glb",
+    "variants": [
+      {
+        "variant_id": "f05_1",
+        "name": "原木奶油",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6DBAC",
+            "roughness": 0.78
+          },
+          "mat_accent": {
+            "color": "#AA704E"
+          },
+          "mat_liquid": {
+            "color": "#FFAE54",
+            "emissive": "#FFAE54",
+            "emissiveIntensity": 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "f06",
+    "name": "白瓷杯",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 0,
+    "is_free": true,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": null,
+    "glbUrl": "/assets/models/f06.glb",
+    "variants": [
+      {
+        "variant_id": "f06_1",
+        "name": "原木奶油",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6DBAC",
+            "roughness": 0.78
+          },
+          "mat_accent": {
+            "color": "#AA704E"
+          },
+          "mat_liquid": {
+            "color": "#FFAE54",
+            "emissive": "#FFAE54",
+            "emissiveIntensity": 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "f07",
+    "name": "筆記簿",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 0,
+    "is_free": true,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": null,
+    "glbUrl": "/assets/models/f07.glb",
+    "variants": [
+      {
+        "variant_id": "f07_1",
+        "name": "原木奶油",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6DBAC",
+            "roughness": 0.78
+          },
+          "mat_accent": {
+            "color": "#AA704E"
+          },
+          "mat_liquid": {
+            "color": "#FFAE54",
+            "emissive": "#FFAE54",
+            "emissiveIntensity": 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "f08",
+    "name": "小黑板",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 0,
+    "is_free": true,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "M",
+    "slot": null,
+    "glbUrl": "/assets/models/f08.glb",
+    "variants": [
+      {
+        "variant_id": "f08_1",
+        "name": "原木奶油",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6DBAC",
+            "roughness": 0.78
+          },
+          "mat_accent": {
+            "color": "#AA704E"
+          },
+          "mat_liquid": {
+            "color": "#FFAE54",
+            "emissive": "#FFAE54",
+            "emissiveIntensity": 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "f09",
+    "name": "木矮櫃",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 0,
+    "is_free": true,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "M",
+    "slot": null,
+    "glbUrl": "/assets/models/f09.glb",
+    "variants": [
+      {
+        "variant_id": "f09_1",
+        "name": "原木奶油",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6DBAC",
+            "roughness": 0.78
+          },
+          "mat_accent": {
+            "color": "#AA704E"
+          },
+          "mat_liquid": {
+            "color": "#FFAE54",
+            "emissive": "#FFAE54",
+            "emissiveIntensity": 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "f10",
+    "name": "砂時計",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 0,
+    "is_free": true,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": null,
+    "glbUrl": "/assets/models/f10.glb",
+    "variants": [
+      {
+        "variant_id": "f10_1",
+        "name": "原木奶油",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6DBAC",
+            "roughness": 0.78
+          },
+          "mat_accent": {
+            "color": "#AA704E"
+          },
+          "mat_liquid": {
+            "color": "#FFAE54",
+            "emissive": "#FFAE54",
+            "emissiveIntensity": 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "f11",
+    "name": "毛氈墊",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 0,
+    "is_free": true,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "L",
+    "slot": null,
+    "glbUrl": "/assets/models/f11.glb",
+    "variants": [
+      {
+        "variant_id": "f11_1",
+        "name": "原木奶油",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6DBAC",
+            "roughness": 0.78
+          },
+          "mat_accent": {
+            "color": "#AA704E"
+          },
+          "mat_liquid": {
+            "color": "#FFAE54",
+            "emissive": "#FFAE54",
+            "emissiveIntensity": 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "f12",
+    "name": "滴瓶組",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 0,
+    "is_free": true,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": null,
+    "glbUrl": "/assets/models/f12.glb",
+    "variants": [
+      {
+        "variant_id": "f12_1",
+        "name": "原木奶油",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6DBAC",
+            "roughness": 0.78
+          },
+          "mat_accent": {
+            "color": "#AA704E"
+          },
+          "mat_liquid": {
+            "color": "#FFAE54",
+            "emissive": "#FFAE54",
+            "emissiveIntensity": 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "beakers",
+    "name": "螢光燒杯組",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 12,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": null,
+    "glbUrl": "/assets/models/beakers.glb",
+    "variants": [
+      {
+        "variant_id": "beakers_1",
+        "name": "原木奶油",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6DBAC",
+            "roughness": 0.78
+          },
+          "mat_accent": {
+            "color": "#AA704E"
+          },
+          "mat_liquid": {
+            "color": "#FFAE54",
+            "emissive": "#FFAE54",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "beakers_2",
+        "name": "薄荷清新",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#ACDECA",
+            "roughness": 0.64
+          },
+          "mat_accent": {
+            "color": "#326E69"
+          },
+          "mat_liquid": {
+            "color": "#41EECE",
+            "emissive": "#41EECE",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "beakers_3",
+        "name": "櫻花粉彩",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6BFCB",
+            "roughness": 0.72
+          },
+          "mat_accent": {
+            "color": "#974B68"
+          },
+          "mat_liquid": {
+            "color": "#FF799E",
+            "emissive": "#FF799E",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "beakers_4",
+        "name": "星空深藍",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#354D78",
+            "roughness": 0.46
+          },
+          "mat_accent": {
+            "color": "#EBCB82"
+          },
+          "mat_liquid": {
+            "color": "#93B8FF",
+            "emissive": "#93B8FF",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "beakers_5",
+        "name": "復古胡桃木",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#815543",
+            "roughness": 0.69
+          },
+          "mat_accent": {
+            "color": "#DDB582"
+          },
+          "mat_liquid": {
+            "color": "#E3FF97",
+            "emissive": "#E3FF97",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "beakers_6",
+        "name": "透明實驗風",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#C9E8F6",
+            "roughness": 0.22,
+            "opacity": 0.73
+          },
+          "mat_accent": {
+            "color": "#668599"
+          },
+          "mat_liquid": {
+            "color": "#75F4FF",
+            "emissive": "#75F4FF",
+            "emissiveIntensity": 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "lamp",
+    "name": "蘑菇檯燈",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 16,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "slot": null,
+    "glbUrl": "/assets/models/lamp.glb",
+    "variants": [
+      {
+        "variant_id": "lamp_1",
+        "name": "原木奶油",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6DBAC",
+            "roughness": 0.78
+          },
+          "mat_accent": {
+            "color": "#AA704E"
+          },
+          "mat_liquid": {
+            "color": "#FFAE54",
+            "emissive": "#FFAE54",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "lamp_2",
+        "name": "薄荷清新",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#ACDECA",
+            "roughness": 0.64
+          },
+          "mat_accent": {
+            "color": "#326E69"
+          },
+          "mat_liquid": {
+            "color": "#41EECE",
+            "emissive": "#41EECE",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "lamp_3",
+        "name": "櫻花粉彩",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6BFCB",
+            "roughness": 0.72
+          },
+          "mat_accent": {
+            "color": "#974B68"
+          },
+          "mat_liquid": {
+            "color": "#FF799E",
+            "emissive": "#FF799E",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "lamp_4",
+        "name": "星空深藍",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#354D78",
+            "roughness": 0.46
+          },
+          "mat_accent": {
+            "color": "#EBCB82"
+          },
+          "mat_liquid": {
+            "color": "#93B8FF",
+            "emissive": "#93B8FF",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "lamp_5",
+        "name": "復古胡桃木",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#815543",
+            "roughness": 0.69
+          },
+          "mat_accent": {
+            "color": "#DDB582"
+          },
+          "mat_liquid": {
+            "color": "#E3FF97",
+            "emissive": "#E3FF97",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "lamp_6",
+        "name": "透明實驗風",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#C9E8F6",
+            "roughness": 0.22,
+            "opacity": 0.73
+          },
+          "mat_accent": {
+            "color": "#668599"
+          },
+          "mat_liquid": {
+            "color": "#75F4FF",
+            "emissive": "#75F4FF",
+            "emissiveIntensity": 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "trolley",
+    "name": "試劑推車",
+    "kind": "furniture",
+    "min_level": 2,
+    "price": 25,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "slot": null,
+    "glbUrl": "/assets/models/trolley.glb",
+    "variants": [
+      {
+        "variant_id": "trolley_1",
+        "name": "原木奶油",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6DBAC",
+            "roughness": 0.78
+          },
+          "mat_accent": {
+            "color": "#AA704E"
+          },
+          "mat_liquid": {
+            "color": "#FFAE54",
+            "emissive": "#FFAE54",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "trolley_2",
+        "name": "薄荷清新",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#ACDECA",
+            "roughness": 0.64
+          },
+          "mat_accent": {
+            "color": "#326E69"
+          },
+          "mat_liquid": {
+            "color": "#41EECE",
+            "emissive": "#41EECE",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "trolley_3",
+        "name": "櫻花粉彩",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6BFCB",
+            "roughness": 0.72
+          },
+          "mat_accent": {
+            "color": "#974B68"
+          },
+          "mat_liquid": {
+            "color": "#FF799E",
+            "emissive": "#FF799E",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "trolley_4",
+        "name": "星空深藍",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#354D78",
+            "roughness": 0.46
+          },
+          "mat_accent": {
+            "color": "#EBCB82"
+          },
+          "mat_liquid": {
+            "color": "#93B8FF",
+            "emissive": "#93B8FF",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "trolley_5",
+        "name": "復古胡桃木",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#815543",
+            "roughness": 0.69
+          },
+          "mat_accent": {
+            "color": "#DDB582"
+          },
+          "mat_liquid": {
+            "color": "#E3FF97",
+            "emissive": "#E3FF97",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "trolley_6",
+        "name": "透明實驗風",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#C9E8F6",
+            "roughness": 0.22,
+            "opacity": 0.73
+          },
+          "mat_accent": {
+            "color": "#668599"
+          },
+          "mat_liquid": {
+            "color": "#75F4FF",
+            "emissive": "#75F4FF",
+            "emissiveIntensity": 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "scope",
+    "name": "顯微鏡",
+    "kind": "furniture",
+    "min_level": 2,
+    "price": 32,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "slot": null,
+    "glbUrl": "/assets/models/scope.glb",
+    "variants": [
+      {
+        "variant_id": "scope_1",
+        "name": "原木奶油",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6DBAC",
+            "roughness": 0.78
+          },
+          "mat_accent": {
+            "color": "#AA704E"
+          },
+          "mat_liquid": {
+            "color": "#FFAE54",
+            "emissive": "#FFAE54",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "scope_2",
+        "name": "薄荷清新",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#ACDECA",
+            "roughness": 0.64
+          },
+          "mat_accent": {
+            "color": "#326E69"
+          },
+          "mat_liquid": {
+            "color": "#41EECE",
+            "emissive": "#41EECE",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "scope_3",
+        "name": "櫻花粉彩",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6BFCB",
+            "roughness": 0.72
+          },
+          "mat_accent": {
+            "color": "#974B68"
+          },
+          "mat_liquid": {
+            "color": "#FF799E",
+            "emissive": "#FF799E",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "scope_4",
+        "name": "星空深藍",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#354D78",
+            "roughness": 0.46
+          },
+          "mat_accent": {
+            "color": "#EBCB82"
+          },
+          "mat_liquid": {
+            "color": "#93B8FF",
+            "emissive": "#93B8FF",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "scope_5",
+        "name": "復古胡桃木",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#815543",
+            "roughness": 0.69
+          },
+          "mat_accent": {
+            "color": "#DDB582"
+          },
+          "mat_liquid": {
+            "color": "#E3FF97",
+            "emissive": "#E3FF97",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "scope_6",
+        "name": "透明實驗風",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#C9E8F6",
+            "roughness": 0.22,
+            "opacity": 0.73
+          },
+          "mat_accent": {
+            "color": "#668599"
+          },
+          "mat_liquid": {
+            "color": "#75F4FF",
+            "emissive": "#75F4FF",
+            "emissiveIntensity": 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "titrate",
+    "name": "滴定台",
+    "kind": "furniture",
+    "min_level": 3,
+    "price": 40,
+    "is_free": false,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "M",
+    "slot": null,
+    "glbUrl": "/assets/models/titrate.glb",
+    "variants": [
+      {
+        "variant_id": "titrate_1",
+        "name": "原木奶油",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6DBAC",
+            "roughness": 0.78
+          },
+          "mat_accent": {
+            "color": "#AA704E"
+          },
+          "mat_liquid": {
+            "color": "#FFAE54",
+            "emissive": "#FFAE54",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "titrate_2",
+        "name": "薄荷清新",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#ACDECA",
+            "roughness": 0.64
+          },
+          "mat_accent": {
+            "color": "#326E69"
+          },
+          "mat_liquid": {
+            "color": "#41EECE",
+            "emissive": "#41EECE",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "titrate_3",
+        "name": "櫻花粉彩",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6BFCB",
+            "roughness": 0.72
+          },
+          "mat_accent": {
+            "color": "#974B68"
+          },
+          "mat_liquid": {
+            "color": "#FF799E",
+            "emissive": "#FF799E",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "titrate_4",
+        "name": "星空深藍",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#354D78",
+            "roughness": 0.46
+          },
+          "mat_accent": {
+            "color": "#EBCB82"
+          },
+          "mat_liquid": {
+            "color": "#93B8FF",
+            "emissive": "#93B8FF",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "titrate_5",
+        "name": "復古胡桃木",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#815543",
+            "roughness": 0.69
+          },
+          "mat_accent": {
+            "color": "#DDB582"
+          },
+          "mat_liquid": {
+            "color": "#E3FF97",
+            "emissive": "#E3FF97",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "titrate_6",
+        "name": "透明實驗風",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#C9E8F6",
+            "roughness": 0.22,
+            "opacity": 0.73
+          },
+          "mat_accent": {
+            "color": "#668599"
+          },
+          "mat_liquid": {
+            "color": "#75F4FF",
+            "emissive": "#75F4FF",
+            "emissiveIntensity": 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "sink",
+    "name": "陶瓷洗槽",
+    "kind": "furniture",
+    "min_level": 3,
+    "price": 46,
+    "is_free": false,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "M",
+    "slot": null,
+    "glbUrl": "/assets/models/sink.glb",
+    "variants": [
+      {
+        "variant_id": "sink_1",
+        "name": "原木奶油",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6DBAC",
+            "roughness": 0.78
+          },
+          "mat_accent": {
+            "color": "#AA704E"
+          },
+          "mat_liquid": {
+            "color": "#FFAE54",
+            "emissive": "#FFAE54",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "sink_2",
+        "name": "薄荷清新",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#ACDECA",
+            "roughness": 0.64
+          },
+          "mat_accent": {
+            "color": "#326E69"
+          },
+          "mat_liquid": {
+            "color": "#41EECE",
+            "emissive": "#41EECE",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "sink_3",
+        "name": "櫻花粉彩",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6BFCB",
+            "roughness": 0.72
+          },
+          "mat_accent": {
+            "color": "#974B68"
+          },
+          "mat_liquid": {
+            "color": "#FF799E",
+            "emissive": "#FF799E",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "sink_4",
+        "name": "星空深藍",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#354D78",
+            "roughness": 0.46
+          },
+          "mat_accent": {
+            "color": "#EBCB82"
+          },
+          "mat_liquid": {
+            "color": "#93B8FF",
+            "emissive": "#93B8FF",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "sink_5",
+        "name": "復古胡桃木",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#815543",
+            "roughness": 0.69
+          },
+          "mat_accent": {
+            "color": "#DDB582"
+          },
+          "mat_liquid": {
+            "color": "#E3FF97",
+            "emissive": "#E3FF97",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "sink_6",
+        "name": "透明實驗風",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#C9E8F6",
+            "roughness": 0.22,
+            "opacity": 0.73
+          },
+          "mat_accent": {
+            "color": "#668599"
+          },
+          "mat_liquid": {
+            "color": "#75F4FF",
+            "emissive": "#75F4FF",
+            "emissiveIntensity": 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "shelf",
+    "name": "標本架",
+    "kind": "furniture",
+    "min_level": 4,
+    "price": 60,
+    "is_free": false,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "H",
+    "slot": null,
+    "glbUrl": "/assets/models/shelf.glb",
+    "variants": [
+      {
+        "variant_id": "shelf_1",
+        "name": "原木奶油",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6DBAC",
+            "roughness": 0.78
+          },
+          "mat_accent": {
+            "color": "#AA704E"
+          },
+          "mat_liquid": {
+            "color": "#FFAE54",
+            "emissive": "#FFAE54",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "shelf_2",
+        "name": "薄荷清新",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#ACDECA",
+            "roughness": 0.64
+          },
+          "mat_accent": {
+            "color": "#326E69"
+          },
+          "mat_liquid": {
+            "color": "#41EECE",
+            "emissive": "#41EECE",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "shelf_3",
+        "name": "櫻花粉彩",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6BFCB",
+            "roughness": 0.72
+          },
+          "mat_accent": {
+            "color": "#974B68"
+          },
+          "mat_liquid": {
+            "color": "#FF799E",
+            "emissive": "#FF799E",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "shelf_4",
+        "name": "星空深藍",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#354D78",
+            "roughness": 0.46
+          },
+          "mat_accent": {
+            "color": "#EBCB82"
+          },
+          "mat_liquid": {
+            "color": "#93B8FF",
+            "emissive": "#93B8FF",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "shelf_5",
+        "name": "復古胡桃木",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#815543",
+            "roughness": 0.69
+          },
+          "mat_accent": {
+            "color": "#DDB582"
+          },
+          "mat_liquid": {
+            "color": "#E3FF97",
+            "emissive": "#E3FF97",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "shelf_6",
+        "name": "透明實驗風",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#C9E8F6",
+            "roughness": 0.22,
+            "opacity": 0.73
+          },
+          "mat_accent": {
+            "color": "#668599"
+          },
+          "mat_liquid": {
+            "color": "#75F4FF",
+            "emissive": "#75F4FF",
+            "emissiveIntensity": 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "sofa",
+    "name": "雲朵沙發",
+    "kind": "furniture",
+    "min_level": 5,
+    "price": 72,
+    "is_free": false,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "M",
+    "slot": null,
+    "glbUrl": "/assets/models/sofa.glb",
+    "variants": [
+      {
+        "variant_id": "sofa_1",
+        "name": "原木奶油",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6DBAC",
+            "roughness": 0.78
+          },
+          "mat_accent": {
+            "color": "#AA704E"
+          },
+          "mat_liquid": {
+            "color": "#FFAE54",
+            "emissive": "#FFAE54",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "sofa_2",
+        "name": "薄荷清新",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#ACDECA",
+            "roughness": 0.64
+          },
+          "mat_accent": {
+            "color": "#326E69"
+          },
+          "mat_liquid": {
+            "color": "#41EECE",
+            "emissive": "#41EECE",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "sofa_3",
+        "name": "櫻花粉彩",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6BFCB",
+            "roughness": 0.72
+          },
+          "mat_accent": {
+            "color": "#974B68"
+          },
+          "mat_liquid": {
+            "color": "#FF799E",
+            "emissive": "#FF799E",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "sofa_4",
+        "name": "星空深藍",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#354D78",
+            "roughness": 0.46
+          },
+          "mat_accent": {
+            "color": "#EBCB82"
+          },
+          "mat_liquid": {
+            "color": "#93B8FF",
+            "emissive": "#93B8FF",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "sofa_5",
+        "name": "復古胡桃木",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#815543",
+            "roughness": 0.69
+          },
+          "mat_accent": {
+            "color": "#DDB582"
+          },
+          "mat_liquid": {
+            "color": "#E3FF97",
+            "emissive": "#E3FF97",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "sofa_6",
+        "name": "透明實驗風",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#C9E8F6",
+            "roughness": 0.22,
+            "opacity": 0.73
+          },
+          "mat_accent": {
+            "color": "#668599"
+          },
+          "mat_liquid": {
+            "color": "#75F4FF",
+            "emissive": "#75F4FF",
+            "emissiveIntensity": 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "cabinet",
+    "name": "藥品櫃",
+    "kind": "furniture",
+    "min_level": 6,
+    "price": 90,
+    "is_free": false,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "H",
+    "slot": null,
+    "glbUrl": "/assets/models/cabinet.glb",
+    "variants": [
+      {
+        "variant_id": "cabinet_1",
+        "name": "原木奶油",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6DBAC",
+            "roughness": 0.78
+          },
+          "mat_accent": {
+            "color": "#AA704E"
+          },
+          "mat_liquid": {
+            "color": "#FFAE54",
+            "emissive": "#FFAE54",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "cabinet_2",
+        "name": "薄荷清新",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#ACDECA",
+            "roughness": 0.64
+          },
+          "mat_accent": {
+            "color": "#326E69"
+          },
+          "mat_liquid": {
+            "color": "#41EECE",
+            "emissive": "#41EECE",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "cabinet_3",
+        "name": "櫻花粉彩",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6BFCB",
+            "roughness": 0.72
+          },
+          "mat_accent": {
+            "color": "#974B68"
+          },
+          "mat_liquid": {
+            "color": "#FF799E",
+            "emissive": "#FF799E",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "cabinet_4",
+        "name": "星空深藍",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#354D78",
+            "roughness": 0.46
+          },
+          "mat_accent": {
+            "color": "#EBCB82"
+          },
+          "mat_liquid": {
+            "color": "#93B8FF",
+            "emissive": "#93B8FF",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "cabinet_5",
+        "name": "復古胡桃木",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#815543",
+            "roughness": 0.69
+          },
+          "mat_accent": {
+            "color": "#DDB582"
+          },
+          "mat_liquid": {
+            "color": "#E3FF97",
+            "emissive": "#E3FF97",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "cabinet_6",
+        "name": "透明實驗風",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#C9E8F6",
+            "roughness": 0.22,
+            "opacity": 0.73
+          },
+          "mat_accent": {
+            "color": "#668599"
+          },
+          "mat_liquid": {
+            "color": "#75F4FF",
+            "emissive": "#75F4FF",
+            "emissiveIntensity": 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "prism",
+    "name": "光譜儀",
+    "kind": "furniture",
+    "min_level": 7,
+    "price": 110,
+    "is_free": false,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "M",
+    "slot": null,
+    "glbUrl": "/assets/models/prism.glb",
+    "variants": [
+      {
+        "variant_id": "prism_1",
+        "name": "原木奶油",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6DBAC",
+            "roughness": 0.78
+          },
+          "mat_accent": {
+            "color": "#AA704E"
+          },
+          "mat_liquid": {
+            "color": "#FFAE54",
+            "emissive": "#FFAE54",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "prism_2",
+        "name": "薄荷清新",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#ACDECA",
+            "roughness": 0.64
+          },
+          "mat_accent": {
+            "color": "#326E69"
+          },
+          "mat_liquid": {
+            "color": "#41EECE",
+            "emissive": "#41EECE",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "prism_3",
+        "name": "櫻花粉彩",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6BFCB",
+            "roughness": 0.72
+          },
+          "mat_accent": {
+            "color": "#974B68"
+          },
+          "mat_liquid": {
+            "color": "#FF799E",
+            "emissive": "#FF799E",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "prism_4",
+        "name": "星空深藍",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#354D78",
+            "roughness": 0.46
+          },
+          "mat_accent": {
+            "color": "#EBCB82"
+          },
+          "mat_liquid": {
+            "color": "#93B8FF",
+            "emissive": "#93B8FF",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "prism_5",
+        "name": "復古胡桃木",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#815543",
+            "roughness": 0.69
+          },
+          "mat_accent": {
+            "color": "#DDB582"
+          },
+          "mat_liquid": {
+            "color": "#E3FF97",
+            "emissive": "#E3FF97",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "prism_6",
+        "name": "透明實驗風",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#C9E8F6",
+            "roughness": 0.22,
+            "opacity": 0.73
+          },
+          "mat_accent": {
+            "color": "#668599"
+          },
+          "mat_liquid": {
+            "color": "#75F4FF",
+            "emissive": "#75F4FF",
+            "emissiveIntensity": 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "hood",
+    "name": "通風櫃",
+    "kind": "furniture",
+    "min_level": 8,
+    "price": 145,
+    "is_free": false,
+    "footprint": [
+      3,
+      1
+    ],
+    "heightTier": "H",
+    "slot": null,
+    "glbUrl": "/assets/models/hood.glb",
+    "variants": [
+      {
+        "variant_id": "hood_1",
+        "name": "原木奶油",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6DBAC",
+            "roughness": 0.78
+          },
+          "mat_accent": {
+            "color": "#AA704E"
+          },
+          "mat_liquid": {
+            "color": "#FFAE54",
+            "emissive": "#FFAE54",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "hood_2",
+        "name": "薄荷清新",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#ACDECA",
+            "roughness": 0.64
+          },
+          "mat_accent": {
+            "color": "#326E69"
+          },
+          "mat_liquid": {
+            "color": "#41EECE",
+            "emissive": "#41EECE",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "hood_3",
+        "name": "櫻花粉彩",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6BFCB",
+            "roughness": 0.72
+          },
+          "mat_accent": {
+            "color": "#974B68"
+          },
+          "mat_liquid": {
+            "color": "#FF799E",
+            "emissive": "#FF799E",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "hood_4",
+        "name": "星空深藍",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#354D78",
+            "roughness": 0.46
+          },
+          "mat_accent": {
+            "color": "#EBCB82"
+          },
+          "mat_liquid": {
+            "color": "#93B8FF",
+            "emissive": "#93B8FF",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "hood_5",
+        "name": "復古胡桃木",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#815543",
+            "roughness": 0.69
+          },
+          "mat_accent": {
+            "color": "#DDB582"
+          },
+          "mat_liquid": {
+            "color": "#E3FF97",
+            "emissive": "#E3FF97",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "hood_6",
+        "name": "透明實驗風",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#C9E8F6",
+            "roughness": 0.22,
+            "opacity": 0.73
+          },
+          "mat_accent": {
+            "color": "#668599"
+          },
+          "mat_liquid": {
+            "color": "#75F4FF",
+            "emissive": "#75F4FF",
+            "emissiveIntensity": 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "observatory",
+    "name": "星軌觀測台",
+    "kind": "furniture",
+    "min_level": 10,
+    "price": 210,
+    "is_free": false,
+    "footprint": [
+      2,
+      2
+    ],
+    "heightTier": "H",
+    "slot": null,
+    "glbUrl": "/assets/models/observatory.glb",
+    "variants": [
+      {
+        "variant_id": "observatory_1",
+        "name": "原木奶油",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6DBAC",
+            "roughness": 0.78
+          },
+          "mat_accent": {
+            "color": "#AA704E"
+          },
+          "mat_liquid": {
+            "color": "#FFAE54",
+            "emissive": "#FFAE54",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "observatory_2",
+        "name": "薄荷清新",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#ACDECA",
+            "roughness": 0.64
+          },
+          "mat_accent": {
+            "color": "#326E69"
+          },
+          "mat_liquid": {
+            "color": "#41EECE",
+            "emissive": "#41EECE",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "observatory_3",
+        "name": "櫻花粉彩",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6BFCB",
+            "roughness": 0.72
+          },
+          "mat_accent": {
+            "color": "#974B68"
+          },
+          "mat_liquid": {
+            "color": "#FF799E",
+            "emissive": "#FF799E",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "observatory_4",
+        "name": "星空深藍",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#354D78",
+            "roughness": 0.46
+          },
+          "mat_accent": {
+            "color": "#EBCB82"
+          },
+          "mat_liquid": {
+            "color": "#93B8FF",
+            "emissive": "#93B8FF",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "observatory_5",
+        "name": "復古胡桃木",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#815543",
+            "roughness": 0.69
+          },
+          "mat_accent": {
+            "color": "#DDB582"
+          },
+          "mat_liquid": {
+            "color": "#E3FF97",
+            "emissive": "#E3FF97",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "observatory_6",
+        "name": "透明實驗風",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#C9E8F6",
+            "roughness": 0.22,
+            "opacity": 0.73
+          },
+          "mat_accent": {
+            "color": "#668599"
+          },
+          "mat_liquid": {
+            "color": "#75F4FF",
+            "emissive": "#75F4FF",
+            "emissiveIntensity": 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "a1",
+    "name": "護目鏡",
+    "kind": "wear",
+    "min_level": 1,
+    "price": 10,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": "Face",
+    "glbUrl": "/assets/models/a1.glb",
+    "variants": [
+      {
+        "variant_id": "a1_1",
+        "name": "原木奶油",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6DBAC",
+            "roughness": 0.78
+          },
+          "mat_accent": {
+            "color": "#AA704E"
+          },
+          "mat_liquid": {
+            "color": "#FFAE54",
+            "emissive": "#FFAE54",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "a1_2",
+        "name": "薄荷清新",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#ACDECA",
+            "roughness": 0.64
+          },
+          "mat_accent": {
+            "color": "#326E69"
+          },
+          "mat_liquid": {
+            "color": "#41EECE",
+            "emissive": "#41EECE",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "a1_3",
+        "name": "櫻花粉彩",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6BFCB",
+            "roughness": 0.72
+          },
+          "mat_accent": {
+            "color": "#974B68"
+          },
+          "mat_liquid": {
+            "color": "#FF799E",
+            "emissive": "#FF799E",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "a1_4",
+        "name": "星空深藍",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#354D78",
+            "roughness": 0.46
+          },
+          "mat_accent": {
+            "color": "#EBCB82"
+          },
+          "mat_liquid": {
+            "color": "#93B8FF",
+            "emissive": "#93B8FF",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "a1_5",
+        "name": "復古胡桃木",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#815543",
+            "roughness": 0.69
+          },
+          "mat_accent": {
+            "color": "#DDB582"
+          },
+          "mat_liquid": {
+            "color": "#E3FF97",
+            "emissive": "#E3FF97",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "a1_6",
+        "name": "透明實驗風",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#C9E8F6",
+            "roughness": 0.22,
+            "opacity": 0.73
+          },
+          "mat_accent": {
+            "color": "#668599"
+          },
+          "mat_liquid": {
+            "color": "#75F4FF",
+            "emissive": "#75F4FF",
+            "emissiveIntensity": 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "a2",
+    "name": "貓耳帽",
+    "kind": "wear",
+    "min_level": 2,
+    "price": 22,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": "Head",
+    "glbUrl": "/assets/models/a2.glb",
+    "variants": [
+      {
+        "variant_id": "a2_1",
+        "name": "原木奶油",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6DBAC",
+            "roughness": 0.78
+          },
+          "mat_accent": {
+            "color": "#AA704E"
+          },
+          "mat_liquid": {
+            "color": "#FFAE54",
+            "emissive": "#FFAE54",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "a2_2",
+        "name": "薄荷清新",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#ACDECA",
+            "roughness": 0.64
+          },
+          "mat_accent": {
+            "color": "#326E69"
+          },
+          "mat_liquid": {
+            "color": "#41EECE",
+            "emissive": "#41EECE",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "a2_3",
+        "name": "櫻花粉彩",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6BFCB",
+            "roughness": 0.72
+          },
+          "mat_accent": {
+            "color": "#974B68"
+          },
+          "mat_liquid": {
+            "color": "#FF799E",
+            "emissive": "#FF799E",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "a2_4",
+        "name": "星空深藍",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#354D78",
+            "roughness": 0.46
+          },
+          "mat_accent": {
+            "color": "#EBCB82"
+          },
+          "mat_liquid": {
+            "color": "#93B8FF",
+            "emissive": "#93B8FF",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "a2_5",
+        "name": "復古胡桃木",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#815543",
+            "roughness": 0.69
+          },
+          "mat_accent": {
+            "color": "#DDB582"
+          },
+          "mat_liquid": {
+            "color": "#E3FF97",
+            "emissive": "#E3FF97",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "a2_6",
+        "name": "透明實驗風",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#C9E8F6",
+            "roughness": 0.22,
+            "opacity": 0.73
+          },
+          "mat_accent": {
+            "color": "#668599"
+          },
+          "mat_liquid": {
+            "color": "#75F4FF",
+            "emissive": "#75F4FF",
+            "emissiveIntensity": 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "a3",
+    "name": "葉芽髮夾",
+    "kind": "wear",
+    "min_level": 3,
+    "price": 30,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": "Head",
+    "glbUrl": "/assets/models/a3.glb",
+    "variants": [
+      {
+        "variant_id": "a3_1",
+        "name": "原木奶油",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6DBAC",
+            "roughness": 0.78
+          },
+          "mat_accent": {
+            "color": "#AA704E"
+          },
+          "mat_liquid": {
+            "color": "#FFAE54",
+            "emissive": "#FFAE54",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "a3_2",
+        "name": "薄荷清新",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#ACDECA",
+            "roughness": 0.64
+          },
+          "mat_accent": {
+            "color": "#326E69"
+          },
+          "mat_liquid": {
+            "color": "#41EECE",
+            "emissive": "#41EECE",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "a3_3",
+        "name": "櫻花粉彩",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6BFCB",
+            "roughness": 0.72
+          },
+          "mat_accent": {
+            "color": "#974B68"
+          },
+          "mat_liquid": {
+            "color": "#FF799E",
+            "emissive": "#FF799E",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "a3_4",
+        "name": "星空深藍",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#354D78",
+            "roughness": 0.46
+          },
+          "mat_accent": {
+            "color": "#EBCB82"
+          },
+          "mat_liquid": {
+            "color": "#93B8FF",
+            "emissive": "#93B8FF",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "a3_5",
+        "name": "復古胡桃木",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#815543",
+            "roughness": 0.69
+          },
+          "mat_accent": {
+            "color": "#DDB582"
+          },
+          "mat_liquid": {
+            "color": "#E3FF97",
+            "emissive": "#E3FF97",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "a3_6",
+        "name": "透明實驗風",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#C9E8F6",
+            "roughness": 0.22,
+            "opacity": 0.73
+          },
+          "mat_accent": {
+            "color": "#668599"
+          },
+          "mat_liquid": {
+            "color": "#75F4FF",
+            "emissive": "#75F4FF",
+            "emissiveIntensity": 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "a4",
+    "name": "實驗袍",
+    "kind": "wear",
+    "min_level": 4,
+    "price": 48,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": "Body",
+    "glbUrl": "/assets/models/a4.glb",
+    "variants": [
+      {
+        "variant_id": "a4_1",
+        "name": "原木奶油",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6DBAC",
+            "roughness": 0.78
+          },
+          "mat_accent": {
+            "color": "#AA704E"
+          },
+          "mat_liquid": {
+            "color": "#FFAE54",
+            "emissive": "#FFAE54",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "a4_2",
+        "name": "薄荷清新",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#ACDECA",
+            "roughness": 0.64
+          },
+          "mat_accent": {
+            "color": "#326E69"
+          },
+          "mat_liquid": {
+            "color": "#41EECE",
+            "emissive": "#41EECE",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "a4_3",
+        "name": "櫻花粉彩",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6BFCB",
+            "roughness": 0.72
+          },
+          "mat_accent": {
+            "color": "#974B68"
+          },
+          "mat_liquid": {
+            "color": "#FF799E",
+            "emissive": "#FF799E",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "a4_4",
+        "name": "星空深藍",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#354D78",
+            "roughness": 0.46
+          },
+          "mat_accent": {
+            "color": "#EBCB82"
+          },
+          "mat_liquid": {
+            "color": "#93B8FF",
+            "emissive": "#93B8FF",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "a4_5",
+        "name": "復古胡桃木",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#815543",
+            "roughness": 0.69
+          },
+          "mat_accent": {
+            "color": "#DDB582"
+          },
+          "mat_liquid": {
+            "color": "#E3FF97",
+            "emissive": "#E3FF97",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "a4_6",
+        "name": "透明實驗風",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#C9E8F6",
+            "roughness": 0.22,
+            "opacity": 0.73
+          },
+          "mat_accent": {
+            "color": "#668599"
+          },
+          "mat_liquid": {
+            "color": "#75F4FF",
+            "emissive": "#75F4FF",
+            "emissiveIntensity": 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "a5",
+    "name": "星砂背包",
+    "kind": "wear",
+    "min_level": 6,
+    "price": 75,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": "Back",
+    "glbUrl": "/assets/models/a5.glb",
+    "variants": [
+      {
+        "variant_id": "a5_1",
+        "name": "原木奶油",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6DBAC",
+            "roughness": 0.78
+          },
+          "mat_accent": {
+            "color": "#AA704E"
+          },
+          "mat_liquid": {
+            "color": "#FFAE54",
+            "emissive": "#FFAE54",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "a5_2",
+        "name": "薄荷清新",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#ACDECA",
+            "roughness": 0.64
+          },
+          "mat_accent": {
+            "color": "#326E69"
+          },
+          "mat_liquid": {
+            "color": "#41EECE",
+            "emissive": "#41EECE",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "a5_3",
+        "name": "櫻花粉彩",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6BFCB",
+            "roughness": 0.72
+          },
+          "mat_accent": {
+            "color": "#974B68"
+          },
+          "mat_liquid": {
+            "color": "#FF799E",
+            "emissive": "#FF799E",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "a5_4",
+        "name": "星空深藍",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#354D78",
+            "roughness": 0.46
+          },
+          "mat_accent": {
+            "color": "#EBCB82"
+          },
+          "mat_liquid": {
+            "color": "#93B8FF",
+            "emissive": "#93B8FF",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "a5_5",
+        "name": "復古胡桃木",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#815543",
+            "roughness": 0.69
+          },
+          "mat_accent": {
+            "color": "#DDB582"
+          },
+          "mat_liquid": {
+            "color": "#E3FF97",
+            "emissive": "#E3FF97",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "a5_6",
+        "name": "透明實驗風",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#C9E8F6",
+            "roughness": 0.22,
+            "opacity": 0.73
+          },
+          "mat_accent": {
+            "color": "#668599"
+          },
+          "mat_liquid": {
+            "color": "#75F4FF",
+            "emissive": "#75F4FF",
+            "emissiveIntensity": 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "a6",
+    "name": "月桂冠",
+    "kind": "wear",
+    "min_level": 9,
+    "price": 130,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": "Head",
+    "glbUrl": "/assets/models/a6.glb",
+    "variants": [
+      {
+        "variant_id": "a6_1",
+        "name": "原木奶油",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6DBAC",
+            "roughness": 0.78
+          },
+          "mat_accent": {
+            "color": "#AA704E"
+          },
+          "mat_liquid": {
+            "color": "#FFAE54",
+            "emissive": "#FFAE54",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "a6_2",
+        "name": "薄荷清新",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#ACDECA",
+            "roughness": 0.64
+          },
+          "mat_accent": {
+            "color": "#326E69"
+          },
+          "mat_liquid": {
+            "color": "#41EECE",
+            "emissive": "#41EECE",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "a6_3",
+        "name": "櫻花粉彩",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F6BFCB",
+            "roughness": 0.72
+          },
+          "mat_accent": {
+            "color": "#974B68"
+          },
+          "mat_liquid": {
+            "color": "#FF799E",
+            "emissive": "#FF799E",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "a6_4",
+        "name": "星空深藍",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#354D78",
+            "roughness": 0.46
+          },
+          "mat_accent": {
+            "color": "#EBCB82"
+          },
+          "mat_liquid": {
+            "color": "#93B8FF",
+            "emissive": "#93B8FF",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "a6_5",
+        "name": "復古胡桃木",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#815543",
+            "roughness": 0.69
+          },
+          "mat_accent": {
+            "color": "#DDB582"
+          },
+          "mat_liquid": {
+            "color": "#E3FF97",
+            "emissive": "#E3FF97",
+            "emissiveIntensity": 1.25
+          }
+        }
+      },
+      {
+        "variant_id": "a6_6",
+        "name": "透明實驗風",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#C9E8F6",
+            "roughness": 0.22,
+            "opacity": 0.73
+          },
+          "mat_accent": {
+            "color": "#668599"
+          },
+          "mat_liquid": {
+            "color": "#75F4FF",
+            "emissive": "#75F4FF",
+            "emissiveIntensity": 1.25
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "t1",
+    "name": "晨霧溫室",
+    "kind": "theme",
+    "min_level": 2,
+    "price": 35,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": null,
+    "glbUrl": null,
+    "variants": [
+      {
+        "variant_id": "t1_1",
+        "name": "晨霧溫室",
+        "variantMaterialOverrides": {}
+      }
+    ]
+  },
+  {
+    "item_id": "t2",
+    "name": "海岸研究所",
+    "kind": "theme",
+    "min_level": 5,
+    "price": 80,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": null,
+    "glbUrl": null,
+    "variants": [
+      {
+        "variant_id": "t2_1",
+        "name": "海岸研究所",
+        "variantMaterialOverrides": {}
+      }
+    ]
+  },
+  {
+    "item_id": "t3",
+    "name": "午夜天文館",
+    "kind": "theme",
+    "min_level": 8,
+    "price": 155,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": null,
+    "glbUrl": null,
+    "variants": [
+      {
+        "variant_id": "t3_1",
+        "name": "午夜天文館",
+        "variantMaterialOverrides": {}
+      }
+    ]
+  },
+  {
+    "item_id": "hint",
+    "name": "概念提示",
+    "kind": "skill",
+    "min_level": 1,
+    "price": 2,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": null,
+    "glbUrl": null,
+    "variants": [
+      {
+        "variant_id": "hint_1",
+        "name": "概念提示",
+        "variantMaterialOverrides": {}
+      }
+    ]
+  },
+  {
+    "item_id": "formula",
+    "name": "公式卡",
+    "kind": "skill",
+    "min_level": 1,
+    "price": 3,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": null,
+    "glbUrl": null,
+    "variants": [
+      {
+        "variant_id": "formula_1",
+        "name": "公式卡",
+        "variantMaterialOverrides": {}
+      }
+    ]
+  },
+  {
+    "item_id": "unit",
+    "name": "單位換算卡",
+    "kind": "skill",
+    "min_level": 1,
+    "price": 1,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": null,
+    "glbUrl": null,
+    "variants": [
+      {
+        "variant_id": "unit_1",
+        "name": "單位換算卡",
+        "variantMaterialOverrides": {}
+      }
+    ]
+  }
+]
