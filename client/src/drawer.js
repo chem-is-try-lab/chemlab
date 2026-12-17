@@ -17,10 +17,11 @@ export function el(tag, attrs = {}, children = []) {
 }
 
 export class DrawerController {
-  constructor(rootEl, toastEl, onClose) {
+  constructor(rootEl, toastEl, onClose, onOpen = null) {
     this.rootEl = rootEl;
     this.toastEl = toastEl;
     this.onClose = onClose;
+    this.onOpen = onOpen;
     this.currentName = null;
     this.onCleanup = null;
     this.toastTimer = null;
@@ -76,6 +77,7 @@ export class DrawerController {
     );
 
     this.rootEl.appendChild(backdrop);
+    this.onOpen?.();
   }
 
   close() {

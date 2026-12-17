@@ -25,8 +25,8 @@
 
 ## 3. Browser Walkthrough Metrics (`http://127.0.0.1:3100`)
 - **Console / uncaught page errors**: 0 across verified post-login sessions (desktop `1280×800`, iPad `1024×768` & `768×1024`, mobile `390×844`).
-- **Page load (`page.goto` reload)**: **274 ms**; initial static/GLB transfer sizes: `bench.glb` (293,616 B) + `host.glb` (138,668 B) + `dist/` JS/CSS/HTML (649,385 B uncompressed, ~168.5 KB gzipped) = **1,081,669 B (~1.03 MB uncompressed)**.
-- **Verified UI flows**: First sign-in password change, Practice (`main -> extension` 80% rubric), Shop live 3D turntable preview (`Glowing Beakers — Mint Fresh`) + Free Claim (`Round Stool`), Decor grid placement + Save, Visit (`Classmates` / `Visitor Log`), and all 3 lighting modes (`Day`, `Dusk`, `Night`).
+- **Page load (`page.goto` reload)**: **274 ms**; initial upgraded 3D cold-start assets: `lab_shell.glb` (401 KB) + `bench.glb` (367 KB) + `host.glb` (310 KB) + `dist/` gzipped (~172.2 KB) = **~1.25 MB** (< 2 MB target).
+- **Verified UI & Playable Walking Flows**: First sign-in password change, WASD / Virtual Joystick arcade walking with circle-vs-AABB collision sliding, seamless Modern University Lab floor (grid shown ONLY in Decor mode), proximity prompts (`🔥 Flame Test (Space)`, `🧪 Chemistry Practice (Space)`, `🚪 Visit Classmates (Space)`, `👋 Challenge Host (Space)`), live 3D Bunsen flame flares + celebration bursts, Dual-Avatar visiting (`Student 02` + `Chem Teacher` simultaneous presence), Shop live 3D turntable preview + Free Claim, and all 3 lighting modes (`Day`, `Dusk`, `Night`) across `1280×800` and `390×844` with 0 console errors and 0 overlapping/clipped controls.
 - **Note on FPS**: WebGL `requestAnimationFrame` FPS could not be sampled programmatically inside the browser verifier due to the worker's no-`evaluate` constraint; physical iPad Safari FPS (≥ 30 fps) remains on the pre-class gate checklist below.
 
 ---

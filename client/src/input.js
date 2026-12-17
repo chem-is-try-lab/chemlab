@@ -96,11 +96,12 @@ export class RoomInput {
     this._setNdc(e);
 
     if (!this.callbacks.isEditMode()) {
-      // 1. Check host avatar click (for visit challenge / wave)
-      if (this.room.actor?.group) {
-        const avatarHits = this.raycaster.intersectObject(this.room.actor.group, true);
+      // 1. Check actor click (host or player)
+      for (const actor of this.room.actors || []) {
+        if (!actor?.group) continue;
+        const avatarHits = this.raycaster.intersectObject(actor.group, true);
         if (avatarHits.length > 0) {
-          this.callbacks.onAvatarClick?.();
+          this.callbacks.onActorClick?.(actor);
           return;
         }
       }

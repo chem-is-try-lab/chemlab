@@ -64,6 +64,72 @@ html, body, #app {
   white-space: nowrap;
 }
 
+.nameplate.host {
+  border: 2px solid var(--amber);
+  background: #fff6e8;
+  color: #7c3b13;
+}
+
+.joystick-wrap {
+  position: fixed;
+  left: max(18px, env(safe-area-inset-left));
+  bottom: calc(max(10px, env(safe-area-inset-bottom)) + 68px);
+  z-index: 9;
+  touch-action: none;
+}
+
+.joystick-base {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: rgba(255, 249, 237, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 2px solid rgba(48, 73, 63, 0.22);
+  box-shadow: var(--shadow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+}
+
+.joystick-nub {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--mint);
+  border: 2px solid #fff;
+  box-shadow: 0 3px 10px rgba(44, 138, 114, 0.35);
+  pointer-events: none;
+  transition: transform 0.04s linear;
+}
+
+.proximity-prompt {
+  position: fixed;
+  bottom: calc(max(10px, env(safe-area-inset-bottom)) + 70px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 11;
+  min-height: 44px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 2px solid var(--mint);
+  background: var(--cream-solid);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 800;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.proximity-prompt:hover {
+  background: var(--mint-soft);
+}
+
 /* Top & Bottom HUD kept compact so 3D viewport >= 75% */
 .hud-top {
   position: fixed;
@@ -444,6 +510,7 @@ html, body, #app {
   top: 66px;
   right: 14px;
   z-index: 40;
+  pointer-events: none;
   background: var(--ink);
   color: #fff9ed;
   padding: 10px 16px;
@@ -547,6 +614,26 @@ html, body, #app {
     min-width: 0;
     flex: 1 1 0;
     padding: 6px 4px;
+    font-size: 13px;
+  }
+  .joystick-wrap {
+    left: 12px;
+    bottom: calc(max(10px, env(safe-area-inset-bottom)) + 68px);
+  }
+  .joystick-base {
+    width: 78px;
+    height: 78px;
+  }
+  .joystick-nub {
+    width: 34px;
+    height: 34px;
+  }
+  .proximity-prompt {
+    left: auto;
+    right: 12px;
+    transform: none;
+    bottom: calc(max(10px, env(safe-area-inset-bottom)) + 76px);
+    padding: 8px 14px;
     font-size: 13px;
   }
 }

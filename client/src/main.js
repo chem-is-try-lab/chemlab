@@ -3,6 +3,7 @@ import { api, setCsrfToken } from './api.js';
 import { LabRoom } from './room.js';
 import { LabAvatar } from './avatar.js';
 import { RoomInput } from './input.js';
+import { MovementController } from './joystick.js';
 import { DrawerController, el } from './drawer.js';
 import { openStudyDrawer, openVisitChallengeDrawer } from './study.js';
 import { ShopPreviewStage } from './preview.js';
@@ -12,12 +13,14 @@ appEl.innerHTML = `
   <div id="scene-wrap"><canvas id="scene-canvas"></canvas></div>
   <div id="nameplate-layer"></div>
   <div id="hud-root"></div>
+  <div id="proximity-root"></div>
   <div id="drawer-root"></div>
   <div id="toast" class="toast" hidden></div>
   <div id="login-root"></div>
 `;
 
 const hudRoot = document.getElementById('hud-root');
+const proximityRoot = document.getElementById('proximity-root');
 const drawerRoot = document.getElementById('drawer-root');
 const toastEl = document.getElementById('toast');
 const loginRoot = document.getElementById('login-root');
@@ -41,12 +44,28 @@ const state = {
   manualLightOverride: false,
   zoomed: false,
   room: null,
-  avatar: null
+  playerAvatar: null,
+  hostAvatar: null,
+  movement: null,
+  activePrompt: null,
+  lastPromptKey: '',
+  needsRespawn: true
 };
 
-const drawer = new DrawerController(drawerRoot, toastEl, () => {
-  updateHud();
-});
+const triggerCelebration = (color = '#41EECE') => {
+  state.room?.spawnCelebrationBurst(state.playerAvatar?.group.position, color);
+};
+
+const drawer = new DrawerController(
+  drawerRoot,
+  toastEl,
+  () => {
+    updateHud();
+  },
+  () => {
+    syncControlsVisibility();
+  }
+);
 const showToast = (msg, ms) => drawer.showToast(msg, ms);
 
 // Client-side layout validator matching server rules for instant placement feedback
@@ -95,7 +114,7 @@ function avatarIdsToVariantMap(avatarIdsObj) {
   return out;
 }
 
-async function refreshScene() {
+async function refreshScene({ respawn = false } = {}) {
   if (!state.room) return;
   const activeLab = state.visiting ? state.visiting.lab : state.editMode ? state.editDraft : state.lab;
   if (!activeLab) return;
@@ -118,14 +137,36 @@ async function refreshScene() {
     }
   }
 
-  await state.room.setPlacements(activeLab.placements || [], state.catalogById);
-  state.avatar.updatePlacements(activeLab.placements || []);
+  const placements = activeLab.placements || [];
+  await state.room.setPlacements(placements, state.catalogById);
+
+  const bootMe = state.boot.me;
+  const myWearables = avatarIdsToVariantMap(state.lab.avatar);
+  await state.playerAvatar.load(bootMe.display_name, myWearables, state.catalogById);
+  if (respawn || state.needsRespawn) {
+    state.playerAvatar.spawnSafe(placements, [3.15, 3.15]);
+    state.needsRespawn = false;
+  } else {
+    state.playerAvatar.updatePlacements(placements);
+  }
 
   if (state.visiting) {
-    await state.avatar.load(state.visiting.host.display_name, state.visiting.host.avatar, state.catalogById);
+    if (!state.hostAvatar) {
+      state.hostAvatar = new LabAvatar(state.room, { mode: 'npc', isHost: true });
+    }
+    await state.hostAvatar.load(
+      state.visiting.host.display_name,
+      state.visiting.host.avatar,
+      state.catalogById
+    );
+    state.hostAvatar.spawnSafe(placements);
+    state.room.setActors([state.playerAvatar, state.hostAvatar]);
   } else {
-    const bootMe = state.boot.me;
-    await state.avatar.load(bootMe.display_name, avatarIdsToVariantMap(state.lab.avatar), state.catalogById);
+    if (state.hostAvatar) {
+      state.hostAvatar.destroy();
+      state.hostAvatar = null;
+    }
+    state.room.setActors([state.playerAvatar]);
   }
 }
 
@@ -140,9 +181,28 @@ async function refreshUserData() {
   }
 }
 
+function syncControlsVisibility() {
+  const canWalk = Boolean(
+    state.boot &&
+      !state.boot.me?.must_change &&
+      !state.editMode &&
+      !drawer.currentName &&
+      loginRoot.children.length === 0
+  );
+  state.movement?.setVisible(canWalk);
+  if (!canWalk) {
+    proximityRoot.innerHTML = '';
+    state.activePrompt = null;
+    state.lastPromptKey = '';
+  }
+}
+
 function updateHud() {
   hudRoot.innerHTML = '';
-  if (!state.boot || state.boot.me?.must_change) return;
+  if (!state.boot || state.boot.me?.must_change) {
+    syncControlsVisibility();
+    return;
+  }
 
   const me = state.boot.me;
   const dayText =
@@ -232,8 +292,9 @@ function updateHud() {
           text: 'Return Home',
           onClick: async () => {
             state.visiting = null;
+            state.needsRespawn = true;
             updateHud();
-            await refreshScene();
+            await refreshScene({ respawn: true });
           }
         })
       ])
@@ -298,7 +359,14 @@ function updateHud() {
     el('button', {
       class: `nav-btn ${drawer.currentName === 'study' ? 'active' : ''}`,
       text: 'Practice',
-      onClick: () => openStudyDrawer({ drawer, state, refreshUser: refreshUserData, showToast })
+      onClick: () =>
+        openStudyDrawer({
+          drawer,
+          state,
+          refreshUser: refreshUserData,
+          showToast,
+          onCelebration: triggerCelebration
+        })
     }),
     el('button', {
       class: `nav-btn ${drawer.currentName === 'shop' ? 'active' : ''}`,
@@ -322,11 +390,13 @@ function updateHud() {
     })
   ]);
   hudRoot.appendChild(nav);
+  syncControlsVisibility();
 }
 
 // ---------- Account / Login / Password ----------
 function showLoginOverlay(mode = 'login', prefillUser = '') {
   loginRoot.innerHTML = '';
+  syncControlsVisibility();
   const card = el('div', { class: 'drawer-card', style: 'max-width:400px;padding:20px;gap:12px;' });
 
   if (mode === 'login') {
@@ -1044,53 +1114,75 @@ async function enterVisit(hostId) {
       lab: res.lab,
       liked: false
     };
+    state.needsRespawn = true;
     drawer.close();
     updateHud();
-    await refreshScene();
-    showToast(`Entered ${res.host.display_name}'s lab — tap the avatar to challenge!`);
+    await refreshScene({ respawn: true });
+    showToast(`Entered ${res.host.display_name}'s lab — walk around or challenge the host!`);
   } catch (err) {
     showToast(err.message);
   }
 }
 
 // ---------- Daily Check-in, Simulation, Quests & Teacher Overview ----------
+const FLAME_COLOR_HEX = {
+  'Golden Yellow': '#FFCC22',
+  Lilac: '#C78BFF',
+  'Brick Red': '#FF4E2A'
+};
+
 async function openSimulationModal(invId) {
   try {
     const sim = await api.startSim(invId);
-    drawer.open('sim', `Flame Test Lab: ${sim.ion}`, (body) => {
-      body.appendChild(
-        el('p', {
-          text: `Identify the flame colour produced by ${sim.ion} ions (time limit: ${sim.ttl}s):`
-        })
-      );
-      for (const opt of sim.options) {
+    state.room?.setBenchFlame('#38B6FF', 120);
+    drawer.open(
+      'sim',
+      `Flame Test Lab: ${sim.ion}`,
+      (body) => {
         body.appendChild(
-          el('button', {
-            class: 'btn choice-btn',
-            text: opt,
-            onClick: async () => {
-              try {
-                const res = await api.submitSim(sim.id, opt);
-                if (res.balance) await refreshUserData();
-                body.innerHTML = '';
-                body.appendChild(
-                  el('div', { class: 'card' }, [
-                    el('strong', { text: res.passed ? 'Correct Flame Colour!' : 'Incorrect Flame Colour' }),
-                    el('p', {
-                      text: res.passed
-                        ? `Earned +${res.token} Coins and +${res.exp} EXP (${res.remaining} remaining today)`
-                        : `${res.remaining} remaining today (10-minute cooldown applies)`
-                    })
-                  ])
-                );
-              } catch (err) {
-                showToast(err.message);
-              }
-            }
+          el('p', {
+            text: `Identify the flame colour produced by ${sim.ion} ions (time limit: ${sim.ttl}s):`
           })
         );
+        for (const opt of sim.options) {
+          body.appendChild(
+            el('button', {
+              class: 'btn choice-btn',
+              text: opt,
+              onClick: async () => {
+                try {
+                  const res = await api.submitSim(sim.id, opt);
+                  const expectedHex =
+                    sim.ion === 'Na⁺' ? '#FFCC22' : sim.ion === 'K⁺' ? '#C78BFF' : '#FF4E2A';
+                  const flareHex = res.passed ? expectedHex : FLAME_COLOR_HEX[opt] || '#FF7955';
+                  state.room?.setBenchFlame(flareHex, 3.5);
+                  if (res.passed) triggerCelebration(expectedHex);
+                  if (res.balance) await refreshUserData();
+                  body.innerHTML = '';
+                  body.appendChild(
+                    el('div', { class: 'card' }, [
+                      el('strong', { text: res.passed ? 'Correct Flame Colour!' : 'Incorrect Flame Colour' }),
+                      el('p', {
+                        text: res.passed
+                          ? `Earned +${res.token} Coins and +${res.exp} EXP (${res.remaining} remaining today)`
+                          : `${res.remaining} remaining today (10-minute cooldown applies)`
+                      })
+                    ])
+                  );
+                } catch (err) {
+                  showToast(err.message);
+                }
+              }
+            })
+          );
+        }
+      },
+      () => {
+        if (state.room && state.room.flameResetTimer > 4) {
+          state.room.setBenchFlame(null, 0);
+        }
       }
-    });
+    );
   } catch (err) {
     showToast(err.message);
   }
@@ -1334,6 +1426,115 @@ async function openQuestsDrawer(initialTab = 'quests') {
   }
 }
 
+function computeProximityAction() {
+  if (!state.boot || state.boot.me?.must_change || state.editMode || drawer.currentName || loginRoot.children.length > 0) {
+    return null;
+  }
+  const pos = state.playerAvatar?.group.position;
+  if (!pos) return null;
+
+  if (state.visiting) {
+    if (state.hostAvatar) {
+      const dist = pos.distanceTo(state.hostAvatar.group.position);
+      if (dist <= 1.75) {
+        return {
+          key: `challenge:${state.visiting.visitId}`,
+          label: `👋 Challenge ${state.visiting.host.display_name} (Space)`,
+          run: () => {
+            state.playerAvatar.triggerWave();
+            state.hostAvatar.triggerWave();
+            openVisitChallengeDrawer({
+              drawer,
+              visitId: state.visiting.visitId,
+              hostName: state.visiting.host.display_name,
+              refreshUser: refreshUserData,
+              showToast,
+              onCelebration: triggerCelebration
+            });
+          }
+        };
+      }
+    }
+    if (pos.x >= 2.15 && pos.z >= 2.15) {
+      return {
+        key: 'return_home',
+        label: '🚪 Return to My Lab (Space)',
+        run: async () => {
+          state.visiting = null;
+          state.needsRespawn = true;
+          updateHud();
+          await refreshScene({ respawn: true });
+        }
+      };
+    }
+    return null;
+  }
+
+  // Own lab stations: Bench/Titrate Flame Test, Periodic Table Practice, Exit Door Visit
+  const placements = state.lab?.placements || [];
+  let nearestBench = null;
+  let nearestDist = Infinity;
+  for (const p of placements) {
+    if (p.item_id !== 'bench' && p.item_id !== 'titrate') continue;
+    const cx = p.x + p.w / 2 - 4;
+    const cz = p.z + p.d / 2 - 4;
+    const d = Math.hypot(pos.x - cx, pos.z - cz);
+    if (d <= 1.55 && d < nearestDist) {
+      nearestDist = d;
+      nearestBench = p;
+    }
+  }
+  if (nearestBench) {
+    return {
+      key: `sim:${nearestBench.id}`,
+      label: '🔥 Flame Test (Space)',
+      run: () => openSimulationModal(nearestBench.id)
+    };
+  }
+
+  if (pos.z <= -2.5 && pos.x >= -1.8 && pos.x <= 2.2) {
+    return {
+      key: 'study_wall',
+      label: '🧪 Chemistry Practice (Space)',
+      run: () =>
+        openStudyDrawer({
+          drawer,
+          state,
+          refreshUser: refreshUserData,
+          showToast,
+          onCelebration: triggerCelebration
+        })
+    };
+  }
+
+  if (pos.x >= 2.15 && pos.z >= 2.15) {
+    return {
+      key: 'exit_visit',
+      label: '🚪 Visit Classmates (Space)',
+      run: () => openVisitsDrawer('peers')
+    };
+  }
+
+  return null;
+}
+
+function updateProximityPrompt() {
+  const prompt = computeProximityAction();
+  state.activePrompt = prompt;
+  const nextKey = prompt ? prompt.key : '';
+  if (nextKey === state.lastPromptKey) return;
+  state.lastPromptKey = nextKey;
+  proximityRoot.innerHTML = '';
+  if (!prompt) return;
+  proximityRoot.appendChild(
+    el('button', {
+      class: 'proximity-prompt',
+      text: prompt.label,
+      onClick: () => prompt.run()
+    })
+  );
+}
+
 // ---------- Init & Animation Loop ----------
 async function initSession() {
   const boot = await api.bootstrap();
@@ -1351,8 +1552,16 @@ async function initSession() {
 
   if (!state.room) {
     state.room = new LabRoom(canvas, boot.lighting);
-    state.avatar = new LabAvatar(state.room);
-    state.room.actor = state.avatar;
+    await state.room.loadShell();
+    state.playerAvatar = new LabAvatar(state.room, { mode: 'player', isHost: false });
+    state.room.setActors([state.playerAvatar]);
+    state.movement = new MovementController(appEl, {
+      onActionPress: () => {
+        if (!state.activePrompt) return false;
+        state.activePrompt.run();
+        return true;
+      }
+    });
 
     new RoomInput(state.room, {
       isEditMode: () => state.editMode,
@@ -1364,18 +1573,26 @@ async function initSession() {
           updateHud();
         }
       },
-      onAvatarClick: () => {
-        state.avatar.triggerWave();
-        if (state.visiting) {
+      onActorClick: (actor) => {
+        actor.triggerWave();
+        if (state.visiting && actor === state.hostAvatar) {
+          state.playerAvatar.triggerWave();
           openVisitChallengeDrawer({
             drawer,
             visitId: state.visiting.visitId,
             hostName: state.visiting.host.display_name,
             refreshUser: refreshUserData,
-            showToast
+            showToast,
+            onCelebration: triggerCelebration
           });
-        } else {
-          openStudyDrawer({ drawer, state, refreshUser: refreshUserData, showToast });
+        } else if (!state.visiting) {
+          openStudyDrawer({
+            drawer,
+            state,
+            refreshUser: refreshUserData,
+            showToast,
+            onCelebration: triggerCelebration
+          });
         }
       },
       onFurnitureClick: (entry) => {
@@ -1440,7 +1657,17 @@ async function initSession() {
     const tick = (ts) => {
       const dt = Math.min(0.1, (ts - lastTs) / 1000);
       lastTs = ts;
-      state.avatar?.update(dt);
+      if (state.playerAvatar && state.movement) {
+        const mv = state.movement.getVector();
+        state.playerAvatar.setMoveInput(mv.x, mv.y);
+        state.playerAvatar.update(dt);
+      }
+      if (state.hostAvatar && state.playerAvatar) {
+        const dist = state.hostAvatar.group.position.distanceTo(state.playerAvatar.group.position);
+        state.hostAvatar.setNearbyPlayer(dist <= 1.85 ? state.playerAvatar.group.position : null);
+        state.hostAvatar.update(dt);
+      }
+      updateProximityPrompt();
       state.room?.update(dt);
       requestAnimationFrame(tick);
     };
@@ -1448,7 +1675,7 @@ async function initSession() {
   }
 
   updateHud();
-  await refreshScene();
+  await refreshScene({ respawn: state.needsRespawn });
 }
 
 // Refresh exam countdown & daily state on visibility return and HK midnight

@@ -130,20 +130,39 @@ def export_glb(filename, with_anims=False):
     )
 
 
-def build_bench(m):
+def build_bench(m):  # Hero modern university lab bench 2x1 M
     p = add_empty('Bench')
+    # Brushed metal H-frame legs + leveling feet
     for sx in (-0.82, 0.82):
         for sy in (-0.34, 0.34):
-            box(p, m['accent'], 'Leg', sx, sy, 0.0, 0.09, 0.09, 0.72, bevel=0.012)
-    box(p, m['accent'], 'Crossbar', 0, 0.28, 0.16, 1.62, 0.06, 0.06, bevel=0.01)
-    box(p, m['primary'], 'Tabletop', 0, 0, 0.72, 1.88, 0.88, 0.08, bevel=0.02)
-    box(p, m['accent'], 'Tray', -0.46, -0.05, 0.80, 0.42, 0.32, 0.03, bevel=0.01)
-    cyl(p, m['glass'], 'FlaskBody', -0.50, -0.05, 0.83, 0.10, 0.14, open_ends=True)
-    cyl(p, m['liquid'], 'FlaskLiq', -0.50, -0.05, 0.835, 0.09, 0.07)
-    cyl(p, m['accent'], 'BurnerBase', 0.42, -0.05, 0.80, 0.11, 0.03)
-    cyl(p, m['accent'], 'BurnerTube', 0.42, -0.05, 0.83, 0.03, 0.16)
-    cone(p, m['liquid'], 'Flame', 0.42, -0.05, 0.99, 0.04, 0.005, 0.09)
-    box(p, m['marks'], 'Notebook', 0.02, -0.10, 0.80, 0.32, 0.24, 0.025, bevel=0.006, rot=(0, 0, 0.12))
+            cyl(p, m['marks'], 'FootPad', sx, sy, 0.0, 0.055, 0.025, verts=16, bevel=0.006)
+            box(p, m['accent'], 'Leg', sx, sy, 0.025, 0.08, 0.08, 0.695, bevel=0.012)
+        box(p, m['accent'], 'SideRail', sx, 0.0, 0.14, 0.05, 0.66, 0.05, bevel=0.008)
+    box(p, m['accent'], 'BackCrossbar', 0, 0.30, 0.14, 1.62, 0.05, 0.05, bevel=0.008)
+    # Under-bench drawer cabinet with pull handle
+    box(p, m['primary'], 'DrawerBox', -0.45, -0.02, 0.50, 0.68, 0.72, 0.22, bevel=0.014)
+    box(p, m['accent'], 'DrawerFace', -0.45, -0.38, 0.53, 0.60, 0.03, 0.16, bevel=0.008)
+    box(p, m['marks'], 'DrawerHandle', -0.45, -0.41, 0.60, 0.22, 0.025, 0.025, bevel=0.005)
+    # Thick chemical-resistant beveled worktop + rear reagent riser
+    box(p, m['primary'], 'Tabletop', 0, 0, 0.72, 1.90, 0.90, 0.08, bevel=0.02)
+    box(p, m['accent'], 'RiserBack', 0, 0.36, 0.80, 1.84, 0.14, 0.10, bevel=0.012)
+    # Ceramic tray + volumetric flask + conical flask
+    box(p, m['accent'], 'Tray', -0.48, -0.06, 0.80, 0.52, 0.36, 0.025, bevel=0.008)
+    cone(p, m['glass'], 'ConicalFlask', -0.58, -0.06, 0.825, 0.105, 0.032, 0.18, verts=20)
+    cyl(p, m['liquid'], 'ConicalLiq', -0.58, -0.06, 0.83, 0.088, 0.065, verts=20, bevel=0)
+    sphere(p, m['glass'], 'RoundFlask', -0.36, -0.03, 0.89, 0.078, segs=16, rings=10)
+    cyl(p, m['glass'], 'RoundNeck', -0.36, -0.03, 0.95, 0.024, 0.10, verts=16, open_ends=True)
+    cyl(p, m['liquid'], 'RoundLiq', -0.36, -0.03, 0.84, 0.062, 0.06, verts=16, bevel=0)
+    # Bunsen burner + tripod + wire gauze + live colorable Flame mesh!
+    box(p, m['marks'], 'HeatMat', 0.44, -0.05, 0.80, 0.32, 0.32, 0.016, bevel=0.004)
+    cyl(p, m['accent'], 'BurnerBase', 0.44, -0.05, 0.816, 0.095, 0.028, verts=20, bevel=0.006)
+    cyl(p, m['accent'], 'BurnerCollar', 0.44, -0.05, 0.844, 0.036, 0.04, verts=16, bevel=0)
+    cyl(p, m['accent'], 'BurnerTube', 0.44, -0.05, 0.88, 0.026, 0.12, verts=16, bevel=0)
+    cone(p, m['liquid'], 'Flame', 0.44, -0.05, 1.00, 0.042, 0.004, 0.11, verts=16)
+    # Open lab notebook + pen
+    box(p, m['accent'], 'NotebookCover', 0.02, -0.10, 0.80, 0.34, 0.25, 0.016, bevel=0.005, rot=(0, 0, 0.10))
+    box(p, m['marks'], 'NotebookPages', 0.02, -0.10, 0.816, 0.31, 0.22, 0.014, bevel=0.004, rot=(0, 0, 0.10))
+    cyl(p, m['liquid'], 'LabPen', 0.19, -0.16, 0.815, 0.01, 0.18, verts=12, bevel=0, rot=(math.pi / 2, 0, 0.35))
 
 
 def build_f01(m):  # 圓凳 1x1 L
@@ -281,56 +300,82 @@ def build_trolley(m):  # 試劑推車 1x1 M
         cyl(p, m['liquid'], 'Fluid', x, 0, 0.895, 0.07, 0.11)
 
 
-def build_scope(m):  # 顯微鏡 1x1 M
+def build_scope(m):  # Research binocular microscope 1x1 M
     p = add_empty('Microscope')
-    box(p, m['primary'], 'Base', 0, 0, 0.0, 0.54, 0.62, 0.08, bevel=0.02)
-    box(p, m['accent'], 'Arm', 0, 0.18, 0.08, 0.12, 0.14, 0.56, bevel=0.016)
-    box(p, m['accent'], 'Stage', 0, -0.04, 0.34, 0.34, 0.32, 0.04, bevel=0.01)
-    cyl(p, m['liquid'], 'LampSpot', 0, -0.04, 0.08, 0.07, 0.04)
-    cyl(p, m['primary'], 'BodyTube', 0, -0.02, 0.44, 0.075, 0.34, rot=(0.3, 0, 0))
-    cyl(p, m['accent'], 'Eyepiece', 0, 0.08, 0.74, 0.048, 0.14, rot=(0.3, 0, 0))
+    box(p, m['primary'], 'Base', 0, 0, 0.0, 0.56, 0.66, 0.08, bevel=0.022)
+    cyl(p, m['liquid'], 'Illuminator', 0, -0.06, 0.08, 0.075, 0.035)
+    box(p, m['accent'], 'ArmBase', 0, 0.20, 0.08, 0.14, 0.16, 0.46, bevel=0.018)
+    box(p, m['primary'], 'ArmTop', 0, 0.10, 0.50, 0.14, 0.32, 0.12, bevel=0.018, rot=(0.25, 0, 0))
+    box(p, m['accent'], 'Stage', 0, -0.06, 0.33, 0.36, 0.34, 0.035, bevel=0.01)
+    box(p, m['marks'], 'GlassSlide', 0, -0.06, 0.365, 0.18, 0.08, 0.008, bevel=0.002)
+    cyl(p, m['accent'], 'FocusKnobL', -0.10, 0.20, 0.22, 0.055, 0.04, rot=(0, math.pi / 2, 0))
+    cyl(p, m['accent'], 'FocusKnobR', 0.10, 0.20, 0.22, 0.055, 0.04, rot=(0, math.pi / 2, 0))
+    cyl(p, m['accent'], 'Turret', 0, -0.05, 0.46, 0.095, 0.045)
+    for ox, oy in ((0.0, -0.05), (-0.045, 0.02), (0.045, 0.02)):
+        cyl(p, m['marks'], 'Objective', ox, -0.05 + oy, 0.40, 0.022, 0.075)
+    box(p, m['primary'], 'HeadBlock', 0, -0.01, 0.56, 0.16, 0.18, 0.14, bevel=0.02)
+    for sx in (-0.05, 0.05):
+        cyl(p, m['accent'], 'Eyepiece', sx, -0.11, 0.66, 0.032, 0.16, rot=(-0.65, 0, 0))
 
 
-def build_titrate(m):  # 滴定台 2x1 M
+def build_titrate(m):  # Modern titration bench 2x1 M
     p = add_empty('TitrationStand')
-    box(p, m['primary'], 'Bench', 0, 0, 0.0, 1.82, 0.86, 0.10, bevel=0.02)
-    box(p, m['accent'], 'StandBase', -0.35, 0.08, 0.10, 0.42, 0.36, 0.04, bevel=0.01)
-    cyl(p, m['accent'], 'Rod', -0.45, 0.18, 0.14, 0.025, 0.92)
-    box(p, m['accent'], 'Clamp', -0.34, 0.10, 0.76, 0.24, 0.06, 0.04, bevel=0.008)
-    cyl(p, m['glass'], 'Burette', -0.24, 0.05, 0.38, 0.03, 0.68, open_ends=True)
-    cyl(p, m['liquid'], 'Titrant', -0.24, 0.05, 0.42, 0.022, 0.42)
-    cone(p, m['glass'], 'Erlenmeyer', -0.24, 0.05, 0.14, 0.13, 0.04, 0.19)
-    cyl(p, m['liquid'], 'Indicator', -0.24, 0.05, 0.145, 0.11, 0.06)
-    box(p, m['marks'], 'Tile', 0.40, -0.05, 0.10, 0.46, 0.34, 0.03, bevel=0.008)
+    for sx in (-0.82, 0.82):
+        for sy in (-0.34, 0.34):
+            box(p, m['accent'], 'Leg', sx, sy, 0.0, 0.07, 0.07, 0.12, bevel=0.01)
+    box(p, m['primary'], 'Bench', 0, 0, 0.12, 1.84, 0.86, 0.09, bevel=0.02)
+    box(p, m['marks'], 'PorcelainTile', -0.32, -0.04, 0.21, 0.46, 0.40, 0.025, bevel=0.008)
+    box(p, m['accent'], 'StandBase', -0.32, 0.16, 0.235, 0.38, 0.22, 0.03, bevel=0.008)
+    cyl(p, m['marks'], 'RetortRod', -0.32, 0.22, 0.265, 0.02, 0.90)
+    box(p, m['accent'], 'BuretteClamp', -0.32, 0.10, 0.82, 0.08, 0.26, 0.035, bevel=0.006)
+    cyl(p, m['glass'], 'Burette', -0.32, -0.02, 0.46, 0.026, 0.66, open_ends=True)
+    cyl(p, m['liquid'], 'Titrant', -0.32, -0.02, 0.50, 0.020, 0.46)
+    box(p, m['accent'], 'Stopcock', -0.32, -0.02, 0.46, 0.075, 0.025, 0.025, bevel=0.004)
+    cone(p, m['glass'], 'Erlenmeyer', -0.32, -0.02, 0.235, 0.125, 0.038, 0.19)
+    cyl(p, m['liquid'], 'Indicator', -0.32, -0.02, 0.24, 0.105, 0.065)
+    # Digital pH meter + reagent bottle + live Flame accent dish
+    box(p, m['accent'], 'PHMeterBody', 0.44, 0.06, 0.21, 0.34, 0.28, 0.14, bevel=0.016)
+    box(p, m['liquid'], 'PHScreen', 0.44, -0.06, 0.29, 0.24, 0.02, 0.08, bevel=0.004)
+    cyl(p, m['glass'], 'WashBottle', 0.14, -0.08, 0.21, 0.075, 0.20, open_ends=True)
+    cyl(p, m['liquid'], 'WashLiq', 0.14, -0.08, 0.215, 0.065, 0.12)
+    cone(p, m['liquid'], 'Flame', 0.68, -0.14, 0.24, 0.03, 0.004, 0.08)
 
 
-def build_sink(m):  # 陶瓷洗槽 2x1 M
+def build_sink(m):  # Lab chemical sink workstation 2x1 M
     p = add_empty('CeramicSink')
-    box(p, m['primary'], 'Cabinet', 0, 0, 0.0, 1.82, 0.86, 0.72, bevel=0.024)
-    box(p, m['marks'], 'BasinRim', 0, -0.02, 0.72, 1.76, 0.80, 0.12, bevel=0.02)
-    box(p, m['accent'], 'BasinWell', 0, -0.04, 0.79, 1.24, 0.56, 0.06, bevel=0.01)
-    cyl(p, m['accent'], 'FaucetPost', -0.45, 0.26, 0.84, 0.04, 0.22)
-    box(p, m['accent'], 'Spout', -0.45, 0.16, 1.02, 0.06, 0.22, 0.06, bevel=0.01)
-    cyl(p, m['liquid'], 'WaterDrop', -0.45, 0.07, 0.86, 0.025, 0.12)
+    box(p, m['primary'], 'Cabinet', 0, 0, 0.0, 1.84, 0.86, 0.72, bevel=0.024)
+    for sx in (-0.43, 0.43):
+        box(p, m['accent'], 'Door', sx, -0.43, 0.08, 0.82, 0.03, 0.56, bevel=0.01)
+    box(p, m['marks'], 'BasinRim', 0, -0.02, 0.72, 1.80, 0.82, 0.11, bevel=0.02)
+    box(p, m['accent'], 'BasinWell', -0.20, -0.04, 0.78, 1.06, 0.56, 0.06, bevel=0.01)
+    cyl(p, m['accent'], 'FaucetPost', -0.35, 0.26, 0.83, 0.038, 0.24)
+    box(p, m['accent'], 'Spout', -0.35, 0.14, 1.03, 0.055, 0.24, 0.05, bevel=0.01)
+    cyl(p, m['liquid'], 'WaterDrop', -0.35, 0.04, 0.87, 0.022, 0.11)
+    # Pegboard drying rack on right side
+    box(p, m['accent'], 'DryBoard', 0.62, 0.28, 0.83, 0.44, 0.06, 0.44, bevel=0.01)
+    for px, pz in ((0.52, 0.96), (0.72, 0.96), (0.62, 1.12)):
+        cyl(p, m['marks'], 'Peg', px, 0.21, pz, 0.014, 0.12, rot=(math.pi / 2, 0, 0))
 
 
-def build_shelf(m):  # 標本架 2x1 H
+def build_shelf(m):  # Specimen display shelf 2x1 H
     p = add_empty('SpecimenShelf')
     for sx in (-0.82, 0.82):
-        box(p, m['accent'], 'Side', sx, 0, 0.0, 0.10, 0.78, 2.24, bevel=0.018)
-    box(p, m['primary'], 'Back', 0, 0.34, 0.0, 1.72, 0.08, 2.24, bevel=0.015)
-    for z in (0.14, 0.82, 1.50, 2.16):
+        box(p, m['accent'], 'Side', sx, 0, 0.0, 0.10, 0.78, 2.26, bevel=0.018)
+    box(p, m['primary'], 'Back', 0, 0.34, 0.0, 1.72, 0.08, 2.26, bevel=0.015)
+    for z in (0.14, 0.82, 1.50, 2.18):
         box(p, m['primary'], 'Plank', 0, 0, z, 1.66, 0.74, 0.07, bevel=0.014)
-    for i, (x, z) in enumerate(((-0.4, 0.89), (0.2, 0.89), (-0.25, 1.57), (0.35, 1.57))):
+    for x, z in ((-0.46, 0.89), (0.16, 0.89), (-0.28, 1.57), (0.34, 1.57)):
         cyl(p, m['glass'], 'Jar', x, -0.04, z, 0.11, 0.28, open_ends=True)
-        cyl(p, m['liquid'], 'Sample', x, -0.04, z + 0.01, 0.09, 0.15)
+        cyl(p, m['liquid'], 'Sample', x, -0.04, z + 0.01, 0.09, 0.16)
+        cyl(p, m['accent'], 'Lid', x, -0.04, z + 0.28, 0.115, 0.04)
+    box(p, m['marks'], 'SpecimenBox', 0.48, -0.02, 0.89, 0.32, 0.36, 0.22, bevel=0.012)
 
 
-def build_sofa(m):  # 雲朵沙發 2x1 M
+def build_sofa(m):  # Lounge sofa 2x1 M
     p = add_empty('CloudSofa')
     for sx in (-0.74, 0.74):
         for sy in (-0.28, 0.28):
-            cyl(p, m['accent'], 'Leg', sx, sy, 0.0, 0.06, 0.12)
+            cyl(p, m['accent'], 'Leg', sx, sy, 0.0, 0.055, 0.12)
     box(p, m['primary'], 'Seat', 0, -0.04, 0.12, 1.74, 0.74, 0.26, bevel=0.06)
     box(p, m['primary'], 'Backrest', 0, 0.26, 0.34, 1.72, 0.24, 0.48, bevel=0.06)
     for sx in (-0.76, 0.76):
@@ -338,17 +383,20 @@ def build_sofa(m):  # 雲朵沙發 2x1 M
     box(p, m['liquid'], 'Pillow', -0.45, 0.08, 0.38, 0.34, 0.18, 0.28, bevel=0.05, rot=(0.2, 0, 0.15))
 
 
-def build_cabinet(m):  # 藥品櫃 2x1 H
+def build_cabinet(m):  # Glass-door chemical cabinet 2x1 H
     p = add_empty('ReagentCabinet')
-    box(p, m['primary'], 'Carcass', 0, 0, 0.0, 1.80, 0.82, 2.30, bevel=0.024)
+    box(p, m['primary'], 'Carcass', 0, 0, 0.0, 1.80, 0.82, 2.32, bevel=0.024)
     for sx in (-0.43, 0.43):
         box(p, m['accent'], 'LowerDoor', sx, -0.41, 0.08, 0.80, 0.05, 0.92, bevel=0.014)
+        box(p, m['marks'], 'Handle', sx * 0.32, -0.45, 0.68, 0.04, 0.03, 0.16, bevel=0.005)
         box(p, m['glass'], 'UpperGlass', sx, -0.40, 1.08, 0.76, 0.04, 1.08, bevel=0.008)
-    for x in (-0.42, 0.0, 0.42):
-        cyl(p, m['liquid'], 'Bottle', x, -0.10, 1.24, 0.10, 0.28)
+    box(p, m['accent'], 'MidShelf', 0, -0.04, 1.56, 1.66, 0.72, 0.05, bevel=0.008)
+    for x in (-0.44, 0.0, 0.44):
+        cyl(p, m['liquid'], 'Bottle', x, -0.10, 1.61, 0.095, 0.26)
+        cyl(p, m['accent'], 'Cap', x, -0.10, 1.87, 0.045, 0.05)
 
 
-def build_prism(m):  # 光譜儀 2x1 M
+def build_prism(m):  # UV-Vis / Optical spectrometer 2x1 M
     p = add_empty('Spectrometer')
     box(p, m['primary'], 'Deck', 0, 0, 0.0, 1.78, 0.84, 0.16, bevel=0.024)
     box(p, m['accent'], 'Housing', -0.25, 0.04, 0.16, 0.98, 0.62, 0.44, bevel=0.025)
@@ -357,18 +405,23 @@ def build_prism(m):  # 光譜儀 2x1 M
     cone(p, m['glass'], 'Prism', -0.25, 0.04, 0.62, 0.18, 0.02, 0.22, verts=3)
 
 
-def build_hood(m):  # 通風櫃 3x1 H
+def build_hood(m):  # University fume hood 3x1 H
     p = add_empty('FumeHood')
-    box(p, m['primary'], 'BaseCab', 0, 0, 0.0, 2.82, 0.88, 0.84, bevel=0.025)
-    box(p, m['primary'], 'TopHood', 0, 0, 2.02, 2.82, 0.88, 0.44, bevel=0.025)
+    box(p, m['primary'], 'BaseCab', 0, 0, 0.0, 2.84, 0.88, 0.84, bevel=0.025)
+    for sx in (-0.90, 0.0, 0.90):
+        box(p, m['accent'], 'CabDoor', sx, -0.44, 0.08, 0.82, 0.03, 0.68, bevel=0.01)
+    box(p, m['primary'], 'TopHood', 0, 0, 2.02, 2.84, 0.88, 0.46, bevel=0.025)
+    cyl(p, m['accent'], 'ExhaustCollar', 0, 0.12, 2.48, 0.24, 0.12)
     for sx in (-1.30, 1.30):
-        box(p, m['accent'], 'SideWall', sx, 0, 0.84, 0.20, 0.86, 1.18, bevel=0.018)
+        box(p, m['accent'], 'SideWall', sx, 0, 0.84, 0.22, 0.86, 1.18, bevel=0.018)
     box(p, m['accent'], 'BackWall', 0, 0.36, 0.84, 2.42, 0.14, 1.18, bevel=0.012)
-    box(p, m['glass'], 'Sash', 0, -0.38, 1.24, 2.40, 0.04, 0.78, bevel=0.006)
-    cyl(p, m['liquid'], 'LampStrip', 0, 0.0, 1.96, 0.06, 1.80, rot=(0, math.pi / 2, 0))
+    box(p, m['marks'], 'AirflowGauge', 1.30, -0.44, 1.66, 0.14, 0.03, 0.16, bevel=0.004)
+    box(p, m['glass'], 'Sash', 0, -0.38, 1.18, 2.38, 0.03, 0.82, bevel=0.004)
+    box(p, m['marks'], 'SashHandle', 0, -0.40, 1.18, 2.36, 0.04, 0.04, bevel=0.006)
+    cyl(p, m['liquid'], 'LampStrip', 0, 0.0, 1.96, 0.055, 1.88, rot=(0, math.pi / 2, 0))
 
 
-def build_observatory(m):  # 星軌觀測台 2x2 H
+def build_observatory(m):  # Star-orbit observatory 2x2 H
     p = add_empty('Observatory')
     cyl(p, m['primary'], 'Plinth', 0, 0, 0.0, 0.86, 0.22, bevel=0.024)
     cyl(p, m['accent'], 'Column', 0, 0, 0.22, 0.34, 0.96, bevel=0.02)
@@ -427,32 +480,61 @@ def build_wear_a6(m):  # 月桂冠 Head
     sphere(p, m['liquid'], 'Crest', 0, -0.32, 0.06, 0.05)
 
 
-def build_host(m):  # Stylized chibi scientist with Idle / Walk / Wave clips + Sockets
+def build_host(m):  # Expressive university chemistry researcher with articulated pivots + Sockets
     root = add_empty('HostAvatar')
-    body = add_empty('BodyRoot', parent=root, loc=(0, 0, 0.45))
+    body = add_empty('BodyRoot', parent=root, loc=(0, 0, 0.48))
 
-    torso = cyl(body, m['primary'], 'Torso', 0, 0, -0.15, 0.18, 0.30, bevel=0.04)
-    head = sphere(body, m['skin'], 'Head', 0, 0, 0.48, 0.28)
-    hair = sphere(head, m['accent'], 'HairCap', 0, 0.03, 0.06, 0.285, scale=(1.0, 1.0, 0.92))
+    # Tailored lab coat torso + collar lapels + chest pocket + pen + buttons
+    torso = cone(body, m['primary'], 'TorsoCoat', 0, 0, -0.22, 0.22, 0.16, 0.42)
+    box(body, m['marks'], 'CoatShirt', 0, -0.145, -0.02, 0.13, 0.06, 0.26, bevel=0.01)
+    for sx in (-1, 1):
+        box(body, m['primary'], 'Lapel', sx * 0.08, -0.16, 0.06, 0.065, 0.035, 0.16, bevel=0.008, rot=(0, 0, -0.25 * sx))
+    box(body, m['accent'], 'Pocket', 0.09, -0.175, 0.02, 0.075, 0.025, 0.08, bevel=0.006)
+    cyl(body, m['liquid'], 'PocketPen', 0.09, -0.18, 0.06, 0.01, 0.075)
+    for bz in (-0.04, -0.12):
+        sphere(body, m['accent'], 'Button', 0.0, -0.185, bz, 0.015)
 
+    # Head with layered bangs, crown hair, eye whites/catchlights, eyebrows, blush
+    head = add_empty('HeadRoot', parent=body, loc=(0, 0, 0.48))
+    sphere(head, m['skin'], 'HeadSphere', 0, 0, 0.0, 0.27)
+    sphere(head, m['accent'], 'HairBack', 0, 0.035, 0.055, 0.278, scale=(1.02, 1.02, 0.96))
+    sphere(head, m['accent'], 'HairTop', 0, -0.02, 0.19, 0.18, scale=(1.2, 1.0, 0.65))
+    for sx, bx in ((-1, -0.10), (0, 0.0), (1, 0.10)):
+        sphere(head, m['accent'], f'Bang_{sx}', bx, -0.21, 0.14, 0.085, scale=(1.0, 0.65, 0.9))
     for s in (-1, 1):
-        sphere(head, m['eye'], 'Eye', 0.105 * s, -0.255, 0.0, 0.026)
-        sphere(head, m['blush'], 'Blush', 0.155 * s, -0.23, -0.065, 0.046, scale=(1.0, 0.35, 0.55))
+        sphere(head, m['eye'], 'Eye', 0.10 * s, -0.245, -0.01, 0.028)
+        sphere(head, m['marks'], 'Catchlight', 0.108 * s, -0.268, 0.0, 0.011)
+        box(head, m['accent'], 'Brow', 0.10 * s, -0.245, 0.048, 0.055, 0.016, 0.015, bevel=0.004, rot=(0, 0.12 * s, 0))
+        sphere(head, m['blush'], 'Blush', 0.15 * s, -0.225, -0.065, 0.044, scale=(1.0, 0.35, 0.55))
 
-    arm_l = cyl(body, m['skin'], 'ArmL', -0.22, 0, -0.04, 0.055, 0.22, bevel=0.03)
-    arm_r = cyl(body, m['skin'], 'ArmR', 0.22, 0, -0.04, 0.055, 0.22, bevel=0.03)
-    leg_l = cyl(body, m['accent'], 'LegL', -0.09, 0, -0.45, 0.075, 0.26, bevel=0.03)
-    leg_r = cyl(body, m['accent'], 'LegR', 0.09, 0, -0.45, 0.075, 0.26, bevel=0.03)
+    # Articulated arms (pivoting at shoulders)
+    arm_l = add_empty('ArmLPivot', parent=body, loc=(-0.21, 0, 0.14))
+    cyl(arm_l, m['primary'], 'SleeveL', 0, 0, -0.16, 0.055, 0.16, bevel=0.015)
+    sphere(arm_l, m['skin'], 'HandL', 0, 0, -0.20, 0.048)
 
-    add_empty('Socket_Head', parent=head, loc=(0, 0, 0.28))
-    add_empty('Socket_Face', parent=head, loc=(0, -0.27, 0.0))
-    add_empty('Socket_Body', parent=torso, loc=(0, 0, 0.15))
-    add_empty('Socket_Back', parent=torso, loc=(0, 0.12, 0.16))
+    arm_r = add_empty('ArmRPivot', parent=body, loc=(0.21, 0, 0.14))
+    cyl(arm_r, m['primary'], 'SleeveR', 0, 0, -0.16, 0.055, 0.16, bevel=0.015)
+    sphere(arm_r, m['skin'], 'HandR', 0, 0, -0.20, 0.048)
 
-    # Build 3 NLA actions: Idle, Walk, Wave
-    def set_pose(frame, bob=0.0, leg_ang=0.0, arm_r_rot=(0, 0, 0), arm_l_rot=(0, 0, 0)):
-        body.location = (0, 0, 0.45 + bob)
+    # Articulated legs + sneakers (pivoting at hips)
+    leg_l = add_empty('LegLPivot', parent=body, loc=(-0.09, 0, -0.20))
+    cyl(leg_l, m['accent'], 'LegL', 0, 0, -0.22, 0.068, 0.22, bevel=0.02)
+    box(leg_l, m['marks'], 'ShoeL', 0, -0.03, -0.28, 0.12, 0.18, 0.06, bevel=0.018)
+
+    leg_r = add_empty('LegRPivot', parent=body, loc=(0.09, 0, -0.20))
+    cyl(leg_r, m['accent'], 'LegR', 0, 0, -0.22, 0.068, 0.22, bevel=0.02)
+    box(leg_r, m['marks'], 'ShoeR', 0, -0.03, -0.28, 0.12, 0.18, 0.06, bevel=0.018)
+
+    add_empty('Socket_Head', parent=head, loc=(0, 0, 0.27))
+    add_empty('Socket_Face', parent=head, loc=(0, -0.26, -0.01))
+    add_empty('Socket_Body', parent=body, loc=(0, 0, 0.02))
+    add_empty('Socket_Back', parent=body, loc=(0, 0.14, 0.04))
+
+    def set_pose(frame, bob=0.0, head_tilt=0.0, leg_ang=0.0, arm_l_rot=(0, 0, 0), arm_r_rot=(0, 0, 0)):
+        body.location = (0, 0, 0.48 + bob)
         body.keyframe_insert('location', frame=frame)
+        head.rotation_euler = Euler((0, head_tilt, 0))
+        head.keyframe_insert('rotation_euler', frame=frame)
         leg_l.rotation_euler = Euler((leg_ang, 0, 0))
         leg_r.rotation_euler = Euler((-leg_ang, 0, 0))
         leg_l.keyframe_insert('rotation_euler', frame=frame)
@@ -462,50 +544,35 @@ def build_host(m):  # Stylized chibi scientist with Idle / Walk / Wave clips + S
         arm_l.keyframe_insert('rotation_euler', frame=frame)
         arm_r.keyframe_insert('rotation_euler', frame=frame)
 
-    def make_clip(name, keyframes):
-        for ob in (body, leg_l, leg_r, arm_l, arm_r):
-            ob.animation_data_clear()
-        for f, kw in keyframes:
-            set_pose(f, **kw)
-        # Push into NLA strip on each animated object under shared action name
-        # Note: in glTF export, active action or NLA tracks with same clip name merge into one glTF animation.
-        for idx, ob in enumerate((body, leg_l, leg_r, arm_l, arm_r)):
-            if ob.animation_data and ob.animation_data.action:
-                act = ob.animation_data.action
-                act.name = f'{name}_{idx}'
-                track = ob.animation_data.nla_tracks.new()
-                track.name = name
-                strip = track.strips.new(name, 1, act)
-                strip.action_frame_end = keyframes[-1][0]
-                ob.animation_data.action = None
-
-    # Actually let's bake cleanly via NLA track per clip using a shared helper:
-    actions_by_clip = {}
     clips = [
-        ('Idle', [(1, {'bob': 0.0}), (15, {'bob': 0.025}), (30, {'bob': 0.0})]),
+        ('Idle', [
+            (1, {'bob': 0.0, 'head_tilt': -0.03, 'arm_l_rot': (0, -0.14, 0), 'arm_r_rot': (0, 0.14, 0)}),
+            (16, {'bob': 0.022, 'head_tilt': 0.03, 'arm_l_rot': (0, -0.18, 0), 'arm_r_rot': (0, 0.18, 0)}),
+            (32, {'bob': 0.0, 'head_tilt': -0.03, 'arm_l_rot': (0, -0.14, 0), 'arm_r_rot': (0, 0.14, 0)}),
+        ]),
         ('Walk', [
-            (1, {'bob': 0.0, 'leg_ang': 0.0, 'arm_l_rot': (0, -0.2, 0), 'arm_r_rot': (0, 0.2, 0)}),
-            (8, {'bob': 0.03, 'leg_ang': 0.45, 'arm_l_rot': (-0.4, -0.2, 0), 'arm_r_rot': (0.4, 0.2, 0)}),
-            (16, {'bob': 0.0, 'leg_ang': 0.0, 'arm_l_rot': (0, -0.2, 0), 'arm_r_rot': (0, 0.2, 0)}),
-            (24, {'bob': 0.03, 'leg_ang': -0.45, 'arm_l_rot': (0.4, -0.2, 0), 'arm_r_rot': (-0.4, 0.2, 0)}),
-            (32, {'bob': 0.0, 'leg_ang': 0.0, 'arm_l_rot': (0, -0.2, 0), 'arm_r_rot': (0, 0.2, 0)}),
+            (1, {'bob': 0.0, 'leg_ang': 0.0, 'arm_l_rot': (0, -0.12, 0), 'arm_r_rot': (0, 0.12, 0)}),
+            (8, {'bob': 0.035, 'leg_ang': 0.52, 'arm_l_rot': (-0.45, -0.12, 0), 'arm_r_rot': (0.45, 0.12, 0)}),
+            (16, {'bob': 0.0, 'leg_ang': 0.0, 'arm_l_rot': (0, -0.12, 0), 'arm_r_rot': (0, 0.12, 0)}),
+            (24, {'bob': 0.035, 'leg_ang': -0.52, 'arm_l_rot': (0.45, -0.12, 0), 'arm_r_rot': (-0.45, 0.12, 0)}),
+            (32, {'bob': 0.0, 'leg_ang': 0.0, 'arm_l_rot': (0, -0.12, 0), 'arm_r_rot': (0, 0.12, 0)}),
         ]),
         ('Wave', [
-            (1, {'bob': 0.0, 'arm_r_rot': (0, 0.2, 0)}),
-            (8, {'bob': 0.02, 'arm_r_rot': (0, 2.3, 0.2)}),
-            (16, {'bob': 0.02, 'arm_r_rot': (0, 2.7, -0.2)}),
-            (24, {'bob': 0.02, 'arm_r_rot': (0, 2.3, 0.2)}),
-            (32, {'bob': 0.0, 'arm_r_rot': (0, 0.2, 0)}),
+            (1, {'bob': 0.0, 'arm_l_rot': (0, -0.14, 0), 'arm_r_rot': (0, 0.14, 0)}),
+            (8, {'bob': 0.03, 'head_tilt': -0.08, 'arm_l_rot': (0, -0.14, 0), 'arm_r_rot': (0, 2.35, 0.25)}),
+            (16, {'bob': 0.01, 'head_tilt': 0.06, 'arm_l_rot': (0, -0.14, 0), 'arm_r_rot': (0, 2.75, -0.25)}),
+            (24, {'bob': 0.03, 'head_tilt': -0.08, 'arm_l_rot': (0, -0.14, 0), 'arm_r_rot': (0, 2.35, 0.25)}),
+            (32, {'bob': 0.0, 'arm_l_rot': (0, -0.14, 0), 'arm_r_rot': (0, 0.14, 0)}),
         ]),
     ]
-    for ob in (body, leg_l, leg_r, arm_l, arm_r):
+    for ob in (body, head, leg_l, leg_r, arm_l, arm_r):
         ob.animation_data_create()
     for clip_name, frames in clips:
-        for ob in (body, leg_l, leg_r, arm_l, arm_r):
+        for ob in (body, head, leg_l, leg_r, arm_l, arm_r):
             ob.animation_data.action = None
         for f, kw in frames:
             set_pose(f, **kw)
-        for ob in (body, leg_l, leg_r, arm_l, arm_r):
+        for ob in (body, head, leg_l, leg_r, arm_l, arm_r):
             act = ob.animation_data.action
             track = ob.animation_data.nla_tracks.new()
             track.name = clip_name

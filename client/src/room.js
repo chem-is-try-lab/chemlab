@@ -2,10 +2,22 @@ import * as T from 'three';
 import { model } from '../models.js';
 
 const THEMES = {
-  default: { wall: '#EFE9D9', floorA: '#F8F3E8', floorB: '#EDE4D2', trim: '#C8B89A' },
-  t1_1: { wall: '#DDE9D7', floorA: '#E9CDA6', floorB: '#DFC197', trim: '#92AE8E' },
-  t2_1: { wall: '#C9E4ED', floorA: '#D3BB9D', floorB: '#C7AE8F', trim: '#6D9BB0' },
-  t3_1: { wall: '#374263', floorA: '#745346', floorB: '#65463A', trim: '#B3A2D4' }
+  default: { wall: '#EEF2F5', floor: '#D8DFE4', trim: '#96A5B0' },
+  t1_1: { wall: '#DDE9D7', floor: '#E9CDA6', trim: '#92AE8E' },
+  t2_1: { wall: '#C9E4ED', floor: '#D3BB9D', trim: '#6D9BB0' },
+  t3_1: { wall: '#374263', floor: '#745346', trim: '#B3A2D4' }
+};
+
+const WINDOW_SKY_COLORS = {
+  morning: '#DCF0FC',
+  dusk: '#F6BEA4',
+  night: '#28365D'
+};
+
+const LED_COVE_COLORS = {
+  morning: '#E2FAF4',
+  dusk: '#FFE0BD',
+  night: '#6EF5E0'
 };
 
 function disposeInstanceMaterials(root) {
@@ -51,7 +63,8 @@ export class LabRoom {
     this.dir.shadow.camera.right = 6.5;
     this.dir.shadow.camera.top = 6.5;
     this.dir.shadow.camera.bottom = -6.5;
-    this.dir.shadow.bias = -0.0008;
+    this.dir.shadow.bias = -0.001;
+    this.dir.shadow.normalBias = 0.02;
     this.scene.add(this.dir);
 
     this.localLight = new T.PointLight('#73ffe2', 1.1, 2.5);
@@ -59,10 +72,17 @@ export class LabRoom {
     this.localLight.visible = false;
     this.scene.add(this.localLight);
 
-    // Room architecture (floor + 2 back walls x=-4, z=-4)
+    this.flameLight = new T.PointLight('#38B6FF', 0, 3.2);
+    this.flameLight.visible = false;
+    this.scene.add(this.flameLight);
+    this.flameResetTimer = 0;
+
+    // Room shell (seamless Modern University Lab from lab_shell.glb + fallback)
     this.roomGroup = new T.Group();
     this.scene.add(this.roomGroup);
-    this._buildRoomShell();
+    this.floorHitPlane = new T.Plane(new T.Vector3(0, 1, 0), 0);
+    this.shellMaterials = { wall: [], floor: [], trim: [], sky: [], led: [] };
+    this._buildFallbackShell();
 
     this.furnitureGroup = new T.Group();
     this.scene.add(this.furnitureGroup);
@@ -70,19 +90,23 @@ export class LabRoom {
     this.previewGroup = new T.Group();
     this.scene.add(this.previewGroup);
 
+    this.burstGroup = new T.Group();
+    this.scene.add(this.burstGroup);
+    this.burstParticles = [];
+
     this.gridOverlay = this._buildGridLines();
-    this.gridOverlay.visible = false;
+    this.gridOverlay.visible = false; // hidden during play/visit; visible ONLY in Decor mode
     this.scene.add(this.gridOverlay);
 
-    this.placedEntries = []; // { placement, item, root, meshes: [{ mesh, origOpacity, origTransparent, origDepthWrite }], fade }
+    this.placedEntries = [];
     this.showAll = false;
     this.selectedTile = null;
-    this.actor = null;
+    this.actors = [];
     this.zoom = 1;
     this.animClock = 0;
+    this.currentTheme = null;
     this.reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false;
 
-    // Smooth lighting transition (600ms)
     this.lightMode = 'morning';
     this.lightTransition = null;
     this.applyLightingMode('morning', true);
@@ -94,49 +118,71 @@ export class LabRoom {
     this.resize();
   }
 
-  _buildRoomShell() {
-    this.tileMeshes = [];
-    const tileGeo = new T.BoxGeometry(0.98, 0.12, 0.98);
-    this.floorMatA = new T.MeshStandardMaterial({ color: THEMES.default.floorA, roughness: 0.85 });
-    this.floorMatB = new T.MeshStandardMaterial({ color: THEMES.default.floorB, roughness: 0.85 });
-    this.entranceMat = new T.MeshStandardMaterial({ color: '#CBE8DC', roughness: 0.8 });
-
-    for (let z = 0; z < 8; z++) {
-      for (let x = 0; x < 8; x++) {
-        const isEntrance = x === 7 && z === 7;
-        const mat = isEntrance ? this.entranceMat : (x + z) % 2 === 0 ? this.floorMatA : this.floorMatB;
-        const m = new T.Mesh(tileGeo, mat);
-        m.position.set(x - 3.5, -0.06, z - 3.5);
-        m.receiveShadow = true;
-        m.userData = { gridX: x, gridZ: z };
-        this.roomGroup.add(m);
-        this.tileMeshes.push(m);
+  _registerShellMaterials(root) {
+    this.shellMaterials = { wall: [], floor: [], trim: [], sky: [], led: [] };
+    root.traverse((o) => {
+      if (!o.isMesh) return;
+      o.receiveShadow = true;
+      for (const mat of [o.material].flat()) {
+        if (mat.name === 'mat_wall') {
+          this.shellMaterials.wall.push(mat);
+          o.castShadow = false;
+        } else if (mat.name === 'mat_floor') {
+          this.shellMaterials.floor.push(mat);
+          o.castShadow = false;
+        } else if (mat.name === 'mat_trim') {
+          this.shellMaterials.trim.push(mat);
+          o.castShadow = false;
+        } else if (mat.name === 'mat_window_sky') {
+          this.shellMaterials.sky.push(mat);
+          o.castShadow = false;
+        } else if (mat.name === 'mat_led') {
+          this.shellMaterials.led.push(mat);
+          o.castShadow = false;
+        } else {
+          o.castShadow = false;
+        }
       }
+    });
+  }
+
+  _buildFallbackShell() {
+    const floorMat = new T.MeshStandardMaterial({ color: THEMES.default.floor, roughness: 0.58 });
+    floorMat.name = 'mat_floor';
+    const wallMat = new T.MeshStandardMaterial({ color: THEMES.default.wall, roughness: 0.78 });
+    wallMat.name = 'mat_wall';
+    const trimMat = new T.MeshStandardMaterial({ color: THEMES.default.trim, roughness: 0.42 });
+    trimMat.name = 'mat_trim';
+
+    const floor = new T.Mesh(new T.BoxGeometry(8.04, 0.14, 8.04), floorMat);
+    floor.position.set(0, -0.07, 0);
+    const wallZ = new T.Mesh(new T.BoxGeometry(8.2, 3.1, 0.2), wallMat);
+    wallZ.position.set(-0.09, 1.55, -4.1);
+    const wallX = new T.Mesh(new T.BoxGeometry(0.2, 3.1, 8.2), wallMat);
+    wallX.position.set(-4.1, 1.55, -0.09);
+    const skirtZ = new T.Mesh(new T.BoxGeometry(8.2, 0.12, 0.06), trimMat);
+    skirtZ.position.set(-0.09, 0.06, -4.0);
+    const skirtX = new T.Mesh(new T.BoxGeometry(0.06, 0.12, 8.2), trimMat);
+    skirtX.position.set(-4.0, 0.06, -0.09);
+
+    this.roomGroup.add(floor, wallZ, wallX, skirtZ, skirtX);
+    this._registerShellMaterials(this.roomGroup);
+  }
+
+  async loadShell() {
+    try {
+      const shell = await model({ glbUrl: '/assets/models/lab_shell.glb', actor: false }, {});
+      while (this.roomGroup.children.length > 0) {
+        const c = this.roomGroup.children.pop();
+        disposeInstanceMaterials(c);
+      }
+      this.roomGroup.add(shell);
+      this._registerShellMaterials(shell);
+      this.setTheme(this.currentTheme);
+      this.applyLightingMode(this.lightMode, true);
+    } catch (err) {
+      console.warn('Shell fallback used:', err.message);
     }
-
-    this.wallMat = new T.MeshStandardMaterial({ color: THEMES.default.wall, roughness: 0.88 });
-    this.trimMat = new T.MeshStandardMaterial({ color: THEMES.default.trim, roughness: 0.78 });
-
-    const wallBackZ = new T.Mesh(new T.BoxGeometry(8.2, 2.9, 0.18), this.wallMat);
-    wallBackZ.position.set(-0.09, 1.45, -4.09);
-    wallBackZ.receiveShadow = true;
-    this.roomGroup.add(wallBackZ);
-
-    const wallBackX = new T.Mesh(new T.BoxGeometry(0.18, 2.9, 8.2), this.wallMat);
-    wallBackX.position.set(-4.09, 1.45, -0.09);
-    wallBackX.receiveShadow = true;
-    this.roomGroup.add(wallBackX);
-
-    const skirtZ = new T.Mesh(new T.BoxGeometry(8.2, 0.14, 0.22), this.trimMat);
-    skirtZ.position.set(-0.09, 0.07, -4.09);
-    this.roomGroup.add(skirtZ);
-
-    const skirtX = new T.Mesh(new T.BoxGeometry(0.22, 0.14, 8.2), this.trimMat);
-    skirtX.position.set(-4.09, 0.07, -0.09);
-    this.roomGroup.add(skirtX);
-
-    // Ground hit plane for drag/tap grid placement
-    this.floorHitPlane = new T.Plane(new T.Vector3(0, 1, 0), 0);
   }
 
   _buildGridLines() {
@@ -146,15 +192,15 @@ export class LabRoom {
       pts.push(new T.Vector3(-4, 0.015, i), new T.Vector3(4, 0.015, i));
     }
     const geo = new T.BufferGeometry().setFromPoints(pts);
-    return new T.LineSegments(geo, new T.LineBasicMaterial({ color: '#30493f', transparent: true, opacity: 0.25 }));
+    return new T.LineSegments(geo, new T.LineBasicMaterial({ color: '#2c8a72', transparent: true, opacity: 0.4 }));
   }
 
   setTheme(themeVariant) {
-    const pal = THEMES[themeVariant || 'default'] || THEMES.default;
-    this.wallMat.color.set(pal.wall);
-    this.floorMatA.color.set(pal.floorA);
-    this.floorMatB.color.set(pal.floorB);
-    this.trimMat.color.set(pal.trim);
+    this.currentTheme = themeVariant || 'default';
+    const pal = THEMES[this.currentTheme] || THEMES.default;
+    for (const m of this.shellMaterials.wall) m.color.set(pal.wall);
+    for (const m of this.shellMaterials.floor) m.color.set(pal.floor);
+    for (const m of this.shellMaterials.trim) m.color.set(pal.trim);
   }
 
   applyLightingMode(mode, instant = false) {
@@ -162,6 +208,8 @@ export class LabRoom {
     if (!cfg) return;
     this.lightMode = mode;
     const [sky, ground, hemiInt, keyColor, keyInt, localColor, exposure] = cfg;
+    const winSkyColor = new T.Color(WINDOW_SKY_COLORS[mode] || WINDOW_SKY_COLORS.morning);
+    const ledColor = new T.Color(LED_COVE_COLORS[mode] || LED_COVE_COLORS.morning);
 
     const target = {
       sky: new T.Color(sky),
@@ -170,7 +218,9 @@ export class LabRoom {
       keyColor: new T.Color(keyColor),
       keyInt,
       localColor: new T.Color(localColor),
-      exposure
+      exposure,
+      winSkyColor,
+      ledColor
     };
 
     if (instant) {
@@ -182,6 +232,14 @@ export class LabRoom {
       this.dir.intensity = target.keyInt;
       this.localLight.color.copy(target.localColor);
       this.renderer.toneMappingExposure = target.exposure;
+      for (const m of this.shellMaterials.sky) {
+        m.color.copy(winSkyColor);
+        m.emissive?.copy(winSkyColor);
+      }
+      for (const m of this.shellMaterials.led) {
+        m.color.copy(ledColor);
+        m.emissive?.copy(ledColor);
+      }
       this.lightTransition = null;
       return;
     }
@@ -196,7 +254,9 @@ export class LabRoom {
         keyColor: this.dir.color.clone(),
         keyInt: this.dir.intensity,
         localColor: this.localLight.color.clone(),
-        exposure: this.renderer.toneMappingExposure
+        exposure: this.renderer.toneMappingExposure,
+        winSkyColor: (this.shellMaterials.sky[0]?.color || winSkyColor).clone(),
+        ledColor: (this.shellMaterials.led[0]?.color || ledColor).clone()
       },
       to: target
     };
@@ -207,10 +267,9 @@ export class LabRoom {
     const h = this.canvas.clientHeight || window.innerHeight;
     this.renderer.setSize(w, h, false);
 
-    // Compute orthographic frustum projecting the 8 room corners with 6% safety margin
     const corners = [];
     for (const x of [-4.2, 4.1]) {
-      for (const y of [-0.1, 2.85]) {
+      for (const y of [-0.1, 3.15]) {
         for (const z of [-4.2, 4.1]) {
           corners.push(new T.Vector3(x, y, z));
         }
@@ -258,6 +317,10 @@ export class LabRoom {
     return this.setZoom(1);
   }
 
+  setActors(actors) {
+    this.actors = actors.filter(Boolean);
+  }
+
   async setPlacements(placements, catalogById) {
     for (const entry of this.placedEntries) {
       this.furnitureGroup.remove(entry.root);
@@ -277,9 +340,10 @@ export class LabRoom {
         obj.userData.item = item;
 
         const meshes = [];
+        let flameMesh = null;
         obj.traverse((o) => {
           if (!o.isMesh) return;
-          o.userData.entryIndex = -1;
+          if (o.name === 'Flame') flameMesh = o;
           for (const mat of [o.material].flat()) {
             meshes.push({
               mesh: o,
@@ -287,11 +351,13 @@ export class LabRoom {
               origOpacity: mat.opacity,
               origTransparent: mat.transparent,
               origDepthWrite: mat.depthWrite,
-              origEmissive: mat.emissiveIntensity || 0
+              origEmissive: mat.emissiveIntensity || 0,
+              origColorHex: mat.color ? '#' + mat.color.getHexString() : null,
+              origEmissiveHex: mat.emissive ? '#' + mat.emissive.getHexString() : null
             });
           }
         });
-        return { placement: p, item, root: obj, meshes, fade: 0 };
+        return { placement: p, item, root: obj, meshes, flameMesh, fade: 0 };
       })
     );
 
@@ -304,12 +370,85 @@ export class LabRoom {
     this._updateNearestGlowLight();
   }
 
+  /**
+   * Flare the live 3D Bunsen burner flame on placed bench/titrate during Flame Tests!
+   */
+  setBenchFlame(colorHex = null, durationSec = 0) {
+    this.flameResetTimer = durationSec;
+    let flamePos = null;
+    for (const entry of this.placedEntries) {
+      if (!entry.flameMesh) continue;
+      const fm = entry.flameMesh;
+      const mInfo = entry.meshes.find((x) => x.mesh === fm);
+      if (colorHex) {
+        fm.scale.set(1.55, 1.85, 1.55);
+        for (const mat of [fm.material].flat()) {
+          mat.color?.set(colorHex);
+          mat.emissive?.set(colorHex);
+          mat.emissiveIntensity = 3.2;
+        }
+        if (!flamePos) {
+          flamePos = new T.Vector3();
+          fm.getWorldPosition(flamePos);
+        }
+      } else {
+        fm.scale.set(1, 1, 1);
+        for (const mat of [fm.material].flat()) {
+          if (mInfo?.origColorHex) mat.color?.set(mInfo.origColorHex);
+          if (mInfo?.origEmissiveHex) mat.emissive?.set(mInfo.origEmissiveHex);
+          if (mInfo) mat.emissiveIntensity = mInfo.origEmissive;
+        }
+      }
+    }
+
+    if (colorHex && flamePos) {
+      this.flameLight.color.set(colorHex);
+      this.flameLight.intensity = 2.8;
+      this.flameLight.position.set(flamePos.x, flamePos.y + 0.25, flamePos.z);
+      this.flameLight.visible = true;
+    } else {
+      this.flameLight.visible = false;
+    }
+  }
+
+  /**
+   * Spawn a celebratory 3D sparkle burst at a world position (e.g. on correct answer).
+   */
+  spawnCelebrationBurst(worldPos, colorHex = '#41EECE') {
+    if (this.reducedMotion) return;
+    const geo = new T.SphereGeometry(0.048, 8, 6);
+    const origin = worldPos ? worldPos.clone() : new T.Vector3(0, 0.5, 0);
+
+    for (let i = 0; i < 22; i++) {
+      const mat = new T.MeshBasicMaterial({
+        color: i % 3 === 0 ? '#FFD464' : colorHex,
+        transparent: true,
+        opacity: 0.95
+      });
+      const mesh = new T.Mesh(geo, mat);
+      const ang = (i / 22) * Math.PI * 2 + Math.random() * 0.3;
+      const spd = 0.8 + Math.random() * 1.4;
+      mesh.position.set(origin.x, origin.y + 0.95, origin.z);
+      this.burstGroup.add(mesh);
+      this.burstParticles.push({
+        mesh,
+        geo,
+        mat,
+        vx: Math.cos(ang) * spd,
+        vy: 1.9 + Math.random() * 1.6,
+        vz: Math.sin(ang) * spd,
+        life: 0,
+        maxLife: 0.9 + Math.random() * 0.35
+      });
+    }
+  }
+
   _updateNearestGlowLight() {
     let bestPos = null;
     let bestDist = Infinity;
-    const origin = this.actor ? this.actor.group.position : new T.Vector3(0, 0, 0);
+    const origin = this.actors[0] ? this.actors[0].group.position : new T.Vector3(0, 0, 0);
     for (const e of this.placedEntries) {
-      const hasGlow = e.meshes.some((m) => m.mat.emissiveIntensity > 0.2);
+      const hasGlow = e.meshes.some((m) => m.origEmissive > 0.2);
       if (!hasGlow) continue;
       const d = e.root.position.distanceTo(origin);
       if (d < bestDist) {
@@ -384,10 +523,26 @@ export class LabRoom {
       this.dir.intensity = tr.from.keyInt + (tr.to.keyInt - tr.from.keyInt) * s;
       this.localLight.color.copy(tr.from.localColor).lerp(tr.to.localColor, s);
       this.renderer.toneMappingExposure = tr.from.exposure + (tr.to.exposure - tr.from.exposure) * s;
+
+      for (const m of this.shellMaterials.sky) {
+        m.color.copy(tr.from.winSkyColor).lerp(tr.to.winSkyColor, s);
+        m.emissive?.copy(m.color);
+      }
+      for (const m of this.shellMaterials.led) {
+        m.color.copy(tr.from.ledColor).lerp(tr.to.ledColor, s);
+        m.emissive?.copy(m.color);
+      }
       if (t >= 1) this.lightTransition = null;
     }
 
-    if (this.actor) {
+    if (this.flameResetTimer > 0) {
+      this.flameResetTimer -= dt;
+      if (this.flameResetTimer <= 0) {
+        this.setBenchFlame(null, 0);
+      }
+    }
+
+    if (this.actors.length > 0) {
       this._updateNearestGlowLight();
     }
 
@@ -396,6 +551,7 @@ export class LabRoom {
       for (let i = 0; i < this.placedEntries.length; i++) {
         const entry = this.placedEntries[i];
         for (const m of entry.meshes) {
+          if (this.flameResetTimer > 0 && m.mesh === entry.flameMesh) continue;
           if (m.origEmissive > 0.2) {
             m.mat.emissiveIntensity = m.origEmissive * (1 + 0.12 * Math.sin(this.animClock * 2.2 + i));
           }
@@ -409,6 +565,26 @@ export class LabRoom {
       }
     }
 
+    // Update celebration particles
+    for (let i = this.burstParticles.length - 1; i >= 0; i--) {
+      const p = this.burstParticles[i];
+      p.life += dt;
+      if (p.life >= p.maxLife) {
+        this.burstGroup.remove(p.mesh);
+        p.mat.dispose();
+        this.burstParticles.splice(i, 1);
+        if (this.burstParticles.length === 0) p.geo.dispose();
+        continue;
+      }
+      p.vy -= 4.2 * dt;
+      p.mesh.position.x += p.vx * dt;
+      p.mesh.position.y = Math.max(0.05, p.mesh.position.y + p.vy * dt);
+      p.mesh.position.z += p.vz * dt;
+      p.mat.opacity = Math.max(0, 1 - p.life / p.maxLife);
+      const s = 1 - 0.5 * (p.life / p.maxLife);
+      p.mesh.scale.setScalar(s);
+    }
+
     this._updateOcclusionFading(dt);
     this.renderer.render(this.scene, this.camera);
   }
@@ -417,8 +593,8 @@ export class LabRoom {
     const occluded = new Set();
     if (!this.showAll && this.placedEntries.length > 0) {
       const targets = [];
-      if (this.actor) {
-        const p = this.actor.group.position;
+      for (const actor of this.actors) {
+        const p = actor.group.position;
         targets.push(
           new T.Vector3(p.x, 1.0, p.z),
           new T.Vector3(p.x, 0.55, p.z),
@@ -452,7 +628,7 @@ export class LabRoom {
 
     for (const entry of this.placedEntries) {
       const isOcc = occluded.has(entry);
-      const speed = isOcc ? 1 / 0.12 : 1 / 0.22; // 120ms fade out, 220ms restore
+      const speed = isOcc ? 1 / 0.12 : 1 / 0.22;
       entry.fade = isOcc
         ? Math.min(1, entry.fade + dt * speed)
         : Math.max(0, entry.fade - dt * speed);

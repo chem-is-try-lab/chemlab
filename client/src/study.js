@@ -1,14 +1,14 @@
 import { api } from './api.js';
 import { el } from './drawer.js';
 
-export async function openStudyDrawer({ drawer, state, refreshUser, showToast }) {
+export async function openStudyDrawer({ drawer, state, refreshUser, showToast, onCelebration }) {
   drawer.open('study', 'Chemistry Practice', (body) => {
     body.appendChild(el('p', { class: 'muted', text: 'Loading question…' }));
   });
 
   try {
     const run = await api.startRun();
-    renderRunInDrawer({ drawer, state, run, refreshUser, showToast });
+    renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCelebration });
   } catch (err) {
     drawer.open('study', 'Chemistry Practice', (body) => {
       body.appendChild(el('p', { text: err.message }));
@@ -16,7 +16,7 @@ export async function openStudyDrawer({ drawer, state, refreshUser, showToast })
   }
 }
 
-function renderRunInDrawer({ drawer, state, run, refreshUser, showToast }) {
+function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCelebration }) {
   const skillTipBox = el('div', { class: 'card', hidden: true });
 
   const render = (cur) => {
@@ -112,8 +112,10 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast }) {
                   const res = await api.submitAnswer(cur.id, cur.rev, cur.phase, key);
                   if (res.balance) await refreshUser();
                   if (res.phase === 'done') {
+                    if (res.correct) onCelebration?.('#41EECE');
                     showDone(body, res);
                   } else if (res.phase === 'extension') {
+                    onCelebration?.('#41EECE');
                     showToast(`First-try correct! +${res.token} Coins · +${res.exp} EXP`);
                     render({ ...cur, ...res });
                   } else if (cur.phase === 'main' && !res.correct) {
@@ -150,7 +152,8 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast }) {
                 try {
                   const res = await api.submitExtension(cur.id, cur.rev, ta.value);
                   if (res.balance) await refreshUser();
-                  showExtensionResult(body, res);
+                  if (res.token > 0) onCelebration?.('#FFD464');
+                showExtensionResult(body, res);
                 } catch (err) {
                   showToast(err.message);
                 }
@@ -215,7 +218,7 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast }) {
   render(run);
 }
 
-export async function openVisitChallengeDrawer({ drawer, visitId, hostName, refreshUser, showToast }) {
+export async function openVisitChallengeDrawer({ drawer, visitId, hostName, refreshUser, showToast, onCelebration }) {
   drawer.open('visit_challenge', `${hostName}'s Challenge`, (body) => {
     body.appendChild(el('p', { class: 'muted', text: 'Loading challenge…' }));
   });
@@ -238,6 +241,7 @@ export async function openVisitChallengeDrawer({ drawer, visitId, hostName, refr
               try {
                 const res = await api.submitAnswer(ch.id, ch.rev, 'visit', key);
                 if (res.balance) await refreshUser();
+                if (res.correct) onCelebration?.('#FFAE54');
                 body.innerHTML = '';
                 body.appendChild(
                   el('div', { class: 'card' }, [
