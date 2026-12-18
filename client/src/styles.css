@@ -1,5 +1,5 @@
 :root {
-  --cream: rgba(255, 249, 237, 0.92);
+  --cream: rgba(255, 250, 240, 0.88);
   --cream-solid: #fff9ed;
   --ink: #30493f;
   --ink-muted: #526c62;
@@ -8,8 +8,8 @@
   --amber: #b8622a;
   --amber-soft: #fdecd8;
   --coral: #c44536;
-  --border: rgba(48, 73, 63, 0.16);
-  --shadow: 0 10px 28px rgba(32, 54, 46, 0.14);
+  --border: rgba(132, 96, 62, 0.18);
+  --shadow: 0 10px 28px rgba(72, 50, 30, 0.13);
   --radius: 16px;
 }
 
@@ -26,7 +26,7 @@ html, body, #app {
   overflow: hidden;
   font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans TC", "Segoe UI", sans-serif;
   color: var(--ink);
-  background: #f3ecdd;
+  background: #f7efe0;
   user-select: none;
 }
 
@@ -133,9 +133,9 @@ html, body, #app {
 /* Top & Bottom HUD kept compact so 3D viewport >= 75% */
 .hud-top {
   position: fixed;
-  top: max(8px, env(safe-area-inset-top));
-  left: max(10px, env(safe-area-inset-left));
-  right: max(10px, env(safe-area-inset-right));
+  top: max(12px, env(safe-area-inset-top));
+  left: max(18px, env(safe-area-inset-left));
+  right: max(18px, env(safe-area-inset-right));
   z-index: 10;
   display: flex;
   flex-wrap: wrap;
@@ -151,14 +151,20 @@ html, body, #app {
   align-items: center;
   gap: 10px;
   background: var(--cream);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border: 1px solid var(--border);
   border-radius: 999px;
-  padding: 6px 14px;
+  padding: 7px 16px;
   box-shadow: var(--shadow);
   min-height: 44px;
+  max-width: 100%;
   font-size: 13px;
+}
+
+.hud-pill strong {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .hud-stats {
@@ -507,8 +513,8 @@ html, body, #app {
 
 .toast {
   position: fixed;
-  top: 66px;
-  right: 14px;
+  top: 118px;
+  right: 18px;
   z-index: 40;
   pointer-events: none;
   background: var(--ink);
@@ -589,10 +595,14 @@ html, body, #app {
 }
 
 @media (max-width: 520px) {
+  .hud-top {
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+  }
   .hud-pill {
     width: 100%;
     justify-content: space-between;
-    padding: 5px 10px;
+    padding: 6px 12px;
     gap: 6px;
     font-size: 12px;
   }

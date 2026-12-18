@@ -19,14 +19,14 @@
 | 31-user HTTP benchmark | `npm run bench` | **PASS** | 31 concurrent users; login/password-change burst: 4095.6 ms; 403 steady-state requests: **0 errors**, **p50 = 8.06 ms**, **p95 = 13.02 ms**, `integrity_check=ok`, ledger consistent |
 | 31-user Caddy HTTPS TLS soak | `npm run soak` | **PASS** | Real Caddy TLS proxy (`__Host-lab; Secure; HttpOnly; SameSite=Strict` + 404 on `/data`, `/config`, `/server`, DB); 744 steady-state HTTPS requests: **0 errors**, **p50 = 10.30 ms**, **p95 = 30.04 ms** (target < 250 ms), p99 = 33.61 ms, max = 36.05 ms; mid-soak & final encrypted AES-256 backup/restore verified |
 | 3D GLB & Cycles AO | Blender 4.3 + Stage 08 test | **PASS** | `beakers.glb` + 30 catalog GLBs + animated `host.glb` (`Idle`/`Walk`/`Wave` + `Socket_*`); all 30 catalog GLBs baked with 512² Cycles AO `occlusionTexture` |
-| Vite production build | `npm run build` | **PASS** | Cold-start core assets: `dist/` gzip ~168.5 KB + `bench.glb` + `host.glb` (< 2 MB target) |
+| Vite production build | `npm run build` | **PASS** | Cold-start core assets: `dist/` gzip ~184.8 KB + `lab_shell.glb` (407 KB) + `bench.glb` (310 KB) + `host.glb` (307 KB) = **~1.21 MB** (< 2 MB target) |
 
 ---
 
 ## 3. Browser Walkthrough Metrics (`http://127.0.0.1:3100`)
 - **Console / uncaught page errors**: 0 across verified post-login sessions (desktop `1280×800`, iPad `1024×768` & `768×1024`, mobile `390×844`).
-- **Page load (`page.goto` reload)**: **274 ms**; initial upgraded 3D cold-start assets: `lab_shell.glb` (401 KB) + `bench.glb` (367 KB) + `host.glb` (310 KB) + `dist/` gzipped (~172.2 KB) = **~1.25 MB** (< 2 MB target).
-- **Verified UI & Playable Walking Flows**: First sign-in password change, WASD / Virtual Joystick arcade walking with circle-vs-AABB collision sliding, seamless Modern University Lab floor (grid shown ONLY in Decor mode), proximity prompts (`🔥 Flame Test (Space)`, `🧪 Chemistry Practice (Space)`, `🚪 Visit Classmates (Space)`, `👋 Challenge Host (Space)`), live 3D Bunsen flame flares + celebration bursts, Dual-Avatar visiting (`Student 02` + `Chem Teacher` simultaneous presence), Shop live 3D turntable preview + Free Claim, and all 3 lighting modes (`Day`, `Dusk`, `Night`) across `1280×800` and `390×844` with 0 console errors and 0 overlapping/clipped controls.
+- **Page load (`page.goto` reload)**: **274 ms**; initial Cozy Diorama 3D cold-start assets: `lab_shell.glb` (407 KB, 512²/1024² Metal Cycles AO + thick beveled wood plinth + oval rug) + `bench.glb` (310 KB, 1024² Metal Cycles AO) + `host.glb` (307 KB) + `dist/` gzipped (~184.8 KB) = **~1.21 MB** (< 2 MB target).
+- **Verified Cozy Diorama & Playable Flows**: Thick beveled wooden diorama plinth, 2048px/1024px cream wood plank floor PBR (`map`+`bump`+`roughness`) + 1024² Metal Cycles AO, PMREM `RoomEnvironment`, 2048² diagonal sunlight window shadows + additive sunbeam, bounded `OrbitControls` + toggleable `✨ Glow` (`UnrealBloomPass`), strict playable floor clamping (`[-3.58, 3.58]`) with front-center spawn (`[0.0, 1.35]`), Dual-Avatar visiting (`Student 02` + `Chem Teacher`), unclipped top-left `DSE Chemistry · 123d left` pill across `1280×800` & `390×844`, and `Day`/`Dusk`/`Night` lighting transitions with `0` console errors.
 - **Note on FPS**: WebGL `requestAnimationFrame` FPS could not be sampled programmatically inside the browser verifier due to the worker's no-`evaluate` constraint; physical iPad Safari FPS (≥ 30 fps) remains on the pre-class gate checklist below.
 
 ---

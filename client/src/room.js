@@ -1,24 +1,39 @@
 import * as T from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { model } from '../models.js';
 
 const THEMES = {
-  default: { wall: '#EEF2F5', floor: '#D8DFE4', trim: '#96A5B0' },
-  t1_1: { wall: '#DDE9D7', floor: '#E9CDA6', trim: '#92AE8E' },
-  t2_1: { wall: '#C9E4ED', floor: '#D3BB9D', trim: '#6D9BB0' },
-  t3_1: { wall: '#374263', floor: '#745346', trim: '#B3A2D4' }
+  default: { wall: '#FAF4E8', floor: '#FFFFFF', trim: '#C68F60', plinth: '#A66D42', wood: '#D19A68' },
+  t1_1: { wall: '#E4EFE0', floor: '#F7DFC0', trim: '#92AE8E', plinth: '#769172', wood: '#A4BC9F' },
+  t2_1: { wall: '#D6ECF2', floor: '#E8D5BD', trim: '#6D9BB0', plinth: '#557D90', wood: '#87B0C2' },
+  t3_1: { wall: '#46537A', floor: '#A68372', trim: '#B3A2D4', plinth: '#4B4163', wood: '#9989BD' }
 };
 
-const WINDOW_SKY_COLORS = {
-  morning: '#DCF0FC',
-  dusk: '#F6BEA4',
-  night: '#28365D'
+const STUDIO_GRADIENTS = {
+  morning: ['#DCEEFB', '#FAF3E3', '#F2E4CB'],
+  dusk: ['#D2C7E8', '#FBD7BC', '#F0C6A8'],
+  night: ['#243152', '#37446E', '#2B3352']
+};
+
+const WINDOW_SKY_PALETTES = {
+  morning: ['#9ED8FF', '#FFF3D9'],
+  dusk: ['#8EA2D8', '#FFC499'],
+  night: ['#1B284D', '#374F85']
 };
 
 const LED_COVE_COLORS = {
-  morning: '#E2FAF4',
-  dusk: '#FFE0BD',
-  night: '#6EF5E0'
+  morning: '#FFEAC2',
+  dusk: '#FFD4A3',
+  night: '#75F2DD'
 };
+
+const DEFAULT_CAM_POS = new T.Vector3(11.5, 13.5, 11.5);
+const DEFAULT_TARGET = new T.Vector3(0, 0.42, 0);
 
 function disposeInstanceMaterials(root) {
   root.traverse((o) => {
@@ -29,43 +44,201 @@ function disposeInstanceMaterials(root) {
   });
 }
 
+function createWoodFloorTextures(size = 2048, anisotropy = 4) {
+  const albedoCanvas = document.createElement('canvas');
+  albedoCanvas.width = size;
+  albedoCanvas.height = size;
+  const ctx = albedoCanvas.getContext('2d');
+
+  const bumpCanvas = document.createElement('canvas');
+  bumpCanvas.width = size;
+  bumpCanvas.height = size;
+  const bCtx = bumpCanvas.getContext('2d');
+
+  const roughCanvas = document.createElement('canvas');
+  roughCanvas.width = size;
+  roughCanvas.height = size;
+  const rCtx = roughCanvas.getContext('2d');
+
+  // Warm cream-oak plank base
+  ctx.fillStyle = '#f3e7d0';
+  ctx.fillRect(0, 0, size, size);
+  bCtx.fillStyle = '#d8d8d8';
+  bCtx.fillRect(0, 0, size, size);
+  rCtx.fillStyle = '#c4c4c4';
+  rCtx.fillRect(0, 0, size, size);
+
+  const rows = 10;
+  const plankH = size / rows;
+  const tones = ['#f5ead4', '#efe1c5', '#f7eedb', '#ebdab9', '#f2e4ca'];
+  let seed = 4219;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+
+  for (let row = 0; row < rows; row++) {
+    const y0 = row * plankH;
+    const cols = 4;
+    const offset = ((row % 3) * 0.27) * (size / cols);
+    for (let col = -1; col <= cols; col++) {
+      const x0 = col * (size / cols) + offset;
+      const w = size / cols;
+      const tone = tones[(row * 5 + col + 10) % tones.length];
+      ctx.fillStyle = tone;
+      ctx.fillRect(x0, y0, w, plankH);
+
+      const rShade = Math.round(182 + rand() * 32);
+      rCtx.fillStyle = `rgb(${rShade},${rShade},${rShade})`;
+      rCtx.fillRect(x0, y0, w, plankH);
+
+      // Soft wood grain streaks inside each plank
+      for (let g = 0; g < 18; g++) {
+        const gy = y0 + rand() * plankH;
+        const gh = Math.max(1, (size / 1024) * (1.2 + rand() * 2.2));
+        const alpha = 0.035 + rand() * 0.045;
+        ctx.fillStyle = rand() > 0.45 ? `rgba(176, 132, 86, ${alpha})` : `rgba(255, 250, 240, ${alpha})`;
+        ctx.fillRect(x0, gy, w, gh);
+        bCtx.fillStyle = `rgba(155, 155, 155, ${alpha * 1.1})`;
+        bCtx.fillRect(x0, gy, w, gh);
+      }
+
+      // Vertical butt seam between planks
+      const seamW = Math.max(2, size / 512);
+      ctx.fillStyle = 'rgba(166, 128, 88, 0.34)';
+      ctx.fillRect(x0, y0, seamW, plankH);
+      bCtx.fillStyle = '#555555';
+      bCtx.fillRect(x0, y0, seamW, plankH);
+      rCtx.fillStyle = '#ebebeb';
+      rCtx.fillRect(x0, y0, seamW, plankH);
+    }
+
+    // Horizontal plank seam
+    const hSeam = Math.max(2, size / 440);
+    ctx.fillStyle = 'rgba(162, 124, 84, 0.38)';
+    ctx.fillRect(0, y0, size, hSeam);
+    bCtx.fillStyle = '#4e4e4e';
+    bCtx.fillRect(0, y0, size, hSeam);
+    rCtx.fillStyle = '#eeeeee';
+    rCtx.fillRect(0, y0, size, hSeam);
+  }
+
+  const map = new T.CanvasTexture(albedoCanvas);
+  map.colorSpace = T.SRGBColorSpace;
+  map.anisotropy = anisotropy;
+
+  const bumpMap = new T.CanvasTexture(bumpCanvas);
+  bumpMap.colorSpace = T.NoColorSpace;
+  bumpMap.anisotropy = anisotropy;
+
+  const roughnessMap = new T.CanvasTexture(roughCanvas);
+  roughnessMap.colorSpace = T.NoColorSpace;
+  roughnessMap.anisotropy = anisotropy;
+
+  return { map, bumpMap, roughnessMap };
+}
+
+function createSunbeamTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 256, 256);
+  g.addColorStop(0.0, 'rgba(255, 243, 206, 0.75)');
+  g.addColorStop(0.45, 'rgba(255, 240, 198, 0.35)');
+  g.addColorStop(1.0, 'rgba(255, 236, 185, 0.0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Soft edge feathering along top/bottom
+  const fade = ctx.createLinearGradient(0, 0, 0, 256);
+  fade.addColorStop(0, 'rgba(0,0,0,1)');
+  fade.addColorStop(0.18, 'rgba(0,0,0,0)');
+  fade.addColorStop(0.82, 'rgba(0,0,0,0)');
+  fade.addColorStop(1, 'rgba(0,0,0,1)');
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.fillStyle = fade;
+  ctx.fillRect(0, 0, 256, 256);
+
+  const tex = new T.CanvasTexture(c);
+  tex.colorSpace = T.SRGBColorSpace;
+  return tex;
+}
+
 export class LabRoom {
-  constructor(canvas, lightingConfig) {
+  constructor(canvas, lightingConfig, { onViewChanged } = {}) {
     this.canvas = canvas;
     this.lightingConfig = lightingConfig;
+    this.onViewChanged = onViewChanged || null;
     this.scene = new T.Scene();
-
-    // Orthographic camera at (10, 14.142, 10) -> 45 deg azimuth & 45 deg elevation
-    this.camera = new T.OrthographicCamera(-6, 6, 6, -6, 0.1, 80);
-    this.camera.position.set(10, 14.142, 10);
-    this.camera.lookAt(0, 0.4, 0);
-
+    this.reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false;
     const isMobile = /iPhone|iPad|Android/i.test(navigator.userAgent);
+    this.isMobile = isMobile;
+
+    // Orthographic diorama camera
+    this.camera = new T.OrthographicCamera(-6, 6, 6, -6, 0.1, 80);
+    this.camera.position.copy(DEFAULT_CAM_POS);
+    this.camera.lookAt(DEFAULT_TARGET);
+
     this.renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
+    this.pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.outputColorSpace = T.SRGBColorSpace;
     this.renderer.toneMapping = T.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1;
+    this.renderer.toneMappingExposure = 1.08;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = T.PCFSoftShadowMap;
 
-    // Lights
-    this.hemi = new T.HemisphereLight('#fff4dd', '#e3c1ad', 1.65);
+    // Subtle studio PMREM reflection environment for warm glossy ceramics, glass, and liquids
+    this.pmrem = new T.PMREMGenerator(this.renderer);
+    this.envRT = this.pmrem.fromScene(new RoomEnvironment(), 0.04);
+    this.scene.environment = this.envRT.texture;
+    this.scene.environmentIntensity = 0.36;
+
+    // Studio background & window sky canvas textures
+    this.bgCanvas = document.createElement('canvas');
+    this.bgCanvas.width = 512;
+    this.bgCanvas.height = 512;
+    this.bgTex = new T.CanvasTexture(this.bgCanvas);
+    this.bgTex.colorSpace = T.SRGBColorSpace;
+    this.scene.background = this.bgTex;
+
+    this.winSkyCanvas = document.createElement('canvas');
+    this.winSkyCanvas.width = 128;
+    this.winSkyCanvas.height = 256;
+    this.winSkyTex = new T.CanvasTexture(this.winSkyCanvas);
+    this.winSkyTex.colorSpace = T.SRGBColorSpace;
+
+    // Procedural wood floor PBR textures (2048px desktop, 1024px mobile)
+    const maxAniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy?.() || 4);
+    this.woodFloorTex = createWoodFloorTextures(isMobile ? 1024 : 2048, maxAniso);
+
+    // 3-Layer Cinematic Lighting
+    // 1) Warm-cool HemisphereLight bounce
+    this.hemi = new T.HemisphereLight('#D8ECFF', '#F2DCC2', 0.98);
     this.scene.add(this.hemi);
 
-    this.dir = new T.DirectionalLight('#fff2d2', 2.3);
-    this.dir.position.set(4, 8, 5);
+    // 2) Golden morning sunlight streaming diagonally through the left window
+    this.dir = new T.DirectionalLight('#FFF0D4', 2.25);
+    this.dir.position.set(-8.5, 9.8, 2.2);
+    this.dir.target.position.set(0.4, 0.2, 0.2);
+    this.scene.add(this.dir.target);
     this.dir.castShadow = true;
-    this.dir.shadow.mapSize.set(1024, 1024);
-    this.dir.shadow.camera.near = 1;
-    this.dir.shadow.camera.far = 25;
-    this.dir.shadow.camera.left = -6.5;
-    this.dir.shadow.camera.right = 6.5;
-    this.dir.shadow.camera.top = 6.5;
-    this.dir.shadow.camera.bottom = -6.5;
-    this.dir.shadow.bias = -0.001;
-    this.dir.shadow.normalBias = 0.02;
+    this.dir.shadow.mapSize.set(2048, 2048);
+    this.dir.shadow.camera.near = 1.5;
+    this.dir.shadow.camera.far = 24;
+    this.dir.shadow.camera.left = -6.2;
+    this.dir.shadow.camera.right = 6.2;
+    this.dir.shadow.camera.top = 6.2;
+    this.dir.shadow.camera.bottom = -6.2;
+    this.dir.shadow.bias = -0.0004;
+    this.dir.shadow.normalBias = 0.025;
     this.scene.add(this.dir);
+
+    // 3) Soft warm front-right fill so bevels and drawers read cleanly
+    this.rim = new T.DirectionalLight('#FFEAD0', 0.38);
+    this.rim.position.set(6.5, 5.5, 7.5);
+    this.scene.add(this.rim);
 
     this.localLight = new T.PointLight('#73ffe2', 1.1, 2.5);
     this.localLight.position.set(0, 1.2, 0);
@@ -77,12 +250,15 @@ export class LabRoom {
     this.scene.add(this.flameLight);
     this.flameResetTimer = 0;
 
-    // Room shell (seamless Modern University Lab from lab_shell.glb + fallback)
+    // Room shell + diagonal window sunbeam
     this.roomGroup = new T.Group();
     this.scene.add(this.roomGroup);
     this.floorHitPlane = new T.Plane(new T.Vector3(0, 1, 0), 0);
-    this.shellMaterials = { wall: [], floor: [], trim: [], sky: [], led: [] };
+    this.shellMaterials = { wall: [], floor: [], trim: [], plinth: [], wood: [], sky: [], led: [] };
     this._buildFallbackShell();
+
+    this.sunbeamGroup = this._buildSunbeams();
+    this.scene.add(this.sunbeamGroup);
 
     this.furnitureGroup = new T.Group();
     this.scene.add(this.furnitureGroup);
@@ -98,17 +274,51 @@ export class LabRoom {
     this.gridOverlay.visible = false; // hidden during play/visit; visible ONLY in Decor mode
     this.scene.add(this.gridOverlay);
 
+    // Bounded OrbitControls locked strictly around the diorama island
+    this.controls = new OrbitControls(this.camera, this.canvas);
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.08;
+    this.controls.target.copy(DEFAULT_TARGET);
+    this.controls.minZoom = 0.92;
+    this.controls.maxZoom = 1.95;
+    this.controls.minPolarAngle = Math.PI * 0.24;
+    this.controls.maxPolarAngle = Math.PI * 0.36;
+    this.controls.minAzimuthAngle = Math.PI * 0.14;
+    this.controls.maxAzimuthAngle = Math.PI * 0.36;
+    this.controls.enablePan = true;
+    this.controls.screenSpacePanning = true;
+    this.controls.update();
+
+    this.zoom = 1;
+    this.controls.addEventListener('change', () => {
+      this._clampTarget();
+      this.zoom = this.camera.zoom;
+      this.onViewChanged?.(this.isViewModified());
+    });
+
+    // Subtle Post-Processing (UnrealBloomPass, toggleable)
+    const savedBloom = typeof localStorage !== 'undefined' ? localStorage.getItem('chemlab_bloom') : null;
+    this.bloomEnabled = savedBloom === '1' ? true : savedBloom === '0' ? false : !isMobile && !this.reducedMotion;
+    const w = this.canvas.clientWidth || window.innerWidth || 1280;
+    const h = this.canvas.clientHeight || window.innerHeight || 800;
+    this.composer = new EffectComposer(this.renderer);
+    this.composer.setPixelRatio(this.pixelRatio);
+    this.composer.setSize(w, h);
+    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.bloomPass = new UnrealBloomPass(new T.Vector2(w, h), 0.15, 0.35, 0.92);
+    this.composer.addPass(this.bloomPass);
+    this.composer.addPass(new OutputPass());
+
     this.placedEntries = [];
     this.showAll = false;
     this.selectedTile = null;
     this.actors = [];
-    this.zoom = 1;
     this.animClock = 0;
     this.currentTheme = null;
-    this.reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false;
-
     this.lightMode = 'morning';
     this.lightTransition = null;
+    this.currentBgColors = STUDIO_GRADIENTS.morning.map((c) => new T.Color(c));
+    this.currentSkyColors = WINDOW_SKY_PALETTES.morning.map((c) => new T.Color(c));
     this.applyLightingMode('morning', true);
 
     this.raycaster = new T.Raycaster();
@@ -118,54 +328,167 @@ export class LabRoom {
     this.resize();
   }
 
+  _clampTarget() {
+    if (!this.controls) return;
+    const t = this.controls.target;
+    t.x = Math.max(-1.1, Math.min(1.1, t.x));
+    t.y = Math.max(0.15, Math.min(0.95, t.y));
+    t.z = Math.max(-1.1, Math.min(1.1, t.z));
+  }
+
+  isViewModified() {
+    if (!this.controls) return false;
+    const zoomDiff = Math.abs(this.camera.zoom - 1) > 0.04;
+    const targetDiff = this.controls.target.distanceTo(DEFAULT_TARGET) > 0.06;
+    const angleDiff = this.camera.position.distanceTo(DEFAULT_CAM_POS) > 0.35;
+    return zoomDiff || targetDiff || angleDiff;
+  }
+
+  setBloomEnabled(enabled) {
+    this.bloomEnabled = Boolean(enabled);
+    try {
+      localStorage.setItem('chemlab_bloom', this.bloomEnabled ? '1' : '0');
+    } catch {}
+    return this.bloomEnabled;
+  }
+
+  _drawGradientBg(topCol, midCol, botCol) {
+    const ctx = this.bgCanvas.getContext('2d');
+    const h = this.bgCanvas.height;
+    const w = this.bgCanvas.width;
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0.0, '#' + topCol.getHexString());
+    g.addColorStop(0.52, '#' + midCol.getHexString());
+    g.addColorStop(1.0, '#' + botCol.getHexString());
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle soft sunlit glow behind diorama
+    const rg = ctx.createRadialGradient(w * 0.48, h * 0.46, w * 0.04, w * 0.48, h * 0.46, w * 0.56);
+    rg.addColorStop(0, 'rgba(255, 251, 240, 0.28)');
+    rg.addColorStop(1, 'rgba(255, 251, 240, 0.0)');
+    ctx.fillStyle = rg;
+    ctx.fillRect(0, 0, w, h);
+
+    this.bgTex.needsUpdate = true;
+  }
+
+  _drawWindowSky(topCol, botCol, nightStars = false) {
+    const ctx = this.winSkyCanvas.getContext('2d');
+    const w = this.winSkyCanvas.width;
+    const h = this.winSkyCanvas.height;
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#' + topCol.getHexString());
+    g.addColorStop(1, '#' + botCol.getHexString());
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    if (nightStars) {
+      ctx.fillStyle = 'rgba(255, 246, 210, 0.78)';
+      for (const [sx, sy, sr] of [[24, 34, 1.5], [76, 48, 2], [44, 88, 1.2], [96, 72, 1.4], [60, 26, 1.6]]) {
+        ctx.beginPath();
+        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    this.winSkyTex.needsUpdate = true;
+  }
+
+  _buildSunbeams() {
+    const group = new T.Group();
+    const tex = createSunbeamTexture();
+    this.sunbeamMat = new T.MeshBasicMaterial({
+      map: tex,
+      transparent: true,
+      opacity: 0.24,
+      blending: T.AdditiveBlending,
+      depthWrite: false,
+      side: T.DoubleSide
+    });
+    // Diagonal floor sunlight patch cast through the left window
+    const floorPatch = new T.Mesh(new T.PlaneGeometry(4.6, 3.2), this.sunbeamMat);
+    floorPatch.rotation.x = -Math.PI / 2;
+    floorPatch.rotation.z = -0.18;
+    floorPatch.position.set(-1.35, 0.013, 0.25);
+
+    // Subtle slanting volume ray plane
+    const rayPlane = new T.Mesh(new T.PlaneGeometry(4.2, 1.65), this.sunbeamMat);
+    rayPlane.position.set(-2.35, 1.05, 0.15);
+    rayPlane.rotation.y = Math.PI * 0.08;
+    rayPlane.rotation.z = -0.58;
+
+    group.add(floorPatch, rayPlane);
+    return group;
+  }
+
   _registerShellMaterials(root) {
-    this.shellMaterials = { wall: [], floor: [], trim: [], sky: [], led: [] };
+    this.shellMaterials = { wall: [], floor: [], trim: [], plinth: [], wood: [], sky: [], led: [] };
+    const shadowCastNames = new Set([
+      'LeftWall', 'WindowSill', 'WindowHead', 'WindowTransom',
+      'VentDuctMain', 'SillPot', 'SillFlask', 'FallbackWallX'
+    ]);
+
     root.traverse((o) => {
       if (!o.isMesh) return;
       o.receiveShadow = true;
+      o.castShadow = shadowCastNames.has(o.name) || o.name.startsWith('WindowMullion');
+
       for (const mat of [o.material].flat()) {
+        if (mat.aoMap) {
+          mat.aoMapIntensity = 1.18;
+        }
         if (mat.name === 'mat_wall') {
           this.shellMaterials.wall.push(mat);
-          o.castShadow = false;
         } else if (mat.name === 'mat_floor') {
           this.shellMaterials.floor.push(mat);
-          o.castShadow = false;
+          mat.map = this.woodFloorTex.map;
+          mat.bumpMap = this.woodFloorTex.bumpMap;
+          mat.bumpScale = 0.014;
+          mat.roughnessMap = this.woodFloorTex.roughnessMap;
+          mat.roughness = 0.78;
+          mat.needsUpdate = true;
         } else if (mat.name === 'mat_trim') {
           this.shellMaterials.trim.push(mat);
-          o.castShadow = false;
+        } else if (mat.name === 'mat_plinth') {
+          this.shellMaterials.plinth.push(mat);
+        } else if (mat.name === 'mat_wood') {
+          this.shellMaterials.wood.push(mat);
         } else if (mat.name === 'mat_window_sky') {
           this.shellMaterials.sky.push(mat);
-          o.castShadow = false;
+          mat.map = this.winSkyTex;
+          mat.emissiveMap = this.winSkyTex;
+          mat.needsUpdate = true;
         } else if (mat.name === 'mat_led') {
           this.shellMaterials.led.push(mat);
-          o.castShadow = false;
-        } else {
-          o.castShadow = false;
         }
       }
     });
   }
 
   _buildFallbackShell() {
-    const floorMat = new T.MeshStandardMaterial({ color: THEMES.default.floor, roughness: 0.58 });
+    const plinthMat = new T.MeshStandardMaterial({ color: THEMES.default.plinth, roughness: 0.74 });
+    plinthMat.name = 'mat_plinth';
+    const floorMat = new T.MeshStandardMaterial({ color: THEMES.default.floor, roughness: 0.78 });
     floorMat.name = 'mat_floor';
-    const wallMat = new T.MeshStandardMaterial({ color: THEMES.default.wall, roughness: 0.78 });
+    const wallMat = new T.MeshStandardMaterial({ color: THEMES.default.wall, roughness: 0.84 });
     wallMat.name = 'mat_wall';
-    const trimMat = new T.MeshStandardMaterial({ color: THEMES.default.trim, roughness: 0.42 });
+    const trimMat = new T.MeshStandardMaterial({ color: THEMES.default.trim, roughness: 0.68 });
     trimMat.name = 'mat_trim';
 
-    const floor = new T.Mesh(new T.BoxGeometry(8.04, 0.14, 8.04), floorMat);
-    floor.position.set(0, -0.07, 0);
-    const wallZ = new T.Mesh(new T.BoxGeometry(8.2, 3.1, 0.2), wallMat);
-    wallZ.position.set(-0.09, 1.55, -4.1);
-    const wallX = new T.Mesh(new T.BoxGeometry(0.2, 3.1, 8.2), wallMat);
-    wallX.position.set(-4.1, 1.55, -0.09);
-    const skirtZ = new T.Mesh(new T.BoxGeometry(8.2, 0.12, 0.06), trimMat);
-    skirtZ.position.set(-0.09, 0.06, -4.0);
-    const skirtX = new T.Mesh(new T.BoxGeometry(0.06, 0.12, 8.2), trimMat);
-    skirtX.position.set(-4.0, 0.06, -0.09);
+    const plinth = new T.Mesh(new T.BoxGeometry(8.5, 0.48, 8.5), plinthMat);
+    plinth.position.set(0, -0.27, 0);
+    const floor = new T.Mesh(new T.BoxGeometry(8.04, 0.04, 8.04), floorMat);
+    floor.position.set(0, -0.02, 0);
+    const wallZ = new T.Mesh(new T.BoxGeometry(8.4, 3.16, 0.24), wallMat);
+    wallZ.position.set(-0.1, 1.58, -4.12);
+    const wallX = new T.Mesh(new T.BoxGeometry(0.24, 3.16, 8.24), wallMat);
+    wallX.name = 'FallbackWallX';
+    wallX.position.set(-4.12, 1.58, -0.02);
+    const skirtZ = new T.Mesh(new T.BoxGeometry(8.24, 0.14, 0.05), trimMat);
+    skirtZ.position.set(-0.1, 0.07, -3.99);
+    const skirtX = new T.Mesh(new T.BoxGeometry(0.05, 0.14, 8.24), trimMat);
+    skirtX.position.set(-3.99, 0.07, -0.1);
 
-    this.roomGroup.add(floor, wallZ, wallX, skirtZ, skirtX);
+    this.roomGroup.add(plinth, floor, wallZ, wallX, skirtZ, skirtX);
     this._registerShellMaterials(this.roomGroup);
   }
 
@@ -188,11 +511,11 @@ export class LabRoom {
   _buildGridLines() {
     const pts = [];
     for (let i = -4; i <= 4; i++) {
-      pts.push(new T.Vector3(i, 0.015, -4), new T.Vector3(i, 0.015, 4));
-      pts.push(new T.Vector3(-4, 0.015, i), new T.Vector3(4, 0.015, i));
+      pts.push(new T.Vector3(i, 0.016, -4), new T.Vector3(i, 0.016, 4));
+      pts.push(new T.Vector3(-4, 0.016, i), new T.Vector3(4, 0.016, i));
     }
     const geo = new T.BufferGeometry().setFromPoints(pts);
-    return new T.LineSegments(geo, new T.LineBasicMaterial({ color: '#2c8a72', transparent: true, opacity: 0.4 }));
+    return new T.LineSegments(geo, new T.LineBasicMaterial({ color: '#2c8a72', transparent: true, opacity: 0.42 }));
   }
 
   setTheme(themeVariant) {
@@ -201,6 +524,8 @@ export class LabRoom {
     for (const m of this.shellMaterials.wall) m.color.set(pal.wall);
     for (const m of this.shellMaterials.floor) m.color.set(pal.floor);
     for (const m of this.shellMaterials.trim) m.color.set(pal.trim);
+    for (const m of this.shellMaterials.plinth) m.color.set(pal.plinth);
+    for (const m of this.shellMaterials.wood) m.color.set(pal.wood);
   }
 
   applyLightingMode(mode, instant = false) {
@@ -208,8 +533,10 @@ export class LabRoom {
     if (!cfg) return;
     this.lightMode = mode;
     const [sky, ground, hemiInt, keyColor, keyInt, localColor, exposure] = cfg;
-    const winSkyColor = new T.Color(WINDOW_SKY_COLORS[mode] || WINDOW_SKY_COLORS.morning);
+    const bgHexes = STUDIO_GRADIENTS[mode] || STUDIO_GRADIENTS.morning;
+    const winHexes = WINDOW_SKY_PALETTES[mode] || WINDOW_SKY_PALETTES.morning;
     const ledColor = new T.Color(LED_COVE_COLORS[mode] || LED_COVE_COLORS.morning);
+    const beamOpacity = mode === 'morning' ? 0.24 : mode === 'dusk' ? 0.16 : 0.0;
 
     const target = {
       sky: new T.Color(sky),
@@ -219,12 +546,17 @@ export class LabRoom {
       keyInt,
       localColor: new T.Color(localColor),
       exposure,
-      winSkyColor,
-      ledColor
+      bgColors: bgHexes.map((c) => new T.Color(c)),
+      skyColors: winHexes.map((c) => new T.Color(c)),
+      ledColor,
+      beamOpacity
     };
 
     if (instant) {
-      this.scene.background = target.sky.clone();
+      this.currentBgColors = target.bgColors.map((c) => c.clone());
+      this.currentSkyColors = target.skyColors.map((c) => c.clone());
+      this._drawGradientBg(...this.currentBgColors);
+      this._drawWindowSky(this.currentSkyColors[0], this.currentSkyColors[1], mode === 'night');
       this.hemi.color.copy(target.sky);
       this.hemi.groundColor.copy(target.ground);
       this.hemi.intensity = target.hemiInt;
@@ -232,9 +564,14 @@ export class LabRoom {
       this.dir.intensity = target.keyInt;
       this.localLight.color.copy(target.localColor);
       this.renderer.toneMappingExposure = target.exposure;
+      if (this.sunbeamMat) {
+        this.sunbeamMat.opacity = beamOpacity;
+        this.sunbeamGroup.visible = beamOpacity > 0.01;
+      }
       for (const m of this.shellMaterials.sky) {
-        m.color.copy(winSkyColor);
-        m.emissive?.copy(winSkyColor);
+        m.color.set('#ffffff');
+        m.emissive?.set('#ffffff');
+        m.emissiveIntensity = mode === 'night' ? 0.52 : 0.72;
       }
       for (const m of this.shellMaterials.led) {
         m.color.copy(ledColor);
@@ -248,15 +585,17 @@ export class LabRoom {
       elapsed: 0,
       duration: 0.6,
       from: {
-        sky: (this.scene.background instanceof T.Color ? this.scene.background : new T.Color(sky)).clone(),
+        sky: this.hemi.color.clone(),
         ground: this.hemi.groundColor.clone(),
         hemiInt: this.hemi.intensity,
         keyColor: this.dir.color.clone(),
         keyInt: this.dir.intensity,
         localColor: this.localLight.color.clone(),
         exposure: this.renderer.toneMappingExposure,
-        winSkyColor: (this.shellMaterials.sky[0]?.color || winSkyColor).clone(),
-        ledColor: (this.shellMaterials.led[0]?.color || ledColor).clone()
+        bgColors: this.currentBgColors.map((c) => c.clone()),
+        skyColors: this.currentSkyColors.map((c) => c.clone()),
+        ledColor: (this.shellMaterials.led[0]?.color || ledColor).clone(),
+        beamOpacity: this.sunbeamMat?.opacity ?? 0.24
       },
       to: target
     };
@@ -265,12 +604,18 @@ export class LabRoom {
   resize() {
     const w = this.canvas.clientWidth || window.innerWidth;
     const h = this.canvas.clientHeight || window.innerHeight;
+    this.pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.setSize(w, h, false);
+    this.composer?.setPixelRatio(this.pixelRatio);
+    this.composer?.setSize(w, h);
+    this.bloomPass?.setSize(w, h);
 
+    // Frame the full handcrafted diorama plinth cleanly within the HUD safe area
     const corners = [];
-    for (const x of [-4.2, 4.1]) {
-      for (const y of [-0.1, 3.15]) {
-        for (const z of [-4.2, 4.1]) {
+    for (const x of [-4.32, 4.32]) {
+      for (const y of [-0.55, 3.24]) {
+        for (const z of [-4.32, 4.32]) {
           corners.push(new T.Vector3(x, y, z));
         }
       }
@@ -285,9 +630,10 @@ export class LabRoom {
       if (p.y < minY) minY = p.y;
       if (p.y > maxY) maxY = p.y;
     }
-    const spanX = (maxX - minX) * 1.06;
-    const spanY = (maxY - minY) * 1.06;
     const aspect = w / Math.max(1, h);
+    const pad = aspect < 0.7 ? 1.12 : 1.07;
+    const spanX = (maxX - minX) * pad;
+    const spanY = (maxY - minY) * pad;
     let halfW, halfH;
     if (spanX / spanY > aspect) {
       halfW = spanX / 2;
@@ -304,17 +650,29 @@ export class LabRoom {
     this.camera.bottom = cy - halfH;
     this.camera.zoom = this.zoom;
     this.camera.updateProjectionMatrix();
+    this.controls?.update();
   }
 
   setZoom(nextZoom) {
-    this.zoom = Math.max(0.75, Math.min(1.8, nextZoom));
+    this.zoom = Math.max(0.92, Math.min(1.95, nextZoom));
     this.camera.zoom = this.zoom;
     this.camera.updateProjectionMatrix();
+    this.controls?.update();
+    this.onViewChanged?.(this.isViewModified());
     return this.zoom;
   }
 
   resetView() {
-    return this.setZoom(1);
+    this.zoom = 1;
+    this.camera.position.copy(DEFAULT_CAM_POS);
+    this.camera.zoom = 1;
+    this.camera.updateProjectionMatrix();
+    if (this.controls) {
+      this.controls.target.copy(DEFAULT_TARGET);
+      this.controls.update();
+    }
+    this.onViewChanged?.(false);
+    return 1;
   }
 
   setActors(actors) {
@@ -467,6 +825,10 @@ export class LabRoom {
   setEditMode(enabled) {
     this.gridOverlay.visible = enabled;
     if (!enabled) this.clearPreview();
+    if (this.controls) {
+      this.controls.enableRotate = !enabled;
+      this.controls.enablePan = !enabled;
+    }
   }
 
   clearPreview() {
@@ -515,7 +877,6 @@ export class LabRoom {
       tr.elapsed += dt;
       const t = Math.min(1, tr.elapsed / tr.duration);
       const s = t * t * (3 - 2 * t);
-      this.scene.background.copy(tr.from.sky).lerp(tr.to.sky, s);
       this.hemi.color.copy(tr.from.sky).lerp(tr.to.sky, s);
       this.hemi.groundColor.copy(tr.from.ground).lerp(tr.to.ground, s);
       this.hemi.intensity = tr.from.hemiInt + (tr.to.hemiInt - tr.from.hemiInt) * s;
@@ -524,10 +885,22 @@ export class LabRoom {
       this.localLight.color.copy(tr.from.localColor).lerp(tr.to.localColor, s);
       this.renderer.toneMappingExposure = tr.from.exposure + (tr.to.exposure - tr.from.exposure) * s;
 
-      for (const m of this.shellMaterials.sky) {
-        m.color.copy(tr.from.winSkyColor).lerp(tr.to.winSkyColor, s);
-        m.emissive?.copy(m.color);
+      for (let i = 0; i < 3; i++) {
+        this.currentBgColors[i].copy(tr.from.bgColors[i]).lerp(tr.to.bgColors[i], s);
       }
+      this._drawGradientBg(...this.currentBgColors);
+
+      for (let i = 0; i < 2; i++) {
+        this.currentSkyColors[i].copy(tr.from.skyColors[i]).lerp(tr.to.skyColors[i], s);
+      }
+      this._drawWindowSky(this.currentSkyColors[0], this.currentSkyColors[1], this.lightMode === 'night' && t > 0.6);
+
+      if (this.sunbeamMat) {
+        const op = tr.from.beamOpacity + (tr.to.beamOpacity - tr.from.beamOpacity) * s;
+        this.sunbeamMat.opacity = op;
+        this.sunbeamGroup.visible = op > 0.01;
+      }
+
       for (const m of this.shellMaterials.led) {
         m.color.copy(tr.from.ledColor).lerp(tr.to.ledColor, s);
         m.emissive?.copy(m.color);
@@ -585,11 +958,19 @@ export class LabRoom {
       p.mesh.scale.setScalar(s);
     }
 
+    this.controls?.update();
+    this._clampTarget();
     this._updateOcclusionFading(dt);
-    this.renderer.render(this.scene, this.camera);
+
+    if (this.bloomEnabled && this.composer) {
+      this.composer.render();
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
   }
 
   _updateOcclusionFading(dt) {
+    this.camera.getWorldDirection(this.camForward);
     const occluded = new Set();
     if (!this.showAll && this.placedEntries.length > 0) {
       const targets = [];

@@ -40,6 +40,7 @@ const state = {
   placeRotation: 0,
   selectedPlacedId: null,
   showAll: false,
+  bloomEnabled: true,
   lightMode: 'morning',
   manualLightOverride: false,
   zoomed: false,
@@ -144,7 +145,7 @@ async function refreshScene({ respawn = false } = {}) {
   const myWearables = avatarIdsToVariantMap(state.lab.avatar);
   await state.playerAvatar.load(bootMe.display_name, myWearables, state.catalogById);
   if (respawn || state.needsRespawn) {
-    state.playerAvatar.spawnSafe(placements, [3.15, 3.15]);
+    state.playerAvatar.spawnSafe(placements, state.visiting ? [0.9, 1.4] : [0.0, 1.35]);
     state.needsRespawn = false;
   } else {
     state.playerAvatar.updatePlacements(placements);
@@ -242,6 +243,15 @@ function updateHud() {
         onClick: () => {
           state.showAll = !state.showAll;
           state.room?.setShowAll(state.showAll);
+          updateHud();
+        }
+      }),
+      el('button', {
+        class: `icon-btn ${state.bloomEnabled ? 'active' : ''}`,
+        text: state.bloomEnabled ? '✨ Glow' : 'Glow',
+        title: 'Toggle subtle chemical liquid glow',
+        onClick: () => {
+          state.bloomEnabled = state.room?.setBloomEnabled(!state.bloomEnabled) ?? !state.bloomEnabled;
           updateHud();
         }
       }),
@@ -1455,7 +1465,7 @@ function computeProximityAction() {
         };
       }
     }
-    if (pos.x >= 2.15 && pos.z >= 2.15) {
+    if (pos.x >= 2.45 && pos.z >= 2.45) {
       return {
         key: 'return_home',
         label: '🚪 Return to My Lab (Space)',
@@ -1507,7 +1517,7 @@ function computeProximityAction() {
     };
   }
 
-  if (pos.x >= 2.15 && pos.z >= 2.15) {
+  if (pos.x >= 2.45 && pos.z >= 2.45) {
     return {
       key: 'exit_visit',
       label: '🚪 Visit Classmates (Space)',
@@ -1551,7 +1561,15 @@ async function initSession() {
   state.lab = labRes;
 
   if (!state.room) {
-    state.room = new LabRoom(canvas, boot.lighting);
+    state.room = new LabRoom(canvas, boot.lighting, {
+      onViewChanged: (modified) => {
+        if (modified !== state.zoomed) {
+          state.zoomed = modified;
+          updateHud();
+        }
+      }
+    });
+    state.bloomEnabled = state.room.bloomEnabled;
     await state.room.loadShell();
     state.playerAvatar = new LabAvatar(state.room, { mode: 'player', isHost: false });
     state.room.setActors([state.playerAvatar]);

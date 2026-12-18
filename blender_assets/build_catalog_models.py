@@ -22,7 +22,7 @@ def reset_scene():
     bpy.context.scene.unit_settings.system = 'METRIC'
 
 
-def make_mat(name, color, roughness=0.72, glow=0.0, alpha=1.0):
+def make_mat(name, color, roughness=0.74, glow=0.0, alpha=1.0):
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     bsdf = mat.node_tree.nodes.get('Principled BSDF')
@@ -40,11 +40,11 @@ def make_mat(name, color, roughness=0.72, glow=0.0, alpha=1.0):
 
 def default_mats():
     return {
-        'primary': make_mat('mat_primary', (0.96, 0.86, 0.67), roughness=0.78),
-        'accent': make_mat('mat_accent', (0.67, 0.44, 0.31), roughness=0.70),
-        'liquid': make_mat('mat_liquid', (1.0, 0.68, 0.33), roughness=0.35, glow=1.25),
-        'glass': make_mat('mat_glass', (0.72, 0.92, 0.98), roughness=0.18, alpha=0.28),
-        'marks': make_mat('mat_marks', (0.98, 0.96, 0.88), roughness=0.65),
+        'primary': make_mat('mat_primary', (0.96, 0.87, 0.70), roughness=0.78),
+        'accent': make_mat('mat_accent', (0.72, 0.48, 0.32), roughness=0.68),
+        'liquid': make_mat('mat_liquid', (1.0, 0.70, 0.34), roughness=0.28, glow=1.45),
+        'glass': make_mat('mat_glass', (0.76, 0.93, 0.99), roughness=0.14, alpha=0.25),
+        'marks': make_mat('mat_marks', (0.98, 0.96, 0.90), roughness=0.68),
         'skin': make_mat('skin', (1.0, 0.86, 0.73), roughness=0.65),
         'eye': make_mat('eye', (0.27, 0.20, 0.20), roughness=0.35),
         'blush': make_mat('blush', (0.97, 0.58, 0.57), roughness=0.70),
@@ -76,21 +76,21 @@ def finish_mesh(mat, name, parent, bevel=0.015, segments=3):
     return ob
 
 
-def box(parent, mat, name, x, y, z, sx, sy, sz, bevel=0.016, rot=(0, 0, 0)):
+def box(parent, mat, name, x, y, z, sx, sy, sz, bevel=0.018, rot=(0, 0, 0), segments=3):
     bpy.ops.mesh.primitive_cube_add(size=1.0, location=(x, y, z + sz / 2.0), rotation=rot)
     ob = bpy.context.object
     ob.scale = (sx, sy, sz)
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-    return finish_mesh(mat, name, parent, bevel=bevel)
+    return finish_mesh(mat, name, parent, bevel=bevel, segments=segments)
 
 
-def cyl(parent, mat, name, x, y, z, r, h, verts=32, bevel=0.01, rot=(0, 0, 0), open_ends=False):
+def cyl(parent, mat, name, x, y, z, r, h, verts=28, bevel=0.012, rot=(0, 0, 0), open_ends=False, segments=3):
     fill = 'NOTHING' if open_ends else 'NGON'
     bpy.ops.mesh.primitive_cylinder_add(
         vertices=verts, radius=r, depth=h, end_fill_type=fill,
         location=(x, y, z + h / 2.0), rotation=rot
     )
-    return finish_mesh(mat, name, parent, bevel=0.0 if open_ends else bevel)
+    return finish_mesh(mat, name, parent, bevel=0.0 if open_ends else bevel, segments=segments)
 
 
 def sphere(parent, mat, name, x, y, z, r, scale=(1, 1, 1), segs=24, rings=16):
@@ -126,52 +126,59 @@ def export_glb(filename, with_anims=False):
         export_yup=True,
         export_apply=not with_anims,
         export_materials='EXPORT',
-        export_animations=with_anims
+        export_animations=with_anims,
+        export_image_format='JPEG',
+        export_jpeg_quality=88,
     )
 
 
-def build_bench(m):  # Hero modern university lab bench 2x1 M
+def build_bench(m):  # Cozy diorama lab bench 2x1 M (smooth wood & glowing flasks)
     p = add_empty('Bench')
-    # Brushed metal H-frame legs + leveling feet
-    for sx in (-0.82, 0.82):
-        for sy in (-0.34, 0.34):
-            cyl(p, m['marks'], 'FootPad', sx, sy, 0.0, 0.055, 0.025, verts=16, bevel=0.006)
-            box(p, m['accent'], 'Leg', sx, sy, 0.025, 0.08, 0.08, 0.695, bevel=0.012)
-        box(p, m['accent'], 'SideRail', sx, 0.0, 0.14, 0.05, 0.66, 0.05, bevel=0.008)
-    box(p, m['accent'], 'BackCrossbar', 0, 0.30, 0.14, 1.62, 0.05, 0.05, bevel=0.008)
-    # Under-bench drawer cabinet with pull handle
-    box(p, m['primary'], 'DrawerBox', -0.45, -0.02, 0.50, 0.68, 0.72, 0.22, bevel=0.014)
-    box(p, m['accent'], 'DrawerFace', -0.45, -0.38, 0.53, 0.60, 0.03, 0.16, bevel=0.008)
-    box(p, m['marks'], 'DrawerHandle', -0.45, -0.41, 0.60, 0.22, 0.025, 0.025, bevel=0.005)
-    # Thick chemical-resistant beveled worktop + rear reagent riser
-    box(p, m['primary'], 'Tabletop', 0, 0, 0.72, 1.90, 0.90, 0.08, bevel=0.02)
-    box(p, m['accent'], 'RiserBack', 0, 0.36, 0.80, 1.84, 0.14, 0.10, bevel=0.012)
-    # Ceramic tray + volumetric flask + conical flask
-    box(p, m['accent'], 'Tray', -0.48, -0.06, 0.80, 0.52, 0.36, 0.025, bevel=0.008)
-    cone(p, m['glass'], 'ConicalFlask', -0.58, -0.06, 0.825, 0.105, 0.032, 0.18, verts=20)
-    cyl(p, m['liquid'], 'ConicalLiq', -0.58, -0.06, 0.83, 0.088, 0.065, verts=20, bevel=0)
-    sphere(p, m['glass'], 'RoundFlask', -0.36, -0.03, 0.89, 0.078, segs=16, rings=10)
-    cyl(p, m['glass'], 'RoundNeck', -0.36, -0.03, 0.95, 0.024, 0.10, verts=16, open_ends=True)
-    cyl(p, m['liquid'], 'RoundLiq', -0.36, -0.03, 0.84, 0.062, 0.06, verts=16, bevel=0)
-    # Bunsen burner + tripod + wire gauze + live colorable Flame mesh!
-    box(p, m['marks'], 'HeatMat', 0.44, -0.05, 0.80, 0.32, 0.32, 0.016, bevel=0.004)
-    cyl(p, m['accent'], 'BurnerBase', 0.44, -0.05, 0.816, 0.095, 0.028, verts=20, bevel=0.006)
-    cyl(p, m['accent'], 'BurnerCollar', 0.44, -0.05, 0.844, 0.036, 0.04, verts=16, bevel=0)
-    cyl(p, m['accent'], 'BurnerTube', 0.44, -0.05, 0.88, 0.026, 0.12, verts=16, bevel=0)
-    cone(p, m['liquid'], 'Flame', 0.44, -0.05, 1.00, 0.042, 0.004, 0.11, verts=16)
-    # Open lab notebook + pen
-    box(p, m['accent'], 'NotebookCover', 0.02, -0.10, 0.80, 0.34, 0.25, 0.016, bevel=0.005, rot=(0, 0, 0.10))
-    box(p, m['marks'], 'NotebookPages', 0.02, -0.10, 0.816, 0.31, 0.22, 0.014, bevel=0.004, rot=(0, 0, 0.10))
-    cyl(p, m['liquid'], 'LabPen', 0.19, -0.16, 0.815, 0.01, 0.18, verts=12, bevel=0, rot=(math.pi / 2, 0, 0.35))
+    # Gently rounded wooden legs + brass/cream foot caps + crossbars
+    for sx in (-0.80, 0.80):
+        for sy in (-0.33, 0.33):
+            cyl(p, m['marks'], 'FootPad', sx, sy, 0.0, 0.06, 0.032, verts=16, bevel=0.008, segments=2)
+            box(p, m['accent'], 'Leg', sx, sy, 0.032, 0.095, 0.095, 0.678, bevel=0.02, segments=2)
+        box(p, m['accent'], 'SideRail', sx, 0.0, 0.14, 0.055, 0.64, 0.055, bevel=0.012, segments=2)
+    box(p, m['accent'], 'BackCrossbar', 0, 0.30, 0.14, 1.58, 0.055, 0.055, bevel=0.012, segments=2)
+    # Cozy paneled under-bench drawer cabinet with rounded pull handle
+    box(p, m['primary'], 'DrawerBox', -0.45, -0.02, 0.48, 0.68, 0.72, 0.23, bevel=0.022, segments=2)
+    box(p, m['accent'], 'DrawerFace', -0.45, -0.38, 0.52, 0.58, 0.032, 0.15, bevel=0.01, segments=2)
+    box(p, m['marks'], 'DrawerHandle', -0.45, -0.41, 0.59, 0.20, 0.028, 0.028, bevel=0.008, segments=2)
+    # Thick chunky beveled tabletop + warm oak rear reagent riser
+    box(p, m['primary'], 'Tabletop', 0, 0, 0.71, 1.92, 0.92, 0.09, bevel=0.028, segments=3)
+    box(p, m['accent'], 'RiserBack', 0, 0.36, 0.80, 1.82, 0.14, 0.10, bevel=0.018, segments=2)
+    # Ceramic tray + glowing reagent flasks + mini 3-tube pastel rack
+    box(p, m['accent'], 'Tray', -0.48, -0.06, 0.80, 0.58, 0.38, 0.026, bevel=0.01, segments=2)
+    cone(p, m['glass'], 'ConicalFlask', -0.60, -0.06, 0.826, 0.105, 0.032, 0.18, verts=18)
+    cyl(p, m['liquid'], 'ConicalLiq', -0.60, -0.06, 0.832, 0.088, 0.072, verts=18, bevel=0)
+    sphere(p, m['glass'], 'RoundFlask', -0.38, -0.03, 0.90, 0.078, segs=16, rings=10)
+    cyl(p, m['glass'], 'RoundNeck', -0.38, -0.03, 0.96, 0.024, 0.10, verts=14, open_ends=True)
+    cyl(p, m['liquid'], 'RoundLiq', -0.38, -0.03, 0.845, 0.062, 0.065, verts=16, bevel=0)
+    # Mini 3-tube rack on rear-left
+    box(p, m['primary'], 'MiniRackBase', -0.26, 0.18, 0.80, 0.30, 0.12, 0.025, bevel=0.008, segments=2)
+    for tx in (-0.34, -0.26, -0.18):
+        cyl(p, m['glass'], 'MiniTube', tx, 0.18, 0.825, 0.022, 0.16, verts=12, open_ends=True)
+        cyl(p, m['liquid'], 'MiniLiq', tx, 0.18, 0.83, 0.018, 0.095, verts=12, bevel=0)
+    # Bunsen burner + heat mat + live colorable Flame mesh!
+    box(p, m['marks'], 'HeatMat', 0.48, -0.05, 0.80, 0.34, 0.34, 0.018, bevel=0.006, segments=2)
+    cyl(p, m['accent'], 'BurnerBase', 0.48, -0.05, 0.818, 0.098, 0.03, verts=20, bevel=0.008, segments=2)
+    cyl(p, m['accent'], 'BurnerCollar', 0.48, -0.05, 0.848, 0.038, 0.04, verts=16, bevel=0)
+    cyl(p, m['accent'], 'BurnerTube', 0.48, -0.05, 0.884, 0.026, 0.12, verts=16, bevel=0)
+    cone(p, m['liquid'], 'Flame', 0.48, -0.05, 1.004, 0.044, 0.005, 0.115, verts=16)
+    # Open notebook + pen
+    box(p, m['accent'], 'NotebookCover', 0.05, -0.11, 0.80, 0.34, 0.25, 0.018, bevel=0.006, rot=(0, 0, 0.10), segments=2)
+    box(p, m['marks'], 'NotebookPages', 0.05, -0.11, 0.818, 0.31, 0.22, 0.015, bevel=0.005, rot=(0, 0, 0.10), segments=2)
+    cyl(p, m['liquid'], 'LabPen', 0.22, -0.17, 0.815, 0.011, 0.18, verts=12, bevel=0, rot=(math.pi / 2, 0, 0.35))
 
 
-def build_f01(m):  # 圓凳 1x1 L
+def build_f01(m):  # Cozy plush round stool 1x1 L
     p = add_empty('Stool')
     for a in (0, 2.094, 4.188):
-        box(p, m['accent'], 'Leg', math.cos(a) * 0.22, math.sin(a) * 0.22, 0.0, 0.06, 0.06, 0.40, bevel=0.012, rot=(0, 0, a))
-    torus(p, m['accent'], 'Ring', 0, 0, 0.16, 0.20, 0.02)
-    cyl(p, m['primary'], 'Seat', 0, 0, 0.40, 0.32, 0.07, bevel=0.022)
-    cyl(p, m['liquid'], 'Dot', 0, 0, 0.47, 0.08, 0.01, bevel=0.004)
+        box(p, m['accent'], 'Leg', math.cos(a) * 0.22, math.sin(a) * 0.22, 0.0, 0.072, 0.072, 0.40, bevel=0.02, rot=(0, 0, a), segments=2)
+    torus(p, m['accent'], 'Ring', 0, 0, 0.16, 0.20, 0.024)
+    cyl(p, m['primary'], 'Seat', 0, 0, 0.39, 0.34, 0.09, verts=28, bevel=0.03, segments=3)
+    cyl(p, m['liquid'], 'Dot', 0, 0, 0.48, 0.085, 0.014, verts=20, bevel=0.006, segments=2)
 
 
 def build_f02(m):  # 筆筒 1x1 L
@@ -616,7 +623,38 @@ BUILDERS = {
 AO_TARGETS = set(BUILDERS.keys())
 
 
-def apply_ao_bake(mats, res=512, samples=32):
+def configure_cycles_device(scene, samples=48):
+    scene.render.engine = 'CYCLES'
+    scene.cycles.samples = samples
+    scene.cycles.use_denoising = False
+    scene.render.bake.margin = 6
+    scene.render.bake.use_clear = True
+
+    used_gpu = False
+    try:
+        prefs = bpy.context.preferences.addons['cycles'].preferences
+        for backend in ('METAL', 'CUDA', 'OPTIX', 'HIP'):
+            try:
+                prefs.compute_device_type = backend
+                prefs.get_devices()
+                gpu_devs = [d for d in prefs.devices if d.type != 'CPU']
+                if gpu_devs:
+                    for d in prefs.devices:
+                        d.use = True
+                    scene.cycles.device = 'GPU'
+                    used_gpu = True
+                    break
+            except Exception:
+                continue
+    except Exception:
+        used_gpu = False
+
+    if not used_gpu:
+        scene.cycles.device = 'CPU'
+    return used_gpu
+
+
+def apply_ao_bake(mats, res=512, samples=48):
     solid_mats = {mats['primary'], mats['accent'], mats['marks']}
     hidden_mats = {mats['glass'], mats['liquid']}
     solid_objs = []
@@ -666,14 +704,16 @@ def apply_ao_bake(mats, res=512, samples=32):
         tex_nodes[mat] = tex
 
     scene = bpy.context.scene
-    scene.render.engine = 'CYCLES'
-    scene.cycles.device = 'CPU'
-    scene.cycles.samples = samples
-    scene.cycles.use_denoising = False
-    scene.render.bake.margin = 6
-    scene.render.bake.use_clear = True
-
-    bpy.ops.object.bake(type='AO')
+    used_gpu = configure_cycles_device(scene, samples=samples)
+    try:
+        bpy.ops.object.bake(type='AO')
+    except Exception as exc:
+        if used_gpu:
+            print(f'GPU AO bake failed ({exc}); falling back to CPU')
+            scene.cycles.device = 'CPU'
+            bpy.ops.object.bake(type='AO')
+        else:
+            raise
     ao_img.pack()
 
     # Hook packed AO texture to glTF Material Output -> Occlusion (red channel)
@@ -698,11 +738,21 @@ for fname, builder in BUILDERS.items():
     mats = default_mats()
     builder(mats)
     if fname in AO_TARGETS:
-        apply_ao_bake(mats, res=512, samples=32)
+        bake_res = 1024 if fname == 'bench.glb' else 512
+        apply_ao_bake(mats, res=bake_res, samples=48)
     export_glb(fname, with_anims=False)
 
 reset_scene()
-mats = default_mats()
+mats = {
+    'primary': make_mat('mat_primary', (0.98, 0.96, 0.92), roughness=0.78),
+    'accent': make_mat('mat_accent', (0.48, 0.76, 0.68), roughness=0.70),
+    'liquid': make_mat('mat_liquid', (0.96, 0.68, 0.36), roughness=0.32, glow=1.35),
+    'glass': make_mat('mat_glass', (0.76, 0.93, 0.99), roughness=0.14, alpha=0.25),
+    'marks': make_mat('mat_marks', (0.99, 0.97, 0.92), roughness=0.68),
+    'skin': make_mat('skin', (1.0, 0.86, 0.73), roughness=0.65),
+    'eye': make_mat('eye', (0.27, 0.20, 0.20), roughness=0.35),
+    'blush': make_mat('blush', (0.97, 0.58, 0.57), roughness=0.70),
+}
 build_host(mats)
 export_glb('host.glb', with_anims=True)
 print(f'Generated {len(BUILDERS) + 1} GLB assets in {OUT}')
