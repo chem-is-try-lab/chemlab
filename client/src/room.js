@@ -79,16 +79,17 @@ function createWoodFloorTextures(size = 2048, anisotropy = 4) {
   roughCanvas.height = size;
   const rCtx = roughCanvas.getContext('2d');
 
-  ctx.fillStyle = '#B5814C';
+  ctx.fillStyle = '#C49667';
   ctx.fillRect(0, 0, size, size);
   bCtx.fillStyle = '#dadada';
   bCtx.fillRect(0, 0, size, size);
   rCtx.fillStyle = '#c4c4c4';
   rCtx.fillRect(0, 0, size, size);
 
-  const rows = 10;
+  // Refined 24-row x 5-column studio hardwood planks with harmonious oak warmth
+  const rows = 24;
   const plankH = size / rows;
-  const tones = ['#B88450', '#AD7946', '#C28E58', '#A36F3E', '#B5814C'];
+  const tones = ['#C79A6B', '#C09263', '#CCA072', '#BA8B5C', '#C49667'];
   let seed = 4219;
   const rand = () => {
     seed = (seed * 1664525 + 1013904223) >>> 0;
@@ -97,45 +98,45 @@ function createWoodFloorTextures(size = 2048, anisotropy = 4) {
 
   for (let row = 0; row < rows; row++) {
     const y0 = row * plankH;
-    const cols = 4;
-    const offset = ((row % 3) * 0.27) * (size / cols);
+    const cols = 5;
+    const offset = ((row % 3) * 0.31 + (row % 2) * 0.14) * (size / cols);
     for (let col = -1; col <= cols; col++) {
       const x0 = col * (size / cols) + offset;
       const w = size / cols;
-      const tone = tones[(row * 5 + col + 10) % tones.length];
+      const tone = tones[(row * 3 + col * 2 + 12) % tones.length];
       ctx.fillStyle = tone;
       ctx.fillRect(x0, y0, w, plankH);
 
-      const rShade = Math.round(186 + rand() * 20);
+      const rShade = Math.round(162 + rand() * 16);
       rCtx.fillStyle = `rgb(${rShade},${rShade},${rShade})`;
       rCtx.fillRect(x0, y0, w, plankH);
 
-      // Subtle clean continuous wood grain streaks (low noise, crisp look)
-      for (let g = 0; g < 12; g++) {
-        const gy = y0 + (g + 0.5) * (plankH / 12);
-        const gh = Math.max(1, (size / 1024) * 1.4);
-        const alpha = 0.016 + rand() * 0.012;
-        ctx.fillStyle = rand() > 0.45 ? `rgba(136, 86, 46, ${alpha})` : `rgba(255, 245, 224, ${alpha})`;
+      // Clean satin grain streaks with zero noisy speckle
+      for (let g = 0; g < 6; g++) {
+        const gy = y0 + (g + 0.5) * (plankH / 6);
+        const gh = Math.max(1, (size / 1024) * 1.1);
+        const alpha = 0.018 + rand() * 0.014;
+        ctx.fillStyle = rand() > 0.5 ? `rgba(118, 74, 38, ${alpha})` : `rgba(255, 240, 214, ${alpha})`;
         ctx.fillRect(x0, gy, w, gh);
-        bCtx.fillStyle = `rgba(175, 175, 175, ${alpha * 1.2})`;
+        bCtx.fillStyle = `rgba(182, 182, 182, ${alpha * 1.1})`;
         bCtx.fillRect(x0, gy, w, gh);
       }
 
-      const seamW = Math.max(2, size / 600);
-      ctx.fillStyle = 'rgba(128, 86, 52, 0.30)';
+      const seamW = Math.max(2, size / 700);
+      ctx.fillStyle = 'rgba(110, 68, 36, 0.28)';
       ctx.fillRect(x0, y0, seamW, plankH);
-      bCtx.fillStyle = '#707070';
+      bCtx.fillStyle = '#7c7c7c';
       bCtx.fillRect(x0, y0, seamW, plankH);
-      rCtx.fillStyle = '#e5e5e5';
+      rCtx.fillStyle = '#e0e0e0';
       rCtx.fillRect(x0, y0, seamW, plankH);
     }
 
-    const hSeam = Math.max(2, size / 480);
-    ctx.fillStyle = 'rgba(128, 86, 52, 0.34)';
+    const hSeam = Math.max(2, size / 680);
+    ctx.fillStyle = 'rgba(110, 68, 36, 0.30)';
     ctx.fillRect(0, y0, size, hSeam);
-    bCtx.fillStyle = '#686868';
+    bCtx.fillStyle = '#787878';
     bCtx.fillRect(0, y0, size, hSeam);
-    rCtx.fillStyle = '#e8e8e8';
+    rCtx.fillStyle = '#e4e4e4';
     rCtx.fillRect(0, y0, size, hSeam);
   }
 
@@ -220,8 +221,8 @@ function createWallStyleTexture(style = 'cream_plaster', size = 1024) {
     }
   } else {
     const g = ctx.createLinearGradient(0, 0, 0, size);
-    g.addColorStop(0.0, '#E6D9C3');
-    g.addColorStop(1.0, '#D8C7AC');
+    g.addColorStop(0.0, '#EFE5D3');
+    g.addColorStop(1.0, '#E4D7C0');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, size, size);
   }
@@ -240,7 +241,7 @@ function createLoungeMatTexture(size = 512) {
   const cy = size / 2;
   const r = size * 0.48;
 
-  ctx.fillStyle = '#D5DFD8';
+  ctx.fillStyle = '#6EA18C';
   ctx.fillRect(0, 0, size, size);
 
   const ring = (rad, col) => {
@@ -249,16 +250,19 @@ function createLoungeMatTexture(size = 512) {
     ctx.arc(cx, cy, rad, 0, Math.PI * 2);
     ctx.fill();
   };
-  ring(r * 0.99, '#7AA994');
-  ring(r * 0.90, '#D6C3A5');
-  ring(r * 0.78, '#E5D7BF');
+  ring(r * 0.99, '#6EA18C');
+  ring(r * 0.91, '#C9996F');
+  ring(r * 0.80, '#EADBC4');
+  ring(r * 0.62, '#F2E7D5');
 
-  ctx.strokeStyle = 'rgba(130, 165, 148, 0.45)';
-  ctx.lineWidth = 3;
-  ctx.setLineDash([10, 8]);
-  ctx.beginPath();
-  ctx.arc(cx, cy, r * 0.84, 0, Math.PI * 2);
-  ctx.stroke();
+  ctx.strokeStyle = 'rgba(136, 94, 58, 0.25)';
+  ctx.lineWidth = 2.5;
+  for (const frac of [0.85, 0.71, 0.50, 0.32]) {
+    ctx.setLineDash([10, 7]);
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * frac, 0, Math.PI * 2);
+    ctx.stroke();
+  }
   ctx.setLineDash([]);
 
   const tex = new T.CanvasTexture(c);
@@ -722,7 +726,7 @@ export class LabRoom {
     this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.outputColorSpace = T.SRGBColorSpace;
     this.renderer.toneMapping = T.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 0.92;
+    this.renderer.toneMappingExposure = 1.0;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = T.PCFSoftShadowMap;
     this.canvas = canvas;
@@ -790,13 +794,13 @@ export class LabRoom {
     this.dir.shadow.mapSize.set(shadowRes, shadowRes);
     this.dir.shadow.camera.near = 1.5;
     this.dir.shadow.camera.far = 28;
-    this.dir.shadow.camera.left = -6.8;
-    this.dir.shadow.camera.right = 6.8;
-    this.dir.shadow.camera.top = 6.8;
-    this.dir.shadow.camera.bottom = -6.8;
+    this.dir.shadow.camera.left = -6.6;
+    this.dir.shadow.camera.right = 6.6;
+    this.dir.shadow.camera.top = 6.6;
+    this.dir.shadow.camera.bottom = -6.6;
     this.dir.shadow.bias = -0.0004;
     this.dir.shadow.normalBias = 0.018;
-    this.dir.shadow.radius = 1.8;
+    this.dir.shadow.radius = 1.6;
     this.scene.add(this.dir);
 
     this.rim = new T.DirectionalLight('#FFE4BD', 0.18);
@@ -1144,12 +1148,25 @@ export class LabRoom {
 
     root.traverse((o) => {
       if (!o.isMesh) return;
+      if (o.name === 'EquipZoneStrip') {
+        o.visible = false;
+        return;
+      }
       if (o.name === 'CozyRug') this.rugMesh = o;
       if (o.name === 'LoungeMat') this.loungeMesh = o;
       o.receiveShadow = true;
       o.castShadow = shadowCastNames.has(o.name) || o.name.startsWith('WindowMullion') || o.name.startsWith('BeamRafter');
 
       for (const mat of [o.material].flat()) {
+        if (o.name === 'ExitBeacon') {
+          mat.color.set('#C79B5A');
+          mat.emissive?.set('#A87B3B');
+          mat.emissiveIntensity = 0.12;
+          mat.metalness = 0.72;
+          mat.roughness = 0.34;
+          mat.needsUpdate = true;
+          continue;
+        }
         if (o.name === 'LoungeMat') {
           mat.map = this.loungeMatTex;
           mat.color.set('#ffffff');
@@ -1172,7 +1189,7 @@ export class LabRoom {
           mat.bumpMap = this.woodFloorTex.bumpMap;
           mat.bumpScale = 0.006;
           mat.roughnessMap = this.woodFloorTex.roughnessMap;
-          mat.roughness = 0.62;
+          mat.roughness = 0.60;
           mat.envMapIntensity = 0.38;
           if (mat.aoMap) mat.aoMapIntensity = 0.82;
           mat.needsUpdate = true;
