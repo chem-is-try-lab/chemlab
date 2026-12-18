@@ -5,9 +5,9 @@ export const zone='Asia/Hong_Kong';
 export const levels=[0,40,100,180,280,410,570,760,990,1260];
 export const streak=[[1,2],[2,2],[2,3],[3,3],[3,4],[4,4],[6,6,'hint']];
 export const lighting={ // sky, ground, hemi, key, key強度, local, exposure
- morning:['#d8ecff','#f0d7b8',1.05,'#fff1d6',2.4,'#73ffe2',1.08],
- dusk:['#d7c8ea','#e7bda2',0.96,'#ffb87c',2.05,'#8efaf1',1.02],
- night:['#5f74b8','#473c56',0.66,'#ffe2a6',1.2,'#ffbf73',0.96]
+ morning:['#d8ecff','#eed6ba',0.72,'#fff0d6',2.05,'#59f0d3',1.0],
+ dusk:['#c7bbe3','#e3b89a',0.68,'#ffb97d',1.85,'#7ef5e5',0.98],
+ night:['#4d629e','#3a324b',0.56,'#ffe0a3',1.05,'#ffb86b',0.94]
 };
 export const caps={simulation:[3,600,2,3],visit:[3,0,0,3]}; // 次數、冷卻秒、幣、EXP
 export const reward=n=>[Math.max(1,5-n),Math.max(2,6-n)]; // n 由後端正題次數得出，從 1 起

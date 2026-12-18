@@ -1,15 +1,15 @@
 :root {
-  --cream: rgba(255, 250, 240, 0.88);
+  --cream: rgba(255, 251, 244, 0.90);
   --cream-solid: #fff9ed;
-  --ink: #30493f;
-  --ink-muted: #526c62;
+  --ink: #24303C;
+  --ink-muted: #556372;
   --mint: #2c8a72;
   --mint-soft: #d2efe4;
   --amber: #b8622a;
   --amber-soft: #fdecd8;
   --coral: #c44536;
-  --border: rgba(132, 96, 62, 0.18);
-  --shadow: 0 10px 28px rgba(72, 50, 30, 0.13);
+  --border: rgba(84, 68, 50, 0.15);
+  --shadow: 0 8px 24px rgba(36, 48, 60, 0.10);
   --radius: 16px;
 }
 
@@ -136,7 +136,7 @@ html, body, #app {
   top: 0;
   left: 0;
   width: 100%;
-  padding: max(14px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right)) 0 max(22px, env(safe-area-inset-left));
+  padding: max(12px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left));
   box-sizing: border-box;
   z-index: 10;
   display: flex;
@@ -147,23 +147,30 @@ html, body, #app {
   pointer-events: none;
 }
 
+@media (min-width: 768px) {
+  .hud-top {
+    flex-wrap: nowrap;
+  }
+}
+
 .hud-pill {
   pointer-events: auto;
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 10px;
   background: var(--cream);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border: 1px solid var(--border);
   border-radius: 999px;
-  padding: 8px 18px;
+  padding: 6px 16px;
   box-shadow: var(--shadow);
-  min-height: 44px;
+  min-height: 42px;
   min-width: 0;
   max-width: 100%;
   font-size: 13px;
+  white-space: nowrap;
 }
 
 .hud-pill strong {
@@ -206,22 +213,25 @@ html, body, #app {
 }
 
 .icon-btn {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 12px;
+  min-width: 42px;
+  min-height: 42px;
+  height: 42px;
+  padding: 0 13px;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--cream);
   backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   color: var(--ink);
   font-size: 13px;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 5px;
-  box-shadow: 0 4px 12px rgba(32, 54, 46, 0.1);
+  box-shadow: 0 4px 12px rgba(36, 48, 60, 0.09);
 }
 
 .icon-btn.active {
@@ -232,28 +242,28 @@ html, body, #app {
 
 .hud-bottom {
   position: fixed;
-  bottom: max(10px, env(safe-area-inset-bottom));
+  bottom: max(12px, env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
   z-index: 10;
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px;
+  gap: 4px;
+  padding: 5px 6px;
   background: var(--cream);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border: 1px solid var(--border);
   border-radius: 999px;
   box-shadow: var(--shadow);
-  max-width: calc(100vw - 20px);
+  max-width: calc(100vw - 24px);
   overflow-x: auto;
 }
 
 .nav-btn {
-  min-height: 44px;
+  min-height: 40px;
   min-width: 64px;
-  padding: 6px 14px;
+  padding: 6px 15px;
   border: none;
   border-radius: 999px;
   background: transparent;
@@ -345,8 +355,8 @@ html, body, #app {
 }
 
 .drawer-card {
-  width: min(580px, 100%);
-  max-height: min(76dvh, 680px);
+  width: min(760px, calc(100vw - 36px));
+  max-height: min(82dvh, 740px);
   background: var(--cream-solid);
   border: 1px solid var(--border);
   border-radius: 22px;
@@ -448,18 +458,35 @@ html, body, #app {
 
 .grid-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 12px;
 }
 
 .card {
   border: 1px solid var(--border);
   border-radius: 14px;
-  padding: 10px;
+  padding: 12px;
   background: #fff;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+}
+
+.card .row {
+  flex-wrap: nowrap;
+  align-items: center;
+  min-width: 0;
+}
+
+.card .row strong {
+  font-size: 13.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card .row .badge {
+  flex-shrink: 0;
 }
 
 .card.selected {
@@ -615,7 +642,7 @@ html, body, #app {
 
 .item-thumb-wrap {
   width: 100%;
-  height: 104px;
+  height: 118px;
   border-radius: 10px;
   background: radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.96), rgba(240, 232, 214, 0.72));
   border: 1px solid rgba(120, 96, 68, 0.12);
@@ -626,8 +653,8 @@ html, body, #app {
 }
 
 .item-thumb {
-  max-width: 96px;
-  max-height: 96px;
+  max-width: 106px;
+  max-height: 106px;
   object-fit: contain;
   display: block;
 }

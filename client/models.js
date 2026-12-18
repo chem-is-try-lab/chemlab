@@ -64,14 +64,14 @@ export function style(root, overrides = {}) {
         const phys = new T.MeshPhysicalMaterial({
           name: 'mat_glass',
           color: col,
-          roughness: Number.isFinite(p.roughness) ? p.roughness : 0.08,
+          roughness: Number.isFinite(p.roughness) ? p.roughness : 0.06,
           metalness: 0.0,
-          transmission: Number.isFinite(p.transmission) ? p.transmission : 0.78,
+          transmission: Number.isFinite(p.transmission) ? p.transmission : 0.80,
           ior: 1.45,
           thickness: 0.16,
-          clearcoat: 0.65,
-          clearcoatRoughness: 0.08,
-          envMapIntensity: 1.3,
+          clearcoat: 0.85,
+          clearcoatRoughness: 0.06,
+          envMapIntensity: 1.25,
           transparent: true,
           opacity: Number.isFinite(p.opacity) ? p.opacity : 0.90,
           depthWrite: false
@@ -84,6 +84,17 @@ export function style(root, overrides = {}) {
       for (const k of ['color', 'emissive']) if (p[k] && v[k]) v[k].set(p[k]);
       for (const k of ['roughness', 'metalness', 'emissiveIntensity', 'opacity']) {
         if (Number.isFinite(p[k])) v[k] = p[k];
+      }
+      if (m.name === 'mat_metal' || m.name === 'mat_brass' || (v.metalness >= 0.5 && !Number.isFinite(p.metalness))) {
+        v.metalness = 0.80;
+        v.roughness = 0.28;
+        v.envMapIntensity = 1.15;
+      } else {
+        if (!Number.isFinite(v.envMapIntensity)) v.envMapIntensity = 0.45;
+        else v.envMapIntensity = Math.min(v.envMapIntensity, 0.45);
+      }
+      if (v.aoMap) {
+        v.aoMapIntensity = Math.max(v.aoMapIntensity || 0.7, 0.85);
       }
       if (v.opacity < 1) {
         v.transparent = true;

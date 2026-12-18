@@ -9,16 +9,16 @@ import { model, setGlassQuality } from '../models.js';
 import { CinematicLabController } from './cinematic.js';
 
 const THEMES = {
-  default: { wall: '#FFFFFF', floor: '#FFFFFF', trim: '#C68F60', plinth: '#7A4C2E', wood: '#D69F68' },
+  default: { wall: '#FFFFFF', floor: '#FFFFFF', trim: '#BC8352', plinth: '#6C4126', wood: '#CC945E' },
   t1_1: { wall: '#EEF5EA', floor: '#F6E6CF', trim: '#8DAE8A', plinth: '#637D60', wood: '#A2BD9D' },
   t2_1: { wall: '#E5F3F7', floor: '#F0DEC8', trim: '#6D9BB0', plinth: '#4A6E80', wood: '#87B0C2' },
   t3_1: { wall: '#586791', floor: '#B28B79', trim: '#B3A2D4', plinth: '#453B5C', wood: '#9989BD' }
 };
 
 const STUDIO_GRADIENTS = {
-  morning: ['#C4E4FA', '#FBF2DF', '#F5E4C8'],
-  dusk: ['#C5B8E2', '#F9C9A4', '#EDB58E'],
-  night: ['#1E2B4E', '#31406E', '#252E4F']
+  morning: ['#D2E6F5', '#F3EDE2', '#E8DEC9'],
+  dusk: ['#BEB4DC', '#F1C29E', '#E3AC86'],
+  night: ['#18233E', '#243154', '#161E36']
 };
 
 const WINDOW_SKY_PALETTES = {
@@ -34,7 +34,7 @@ const LED_COVE_COLORS = {
 };
 
 const DEFAULT_CAM_POS = new T.Vector3(14.4, 15.8, 14.4);
-const DEFAULT_TARGET = new T.Vector3(0, 0.36, 0);
+const DEFAULT_TARGET = new T.Vector3(0, 0.40, 0);
 const ZERO_MAT = new T.Matrix4().makeScale(0, 0, 0);
 const tmpObj = new T.Object3D();
 const tmpCol = new T.Color();
@@ -56,7 +56,7 @@ const WALL_SLOT_TRANSFORMS = {
 
 function disposeInstanceMaterials(root) {
   root.traverse((o) => {
-    if (!o.isMesh) return;
+    if (!o.isMesh || o.userData?.isContactShadow) return;
     for (const mat of [o.material].flat()) {
       mat?.dispose?.();
     }
@@ -79,7 +79,7 @@ function createWoodFloorTextures(size = 2048, anisotropy = 4) {
   roughCanvas.height = size;
   const rCtx = roughCanvas.getContext('2d');
 
-  ctx.fillStyle = '#E2BE8E';
+  ctx.fillStyle = '#D4AC78';
   ctx.fillRect(0, 0, size, size);
   bCtx.fillStyle = '#dadada';
   bCtx.fillRect(0, 0, size, size);
@@ -88,7 +88,7 @@ function createWoodFloorTextures(size = 2048, anisotropy = 4) {
 
   const rows = 10;
   const plankH = size / rows;
-  const tones = ['#E4C394', '#DCBA8A', '#E8C99D', '#D8B382', '#E1BF90'];
+  const tones = ['#D8B17E', '#CFA56F', '#DCBA88', '#C89B64', '#D4AC78'];
   let seed = 4219;
   const rand = () => {
     seed = (seed * 1664525 + 1013904223) >>> 0;
@@ -231,6 +231,57 @@ function createWallStyleTexture(style = 'cream_plaster', size = 1024) {
   return tex;
 }
 
+function createLoungeMatTexture(size = 512) {
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+  const cx = size / 2;
+  const cy = size / 2;
+  const r = size * 0.48;
+
+  ctx.fillStyle = '#D5DFD8';
+  ctx.fillRect(0, 0, size, size);
+
+  const ring = (rad, col) => {
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  ring(r * 0.99, '#9DC7B5');
+  ring(r * 0.90, '#EFE6D5');
+  ring(r * 0.78, '#F8F2E6');
+
+  ctx.strokeStyle = 'rgba(130, 165, 148, 0.45)';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([10, 8]);
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 0.84, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  const tex = new T.CanvasTexture(c);
+  tex.colorSpace = T.SRGBColorSpace;
+  return tex;
+}
+
+function createContactShadowTexture(size = 128) {
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(size / 2, size / 2, size * 0.14, size / 2, size / 2, size * 0.5);
+  g.addColorStop(0.0, 'rgba(38, 28, 20, 0.34)');
+  g.addColorStop(0.62, 'rgba(38, 28, 20, 0.15)');
+  g.addColorStop(1.0, 'rgba(38, 28, 20, 0.0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new T.CanvasTexture(c);
+  tex.colorSpace = T.SRGBColorSpace;
+  return tex;
+}
+
 function createFloorStyleTextures(style = 'warm_oak', size = 2048, anisotropy = 4) {
   if (style === 'warm_oak') {
     return createWoodFloorTextures(size, anisotropy);
@@ -255,7 +306,7 @@ function createFloorStyleTextures(style = 'warm_oak', size = 2048, anisotropy = 
     const step = size / cells;
     for (let row = 0; row < cells; row++) {
       for (let col = 0; col < cells; col++) {
-        ctx.fillStyle = (row + col) % 2 === 0 ? '#FAF3E4' : '#D5EADF';
+        ctx.fillStyle = (row + col) % 2 === 0 ? '#F8F1E1' : '#CBE5D9';
         ctx.fillRect(col * step, row * step, step, step);
         ctx.strokeStyle = 'rgba(130, 146, 138, 0.24)';
         ctx.lineWidth = Math.max(2, size / 400);
@@ -671,7 +722,7 @@ export class LabRoom {
     this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.outputColorSpace = T.SRGBColorSpace;
     this.renderer.toneMapping = T.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMappingExposure = 1.0;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = T.PCFSoftShadowMap;
 
@@ -679,7 +730,7 @@ export class LabRoom {
     this.pmrem = new T.PMREMGenerator(this.renderer);
     this.envRT = this.pmrem.fromScene(new RoomEnvironment(), 0.04);
     this.scene.environment = this.envRT.texture;
-    this.scene.environmentIntensity = 0.42;
+    this.scene.environmentIntensity = 0.35;
 
     this.bgCanvas = document.createElement('canvas');
     this.bgCanvas.width = 512;
@@ -710,16 +761,23 @@ export class LabRoom {
     this.styleTexCache.wall.set('cream_plaster', this.wallPlasterTex);
     this.rugTex = createRugTexture('sage_oval', 512);
     this.styleTexCache.rug.set('sage_oval', this.rugTex);
+    this.loungeMatTex = createLoungeMatTexture(512);
+    this.contactShadowGeo = new T.PlaneGeometry(1, 1);
+    this.contactShadowMat = new T.MeshBasicMaterial({
+      map: createContactShadowTexture(128),
+      transparent: true,
+      depthWrite: false
+    });
     this.ptBoardTex = createWallArtTexture('periodic_classic');
     this.styleTexCache.art.set('periodic_classic', this.ptBoardTex);
     this.corkBoardTex = createCorkBoardTexture();
 
-    // 3-Layer Cinematic Lighting Rig
-    this.hemi = new T.HemisphereLight('#D8ECFF', '#F0D7B8', 1.05);
+    // 2-Layer Crisp Key + Cozy Fill Lighting Rig
+    this.hemi = new T.HemisphereLight('#D8ECFF', '#EED6BA', 0.72);
     this.scene.add(this.hemi);
 
     const shadowRes = this.qualityMode === 'eco' ? 1024 : 2048;
-    this.dir = new T.DirectionalLight('#FFF1D6', 2.4);
+    this.dir = new T.DirectionalLight('#FFF0D6', 2.05);
     this.dir.position.set(-10.2, 11.2, 2.4);
     this.dir.target.position.set(0.4, 0.2, 0.2);
     this.scene.add(this.dir.target);
@@ -727,16 +785,16 @@ export class LabRoom {
     this.dir.shadow.mapSize.set(shadowRes, shadowRes);
     this.dir.shadow.camera.near = 1.5;
     this.dir.shadow.camera.far = 28;
-    this.dir.shadow.camera.left = -7.4;
-    this.dir.shadow.camera.right = 7.4;
-    this.dir.shadow.camera.top = 7.4;
-    this.dir.shadow.camera.bottom = -7.4;
-    this.dir.shadow.bias = -0.0005;
-    this.dir.shadow.normalBias = 0.02;
-    this.dir.shadow.radius = 2.5;
+    this.dir.shadow.camera.left = -6.8;
+    this.dir.shadow.camera.right = 6.8;
+    this.dir.shadow.camera.top = 6.8;
+    this.dir.shadow.camera.bottom = -6.8;
+    this.dir.shadow.bias = -0.0004;
+    this.dir.shadow.normalBias = 0.018;
+    this.dir.shadow.radius = 1.8;
     this.scene.add(this.dir);
 
-    this.rim = new T.DirectionalLight('#FFE4BD', 0.62);
+    this.rim = new T.DirectionalLight('#FFE4BD', 0.18);
     this.rim.position.set(7.5, 6.5, 6.0);
     this.scene.add(this.rim);
 
@@ -756,8 +814,8 @@ export class LabRoom {
     this.shellMaterials = { wall: [], floor: [], trim: [], plinth: [], wood: [], sky: [], led: [] };
     this._buildFallbackShell();
 
-    this.sunbeamGroup = this._buildSunbeams();
-    this.scene.add(this.sunbeamGroup);
+    this.sunbeamGroup = new T.Group();
+    this.sunbeamGroup.visible = false;
 
     this.dustMotes = this._buildDustMotes();
     this.scene.add(this.dustMotes.points);
@@ -781,17 +839,17 @@ export class LabRoom {
     this.gridOverlay.visible = false;
     this.scene.add(this.gridOverlay);
 
-    // Bounded OrbitControls with generous default breathing room
+    // Tightly bounded OrbitControls around the 10x10 diorama plinth
     this.controls = new OrbitControls(this.camera, this.canvas);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
     this.controls.target.copy(DEFAULT_TARGET);
-    this.controls.minZoom = 0.88;
-    this.controls.maxZoom = 2.4;
-    this.controls.minPolarAngle = Math.PI * 0.24;
-    this.controls.maxPolarAngle = Math.PI * 0.36;
-    this.controls.minAzimuthAngle = Math.PI * 0.14;
-    this.controls.maxAzimuthAngle = Math.PI * 0.36;
+    this.controls.minZoom = 0.92;
+    this.controls.maxZoom = 2.2;
+    this.controls.minPolarAngle = Math.PI * 0.25;
+    this.controls.maxPolarAngle = Math.PI * 0.35;
+    this.controls.minAzimuthAngle = Math.PI * 0.16;
+    this.controls.maxAzimuthAngle = Math.PI * 0.34;
     this.controls.enablePan = true;
     this.controls.screenSpacePanning = true;
     this.controls.update();
@@ -811,7 +869,7 @@ export class LabRoom {
     this.composer.setPixelRatio(this.pixelRatio);
     this.composer.setSize(w, h);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloomPass = new UnrealBloomPass(new T.Vector2(w, h), 0.11, 0.32, 0.94);
+    this.bloomPass = new UnrealBloomPass(new T.Vector2(w, h), 0.08, 0.25, 0.96);
     this.composer.addPass(this.bloomPass);
     this.composer.addPass(new OutputPass());
 
@@ -894,9 +952,9 @@ export class LabRoom {
   _clampTarget() {
     if (!this.controls || this.cinematic?.isDollying) return;
     const t = this.controls.target;
-    t.x = Math.max(-1.1, Math.min(1.1, t.x));
-    t.y = Math.max(0.18, Math.min(0.85, t.y));
-    t.z = Math.max(-1.1, Math.min(1.1, t.z));
+    t.x = Math.max(-0.85, Math.min(0.85, t.x));
+    t.y = Math.max(0.22, Math.min(0.78, t.y));
+    t.z = Math.max(-0.85, Math.min(0.85, t.z));
   }
 
   isViewModified() {
@@ -1008,9 +1066,9 @@ export class LabRoom {
     geo.setAttribute('position', new T.BufferAttribute(positions, 3));
     const mat = new T.PointsMaterial({
       map: createMoteSpriteTexture(),
-      size: 0.095,
+      size: 0.08,
       transparent: true,
-      opacity: 0.46,
+      opacity: 0.22,
       blending: T.AdditiveBlending,
       depthWrite: false,
       color: '#FFF4D0'
@@ -1067,51 +1125,71 @@ export class LabRoom {
       o.castShadow = shadowCastNames.has(o.name) || o.name.startsWith('WindowMullion') || o.name.startsWith('BeamRafter');
 
       for (const mat of [o.material].flat()) {
+        if (o.name === 'LoungeMat') {
+          mat.map = this.loungeMatTex;
+          mat.color.set('#ffffff');
+          mat.roughness = 0.92;
+          mat.envMapIntensity = 0.25;
+          mat.needsUpdate = true;
+          continue;
+        }
         if (mat.name === 'mat_wall') {
           this.shellMaterials.wall.push(mat);
           mat.map = this.wallPlasterTex;
-          if (mat.aoMap) mat.aoMapIntensity = 0.52;
-          mat.roughness = 0.86;
+          if (mat.aoMap) mat.aoMapIntensity = 0.72;
+          mat.roughness = 0.90;
+          mat.metalness = 0.0;
+          mat.envMapIntensity = 0.22;
           mat.needsUpdate = true;
         } else if (mat.name === 'mat_floor') {
           this.shellMaterials.floor.push(mat);
           mat.map = this.woodFloorTex.map;
           mat.bumpMap = this.woodFloorTex.bumpMap;
-          mat.bumpScale = 0.008;
+          mat.bumpScale = 0.006;
           mat.roughnessMap = this.woodFloorTex.roughnessMap;
-          mat.roughness = 0.75;
-          if (mat.aoMap) mat.aoMapIntensity = 0.70;
+          mat.roughness = 0.62;
+          mat.envMapIntensity = 0.38;
+          if (mat.aoMap) mat.aoMapIntensity = 0.82;
           mat.needsUpdate = true;
         } else if (mat.name === 'mat_rug') {
           this.shellMaterials.rug.push(mat);
           mat.map = this.rugTex;
           mat.color.set('#ffffff');
           mat.roughness = 0.94;
-          if (mat.aoMap) mat.aoMapIntensity = 0.30;
+          mat.envMapIntensity = 0.20;
+          if (mat.aoMap) mat.aoMapIntensity = 0.40;
           mat.needsUpdate = true;
         } else if (mat.name === 'mat_pt_board') {
           this.shellMaterials.pt.push(mat);
           mat.map = this.ptBoardTex;
           mat.color.set('#ffffff');
           mat.roughness = 0.72;
-          if (mat.aoMap) mat.aoMapIntensity = 0.35;
+          mat.envMapIntensity = 0.28;
+          if (mat.aoMap) mat.aoMapIntensity = 0.45;
           mat.needsUpdate = true;
         } else if (mat.name === 'mat_cork_board') {
           this.shellMaterials.cork.push(mat);
           mat.map = this.corkBoardTex;
           mat.color.set('#ffffff');
           mat.roughness = 0.86;
-          if (mat.aoMap) mat.aoMapIntensity = 0.35;
+          mat.envMapIntensity = 0.25;
+          if (mat.aoMap) mat.aoMapIntensity = 0.45;
           mat.needsUpdate = true;
         } else if (mat.name === 'mat_trim') {
           this.shellMaterials.trim.push(mat);
-          if (mat.aoMap) mat.aoMapIntensity = 0.72;
+          mat.roughness = 0.58;
+          mat.envMapIntensity = 0.42;
+          if (mat.aoMap) mat.aoMapIntensity = 0.82;
         } else if (mat.name === 'mat_plinth') {
           this.shellMaterials.plinth.push(mat);
-          if (mat.aoMap) mat.aoMapIntensity = 0.72;
+          mat.roughness = 0.64;
+          mat.envMapIntensity = 0.35;
+          if (mat.aoMap) mat.aoMapIntensity = 0.85;
         } else if (mat.name === 'mat_wood') {
           this.shellMaterials.wood.push(mat);
-          if (mat.aoMap) mat.aoMapIntensity = 0.72;
+          mat.roughness = 0.58;
+          mat.envMapIntensity = 0.42;
+          if (mat.aoMap) mat.aoMapIntensity = 0.82;
         } else if (mat.name === 'mat_window_sky') {
           this.shellMaterials.sky.push(mat);
           mat.map = this.winSkyTex;
@@ -1261,7 +1339,7 @@ export class LabRoom {
     const bgHexes = STUDIO_GRADIENTS[mode] || STUDIO_GRADIENTS.morning;
     const winHexes = WINDOW_SKY_PALETTES[mode] || WINDOW_SKY_PALETTES.morning;
     const ledColor = new T.Color(LED_COVE_COLORS[mode] || LED_COVE_COLORS.morning);
-    const beamOpacity = mode === 'morning' ? 0.22 : mode === 'dusk' ? 0.15 : 0.0;
+    const beamOpacity = 0.0;
 
     const target = {
       sky: new T.Color(sky),
@@ -1340,11 +1418,11 @@ export class LabRoom {
     this.composer?.setSize(w, h);
     this.bloomPass?.setSize(w, h);
 
-    // Pull back cleanly for ~10-12% breathing room around the 10x10 diorama plinth
+    // Frame the 10x10 diorama tightly (~75% viewport fill) with balanced breathing room
     const corners = [];
-    for (const x of [-5.45, 5.45]) {
-      for (const y of [-0.64, 3.30]) {
-        for (const z of [-5.45, 5.45]) {
+    for (const x of [-5.35, 5.35]) {
+      for (const y of [-0.62, 3.25]) {
+        for (const z of [-5.35, 5.35]) {
           corners.push(new T.Vector3(x, y, z));
         }
       }
@@ -1360,7 +1438,7 @@ export class LabRoom {
       if (p.y > maxY) maxY = p.y;
     }
     const aspect = w / Math.max(1, h);
-    const pad = aspect < 0.7 ? 1.22 : 1.24;
+    const pad = aspect < 0.75 ? 1.15 : 1.14;
     const spanX = (maxX - minX) * pad;
     const spanY = (maxY - minY) * pad;
     let halfW, halfH;
@@ -1383,7 +1461,7 @@ export class LabRoom {
   }
 
   setZoom(nextZoom) {
-    this.zoom = Math.max(0.88, Math.min(2.4, nextZoom));
+    this.zoom = Math.max(0.92, Math.min(2.2, nextZoom));
     this.camera.zoom = this.zoom;
     this.camera.updateProjectionMatrix();
     this.controls?.update();
@@ -1456,7 +1534,7 @@ export class LabRoom {
         const meshes = [];
         let flameMesh = null;
         obj.traverse((o) => {
-          if (!o.isMesh) return;
+          if (!o.isMesh || o.userData?.isContactShadow) return;
           if (o.name === 'Flame') flameMesh = o;
           for (const mat of [o.material].flat()) {
             meshes.push({
@@ -1471,6 +1549,17 @@ export class LabRoom {
             });
           }
         });
+        if (!p.layer || p.layer === 'floor') {
+          const shadowPlane = new T.Mesh(this.contactShadowGeo, this.contactShadowMat);
+          shadowPlane.userData.isContactShadow = true;
+          shadowPlane.rotation.x = -Math.PI / 2;
+          const sw = p.w * 0.94;
+          const sd = p.d * 0.94;
+          const rotated = p.rotation === 90 || p.rotation === 270;
+          shadowPlane.scale.set(rotated ? sd : sw, rotated ? sw : sd, 1);
+          shadowPlane.position.set(0, 0.009, 0);
+          obj.add(shadowPlane);
+        }
         return { placement: p, item, root: obj, meshes, flameMesh, fade: 0 };
       })
     );

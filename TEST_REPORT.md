@@ -18,17 +18,17 @@
 | Question-bank dry-run CLI | `npm run validate-questions -- data/questions_sample.json` | **PASS (prior baseline)** | Verified `total: 2` (`mainCount: 1`, `visitCount: 1`, `Acids & Bases`, `Atomic Structure`) — re-run pending consolidated question bank |
 | 31-user HTTP benchmark | `npm run bench` | **PASS (prior baseline)** | 31 concurrent users (`8×8` baseline); 403 steady-state requests: **0 errors**, **p50 = 8.06 ms**, **p95 = 13.02 ms** |
 | 31-user Caddy HTTPS TLS soak | `npm run soak` | **PASS (prior baseline)** | Real Caddy TLS proxy (`__Host-lab` + 404 static isolation); 744 steady-state HTTPS requests: **0 errors**, **p50 = 10.30 ms**, **p95 = 30.04 ms** |
-| 3D GLB, Cycles AO & Thumbnails | Blender 4.3 + Metal GPU (`M4`) | **PASS** | `lab_shell.glb` (`463 KB`, `7,676` tris, `10×10` zoned interior) + `bench.glb` (`335 KB`, `5,176` tris) + `host.glb` (`398 KB`, `13,124` tris, 2.2-head chibi + `HairStyle_*` + 5 `Socket_*`) = **1,196 KB** (< 1.8 MB); plus **121** `256×256` RGBA Cycles PNG thumbnails in `assets/thumbnails/` |
-| Vite production build | `npm run build` | **PASS** | `dist/` gzipped: `196.21 KB` JS + `2.78 KB` CSS + `0.29 KB` HTML (**~199.3 KB**); core cold-start GLBs + JS/CSS = **~1.37 MB** (< 2 MB target) |
+| 3D GLB, Cycles AO & Thumbnails | Blender 4.3 + Metal GPU (`M4`) | **PASS** | `lab_shell.glb` (`463 KB`, `7,676` tris, `10×10` zoned interior) + `bench.glb` (`335 KB`, `5,176` tris) + `host.glb` (`398 KB`, `13,124` tris, 2.2-head chibi + `HairStyle_*` + 5 `Socket_*`) = **1,196 KB** (< 1.8 MB); plus **121** `512×512` studio-calibrated RGBA Cycles PNG thumbnails in `assets/thumbnails/` |
+| Vite production build | `npm run build` | **PASS** | `dist/` gzipped: `196.91 KB` JS + `2.88 KB` CSS + `0.29 KB` HTML (**~200.1 KB**); core cold-start GLBs + JS/CSS = **~1.37 MB** (< 2 MB target) |
 
 ---
 
 ## 3. Browser Walkthrough Metrics (`http://127.0.0.1:3100`)
-- **Console / uncaught page errors**: 0 across verified post-login sessions (desktop `1280×800`, iPad `1024×768`, mobile `390×844`). Initial pre-login restored-cookie requests hit expected `403 CSRF_INVALID` until fresh session login supplied the CSRF token; all post-login mutations returned `200 OK` / `201 Created`.
-- **Verified `10×10` Zoned Diorama, Thumbnails & Avatar Customization**:
-  - **Spacious `10×10` Zoned Diorama**: Expanded oak/walnut diorama plinth, 4-pane backlit sky window + sunbeams + dust motes, exposed rafters, zoned `CozyRug` + `LoungeMat` + `EquipZoneStrip`, cleanly framed with zero out-of-bounds void across desktop, iPad, and mobile.
-  - **Shop & Decor 3D Thumbnails (`0` broken / `404` across `26` `/assets/thumbnails/` requests)**: Every Shop card (`Free`, `Furniture`), Inventory card, and Placed List card displays a `96×96` Blender isometric PNG thumbnail; clicking variant swatches on `Glowing Beakers` swapped `beakers_beakers_2.png` → `beakers_beakers_3.png` live.
-  - **Mix-and-Match Room Presets & Wardrobe**: Applied `Mint Clean` preset live (`Mint Ceramic` walls + `Checkered Tile` floor + `Green Chem` poster + `Cloud Rug`) and saved `Twin Buns` + `Matcha` hairstyle on `Student 02` (`PUT /api/v1/me/avatar` `200 OK` + `PUT /api/v1/me/lab` `200 OK`), immediately reflected on the 3D scene and avatar.
+- **Console / uncaught page errors**: 0 across verified post-login sessions (`1440×900` desktop and `1024×768` iPad). Initial pre-login stale-cookie requests hit expected `403 CSRF_INVALID` until fresh session sign-in supplied the CSRF token; all 49 post-login requests succeeded cleanly (`200`/`201`).
+- **Verified Art Direction, Lighting & Layout (`1440×900` Desktop & `1024×768` iPad)**:
+  - **Crisp PBR & 2-Layer Lighting (Day & Night)**: Zero milky haze, `exposure: 1.0`, `environmentIntensity: 0.35`, matte cream plaster (`roughness: 0.90`), satin oak/walnut (`roughness: 0.58–0.64`), brushed brass (`metalness: 0.80, roughness: 0.28`), `MeshPhysicalMaterial` glassware, woven `LoungeMat`, grounded soft contact shadows under furniture, and rich dark-indigo Night mode without washout.
+  - **Editorial Framing & Gameplay HUD**: Centered ~75% `10×10` diorama framing with single-row `.hud-top` (`0` wrapping/clipping at `1440×900` and `1024×768`), compact bottom frosted dock, and virtual `.joystick-wrap` hidden on desktop pointer mode (`isVisible() = false`).
+  - **Shop & Decor Drawers (`512×512` Thumbnails)**: 4-column responsive `.grid-cards`, crisp thumbnails, non-overlapping title + `Lv.x` badges (`overlaps: false`), live swatch swapping (`beakers_1.png` → `beakers_2.png`), and aligned `Styles & Presets` chips.
 - **Note on FPS**: WebGL `requestAnimationFrame` FPS could not be sampled programmatically inside the browser verifier due to the worker's no-`evaluate` constraint; physical iPad Safari FPS (≥ 30 fps) remains on the pre-class gate checklist below.
 
 ---

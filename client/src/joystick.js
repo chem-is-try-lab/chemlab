@@ -9,10 +9,15 @@ export class MovementController {
     this.joyVec = { x: 0, y: 0 };
     this.activePointerId = null;
     this.maxRadius = 32;
+    this.enabled = false;
+    this.isTouchDevice = Boolean(
+      window.matchMedia?.('(pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0
+    );
 
     this.rootEl = document.createElement('div');
     this.rootEl.className = 'joystick-wrap';
     this.rootEl.setAttribute('aria-label', 'Move character');
+    this.rootEl.hidden = true;
 
     this.baseEl = document.createElement('div');
     this.baseEl.className = 'joystick-base';
@@ -62,6 +67,13 @@ export class MovementController {
     });
     this.baseEl.addEventListener('pointercancel', resetStick);
 
+    window.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch' && !this.isTouchDevice) {
+        this.isTouchDevice = true;
+        this._syncDisplay();
+      }
+    }, { passive: true });
+
     window.addEventListener('keydown', (e) => {
       const tag = document.activeElement?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -70,7 +82,7 @@ export class MovementController {
         e.preventDefault();
         this.keys.add(code);
       } else if ((code === 'Space' || code === 'Enter') && tag !== 'BUTTON') {
-        if (this.rootEl.hidden) return;
+        if (!this.enabled) return;
         const handled = this.onActionPress?.();
         if (handled) e.preventDefault();
       }
@@ -86,9 +98,14 @@ export class MovementController {
     });
   }
 
+  _syncDisplay() {
+    this.rootEl.hidden = !(this.enabled && this.isTouchDevice);
+  }
+
   setVisible(visible) {
-    this.rootEl.hidden = !visible;
-    if (!visible) {
+    this.enabled = Boolean(visible);
+    this._syncDisplay();
+    if (!this.enabled) {
       this.keys.clear();
       this.joyVec.x = 0;
       this.joyVec.y = 0;
@@ -97,7 +114,7 @@ export class MovementController {
   }
 
   getVector() {
-    if (this.rootEl.hidden) return { x: 0, y: 0 };
+    if (!this.enabled) return { x: 0, y: 0 };
     let kx = 0;
     let ky = 0;
     if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) kx -= 1;

@@ -1,6 +1,6 @@
 """
 Headless Blender 4.3 Batch 3D Thumbnail Renderer for ChemLab.
-Renders 256x256 transparent PNG thumbnails into assets/thumbnails/{item_id}_{variant_id}.png
+Renders 512x512 transparent PNG thumbnails into assets/thumbnails/{item_id}_{variant_id}.png
 using a 45-degree isometric orthographic camera, 3-point soft studio lighting, and Metal GPU Cycles
 with OpenImageDenoise (falling back cleanly to EEVEE Next / CPU if unavailable).
 
@@ -41,13 +41,14 @@ def setup_render_engine(scene):
         scene.cycles.denoiser = 'OPENIMAGEDENOISE'
     except Exception:
         pass
-    scene.render.resolution_x = 256
-    scene.render.resolution_y = 256
+    scene.render.resolution_x = 512
+    scene.render.resolution_y = 512
     scene.render.resolution_percentage = 100
     scene.render.film_transparent = True
     scene.render.image_settings.file_format = 'PNG'
     scene.render.image_settings.color_mode = 'RGBA'
     scene.view_settings.view_transform = 'AgX' if 'AgX' in [i.identifier for i in scene.view_settings.bl_rna.properties['view_transform'].enum_items] else 'Standard'
+    scene.view_settings.exposure = -0.12
 
     used_gpu = False
     try:
@@ -93,7 +94,7 @@ def setup_studio(center, radius):
         'KeyLight',
         (center.x - dist * 0.9, center.y - dist * 0.8, center.z + dist * 1.15),
         center,
-        energy=180 * (dist / 2.5) ** 2,
+        energy=135 * (dist / 2.5) ** 2,
         size=dist * 0.9,
         color=(1.0, 0.95, 0.86),
     )
@@ -101,7 +102,7 @@ def setup_studio(center, radius):
         'FillLight',
         (center.x + dist * 1.0, center.y - dist * 0.6, center.z + dist * 0.55),
         center,
-        energy=85 * (dist / 2.5) ** 2,
+        energy=60 * (dist / 2.5) ** 2,
         size=dist * 1.2,
         color=(0.86, 0.94, 1.0),
     )
@@ -109,7 +110,7 @@ def setup_studio(center, radius):
         'RimLight',
         (center.x + dist * 0.4, center.y + dist * 1.1, center.z + dist * 0.9),
         center,
-        energy=70 * (dist / 2.5) ** 2,
+        energy=55 * (dist / 2.5) ** 2,
         size=dist * 0.8,
         color=(1.0, 0.96, 0.90),
     )
@@ -120,7 +121,7 @@ def setup_studio(center, radius):
     bg = world.node_tree.nodes.get('Background')
     if bg:
         bg.inputs['Color'].default_value = (0.98, 0.95, 0.90, 1.0)
-        bg.inputs['Strength'].default_value = 0.65
+        bg.inputs['Strength'].default_value = 0.42
 
     # 45-degree isometric orthographic camera
     cam_data = bpy.data.cameras.new('IsoCam')
@@ -207,7 +208,7 @@ def main():
             bpy.ops.render.render(write_still=True)
             rendered += 1
 
-    print(f'Rendered {rendered} 256x256 PNG thumbnails into {OUT_DIR}')
+    print(f'Rendered {rendered} 512x512 PNG thumbnails into {OUT_DIR}')
 
 
 main()
