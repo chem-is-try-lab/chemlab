@@ -172,7 +172,7 @@ def build_lab_shell():
     m_glass = make_mat('mat_glass', (0.78, 0.93, 1.0), roughness=0.08, alpha=0.20)
     m_sky = make_mat('mat_window_sky', (0.78, 0.91, 1.0), roughness=0.95, glow=0.75)
     m_led = make_mat('mat_led', (1.0, 0.90, 0.66), roughness=0.30, glow=1.45)
-    m_exit = make_mat('mat_exit', (0.50, 0.85, 0.70), roughness=0.50, glow=0.45)
+    m_exit = make_mat('mat_exit', (0.78, 0.61, 0.35), roughness=0.34, metallic=0.75)
 
     m_plinth = make_mat('mat_plinth', (0.44, 0.27, 0.17), roughness=0.72)
     m_wood = make_mat('mat_wood', (0.78, 0.55, 0.36), roughness=0.68)
@@ -192,9 +192,6 @@ def build_lab_shell():
     add_box(root, m_plinth, 'DioramaPlinth', 0.0, 0.0, -0.58, 10.60, 10.60, 0.46, bevel=0.075, segments=3)
     add_box(root, m_wood, 'PlinthRim', 0.0, 0.0, -0.12, 10.34, 10.34, 0.11, bevel=0.028, segments=3)
     floor_obj = add_box(root, m_floor, 'CozyFloor', 0.0, 0.0, -0.04, 10.04, 10.04, 0.04, bevel=0.008, segments=2)
-
-    # Subtle Zone Transition Runner Strip in Wall-Side Equipment Zone (Y = +4.55)
-    add_box(root, m_wood, 'EquipZoneStrip', 0.0, 3.96, 0.0, 9.80, 0.06, 0.007, bevel=0.002, segments=1)
 
     # 2. Seamless Back Wall (Y = +5.14) + Oak Baseboard (0.18m), Dado Rail, Wainscoting & Cap
     back_wall = add_box(root, m_wall, 'BackWall', -0.13, 5.14, 0.0, 10.56, 0.28, 3.20, bevel=0.032, segments=3)

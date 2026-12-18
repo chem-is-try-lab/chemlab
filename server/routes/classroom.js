@@ -1,14 +1,17 @@
+import { randomBytes } from 'node:crypto';
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  CSRF_COOKIE_NAME,
   assertAllowedFields,
   authenticate,
   getDuplicateDisplayNames,
   publicDisplayName,
-  resolvePublicAvatar
+  resolvePublicAvatar,
+  setCsrfCookie
 } from '../http.js';
-import { normalizeDisplayName } from '../services/auth.js';
+import { normalizeDisplayName, sha256Hex } from '../services/auth.js';
 import { examCountdown, hkDay } from '../services/clock.js';
 import { ApiError } from '../services/transactions.js';
 import { caps, levels, lighting, streak } from '../../config/gameConfig.js';
@@ -85,14 +88,23 @@ export default async function classroomRoutes(fastify) {
     };
   });
 
-  fastify.get('/bootstrap', async (req) => {
+  fastify.get('/bootstrap', async (req, reply) => {
     const auth = authenticate(fastify.db, req, { allowMustChange: true });
+    let csrf = req.cookies?.[CSRF_COOKIE_NAME];
+    if (typeof csrf !== 'string' || !csrf || sha256Hex(csrf) !== auth.csrf_hash) {
+      csrf = randomBytes(24).toString('base64url');
+      fastify.db
+        .prepare('UPDATE sessions SET csrf_hash = ? WHERE digest = ?')
+        .run(sha256Hex(csrf), auth.digest);
+      setCsrfCookie(reply, req, csrf);
+    }
     const now = fastify.now();
     const today = hkDay(now);
     const cal = examCountdown(today, fastify.examDate);
 
     if (auth.user.must_change) {
       return {
+        csrf,
         me: {
           id: auth.user.id,
           username: auth.user.username,
@@ -125,6 +137,7 @@ export default async function classroomRoutes(fastify) {
     const peers = samplePeers(fastify.db, auth.user.id);
 
     return {
+      csrf,
       me: {
         id: auth.user.id,
         username: auth.user.username,

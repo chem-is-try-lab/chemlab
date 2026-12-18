@@ -1,6 +1,19 @@
 const CSRF_STORAGE_KEY = 'chemlab_csrf_token';
+const CSRF_COOKIE_NAME = 'lab_csrf';
 
-let csrfToken = sessionStorage.getItem(CSRF_STORAGE_KEY) || '';
+function readCookie(name) {
+  if (typeof document === 'undefined') return '';
+  const prefix = `${name}=`;
+  for (const part of document.cookie.split(';')) {
+    const trimmed = part.trim();
+    if (trimmed.startsWith(prefix)) {
+      return decodeURIComponent(trimmed.slice(prefix.length));
+    }
+  }
+  return '';
+}
+
+let csrfToken = sessionStorage.getItem(CSRF_STORAGE_KEY) || readCookie(CSRF_COOKIE_NAME) || '';
 
 export function setCsrfToken(token) {
   csrfToken = token || '';
@@ -12,7 +25,7 @@ export function setCsrfToken(token) {
 }
 
 export function getCsrfToken() {
-  return csrfToken;
+  return csrfToken || readCookie(CSRF_COOKIE_NAME) || '';
 }
 
 function makeUuid() {
@@ -55,7 +68,8 @@ const ERROR_MESSAGES = {
   SIM_EXPIRED: 'Simulation timed out — please start a new one',
   SKILL_DATA_UNAVAILABLE: 'No hint data available for this question (card not consumed)',
   QUEST_NOT_ELIGIBLE: 'Quest requirements not yet met',
-  QUEST_ALREADY_CLAIMED: 'Quest reward already claimed'
+  QUEST_ALREADY_CLAIMED: 'Quest reward already claimed',
+  CSRF_INVALID: 'Security session refreshed — please retry your action'
 };
 
 export class ClientApiError extends Error {
@@ -67,20 +81,50 @@ export class ClientApiError extends Error {
   }
 }
 
+export async function apiFetch(url, options = {}, { retryCsrf = true } = {}) {
+  const method = String(options.method || 'GET').toUpperCase();
+  const headers = { ...(options.headers || {}) };
+  if (method !== 'GET' && method !== 'HEAD') {
+    const token = getCsrfToken();
+    if (token && !headers['X-CSRF-Token']) {
+      headers['X-CSRF-Token'] = token;
+    }
+  }
+
+  const res = await fetch(url, {
+    ...options,
+    method,
+    headers,
+    credentials: 'include'
+  });
+
+  if (res.status === 403 && retryCsrf && method !== 'GET' && method !== 'HEAD') {
+    const clone = res.clone();
+    const errBody = await clone.json().catch(() => ({}));
+    if (errBody?.error?.code === 'CSRF_INVALID') {
+      const bootRes = await fetch('/api/v1/bootstrap', { method: 'GET', credentials: 'include' });
+      if (bootRes.ok) {
+        const bootData = await bootRes.json().catch(() => ({}));
+        if (bootData?.csrf) setCsrfToken(bootData.csrf);
+      }
+      return apiFetch(url, options, { retryCsrf: false });
+    }
+  }
+  return res;
+}
+
 async function request(method, path, body = undefined, { idempotent = false } = {}) {
   const headers = {};
   if (body !== undefined) {
     headers['Content-Type'] = 'application/json';
   }
   if (method !== 'GET' && method !== 'HEAD') {
-    if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
     if (idempotent) headers['Idempotency-Key'] = makeUuid();
   }
 
-  const res = await fetch('/api/v1' + path, {
+  const res = await apiFetch('/api/v1' + path, {
     method,
     headers,
-    credentials: 'same-origin',
     body: body !== undefined ? JSON.stringify(body) : undefined
   });
 
@@ -89,6 +133,9 @@ async function request(method, path, body = undefined, { idempotent = false } = 
   if (!res.ok) {
     const code = data?.error?.code || `HTTP_${res.status}`;
     throw new ClientApiError(res.status, code, data?.error || {});
+  }
+  if (path === '/bootstrap' && data?.csrf) {
+    setCsrfToken(data.csrf);
   }
   return data;
 }

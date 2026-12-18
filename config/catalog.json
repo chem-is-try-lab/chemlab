@@ -16,19 +16,21 @@
     "variants": [
       {
         "variant_id": "bench_1",
-        "name": "Cream Wood",
+        "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6DBAC",
-            "roughness": 0.78
+            "color": "#D8AC6E",
+            "roughness": 0.6
           },
           "mat_accent": {
-            "color": "#AA704E"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FFAE54",
-            "emissive": "#FFAE54",
-            "emissiveIntensity": 1.25
+            "color": "#2AC7A5",
+            "emissive": "#1D9C80",
+            "emissiveIntensity": 0.42
           }
         }
       }
@@ -51,19 +53,79 @@
     "variants": [
       {
         "variant_id": "f01_1",
-        "name": "Cream Wood",
+        "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6DBAC",
-            "roughness": 0.78
+            "color": "#D8A86C",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#AA704E"
+            "color": "#7D4F32",
+            "roughness": 0.56
           },
           "mat_liquid": {
-            "color": "#FFAE54",
-            "emissive": "#FFAE54",
-            "emissiveIntensity": 1.25
+            "color": "#2AC7A5",
+            "emissive": "#1D9C80",
+            "emissiveIntensity": 0.36
+          }
+        }
+      },
+      {
+        "variant_id": "f01_2",
+        "name": "Sage Green",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#7EA38A",
+            "roughness": 0.62
+          },
+          "mat_accent": {
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
+          },
+          "mat_liquid": {
+            "color": "#42D9BA",
+            "emissive": "#22A88B",
+            "emissiveIntensity": 0.36
+          }
+        }
+      },
+      {
+        "variant_id": "f01_3",
+        "name": "Mist Blue",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#7CA0BE",
+            "roughness": 0.58
+          },
+          "mat_accent": {
+            "color": "#8EA4BA",
+            "metalness": 0.82,
+            "roughness": 0.28
+          },
+          "mat_liquid": {
+            "color": "#58C4F2",
+            "emissive": "#2A92C4",
+            "emissiveIntensity": 0.36
+          }
+        }
+      },
+      {
+        "variant_id": "f01_4",
+        "name": "Terracotta Red",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#C76B52",
+            "roughness": 0.64
+          },
+          "mat_accent": {
+            "color": "#5B392B",
+            "roughness": 0.56
+          },
+          "mat_liquid": {
+            "color": "#F5915B",
+            "emissive": "#C95E2C",
+            "emissiveIntensity": 0.36
           }
         }
       }
@@ -86,19 +148,79 @@
     "variants": [
       {
         "variant_id": "f02_1",
-        "name": "Cream Wood",
+        "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6DBAC",
-            "roughness": 0.78
+            "color": "#7EA38A",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#AA704E"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FFAE54",
-            "emissive": "#FFAE54",
-            "emissiveIntensity": 1.25
+            "color": "#42D9BA",
+            "emissive": "#22A88B",
+            "emissiveIntensity": 0.36
+          }
+        }
+      },
+      {
+        "variant_id": "f02_2",
+        "name": "Mist Blue",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#7CA0BE",
+            "roughness": 0.58
+          },
+          "mat_accent": {
+            "color": "#8EA4BA",
+            "metalness": 0.82,
+            "roughness": 0.28
+          },
+          "mat_liquid": {
+            "color": "#58C4F2",
+            "emissive": "#2A92C4",
+            "emissiveIntensity": 0.36
+          }
+        }
+      },
+      {
+        "variant_id": "f02_3",
+        "name": "Terracotta Red",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#C76B52",
+            "roughness": 0.64
+          },
+          "mat_accent": {
+            "color": "#5B392B",
+            "roughness": 0.56
+          },
+          "mat_liquid": {
+            "color": "#F5915B",
+            "emissive": "#C95E2C",
+            "emissiveIntensity": 0.36
+          }
+        }
+      },
+      {
+        "variant_id": "f02_4",
+        "name": "Warm Oak Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D8A86C",
+            "roughness": 0.62
+          },
+          "mat_accent": {
+            "color": "#7D4F32",
+            "roughness": 0.56
+          },
+          "mat_liquid": {
+            "color": "#2AC7A5",
+            "emissive": "#1D9C80",
+            "emissiveIntensity": 0.36
           }
         }
       }
@@ -121,19 +243,79 @@
     "variants": [
       {
         "variant_id": "f03_1",
-        "name": "Cream Wood",
+        "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6DBAC",
-            "roughness": 0.78
+            "color": "#7CA0BE",
+            "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#AA704E"
+            "color": "#8EA4BA",
+            "metalness": 0.82,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FFAE54",
-            "emissive": "#FFAE54",
-            "emissiveIntensity": 1.25
+            "color": "#58C4F2",
+            "emissive": "#2A92C4",
+            "emissiveIntensity": 0.36
+          }
+        }
+      },
+      {
+        "variant_id": "f03_2",
+        "name": "Terracotta Red",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#C76B52",
+            "roughness": 0.64
+          },
+          "mat_accent": {
+            "color": "#5B392B",
+            "roughness": 0.56
+          },
+          "mat_liquid": {
+            "color": "#F5915B",
+            "emissive": "#C95E2C",
+            "emissiveIntensity": 0.36
+          }
+        }
+      },
+      {
+        "variant_id": "f03_3",
+        "name": "Warm Oak Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D8A86C",
+            "roughness": 0.62
+          },
+          "mat_accent": {
+            "color": "#7D4F32",
+            "roughness": 0.56
+          },
+          "mat_liquid": {
+            "color": "#2AC7A5",
+            "emissive": "#1D9C80",
+            "emissiveIntensity": 0.36
+          }
+        }
+      },
+      {
+        "variant_id": "f03_4",
+        "name": "Sage Green",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#7EA38A",
+            "roughness": 0.62
+          },
+          "mat_accent": {
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
+          },
+          "mat_liquid": {
+            "color": "#42D9BA",
+            "emissive": "#22A88B",
+            "emissiveIntensity": 0.36
           }
         }
       }
@@ -156,19 +338,79 @@
     "variants": [
       {
         "variant_id": "f04_1",
-        "name": "Cream Wood",
+        "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6DBAC",
-            "roughness": 0.78
+            "color": "#C76B52",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#AA704E"
+            "color": "#5B392B",
+            "roughness": 0.56
           },
           "mat_liquid": {
-            "color": "#FFAE54",
-            "emissive": "#FFAE54",
-            "emissiveIntensity": 1.25
+            "color": "#F5915B",
+            "emissive": "#C95E2C",
+            "emissiveIntensity": 0.36
+          }
+        }
+      },
+      {
+        "variant_id": "f04_2",
+        "name": "Warm Oak Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D8A86C",
+            "roughness": 0.62
+          },
+          "mat_accent": {
+            "color": "#7D4F32",
+            "roughness": 0.56
+          },
+          "mat_liquid": {
+            "color": "#2AC7A5",
+            "emissive": "#1D9C80",
+            "emissiveIntensity": 0.36
+          }
+        }
+      },
+      {
+        "variant_id": "f04_3",
+        "name": "Sage Green",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#7EA38A",
+            "roughness": 0.62
+          },
+          "mat_accent": {
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
+          },
+          "mat_liquid": {
+            "color": "#42D9BA",
+            "emissive": "#22A88B",
+            "emissiveIntensity": 0.36
+          }
+        }
+      },
+      {
+        "variant_id": "f04_4",
+        "name": "Mist Blue",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#7CA0BE",
+            "roughness": 0.58
+          },
+          "mat_accent": {
+            "color": "#8EA4BA",
+            "metalness": 0.82,
+            "roughness": 0.28
+          },
+          "mat_liquid": {
+            "color": "#58C4F2",
+            "emissive": "#2A92C4",
+            "emissiveIntensity": 0.36
           }
         }
       }
@@ -191,19 +433,79 @@
     "variants": [
       {
         "variant_id": "f05_1",
-        "name": "Cream Wood",
+        "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6DBAC",
-            "roughness": 0.78
+            "color": "#D8A86C",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#AA704E"
+            "color": "#7D4F32",
+            "roughness": 0.56
           },
           "mat_liquid": {
-            "color": "#FFAE54",
-            "emissive": "#FFAE54",
-            "emissiveIntensity": 1.25
+            "color": "#2AC7A5",
+            "emissive": "#1D9C80",
+            "emissiveIntensity": 0.36
+          }
+        }
+      },
+      {
+        "variant_id": "f05_2",
+        "name": "Sage Green",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#7EA38A",
+            "roughness": 0.62
+          },
+          "mat_accent": {
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
+          },
+          "mat_liquid": {
+            "color": "#42D9BA",
+            "emissive": "#22A88B",
+            "emissiveIntensity": 0.36
+          }
+        }
+      },
+      {
+        "variant_id": "f05_3",
+        "name": "Mist Blue",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#7CA0BE",
+            "roughness": 0.58
+          },
+          "mat_accent": {
+            "color": "#8EA4BA",
+            "metalness": 0.82,
+            "roughness": 0.28
+          },
+          "mat_liquid": {
+            "color": "#58C4F2",
+            "emissive": "#2A92C4",
+            "emissiveIntensity": 0.36
+          }
+        }
+      },
+      {
+        "variant_id": "f05_4",
+        "name": "Terracotta Red",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#C76B52",
+            "roughness": 0.64
+          },
+          "mat_accent": {
+            "color": "#5B392B",
+            "roughness": 0.56
+          },
+          "mat_liquid": {
+            "color": "#F5915B",
+            "emissive": "#C95E2C",
+            "emissiveIntensity": 0.36
           }
         }
       }
@@ -226,19 +528,79 @@
     "variants": [
       {
         "variant_id": "f06_1",
-        "name": "Cream Wood",
+        "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6DBAC",
-            "roughness": 0.78
+            "color": "#7EA38A",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#AA704E"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FFAE54",
-            "emissive": "#FFAE54",
-            "emissiveIntensity": 1.25
+            "color": "#42D9BA",
+            "emissive": "#22A88B",
+            "emissiveIntensity": 0.36
+          }
+        }
+      },
+      {
+        "variant_id": "f06_2",
+        "name": "Mist Blue",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#7CA0BE",
+            "roughness": 0.58
+          },
+          "mat_accent": {
+            "color": "#8EA4BA",
+            "metalness": 0.82,
+            "roughness": 0.28
+          },
+          "mat_liquid": {
+            "color": "#58C4F2",
+            "emissive": "#2A92C4",
+            "emissiveIntensity": 0.36
+          }
+        }
+      },
+      {
+        "variant_id": "f06_3",
+        "name": "Terracotta Red",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#C76B52",
+            "roughness": 0.64
+          },
+          "mat_accent": {
+            "color": "#5B392B",
+            "roughness": 0.56
+          },
+          "mat_liquid": {
+            "color": "#F5915B",
+            "emissive": "#C95E2C",
+            "emissiveIntensity": 0.36
+          }
+        }
+      },
+      {
+        "variant_id": "f06_4",
+        "name": "Warm Oak Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D8A86C",
+            "roughness": 0.62
+          },
+          "mat_accent": {
+            "color": "#7D4F32",
+            "roughness": 0.56
+          },
+          "mat_liquid": {
+            "color": "#2AC7A5",
+            "emissive": "#1D9C80",
+            "emissiveIntensity": 0.36
           }
         }
       }
@@ -261,19 +623,79 @@
     "variants": [
       {
         "variant_id": "f07_1",
-        "name": "Cream Wood",
+        "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6DBAC",
-            "roughness": 0.78
+            "color": "#7CA0BE",
+            "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#AA704E"
+            "color": "#8EA4BA",
+            "metalness": 0.82,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FFAE54",
-            "emissive": "#FFAE54",
-            "emissiveIntensity": 1.25
+            "color": "#58C4F2",
+            "emissive": "#2A92C4",
+            "emissiveIntensity": 0.36
+          }
+        }
+      },
+      {
+        "variant_id": "f07_2",
+        "name": "Terracotta Red",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#C76B52",
+            "roughness": 0.64
+          },
+          "mat_accent": {
+            "color": "#5B392B",
+            "roughness": 0.56
+          },
+          "mat_liquid": {
+            "color": "#F5915B",
+            "emissive": "#C95E2C",
+            "emissiveIntensity": 0.36
+          }
+        }
+      },
+      {
+        "variant_id": "f07_3",
+        "name": "Warm Oak Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D8A86C",
+            "roughness": 0.62
+          },
+          "mat_accent": {
+            "color": "#7D4F32",
+            "roughness": 0.56
+          },
+          "mat_liquid": {
+            "color": "#2AC7A5",
+            "emissive": "#1D9C80",
+            "emissiveIntensity": 0.36
+          }
+        }
+      },
+      {
+        "variant_id": "f07_4",
+        "name": "Sage Green",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#7EA38A",
+            "roughness": 0.62
+          },
+          "mat_accent": {
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
+          },
+          "mat_liquid": {
+            "color": "#42D9BA",
+            "emissive": "#22A88B",
+            "emissiveIntensity": 0.36
           }
         }
       }
@@ -296,19 +718,79 @@
     "variants": [
       {
         "variant_id": "f08_1",
-        "name": "Cream Wood",
+        "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6DBAC",
-            "roughness": 0.78
+            "color": "#C76B52",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#AA704E"
+            "color": "#5B392B",
+            "roughness": 0.56
           },
           "mat_liquid": {
-            "color": "#FFAE54",
-            "emissive": "#FFAE54",
-            "emissiveIntensity": 1.25
+            "color": "#F5915B",
+            "emissive": "#C95E2C",
+            "emissiveIntensity": 0.36
+          }
+        }
+      },
+      {
+        "variant_id": "f08_2",
+        "name": "Warm Oak Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D8A86C",
+            "roughness": 0.62
+          },
+          "mat_accent": {
+            "color": "#7D4F32",
+            "roughness": 0.56
+          },
+          "mat_liquid": {
+            "color": "#2AC7A5",
+            "emissive": "#1D9C80",
+            "emissiveIntensity": 0.36
+          }
+        }
+      },
+      {
+        "variant_id": "f08_3",
+        "name": "Sage Green",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#7EA38A",
+            "roughness": 0.62
+          },
+          "mat_accent": {
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
+          },
+          "mat_liquid": {
+            "color": "#42D9BA",
+            "emissive": "#22A88B",
+            "emissiveIntensity": 0.36
+          }
+        }
+      },
+      {
+        "variant_id": "f08_4",
+        "name": "Mist Blue",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#7CA0BE",
+            "roughness": 0.58
+          },
+          "mat_accent": {
+            "color": "#8EA4BA",
+            "metalness": 0.82,
+            "roughness": 0.28
+          },
+          "mat_liquid": {
+            "color": "#58C4F2",
+            "emissive": "#2A92C4",
+            "emissiveIntensity": 0.36
           }
         }
       }
@@ -331,19 +813,79 @@
     "variants": [
       {
         "variant_id": "f09_1",
-        "name": "Cream Wood",
+        "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6DBAC",
-            "roughness": 0.78
+            "color": "#D8A86C",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#AA704E"
+            "color": "#7D4F32",
+            "roughness": 0.56
           },
           "mat_liquid": {
-            "color": "#FFAE54",
-            "emissive": "#FFAE54",
-            "emissiveIntensity": 1.25
+            "color": "#2AC7A5",
+            "emissive": "#1D9C80",
+            "emissiveIntensity": 0.36
+          }
+        }
+      },
+      {
+        "variant_id": "f09_2",
+        "name": "Sage Green",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#7EA38A",
+            "roughness": 0.62
+          },
+          "mat_accent": {
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
+          },
+          "mat_liquid": {
+            "color": "#42D9BA",
+            "emissive": "#22A88B",
+            "emissiveIntensity": 0.36
+          }
+        }
+      },
+      {
+        "variant_id": "f09_3",
+        "name": "Mist Blue",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#7CA0BE",
+            "roughness": 0.58
+          },
+          "mat_accent": {
+            "color": "#8EA4BA",
+            "metalness": 0.82,
+            "roughness": 0.28
+          },
+          "mat_liquid": {
+            "color": "#58C4F2",
+            "emissive": "#2A92C4",
+            "emissiveIntensity": 0.36
+          }
+        }
+      },
+      {
+        "variant_id": "f09_4",
+        "name": "Terracotta Red",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#C76B52",
+            "roughness": 0.64
+          },
+          "mat_accent": {
+            "color": "#5B392B",
+            "roughness": 0.56
+          },
+          "mat_liquid": {
+            "color": "#F5915B",
+            "emissive": "#C95E2C",
+            "emissiveIntensity": 0.36
           }
         }
       }
@@ -366,19 +908,79 @@
     "variants": [
       {
         "variant_id": "f10_1",
-        "name": "Cream Wood",
+        "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6DBAC",
-            "roughness": 0.78
+            "color": "#7EA38A",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#AA704E"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FFAE54",
-            "emissive": "#FFAE54",
-            "emissiveIntensity": 1.25
+            "color": "#42D9BA",
+            "emissive": "#22A88B",
+            "emissiveIntensity": 0.36
+          }
+        }
+      },
+      {
+        "variant_id": "f10_2",
+        "name": "Mist Blue",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#7CA0BE",
+            "roughness": 0.58
+          },
+          "mat_accent": {
+            "color": "#8EA4BA",
+            "metalness": 0.82,
+            "roughness": 0.28
+          },
+          "mat_liquid": {
+            "color": "#58C4F2",
+            "emissive": "#2A92C4",
+            "emissiveIntensity": 0.36
+          }
+        }
+      },
+      {
+        "variant_id": "f10_3",
+        "name": "Terracotta Red",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#C76B52",
+            "roughness": 0.64
+          },
+          "mat_accent": {
+            "color": "#5B392B",
+            "roughness": 0.56
+          },
+          "mat_liquid": {
+            "color": "#F5915B",
+            "emissive": "#C95E2C",
+            "emissiveIntensity": 0.36
+          }
+        }
+      },
+      {
+        "variant_id": "f10_4",
+        "name": "Warm Oak Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D8A86C",
+            "roughness": 0.62
+          },
+          "mat_accent": {
+            "color": "#7D4F32",
+            "roughness": 0.56
+          },
+          "mat_liquid": {
+            "color": "#2AC7A5",
+            "emissive": "#1D9C80",
+            "emissiveIntensity": 0.36
           }
         }
       }
@@ -401,19 +1003,79 @@
     "variants": [
       {
         "variant_id": "f11_1",
-        "name": "Cream Wood",
+        "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6DBAC",
-            "roughness": 0.78
+            "color": "#7CA0BE",
+            "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#AA704E"
+            "color": "#8EA4BA",
+            "metalness": 0.82,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FFAE54",
-            "emissive": "#FFAE54",
-            "emissiveIntensity": 1.25
+            "color": "#58C4F2",
+            "emissive": "#2A92C4",
+            "emissiveIntensity": 0.36
+          }
+        }
+      },
+      {
+        "variant_id": "f11_2",
+        "name": "Terracotta Red",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#C76B52",
+            "roughness": 0.64
+          },
+          "mat_accent": {
+            "color": "#5B392B",
+            "roughness": 0.56
+          },
+          "mat_liquid": {
+            "color": "#F5915B",
+            "emissive": "#C95E2C",
+            "emissiveIntensity": 0.36
+          }
+        }
+      },
+      {
+        "variant_id": "f11_3",
+        "name": "Warm Oak Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D8A86C",
+            "roughness": 0.62
+          },
+          "mat_accent": {
+            "color": "#7D4F32",
+            "roughness": 0.56
+          },
+          "mat_liquid": {
+            "color": "#2AC7A5",
+            "emissive": "#1D9C80",
+            "emissiveIntensity": 0.36
+          }
+        }
+      },
+      {
+        "variant_id": "f11_4",
+        "name": "Sage Green",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#7EA38A",
+            "roughness": 0.62
+          },
+          "mat_accent": {
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
+          },
+          "mat_liquid": {
+            "color": "#42D9BA",
+            "emissive": "#22A88B",
+            "emissiveIntensity": 0.36
           }
         }
       }
@@ -436,19 +1098,79 @@
     "variants": [
       {
         "variant_id": "f12_1",
-        "name": "Cream Wood",
+        "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6DBAC",
-            "roughness": 0.78
+            "color": "#C76B52",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#AA704E"
+            "color": "#5B392B",
+            "roughness": 0.56
           },
           "mat_liquid": {
-            "color": "#FFAE54",
-            "emissive": "#FFAE54",
-            "emissiveIntensity": 1.25
+            "color": "#F5915B",
+            "emissive": "#C95E2C",
+            "emissiveIntensity": 0.36
+          }
+        }
+      },
+      {
+        "variant_id": "f12_2",
+        "name": "Warm Oak Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D8A86C",
+            "roughness": 0.62
+          },
+          "mat_accent": {
+            "color": "#7D4F32",
+            "roughness": 0.56
+          },
+          "mat_liquid": {
+            "color": "#2AC7A5",
+            "emissive": "#1D9C80",
+            "emissiveIntensity": 0.36
+          }
+        }
+      },
+      {
+        "variant_id": "f12_3",
+        "name": "Sage Green",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#7EA38A",
+            "roughness": 0.62
+          },
+          "mat_accent": {
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
+          },
+          "mat_liquid": {
+            "color": "#42D9BA",
+            "emissive": "#22A88B",
+            "emissiveIntensity": 0.36
+          }
+        }
+      },
+      {
+        "variant_id": "f12_4",
+        "name": "Mist Blue",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#7CA0BE",
+            "roughness": 0.58
+          },
+          "mat_accent": {
+            "color": "#8EA4BA",
+            "metalness": 0.82,
+            "roughness": 0.28
+          },
+          "mat_liquid": {
+            "color": "#58C4F2",
+            "emissive": "#2A92C4",
+            "emissiveIntensity": 0.36
           }
         }
       }
@@ -471,110 +1193,120 @@
     "variants": [
       {
         "variant_id": "beakers_1",
-        "name": "Cream Wood",
+        "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
             "color": "#F6DBAC",
-            "roughness": 0.78
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#AA704E"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FFAE54",
-            "emissive": "#FFAE54",
-            "emissiveIntensity": 1.25
+            "color": "#2AC7A5",
+            "emissive": "#1D9C80",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "beakers_2",
-        "name": "Mint Fresh",
+        "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#ACDECA",
-            "roughness": 0.64
+            "color": "#7EA38A",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#326E69"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#41EECE",
-            "emissive": "#41EECE",
-            "emissiveIntensity": 1.25
+            "color": "#42D9BA",
+            "emissive": "#22A88B",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "beakers_3",
-        "name": "Sakura Pink",
+        "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6BFCB",
-            "roughness": 0.72
+            "color": "#7CA0BE",
+            "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#974B68"
+            "color": "#9EB3C8",
+            "metalness": 0.82,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FF799E",
-            "emissive": "#FF799E",
-            "emissiveIntensity": 1.25
+            "color": "#58C4F2",
+            "emissive": "#2A92C4",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "beakers_4",
-        "name": "Starry Navy",
+        "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#354D78",
-            "roughness": 0.46
+            "color": "#C76B52",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#EBCB82"
+            "color": "#5B392B",
+            "roughness": 0.56
           },
           "mat_liquid": {
-            "color": "#93B8FF",
-            "emissive": "#93B8FF",
-            "emissiveIntensity": 1.25
+            "color": "#F5915B",
+            "emissive": "#C95E2C",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "beakers_5",
-        "name": "Vintage Walnut",
+        "name": "Deep Indigo",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#815543",
-            "roughness": 0.69
+            "color": "#2F466E",
+            "roughness": 0.52
           },
           "mat_accent": {
-            "color": "#DDB582"
+            "color": "#D4A85B",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#E3FF97",
-            "emissive": "#E3FF97",
-            "emissiveIntensity": 1.25
+            "color": "#6DA4FF",
+            "emissive": "#3D72D6",
+            "emissiveIntensity": 0.45
           }
         }
       },
       {
         "variant_id": "beakers_6",
-        "name": "Clear Lab",
+        "name": "Walnut Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C9E8F6",
-            "roughness": 0.22,
-            "opacity": 0.73
+            "color": "#6D4837",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#668599"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#75F4FF",
-            "emissive": "#75F4FF",
-            "emissiveIntensity": 1.25
+            "color": "#A3D966",
+            "emissive": "#6BA334",
+            "emissiveIntensity": 0.4
           }
         }
       }
@@ -597,110 +1329,120 @@
     "variants": [
       {
         "variant_id": "lamp_1",
-        "name": "Cream Wood",
+        "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6DBAC",
-            "roughness": 0.78
+            "color": "#D8AC6E",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#AA704E"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FFAE54",
-            "emissive": "#FFAE54",
-            "emissiveIntensity": 1.25
+            "color": "#2AC7A5",
+            "emissive": "#1D9C80",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "lamp_2",
-        "name": "Mint Fresh",
+        "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#ACDECA",
-            "roughness": 0.64
+            "color": "#7EA38A",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#326E69"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#41EECE",
-            "emissive": "#41EECE",
-            "emissiveIntensity": 1.25
+            "color": "#42D9BA",
+            "emissive": "#22A88B",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "lamp_3",
-        "name": "Sakura Pink",
+        "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6BFCB",
-            "roughness": 0.72
+            "color": "#7CA0BE",
+            "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#974B68"
+            "color": "#9EB3C8",
+            "metalness": 0.82,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FF799E",
-            "emissive": "#FF799E",
-            "emissiveIntensity": 1.25
+            "color": "#58C4F2",
+            "emissive": "#2A92C4",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "lamp_4",
-        "name": "Starry Navy",
+        "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#354D78",
-            "roughness": 0.46
+            "color": "#C76B52",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#EBCB82"
+            "color": "#5B392B",
+            "roughness": 0.56
           },
           "mat_liquid": {
-            "color": "#93B8FF",
-            "emissive": "#93B8FF",
-            "emissiveIntensity": 1.25
+            "color": "#F5915B",
+            "emissive": "#C95E2C",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "lamp_5",
-        "name": "Vintage Walnut",
+        "name": "Deep Indigo",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#815543",
-            "roughness": 0.69
+            "color": "#2F466E",
+            "roughness": 0.52
           },
           "mat_accent": {
-            "color": "#DDB582"
+            "color": "#D4A85B",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#E3FF97",
-            "emissive": "#E3FF97",
-            "emissiveIntensity": 1.25
+            "color": "#6DA4FF",
+            "emissive": "#3D72D6",
+            "emissiveIntensity": 0.45
           }
         }
       },
       {
         "variant_id": "lamp_6",
-        "name": "Clear Lab",
+        "name": "Walnut Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C9E8F6",
-            "roughness": 0.22,
-            "opacity": 0.73
+            "color": "#6D4837",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#668599"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#75F4FF",
-            "emissive": "#75F4FF",
-            "emissiveIntensity": 1.25
+            "color": "#A3D966",
+            "emissive": "#6BA334",
+            "emissiveIntensity": 0.4
           }
         }
       }
@@ -723,110 +1465,120 @@
     "variants": [
       {
         "variant_id": "trolley_1",
-        "name": "Cream Wood",
+        "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6DBAC",
-            "roughness": 0.78
+            "color": "#D8AC6E",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#AA704E"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FFAE54",
-            "emissive": "#FFAE54",
-            "emissiveIntensity": 1.25
+            "color": "#2AC7A5",
+            "emissive": "#1D9C80",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "trolley_2",
-        "name": "Mint Fresh",
+        "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#ACDECA",
-            "roughness": 0.64
+            "color": "#7EA38A",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#326E69"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#41EECE",
-            "emissive": "#41EECE",
-            "emissiveIntensity": 1.25
+            "color": "#42D9BA",
+            "emissive": "#22A88B",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "trolley_3",
-        "name": "Sakura Pink",
+        "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6BFCB",
-            "roughness": 0.72
+            "color": "#7CA0BE",
+            "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#974B68"
+            "color": "#9EB3C8",
+            "metalness": 0.82,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FF799E",
-            "emissive": "#FF799E",
-            "emissiveIntensity": 1.25
+            "color": "#58C4F2",
+            "emissive": "#2A92C4",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "trolley_4",
-        "name": "Starry Navy",
+        "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#354D78",
-            "roughness": 0.46
+            "color": "#C76B52",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#EBCB82"
+            "color": "#5B392B",
+            "roughness": 0.56
           },
           "mat_liquid": {
-            "color": "#93B8FF",
-            "emissive": "#93B8FF",
-            "emissiveIntensity": 1.25
+            "color": "#F5915B",
+            "emissive": "#C95E2C",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "trolley_5",
-        "name": "Vintage Walnut",
+        "name": "Deep Indigo",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#815543",
-            "roughness": 0.69
+            "color": "#2F466E",
+            "roughness": 0.52
           },
           "mat_accent": {
-            "color": "#DDB582"
+            "color": "#D4A85B",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#E3FF97",
-            "emissive": "#E3FF97",
-            "emissiveIntensity": 1.25
+            "color": "#6DA4FF",
+            "emissive": "#3D72D6",
+            "emissiveIntensity": 0.45
           }
         }
       },
       {
         "variant_id": "trolley_6",
-        "name": "Clear Lab",
+        "name": "Walnut Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C9E8F6",
-            "roughness": 0.22,
-            "opacity": 0.73
+            "color": "#6D4837",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#668599"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#75F4FF",
-            "emissive": "#75F4FF",
-            "emissiveIntensity": 1.25
+            "color": "#A3D966",
+            "emissive": "#6BA334",
+            "emissiveIntensity": 0.4
           }
         }
       }
@@ -849,110 +1601,120 @@
     "variants": [
       {
         "variant_id": "scope_1",
-        "name": "Cream Wood",
+        "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6DBAC",
-            "roughness": 0.78
+            "color": "#D8AC6E",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#AA704E"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FFAE54",
-            "emissive": "#FFAE54",
-            "emissiveIntensity": 1.25
+            "color": "#2AC7A5",
+            "emissive": "#1D9C80",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "scope_2",
-        "name": "Mint Fresh",
+        "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#ACDECA",
-            "roughness": 0.64
+            "color": "#7EA38A",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#326E69"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#41EECE",
-            "emissive": "#41EECE",
-            "emissiveIntensity": 1.25
+            "color": "#42D9BA",
+            "emissive": "#22A88B",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "scope_3",
-        "name": "Sakura Pink",
+        "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6BFCB",
-            "roughness": 0.72
+            "color": "#7CA0BE",
+            "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#974B68"
+            "color": "#9EB3C8",
+            "metalness": 0.82,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FF799E",
-            "emissive": "#FF799E",
-            "emissiveIntensity": 1.25
+            "color": "#58C4F2",
+            "emissive": "#2A92C4",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "scope_4",
-        "name": "Starry Navy",
+        "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#354D78",
-            "roughness": 0.46
+            "color": "#C76B52",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#EBCB82"
+            "color": "#5B392B",
+            "roughness": 0.56
           },
           "mat_liquid": {
-            "color": "#93B8FF",
-            "emissive": "#93B8FF",
-            "emissiveIntensity": 1.25
+            "color": "#F5915B",
+            "emissive": "#C95E2C",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "scope_5",
-        "name": "Vintage Walnut",
+        "name": "Deep Indigo",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#815543",
-            "roughness": 0.69
+            "color": "#2F466E",
+            "roughness": 0.52
           },
           "mat_accent": {
-            "color": "#DDB582"
+            "color": "#D4A85B",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#E3FF97",
-            "emissive": "#E3FF97",
-            "emissiveIntensity": 1.25
+            "color": "#6DA4FF",
+            "emissive": "#3D72D6",
+            "emissiveIntensity": 0.45
           }
         }
       },
       {
         "variant_id": "scope_6",
-        "name": "Clear Lab",
+        "name": "Walnut Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C9E8F6",
-            "roughness": 0.22,
-            "opacity": 0.73
+            "color": "#6D4837",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#668599"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#75F4FF",
-            "emissive": "#75F4FF",
-            "emissiveIntensity": 1.25
+            "color": "#A3D966",
+            "emissive": "#6BA334",
+            "emissiveIntensity": 0.4
           }
         }
       }
@@ -975,110 +1737,120 @@
     "variants": [
       {
         "variant_id": "titrate_1",
-        "name": "Cream Wood",
+        "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6DBAC",
-            "roughness": 0.78
+            "color": "#D8AC6E",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#AA704E"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FFAE54",
-            "emissive": "#FFAE54",
-            "emissiveIntensity": 1.25
+            "color": "#2AC7A5",
+            "emissive": "#1D9C80",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "titrate_2",
-        "name": "Mint Fresh",
+        "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#ACDECA",
-            "roughness": 0.64
+            "color": "#7EA38A",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#326E69"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#41EECE",
-            "emissive": "#41EECE",
-            "emissiveIntensity": 1.25
+            "color": "#42D9BA",
+            "emissive": "#22A88B",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "titrate_3",
-        "name": "Sakura Pink",
+        "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6BFCB",
-            "roughness": 0.72
+            "color": "#7CA0BE",
+            "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#974B68"
+            "color": "#9EB3C8",
+            "metalness": 0.82,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FF799E",
-            "emissive": "#FF799E",
-            "emissiveIntensity": 1.25
+            "color": "#58C4F2",
+            "emissive": "#2A92C4",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "titrate_4",
-        "name": "Starry Navy",
+        "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#354D78",
-            "roughness": 0.46
+            "color": "#C76B52",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#EBCB82"
+            "color": "#5B392B",
+            "roughness": 0.56
           },
           "mat_liquid": {
-            "color": "#93B8FF",
-            "emissive": "#93B8FF",
-            "emissiveIntensity": 1.25
+            "color": "#F5915B",
+            "emissive": "#C95E2C",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "titrate_5",
-        "name": "Vintage Walnut",
+        "name": "Deep Indigo",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#815543",
-            "roughness": 0.69
+            "color": "#2F466E",
+            "roughness": 0.52
           },
           "mat_accent": {
-            "color": "#DDB582"
+            "color": "#D4A85B",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#E3FF97",
-            "emissive": "#E3FF97",
-            "emissiveIntensity": 1.25
+            "color": "#6DA4FF",
+            "emissive": "#3D72D6",
+            "emissiveIntensity": 0.45
           }
         }
       },
       {
         "variant_id": "titrate_6",
-        "name": "Clear Lab",
+        "name": "Walnut Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C9E8F6",
-            "roughness": 0.22,
-            "opacity": 0.73
+            "color": "#6D4837",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#668599"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#75F4FF",
-            "emissive": "#75F4FF",
-            "emissiveIntensity": 1.25
+            "color": "#A3D966",
+            "emissive": "#6BA334",
+            "emissiveIntensity": 0.4
           }
         }
       }
@@ -1101,110 +1873,120 @@
     "variants": [
       {
         "variant_id": "sink_1",
-        "name": "Cream Wood",
+        "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6DBAC",
-            "roughness": 0.78
+            "color": "#D8AC6E",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#AA704E"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FFAE54",
-            "emissive": "#FFAE54",
-            "emissiveIntensity": 1.25
+            "color": "#2AC7A5",
+            "emissive": "#1D9C80",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "sink_2",
-        "name": "Mint Fresh",
+        "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#ACDECA",
-            "roughness": 0.64
+            "color": "#7EA38A",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#326E69"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#41EECE",
-            "emissive": "#41EECE",
-            "emissiveIntensity": 1.25
+            "color": "#42D9BA",
+            "emissive": "#22A88B",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "sink_3",
-        "name": "Sakura Pink",
+        "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6BFCB",
-            "roughness": 0.72
+            "color": "#7CA0BE",
+            "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#974B68"
+            "color": "#9EB3C8",
+            "metalness": 0.82,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FF799E",
-            "emissive": "#FF799E",
-            "emissiveIntensity": 1.25
+            "color": "#58C4F2",
+            "emissive": "#2A92C4",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "sink_4",
-        "name": "Starry Navy",
+        "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#354D78",
-            "roughness": 0.46
+            "color": "#C76B52",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#EBCB82"
+            "color": "#5B392B",
+            "roughness": 0.56
           },
           "mat_liquid": {
-            "color": "#93B8FF",
-            "emissive": "#93B8FF",
-            "emissiveIntensity": 1.25
+            "color": "#F5915B",
+            "emissive": "#C95E2C",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "sink_5",
-        "name": "Vintage Walnut",
+        "name": "Deep Indigo",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#815543",
-            "roughness": 0.69
+            "color": "#2F466E",
+            "roughness": 0.52
           },
           "mat_accent": {
-            "color": "#DDB582"
+            "color": "#D4A85B",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#E3FF97",
-            "emissive": "#E3FF97",
-            "emissiveIntensity": 1.25
+            "color": "#6DA4FF",
+            "emissive": "#3D72D6",
+            "emissiveIntensity": 0.45
           }
         }
       },
       {
         "variant_id": "sink_6",
-        "name": "Clear Lab",
+        "name": "Walnut Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C9E8F6",
-            "roughness": 0.22,
-            "opacity": 0.73
+            "color": "#6D4837",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#668599"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#75F4FF",
-            "emissive": "#75F4FF",
-            "emissiveIntensity": 1.25
+            "color": "#A3D966",
+            "emissive": "#6BA334",
+            "emissiveIntensity": 0.4
           }
         }
       }
@@ -1227,110 +2009,120 @@
     "variants": [
       {
         "variant_id": "shelf_1",
-        "name": "Cream Wood",
+        "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6DBAC",
-            "roughness": 0.78
+            "color": "#D8AC6E",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#AA704E"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FFAE54",
-            "emissive": "#FFAE54",
-            "emissiveIntensity": 1.25
+            "color": "#2AC7A5",
+            "emissive": "#1D9C80",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "shelf_2",
-        "name": "Mint Fresh",
+        "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#ACDECA",
-            "roughness": 0.64
+            "color": "#7EA38A",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#326E69"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#41EECE",
-            "emissive": "#41EECE",
-            "emissiveIntensity": 1.25
+            "color": "#42D9BA",
+            "emissive": "#22A88B",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "shelf_3",
-        "name": "Sakura Pink",
+        "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6BFCB",
-            "roughness": 0.72
+            "color": "#7CA0BE",
+            "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#974B68"
+            "color": "#9EB3C8",
+            "metalness": 0.82,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FF799E",
-            "emissive": "#FF799E",
-            "emissiveIntensity": 1.25
+            "color": "#58C4F2",
+            "emissive": "#2A92C4",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "shelf_4",
-        "name": "Starry Navy",
+        "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#354D78",
-            "roughness": 0.46
+            "color": "#C76B52",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#EBCB82"
+            "color": "#5B392B",
+            "roughness": 0.56
           },
           "mat_liquid": {
-            "color": "#93B8FF",
-            "emissive": "#93B8FF",
-            "emissiveIntensity": 1.25
+            "color": "#F5915B",
+            "emissive": "#C95E2C",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "shelf_5",
-        "name": "Vintage Walnut",
+        "name": "Deep Indigo",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#815543",
-            "roughness": 0.69
+            "color": "#2F466E",
+            "roughness": 0.52
           },
           "mat_accent": {
-            "color": "#DDB582"
+            "color": "#D4A85B",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#E3FF97",
-            "emissive": "#E3FF97",
-            "emissiveIntensity": 1.25
+            "color": "#6DA4FF",
+            "emissive": "#3D72D6",
+            "emissiveIntensity": 0.45
           }
         }
       },
       {
         "variant_id": "shelf_6",
-        "name": "Clear Lab",
+        "name": "Walnut Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C9E8F6",
-            "roughness": 0.22,
-            "opacity": 0.73
+            "color": "#6D4837",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#668599"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#75F4FF",
-            "emissive": "#75F4FF",
-            "emissiveIntensity": 1.25
+            "color": "#A3D966",
+            "emissive": "#6BA334",
+            "emissiveIntensity": 0.4
           }
         }
       }
@@ -1353,110 +2145,120 @@
     "variants": [
       {
         "variant_id": "sofa_1",
-        "name": "Cream Wood",
+        "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6DBAC",
-            "roughness": 0.78
+            "color": "#D8AC6E",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#AA704E"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FFAE54",
-            "emissive": "#FFAE54",
-            "emissiveIntensity": 1.25
+            "color": "#2AC7A5",
+            "emissive": "#1D9C80",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "sofa_2",
-        "name": "Mint Fresh",
+        "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#ACDECA",
-            "roughness": 0.64
+            "color": "#7EA38A",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#326E69"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#41EECE",
-            "emissive": "#41EECE",
-            "emissiveIntensity": 1.25
+            "color": "#42D9BA",
+            "emissive": "#22A88B",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "sofa_3",
-        "name": "Sakura Pink",
+        "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6BFCB",
-            "roughness": 0.72
+            "color": "#7CA0BE",
+            "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#974B68"
+            "color": "#9EB3C8",
+            "metalness": 0.82,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FF799E",
-            "emissive": "#FF799E",
-            "emissiveIntensity": 1.25
+            "color": "#58C4F2",
+            "emissive": "#2A92C4",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "sofa_4",
-        "name": "Starry Navy",
+        "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#354D78",
-            "roughness": 0.46
+            "color": "#C76B52",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#EBCB82"
+            "color": "#5B392B",
+            "roughness": 0.56
           },
           "mat_liquid": {
-            "color": "#93B8FF",
-            "emissive": "#93B8FF",
-            "emissiveIntensity": 1.25
+            "color": "#F5915B",
+            "emissive": "#C95E2C",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "sofa_5",
-        "name": "Vintage Walnut",
+        "name": "Deep Indigo",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#815543",
-            "roughness": 0.69
+            "color": "#2F466E",
+            "roughness": 0.52
           },
           "mat_accent": {
-            "color": "#DDB582"
+            "color": "#D4A85B",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#E3FF97",
-            "emissive": "#E3FF97",
-            "emissiveIntensity": 1.25
+            "color": "#6DA4FF",
+            "emissive": "#3D72D6",
+            "emissiveIntensity": 0.45
           }
         }
       },
       {
         "variant_id": "sofa_6",
-        "name": "Clear Lab",
+        "name": "Walnut Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C9E8F6",
-            "roughness": 0.22,
-            "opacity": 0.73
+            "color": "#6D4837",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#668599"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#75F4FF",
-            "emissive": "#75F4FF",
-            "emissiveIntensity": 1.25
+            "color": "#A3D966",
+            "emissive": "#6BA334",
+            "emissiveIntensity": 0.4
           }
         }
       }
@@ -1479,110 +2281,120 @@
     "variants": [
       {
         "variant_id": "cabinet_1",
-        "name": "Cream Wood",
+        "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6DBAC",
-            "roughness": 0.78
+            "color": "#D8AC6E",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#AA704E"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FFAE54",
-            "emissive": "#FFAE54",
-            "emissiveIntensity": 1.25
+            "color": "#2AC7A5",
+            "emissive": "#1D9C80",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "cabinet_2",
-        "name": "Mint Fresh",
+        "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#ACDECA",
-            "roughness": 0.64
+            "color": "#7EA38A",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#326E69"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#41EECE",
-            "emissive": "#41EECE",
-            "emissiveIntensity": 1.25
+            "color": "#42D9BA",
+            "emissive": "#22A88B",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "cabinet_3",
-        "name": "Sakura Pink",
+        "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6BFCB",
-            "roughness": 0.72
+            "color": "#7CA0BE",
+            "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#974B68"
+            "color": "#9EB3C8",
+            "metalness": 0.82,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FF799E",
-            "emissive": "#FF799E",
-            "emissiveIntensity": 1.25
+            "color": "#58C4F2",
+            "emissive": "#2A92C4",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "cabinet_4",
-        "name": "Starry Navy",
+        "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#354D78",
-            "roughness": 0.46
+            "color": "#C76B52",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#EBCB82"
+            "color": "#5B392B",
+            "roughness": 0.56
           },
           "mat_liquid": {
-            "color": "#93B8FF",
-            "emissive": "#93B8FF",
-            "emissiveIntensity": 1.25
+            "color": "#F5915B",
+            "emissive": "#C95E2C",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "cabinet_5",
-        "name": "Vintage Walnut",
+        "name": "Deep Indigo",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#815543",
-            "roughness": 0.69
+            "color": "#2F466E",
+            "roughness": 0.52
           },
           "mat_accent": {
-            "color": "#DDB582"
+            "color": "#D4A85B",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#E3FF97",
-            "emissive": "#E3FF97",
-            "emissiveIntensity": 1.25
+            "color": "#6DA4FF",
+            "emissive": "#3D72D6",
+            "emissiveIntensity": 0.45
           }
         }
       },
       {
         "variant_id": "cabinet_6",
-        "name": "Clear Lab",
+        "name": "Walnut Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C9E8F6",
-            "roughness": 0.22,
-            "opacity": 0.73
+            "color": "#6D4837",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#668599"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#75F4FF",
-            "emissive": "#75F4FF",
-            "emissiveIntensity": 1.25
+            "color": "#A3D966",
+            "emissive": "#6BA334",
+            "emissiveIntensity": 0.4
           }
         }
       }
@@ -1605,110 +2417,120 @@
     "variants": [
       {
         "variant_id": "prism_1",
-        "name": "Cream Wood",
+        "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6DBAC",
-            "roughness": 0.78
+            "color": "#D8AC6E",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#AA704E"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FFAE54",
-            "emissive": "#FFAE54",
-            "emissiveIntensity": 1.25
+            "color": "#2AC7A5",
+            "emissive": "#1D9C80",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "prism_2",
-        "name": "Mint Fresh",
+        "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#ACDECA",
-            "roughness": 0.64
+            "color": "#7EA38A",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#326E69"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#41EECE",
-            "emissive": "#41EECE",
-            "emissiveIntensity": 1.25
+            "color": "#42D9BA",
+            "emissive": "#22A88B",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "prism_3",
-        "name": "Sakura Pink",
+        "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6BFCB",
-            "roughness": 0.72
+            "color": "#7CA0BE",
+            "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#974B68"
+            "color": "#9EB3C8",
+            "metalness": 0.82,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FF799E",
-            "emissive": "#FF799E",
-            "emissiveIntensity": 1.25
+            "color": "#58C4F2",
+            "emissive": "#2A92C4",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "prism_4",
-        "name": "Starry Navy",
+        "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#354D78",
-            "roughness": 0.46
+            "color": "#C76B52",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#EBCB82"
+            "color": "#5B392B",
+            "roughness": 0.56
           },
           "mat_liquid": {
-            "color": "#93B8FF",
-            "emissive": "#93B8FF",
-            "emissiveIntensity": 1.25
+            "color": "#F5915B",
+            "emissive": "#C95E2C",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "prism_5",
-        "name": "Vintage Walnut",
+        "name": "Deep Indigo",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#815543",
-            "roughness": 0.69
+            "color": "#2F466E",
+            "roughness": 0.52
           },
           "mat_accent": {
-            "color": "#DDB582"
+            "color": "#D4A85B",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#E3FF97",
-            "emissive": "#E3FF97",
-            "emissiveIntensity": 1.25
+            "color": "#6DA4FF",
+            "emissive": "#3D72D6",
+            "emissiveIntensity": 0.45
           }
         }
       },
       {
         "variant_id": "prism_6",
-        "name": "Clear Lab",
+        "name": "Walnut Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C9E8F6",
-            "roughness": 0.22,
-            "opacity": 0.73
+            "color": "#6D4837",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#668599"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#75F4FF",
-            "emissive": "#75F4FF",
-            "emissiveIntensity": 1.25
+            "color": "#A3D966",
+            "emissive": "#6BA334",
+            "emissiveIntensity": 0.4
           }
         }
       }
@@ -1731,110 +2553,120 @@
     "variants": [
       {
         "variant_id": "hood_1",
-        "name": "Cream Wood",
+        "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6DBAC",
-            "roughness": 0.78
+            "color": "#D8AC6E",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#AA704E"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FFAE54",
-            "emissive": "#FFAE54",
-            "emissiveIntensity": 1.25
+            "color": "#2AC7A5",
+            "emissive": "#1D9C80",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "hood_2",
-        "name": "Mint Fresh",
+        "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#ACDECA",
-            "roughness": 0.64
+            "color": "#7EA38A",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#326E69"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#41EECE",
-            "emissive": "#41EECE",
-            "emissiveIntensity": 1.25
+            "color": "#42D9BA",
+            "emissive": "#22A88B",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "hood_3",
-        "name": "Sakura Pink",
+        "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6BFCB",
-            "roughness": 0.72
+            "color": "#7CA0BE",
+            "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#974B68"
+            "color": "#9EB3C8",
+            "metalness": 0.82,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FF799E",
-            "emissive": "#FF799E",
-            "emissiveIntensity": 1.25
+            "color": "#58C4F2",
+            "emissive": "#2A92C4",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "hood_4",
-        "name": "Starry Navy",
+        "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#354D78",
-            "roughness": 0.46
+            "color": "#C76B52",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#EBCB82"
+            "color": "#5B392B",
+            "roughness": 0.56
           },
           "mat_liquid": {
-            "color": "#93B8FF",
-            "emissive": "#93B8FF",
-            "emissiveIntensity": 1.25
+            "color": "#F5915B",
+            "emissive": "#C95E2C",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "hood_5",
-        "name": "Vintage Walnut",
+        "name": "Deep Indigo",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#815543",
-            "roughness": 0.69
+            "color": "#2F466E",
+            "roughness": 0.52
           },
           "mat_accent": {
-            "color": "#DDB582"
+            "color": "#D4A85B",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#E3FF97",
-            "emissive": "#E3FF97",
-            "emissiveIntensity": 1.25
+            "color": "#6DA4FF",
+            "emissive": "#3D72D6",
+            "emissiveIntensity": 0.45
           }
         }
       },
       {
         "variant_id": "hood_6",
-        "name": "Clear Lab",
+        "name": "Walnut Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C9E8F6",
-            "roughness": 0.22,
-            "opacity": 0.73
+            "color": "#6D4837",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#668599"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#75F4FF",
-            "emissive": "#75F4FF",
-            "emissiveIntensity": 1.25
+            "color": "#A3D966",
+            "emissive": "#6BA334",
+            "emissiveIntensity": 0.4
           }
         }
       }
@@ -1857,110 +2689,120 @@
     "variants": [
       {
         "variant_id": "observatory_1",
-        "name": "Cream Wood",
+        "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6DBAC",
-            "roughness": 0.78
+            "color": "#D8AC6E",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#AA704E"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FFAE54",
-            "emissive": "#FFAE54",
-            "emissiveIntensity": 1.25
+            "color": "#2AC7A5",
+            "emissive": "#1D9C80",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "observatory_2",
-        "name": "Mint Fresh",
+        "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#ACDECA",
-            "roughness": 0.64
+            "color": "#7EA38A",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#326E69"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#41EECE",
-            "emissive": "#41EECE",
-            "emissiveIntensity": 1.25
+            "color": "#42D9BA",
+            "emissive": "#22A88B",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "observatory_3",
-        "name": "Sakura Pink",
+        "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6BFCB",
-            "roughness": 0.72
+            "color": "#7CA0BE",
+            "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#974B68"
+            "color": "#9EB3C8",
+            "metalness": 0.82,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FF799E",
-            "emissive": "#FF799E",
-            "emissiveIntensity": 1.25
+            "color": "#58C4F2",
+            "emissive": "#2A92C4",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "observatory_4",
-        "name": "Starry Navy",
+        "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#354D78",
-            "roughness": 0.46
+            "color": "#C76B52",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#EBCB82"
+            "color": "#5B392B",
+            "roughness": 0.56
           },
           "mat_liquid": {
-            "color": "#93B8FF",
-            "emissive": "#93B8FF",
-            "emissiveIntensity": 1.25
+            "color": "#F5915B",
+            "emissive": "#C95E2C",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "observatory_5",
-        "name": "Vintage Walnut",
+        "name": "Deep Indigo",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#815543",
-            "roughness": 0.69
+            "color": "#2F466E",
+            "roughness": 0.52
           },
           "mat_accent": {
-            "color": "#DDB582"
+            "color": "#D4A85B",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#E3FF97",
-            "emissive": "#E3FF97",
-            "emissiveIntensity": 1.25
+            "color": "#6DA4FF",
+            "emissive": "#3D72D6",
+            "emissiveIntensity": 0.45
           }
         }
       },
       {
         "variant_id": "observatory_6",
-        "name": "Clear Lab",
+        "name": "Walnut Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C9E8F6",
-            "roughness": 0.22,
-            "opacity": 0.73
+            "color": "#6D4837",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#668599"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#75F4FF",
-            "emissive": "#75F4FF",
-            "emissiveIntensity": 1.25
+            "color": "#A3D966",
+            "emissive": "#6BA334",
+            "emissiveIntensity": 0.4
           }
         }
       }
@@ -1983,110 +2825,120 @@
     "variants": [
       {
         "variant_id": "a1_1",
-        "name": "Cream Wood",
+        "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6DBAC",
-            "roughness": 0.78
+            "color": "#D8AC6E",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#AA704E"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FFAE54",
-            "emissive": "#FFAE54",
-            "emissiveIntensity": 1.25
+            "color": "#2AC7A5",
+            "emissive": "#1D9C80",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "a1_2",
-        "name": "Mint Fresh",
+        "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#ACDECA",
-            "roughness": 0.64
+            "color": "#7EA38A",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#326E69"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#41EECE",
-            "emissive": "#41EECE",
-            "emissiveIntensity": 1.25
+            "color": "#42D9BA",
+            "emissive": "#22A88B",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "a1_3",
-        "name": "Sakura Pink",
+        "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6BFCB",
-            "roughness": 0.72
+            "color": "#7CA0BE",
+            "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#974B68"
+            "color": "#9EB3C8",
+            "metalness": 0.82,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FF799E",
-            "emissive": "#FF799E",
-            "emissiveIntensity": 1.25
+            "color": "#58C4F2",
+            "emissive": "#2A92C4",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "a1_4",
-        "name": "Starry Navy",
+        "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#354D78",
-            "roughness": 0.46
+            "color": "#C76B52",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#EBCB82"
+            "color": "#5B392B",
+            "roughness": 0.56
           },
           "mat_liquid": {
-            "color": "#93B8FF",
-            "emissive": "#93B8FF",
-            "emissiveIntensity": 1.25
+            "color": "#F5915B",
+            "emissive": "#C95E2C",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "a1_5",
-        "name": "Vintage Walnut",
+        "name": "Deep Indigo",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#815543",
-            "roughness": 0.69
+            "color": "#2F466E",
+            "roughness": 0.52
           },
           "mat_accent": {
-            "color": "#DDB582"
+            "color": "#D4A85B",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#E3FF97",
-            "emissive": "#E3FF97",
-            "emissiveIntensity": 1.25
+            "color": "#6DA4FF",
+            "emissive": "#3D72D6",
+            "emissiveIntensity": 0.45
           }
         }
       },
       {
         "variant_id": "a1_6",
-        "name": "Clear Lab",
+        "name": "Walnut Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C9E8F6",
-            "roughness": 0.22,
-            "opacity": 0.73
+            "color": "#6D4837",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#668599"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#75F4FF",
-            "emissive": "#75F4FF",
-            "emissiveIntensity": 1.25
+            "color": "#A3D966",
+            "emissive": "#6BA334",
+            "emissiveIntensity": 0.4
           }
         }
       }
@@ -2109,110 +2961,120 @@
     "variants": [
       {
         "variant_id": "a2_1",
-        "name": "Cream Wood",
+        "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6DBAC",
-            "roughness": 0.78
+            "color": "#D8AC6E",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#AA704E"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FFAE54",
-            "emissive": "#FFAE54",
-            "emissiveIntensity": 1.25
+            "color": "#2AC7A5",
+            "emissive": "#1D9C80",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "a2_2",
-        "name": "Mint Fresh",
+        "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#ACDECA",
-            "roughness": 0.64
+            "color": "#7EA38A",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#326E69"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#41EECE",
-            "emissive": "#41EECE",
-            "emissiveIntensity": 1.25
+            "color": "#42D9BA",
+            "emissive": "#22A88B",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "a2_3",
-        "name": "Sakura Pink",
+        "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6BFCB",
-            "roughness": 0.72
+            "color": "#7CA0BE",
+            "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#974B68"
+            "color": "#9EB3C8",
+            "metalness": 0.82,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FF799E",
-            "emissive": "#FF799E",
-            "emissiveIntensity": 1.25
+            "color": "#58C4F2",
+            "emissive": "#2A92C4",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "a2_4",
-        "name": "Starry Navy",
+        "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#354D78",
-            "roughness": 0.46
+            "color": "#C76B52",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#EBCB82"
+            "color": "#5B392B",
+            "roughness": 0.56
           },
           "mat_liquid": {
-            "color": "#93B8FF",
-            "emissive": "#93B8FF",
-            "emissiveIntensity": 1.25
+            "color": "#F5915B",
+            "emissive": "#C95E2C",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "a2_5",
-        "name": "Vintage Walnut",
+        "name": "Deep Indigo",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#815543",
-            "roughness": 0.69
+            "color": "#2F466E",
+            "roughness": 0.52
           },
           "mat_accent": {
-            "color": "#DDB582"
+            "color": "#D4A85B",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#E3FF97",
-            "emissive": "#E3FF97",
-            "emissiveIntensity": 1.25
+            "color": "#6DA4FF",
+            "emissive": "#3D72D6",
+            "emissiveIntensity": 0.45
           }
         }
       },
       {
         "variant_id": "a2_6",
-        "name": "Clear Lab",
+        "name": "Walnut Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C9E8F6",
-            "roughness": 0.22,
-            "opacity": 0.73
+            "color": "#6D4837",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#668599"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#75F4FF",
-            "emissive": "#75F4FF",
-            "emissiveIntensity": 1.25
+            "color": "#A3D966",
+            "emissive": "#6BA334",
+            "emissiveIntensity": 0.4
           }
         }
       }
@@ -2235,110 +3097,120 @@
     "variants": [
       {
         "variant_id": "a3_1",
-        "name": "Cream Wood",
+        "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6DBAC",
-            "roughness": 0.78
+            "color": "#D8AC6E",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#AA704E"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FFAE54",
-            "emissive": "#FFAE54",
-            "emissiveIntensity": 1.25
+            "color": "#2AC7A5",
+            "emissive": "#1D9C80",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "a3_2",
-        "name": "Mint Fresh",
+        "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#ACDECA",
-            "roughness": 0.64
+            "color": "#7EA38A",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#326E69"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#41EECE",
-            "emissive": "#41EECE",
-            "emissiveIntensity": 1.25
+            "color": "#42D9BA",
+            "emissive": "#22A88B",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "a3_3",
-        "name": "Sakura Pink",
+        "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6BFCB",
-            "roughness": 0.72
+            "color": "#7CA0BE",
+            "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#974B68"
+            "color": "#9EB3C8",
+            "metalness": 0.82,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FF799E",
-            "emissive": "#FF799E",
-            "emissiveIntensity": 1.25
+            "color": "#58C4F2",
+            "emissive": "#2A92C4",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "a3_4",
-        "name": "Starry Navy",
+        "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#354D78",
-            "roughness": 0.46
+            "color": "#C76B52",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#EBCB82"
+            "color": "#5B392B",
+            "roughness": 0.56
           },
           "mat_liquid": {
-            "color": "#93B8FF",
-            "emissive": "#93B8FF",
-            "emissiveIntensity": 1.25
+            "color": "#F5915B",
+            "emissive": "#C95E2C",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "a3_5",
-        "name": "Vintage Walnut",
+        "name": "Deep Indigo",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#815543",
-            "roughness": 0.69
+            "color": "#2F466E",
+            "roughness": 0.52
           },
           "mat_accent": {
-            "color": "#DDB582"
+            "color": "#D4A85B",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#E3FF97",
-            "emissive": "#E3FF97",
-            "emissiveIntensity": 1.25
+            "color": "#6DA4FF",
+            "emissive": "#3D72D6",
+            "emissiveIntensity": 0.45
           }
         }
       },
       {
         "variant_id": "a3_6",
-        "name": "Clear Lab",
+        "name": "Walnut Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C9E8F6",
-            "roughness": 0.22,
-            "opacity": 0.73
+            "color": "#6D4837",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#668599"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#75F4FF",
-            "emissive": "#75F4FF",
-            "emissiveIntensity": 1.25
+            "color": "#A3D966",
+            "emissive": "#6BA334",
+            "emissiveIntensity": 0.4
           }
         }
       }
@@ -2361,110 +3233,120 @@
     "variants": [
       {
         "variant_id": "a4_1",
-        "name": "Cream Wood",
+        "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6DBAC",
-            "roughness": 0.78
+            "color": "#D8AC6E",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#AA704E"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FFAE54",
-            "emissive": "#FFAE54",
-            "emissiveIntensity": 1.25
+            "color": "#2AC7A5",
+            "emissive": "#1D9C80",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "a4_2",
-        "name": "Mint Fresh",
+        "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#ACDECA",
-            "roughness": 0.64
+            "color": "#7EA38A",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#326E69"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#41EECE",
-            "emissive": "#41EECE",
-            "emissiveIntensity": 1.25
+            "color": "#42D9BA",
+            "emissive": "#22A88B",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "a4_3",
-        "name": "Sakura Pink",
+        "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6BFCB",
-            "roughness": 0.72
+            "color": "#7CA0BE",
+            "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#974B68"
+            "color": "#9EB3C8",
+            "metalness": 0.82,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FF799E",
-            "emissive": "#FF799E",
-            "emissiveIntensity": 1.25
+            "color": "#58C4F2",
+            "emissive": "#2A92C4",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "a4_4",
-        "name": "Starry Navy",
+        "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#354D78",
-            "roughness": 0.46
+            "color": "#C76B52",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#EBCB82"
+            "color": "#5B392B",
+            "roughness": 0.56
           },
           "mat_liquid": {
-            "color": "#93B8FF",
-            "emissive": "#93B8FF",
-            "emissiveIntensity": 1.25
+            "color": "#F5915B",
+            "emissive": "#C95E2C",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "a4_5",
-        "name": "Vintage Walnut",
+        "name": "Deep Indigo",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#815543",
-            "roughness": 0.69
+            "color": "#2F466E",
+            "roughness": 0.52
           },
           "mat_accent": {
-            "color": "#DDB582"
+            "color": "#D4A85B",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#E3FF97",
-            "emissive": "#E3FF97",
-            "emissiveIntensity": 1.25
+            "color": "#6DA4FF",
+            "emissive": "#3D72D6",
+            "emissiveIntensity": 0.45
           }
         }
       },
       {
         "variant_id": "a4_6",
-        "name": "Clear Lab",
+        "name": "Walnut Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C9E8F6",
-            "roughness": 0.22,
-            "opacity": 0.73
+            "color": "#6D4837",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#668599"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#75F4FF",
-            "emissive": "#75F4FF",
-            "emissiveIntensity": 1.25
+            "color": "#A3D966",
+            "emissive": "#6BA334",
+            "emissiveIntensity": 0.4
           }
         }
       }
@@ -2487,110 +3369,120 @@
     "variants": [
       {
         "variant_id": "a5_1",
-        "name": "Cream Wood",
+        "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6DBAC",
-            "roughness": 0.78
+            "color": "#D8AC6E",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#AA704E"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FFAE54",
-            "emissive": "#FFAE54",
-            "emissiveIntensity": 1.25
+            "color": "#2AC7A5",
+            "emissive": "#1D9C80",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "a5_2",
-        "name": "Mint Fresh",
+        "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#ACDECA",
-            "roughness": 0.64
+            "color": "#7EA38A",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#326E69"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#41EECE",
-            "emissive": "#41EECE",
-            "emissiveIntensity": 1.25
+            "color": "#42D9BA",
+            "emissive": "#22A88B",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "a5_3",
-        "name": "Sakura Pink",
+        "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6BFCB",
-            "roughness": 0.72
+            "color": "#7CA0BE",
+            "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#974B68"
+            "color": "#9EB3C8",
+            "metalness": 0.82,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FF799E",
-            "emissive": "#FF799E",
-            "emissiveIntensity": 1.25
+            "color": "#58C4F2",
+            "emissive": "#2A92C4",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "a5_4",
-        "name": "Starry Navy",
+        "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#354D78",
-            "roughness": 0.46
+            "color": "#C76B52",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#EBCB82"
+            "color": "#5B392B",
+            "roughness": 0.56
           },
           "mat_liquid": {
-            "color": "#93B8FF",
-            "emissive": "#93B8FF",
-            "emissiveIntensity": 1.25
+            "color": "#F5915B",
+            "emissive": "#C95E2C",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "a5_5",
-        "name": "Vintage Walnut",
+        "name": "Deep Indigo",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#815543",
-            "roughness": 0.69
+            "color": "#2F466E",
+            "roughness": 0.52
           },
           "mat_accent": {
-            "color": "#DDB582"
+            "color": "#D4A85B",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#E3FF97",
-            "emissive": "#E3FF97",
-            "emissiveIntensity": 1.25
+            "color": "#6DA4FF",
+            "emissive": "#3D72D6",
+            "emissiveIntensity": 0.45
           }
         }
       },
       {
         "variant_id": "a5_6",
-        "name": "Clear Lab",
+        "name": "Walnut Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C9E8F6",
-            "roughness": 0.22,
-            "opacity": 0.73
+            "color": "#6D4837",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#668599"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#75F4FF",
-            "emissive": "#75F4FF",
-            "emissiveIntensity": 1.25
+            "color": "#A3D966",
+            "emissive": "#6BA334",
+            "emissiveIntensity": 0.4
           }
         }
       }
@@ -2613,110 +3505,120 @@
     "variants": [
       {
         "variant_id": "a6_1",
-        "name": "Cream Wood",
+        "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6DBAC",
-            "roughness": 0.78
+            "color": "#D8AC6E",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#AA704E"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FFAE54",
-            "emissive": "#FFAE54",
-            "emissiveIntensity": 1.25
+            "color": "#2AC7A5",
+            "emissive": "#1D9C80",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "a6_2",
-        "name": "Mint Fresh",
+        "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#ACDECA",
-            "roughness": 0.64
+            "color": "#7EA38A",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#326E69"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#41EECE",
-            "emissive": "#41EECE",
-            "emissiveIntensity": 1.25
+            "color": "#42D9BA",
+            "emissive": "#22A88B",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "a6_3",
-        "name": "Sakura Pink",
+        "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#F6BFCB",
-            "roughness": 0.72
+            "color": "#7CA0BE",
+            "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#974B68"
+            "color": "#9EB3C8",
+            "metalness": 0.82,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#FF799E",
-            "emissive": "#FF799E",
-            "emissiveIntensity": 1.25
+            "color": "#58C4F2",
+            "emissive": "#2A92C4",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "a6_4",
-        "name": "Starry Navy",
+        "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#354D78",
-            "roughness": 0.46
+            "color": "#C76B52",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#EBCB82"
+            "color": "#5B392B",
+            "roughness": 0.56
           },
           "mat_liquid": {
-            "color": "#93B8FF",
-            "emissive": "#93B8FF",
-            "emissiveIntensity": 1.25
+            "color": "#F5915B",
+            "emissive": "#C95E2C",
+            "emissiveIntensity": 0.42
           }
         }
       },
       {
         "variant_id": "a6_5",
-        "name": "Vintage Walnut",
+        "name": "Deep Indigo",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#815543",
-            "roughness": 0.69
+            "color": "#2F466E",
+            "roughness": 0.52
           },
           "mat_accent": {
-            "color": "#DDB582"
+            "color": "#D4A85B",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#E3FF97",
-            "emissive": "#E3FF97",
-            "emissiveIntensity": 1.25
+            "color": "#6DA4FF",
+            "emissive": "#3D72D6",
+            "emissiveIntensity": 0.45
           }
         }
       },
       {
         "variant_id": "a6_6",
-        "name": "Clear Lab",
+        "name": "Walnut Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C9E8F6",
-            "roughness": 0.22,
-            "opacity": 0.73
+            "color": "#6D4837",
+            "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#668599"
+            "color": "#C89B54",
+            "metalness": 0.85,
+            "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#75F4FF",
-            "emissive": "#75F4FF",
-            "emissiveIntensity": 1.25
+            "color": "#A3D966",
+            "emissive": "#6BA334",
+            "emissiveIntensity": 0.4
           }
         }
       }

@@ -3,6 +3,7 @@ import { sha256Hex } from './services/auth.js';
 
 export const PROD_COOKIE_NAME = '__Host-lab';
 export const DEV_COOKIE_NAME = 'lab_session';
+export const CSRF_COOKIE_NAME = 'lab_csrf';
 export const SESSION_TTL_SEC = 8 * 3600;
 
 export function isHttpsRequest(req) {
@@ -10,7 +11,7 @@ export function isHttpsRequest(req) {
 }
 
 export function getCookieName(req) {
-  if (process.env.NODE_ENV === 'production' || isHttpsRequest(req)) {
+  if (isHttpsRequest(req)) {
     return PROD_COOKIE_NAME;
   }
   return DEV_COOKIE_NAME;
@@ -20,28 +21,48 @@ export function getSessionCookieSecret(req) {
   return req.cookies?.[PROD_COOKIE_NAME] || req.cookies?.[DEV_COOKIE_NAME] || null;
 }
 
-export function setSessionCookie(reply, req, cookieSecret) {
-  const secure = process.env.NODE_ENV === 'production' || isHttpsRequest(req);
-  const name = getCookieName(req);
-  reply.setCookie(name, cookieSecret, {
-    httpOnly: true,
-    sameSite: 'strict',
+export function setCsrfCookie(reply, req, csrfToken) {
+  const secure = isHttpsRequest(req);
+  reply.setCookie(CSRF_COOKIE_NAME, csrfToken, {
+    httpOnly: false,
+    sameSite: 'lax',
     path: '/',
     maxAge: SESSION_TTL_SEC,
     secure
   });
 }
 
+export function setSessionCookie(reply, req, cookieSecret, csrfToken = null) {
+  const secure = isHttpsRequest(req);
+  const name = getCookieName(req);
+  reply.setCookie(name, cookieSecret, {
+    httpOnly: true,
+    sameSite: 'lax',
+    path: '/',
+    maxAge: SESSION_TTL_SEC,
+    secure
+  });
+  if (csrfToken) {
+    setCsrfCookie(reply, req, csrfToken);
+  }
+}
+
 export function clearSessionCookie(reply, req) {
-  const secure = process.env.NODE_ENV === 'production' || isHttpsRequest(req);
+  const secure = isHttpsRequest(req);
   for (const name of [PROD_COOKIE_NAME, DEV_COOKIE_NAME]) {
     reply.clearCookie(name, {
       httpOnly: true,
-      sameSite: 'strict',
+      sameSite: 'lax',
       path: '/',
       secure: name === PROD_COOKIE_NAME ? true : secure
     });
   }
+  reply.clearCookie(CSRF_COOKIE_NAME, {
+    httpOnly: false,
+    sameSite: 'lax',
+    path: '/',
+    secure
+  });
 }
 
 /**
@@ -139,6 +160,7 @@ export function authenticate(db, req, { allowMustChange = false } = {}) {
 
   return {
     digest: row.digest,
+    csrf_hash: row.csrf_hash,
     user: {
       id: row.id,
       username: row.username,

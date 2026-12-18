@@ -150,10 +150,10 @@ try {
       const s = { cookie: '', csrf: '', rawSetCookie: '' };
       const l1 = await callHttps(httpsBase, 'POST', '/sessions', { username: acc.username, password: acc.password }, s);
       assert.equal(l1.status, 201);
-      assert.match(s.rawSetCookie, /^__Host-lab=/);
+      assert.match(s.rawSetCookie, /__Host-lab=/);
       assert.match(s.rawSetCookie, /Secure/);
       assert.match(s.rawSetCookie, /HttpOnly/);
-      assert.match(s.rawSetCookie, /SameSite=Strict/);
+      assert.match(s.rawSetCookie, /SameSite=Lax/);
       s.csrf = l1.data.csrf;
 
       const newPwd = `SoakPass_${acc.username}_2027!`;

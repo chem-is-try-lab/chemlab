@@ -1,5 +1,6 @@
 import './styles.css';
 import { api, setCsrfToken } from './api.js';
+import { svgIcon } from './icons.js';
 import { LabRoom } from './room.js';
 import { LabAvatar } from './avatar.js';
 import { RoomInput } from './input.js';
@@ -67,17 +68,19 @@ const makeSkipFxBtn = () =>
     class: `tab-btn ${state.skipMotion ? 'active' : ''}`,
     style: 'min-height:34px;padding:4px 10px;font-size:12px;',
     title: 'Toggle 3D camera dolly & reaction FX speed',
-    text: state.skipMotion ? '⚡ Fast' : '🎬 FX On',
     onClick: (e) => {
       state.skipMotion = !state.skipMotion;
       try {
         localStorage.setItem('chemlab_skip_fx', state.skipMotion ? '1' : '0');
       } catch {}
       state.room?.cinematic?.setSkipMotion(state.skipMotion);
-      e.currentTarget.textContent = state.skipMotion ? '⚡ Fast' : '🎬 FX On';
+      e.currentTarget.replaceChildren(
+        svgIcon(state.skipMotion ? 'zap' : 'video', 14),
+        state.skipMotion ? ' Fast' : ' FX On'
+      );
       e.currentTarget.classList.toggle('active', state.skipMotion);
     }
-  });
+  }, [svgIcon(state.skipMotion ? 'zap' : 'video', 14), state.skipMotion ? ' Fast' : ' FX On']);
 
 const drawer = new DrawerController(
   drawerRoot,
@@ -168,8 +171,8 @@ const ROOM_PRESETS = [
   },
   {
     id: 'night_glow',
-    name: 'Night Glow Lab',
-    light: 'night',
+    name: 'Indigo Studio',
+    light: 'morning',
     shell_style: {
       wallStyle: 'starry_navy',
       floorStyle: 'terrazzo',
@@ -429,37 +432,21 @@ function updateHud() {
       el('div', { class: 'hud-stats' }, [
         el('span', { class: 'badge', text: `Lv.${me.level}` }),
         el('span', { class: 'badge', text: `EXP ${me.exp}` }),
-        el('span', { class: 'badge amber', text: `🪙 ${me.tokens}` }),
-        me.streakCount > 0 ? el('span', { class: 'badge amber', text: `🔥 ${me.streakCount}d` }) : null
+        el('span', { class: 'badge amber' }, [svgIcon('coin', 14), String(me.tokens)]),
+        me.streakCount > 0 ? el('span', { class: 'badge amber' }, [svgIcon('flame', 14), `${me.streakCount}d`]) : null
       ])
     ]),
     el('div', { class: 'hud-actions' }, [
       el('button', {
         class: 'icon-btn',
         title: 'Experiment Video Theater',
-        text: '🎬 Videos',
         onClick: () => {
           sound.playClick();
           openVideoTheater({ drawer, initialId: 'flame_test', showToast });
         }
-      }),
-      el('button', {
-        class: 'icon-btn',
-        title: 'Switch Lighting',
-        text: state.lightMode === 'morning' ? '☀️ Day' : state.lightMode === 'dusk' ? '🌇 Dusk' : '🌙 Night',
-        onClick: () => {
-          sound.playClick();
-          const order = ['morning', 'dusk', 'night'];
-          const next = order[(order.indexOf(state.lightMode) + 1) % order.length];
-          state.lightMode = next;
-          state.manualLightOverride = true;
-          state.room?.applyLightingMode(next, false);
-          updateHud();
-        }
-      }),
+      }, [svgIcon('video', 15), ' Videos']),
       el('button', {
         class: `icon-btn ${state.showAll ? 'active' : ''}`,
-        text: state.showAll ? 'Show All ✓' : 'X-Ray',
         title: 'Toggle furniture occlusion fade',
         onClick: () => {
           sound.playClick();
@@ -467,15 +454,9 @@ function updateHud() {
           state.room?.setShowAll(state.showAll);
           updateHud();
         }
-      }),
+      }, state.showAll ? [svgIcon('eye', 15), ' Show All'] : [svgIcon('eye', 15), ' X-Ray']),
       el('button', {
         class: `icon-btn ${state.qualityMode === 'high' ? 'active' : ''}`,
-        text:
-          state.qualityPref === 'auto'
-            ? '⚡ Auto'
-            : state.qualityPref === 'high'
-              ? '✨ High'
-              : '🌿 Eco',
         title: `Graphics quality (${state.qualityPref} → ${state.qualityMode})`,
         onClick: () => {
           sound.playClick();
@@ -489,16 +470,19 @@ function updateHud() {
           showToast(`Graphics: ${state.qualityPref.toUpperCase()} (${state.qualityMode})`);
           updateHud();
         }
-      }),
+      }, [
+        svgIcon(state.qualityPref === 'auto' ? 'zap' : state.qualityPref === 'high' ? 'sparkles' : 'leaf', 15),
+        state.qualityPref === 'auto' ? ' Auto' : state.qualityPref === 'high' ? ' High' : ' Eco'
+      ]),
       el('button', {
         class: 'icon-btn',
         title: sound.isMuted() ? 'Unmute Sound Effects' : 'Mute Sound Effects',
-        text: sound.isMuted() ? '🔇' : '🔊',
+        'aria-label': sound.isMuted() ? 'Unmute Sound Effects' : 'Mute Sound Effects',
         onClick: () => {
           sound.toggleMute();
           updateHud();
         }
-      }),
+      }, [svgIcon(sound.isMuted() ? 'volume-off' : 'volume-on', 16)]),
       state.zoomed
         ? el('button', {
             class: 'icon-btn',
@@ -514,13 +498,13 @@ function updateHud() {
         : null,
       el('button', {
         class: 'icon-btn',
-        text: '⚙',
         title: 'Account Settings',
+        'aria-label': 'Account Settings',
         onClick: () => {
           sound.playClick();
           openAccountDrawer();
         }
-      })
+      }, [svgIcon('settings', 16)])
     ])
   ]);
   hudRoot.appendChild(topBar);
@@ -533,7 +517,6 @@ function updateHud() {
         el('button', {
           class: `btn ${v.liked ? 'amber' : ''}`,
           style: 'min-height:34px;padding:4px 10px',
-          text: v.liked ? '❤️ Liked' : '🤍 Like',
           onClick: async () => {
             try {
               const res = await api.likeVisit(v.visitId, !v.liked);
@@ -542,7 +525,7 @@ function updateHud() {
                 sound.playHeart();
                 state.room?.spawnCelebrationBurst(state.hostAvatar?.group.position, '#F472B6');
                 state.hostAvatar?.triggerWave();
-                state.hostAvatar?.say('Thanks for the ❤️ like! Cozy lab vibes!', 3200);
+                state.hostAvatar?.say('Thanks for the like! Cozy lab vibes!', 3200);
               } else {
                 sound.playClick();
               }
@@ -551,7 +534,7 @@ function updateHud() {
               showToast(err.message);
             }
           }
-        }),
+        }, [svgIcon(v.liked ? 'heart-filled' : 'heart', 15), v.liked ? ' Liked' : ' Like']),
         el('button', {
           class: 'btn',
           style: 'min-height:34px;padding:4px 10px',
@@ -625,7 +608,6 @@ function updateHud() {
   const nav = el('div', { class: 'hud-bottom' }, [
     el('button', {
       class: `nav-btn ${drawer.currentName === 'study' ? 'active' : ''}`,
-      text: 'Practice',
       onClick: () =>
         openStudyDrawer({
           drawer,
@@ -635,44 +617,40 @@ function updateHud() {
           onCelebration: triggerCelebration,
           makeSkipBtn: makeSkipFxBtn
         })
-    }),
+    }, [svgIcon('flask', 16), ' Practice']),
     el('button', {
       class: `nav-btn ${drawer.currentName === 'shop' ? 'active' : ''}`,
-      text: 'Shop',
       onClick: openShopDrawer
-    }),
+    }, [svgIcon('shop', 16), ' Shop']),
     el('button', {
       class: `nav-btn ${state.editMode ? 'active' : ''}`,
-      text: 'Decor',
       onClick: enterEditMode
-    }),
+    }, [svgIcon('decor', 16), ' Decor']),
     el('button', {
       class: `nav-btn ${drawer.currentName === 'visits' ? 'active' : ''}`,
-      text: 'Visit',
       onClick: () => openVisitsDrawer('peers')
-    }),
+    }, [svgIcon('users', 16), ' Visit']),
     el('button', {
       class: `nav-btn ${drawer.currentName === 'quests' ? 'active' : ''}`,
-      text: state.boot.me.checkedInToday ? 'Quests' : 'Quests •',
       onClick: openQuestsDrawer
-    })
+    }, [svgIcon('award', 16), state.boot.me.checkedInToday ? ' Quests' : ' Quests •'])
   ]);
   hudRoot.appendChild(nav);
 
   if (!state.editMode && !drawer.currentName && loginRoot.children.length === 0) {
     hudRoot.appendChild(
       el('div', { class: 'emote-bar', 'aria-label': 'Avatar emotes' }, [
-        ['wave', '👋', 'Wave'],
-        ['cheer', '🎉', 'Cheer'],
-        ['eureka', '🧪', 'Eureka!'],
-        ['heart', '❤️', 'Cozy Love']
-      ].map(([type, icon, label]) =>
+        ['wave', 'wave', 'Wave'],
+        ['cheer', 'sparkles', 'Cheer'],
+        ['eureka', 'flask', 'Eureka!'],
+        ['heart', 'heart', 'Cozy Love']
+      ].map(([type, iconName, label]) =>
         el('button', {
           class: 'emote-btn',
           title: label,
-          text: icon,
+          'aria-label': label,
           onClick: () => state.playerAvatar?.triggerEmote(type)
-        })
+        }, [svgIcon(iconName, 18)])
       ))
     );
   }
@@ -825,6 +803,13 @@ function openShopDrawer() {
   const render = () => {
     const me = state.boot.me;
     const list = getTabItems();
+    for (let idx = 0; idx < list.length; idx++) {
+      const it = list[idx];
+      if (!selectedVariantByItem.has(it.item_id) && it.variants?.length > 1) {
+        const defaultIdx = it.item_id === 'beakers' ? 0 : idx % it.variants.length;
+        selectedVariantByItem.set(it.item_id, it.variants[defaultIdx].variant_id);
+      }
+    }
     if (!previewItemId || !list.some((i) => i.item_id === previewItemId)) {
       previewItemId = list[0]?.item_id || null;
     }
@@ -839,7 +824,7 @@ function openShopDrawer() {
 
     drawer.open(
       'shop',
-      `Lab Shop · 🪙 ${me.tokens}`,
+      el('span', { class: 'icon-label' }, [svgIcon('shop', 18), `Lab Shop · ${me.tokens} Coins`]),
       (body) => {
         const tabs = [
           ['free', `Free (${me.free_items_claimed}/10)`],
@@ -949,11 +934,11 @@ function openShopDrawer() {
                   class: 'item-thumb',
                   src: getItemThumbUrl(item, curVar?.variant_id),
                   alt: item.name
-                })
+                }),
+                el('span', { class: 'thumb-lv-badge', text: `Lv.${item.min_level}` })
               ]),
-              el('div', { class: 'row' }, [
-                el('strong', { text: item.name }),
-                el('span', { class: 'badge', text: `Lv.${item.min_level}` })
+              el('div', { class: 'card-title-row' }, [
+                el('strong', { class: 'card-title', text: item.name })
               ]),
               el('span', { class: 'muted', text: `${sizeText} · ${curVar?.name || ''}` }),
               item.variants.length > 1 ? swatchRow : null,
@@ -1520,7 +1505,7 @@ async function openVisitsDrawer(initialTab = 'peers') {
           body.appendChild(
             el('div', { class: 'card', style: 'background:#fdecd8;' }, [
               el('div', { class: 'row' }, [
-                el('strong', { text: `🎓 ${teacher.display_name}` }),
+                el('strong', { class: 'icon-label' }, [svgIcon('grad', 16), ` ${teacher.display_name}`]),
                 el('button', {
                   class: 'btn amber',
                   text: 'Visit Teacher',
@@ -1570,8 +1555,8 @@ async function openVisitsDrawer(initialTab = 'peers') {
                 el('span', { class: 'muted', text: dt })
               ]),
               el('div', { class: 'row' }, [
-                el('span', { class: 'badge', text: r.liked ? '❤️ Liked' : 'No like' }),
-                el('span', { class: 'badge amber', text: r.challenge_done ? 'Challenge Cleared ✓' : 'No challenge' })
+                el('span', { class: 'badge' }, r.liked ? [svgIcon('heart-filled', 13), ' Liked'] : ['No like']),
+                el('span', { class: 'badge amber' }, r.challenge_done ? [svgIcon('check', 13), ' Challenge Cleared'] : ['No challenge'])
               ])
             ])
           );
@@ -1622,7 +1607,7 @@ async function enterVisit(hostId) {
     await refreshScene({ respawn: true });
     sound.playWave();
     state.hostAvatar?.triggerWave();
-    state.hostAvatar?.say('Welcome to my lab! Tap me for a challenge! 👋', 4000);
+    state.hostAvatar?.say('Welcome to my lab! Tap me for a challenge!', 4000);
     showToast(`Entered ${res.host.display_name}'s lab — walk around or challenge the host!`);
   } catch (err) {
     showToast(err.message);
@@ -1642,17 +1627,14 @@ function openBenchHub(invId) {
       el('div', { style: 'display:flex;flex-direction:column;gap:10px;' }, [
         el('button', {
           class: 'btn primary',
-          text: '🔥 Start Flame Test Simulation (Earn Coins & EXP)',
           onClick: () => openSimulationModal(invId)
-        }),
+        }, [svgIcon('flame', 16), ' Start Flame Test Simulation (Earn Coins & EXP)']),
         el('button', {
           class: 'btn amber',
-          text: '🎬 Open Experiment Video Theater (4 Studio Clips)',
           onClick: () => openVideoTheater({ drawer, initialId: 'flame_test', showToast })
-        }),
+        }, [svgIcon('video', 16), ' Open Experiment Video Theater (4 Studio Clips)']),
         el('button', {
           class: 'btn',
-          text: '🧪 Launch Chemistry Practice Run',
           onClick: () =>
             openStudyDrawer({
               drawer,
@@ -1662,7 +1644,7 @@ function openBenchHub(invId) {
               onCelebration: triggerCelebration,
               makeSkipBtn: makeSkipFxBtn
             })
-        })
+        }, [svgIcon('flask', 16), ' Launch Chemistry Practice Run'])
       ])
     );
   });
@@ -1702,25 +1684,21 @@ async function openSimulationModal(invId) {
             el('span', { class: 'muted', text: '3D Lab FX:' }),
             el('button', {
               class: 'tab-btn',
-              text: '🔥 Flame',
               onClick: () => cinematic?.playFlameTest({ benchEntry, colorHex: '#38B6FF', duration: 4 })
-            }),
+            }, [svgIcon('flame', 14), ' Flame']),
             el('button', {
               class: 'tab-btn',
-              text: '🧪 Titrate',
               onClick: () =>
                 cinematic?.playTitration({ benchEntry, fromColor: '#7dd3fc', toColor: '#f472b6', duration: 3.2 })
-            }),
+            }, [svgIcon('flask', 14), ' Titrate']),
             el('button', {
               class: 'tab-btn',
-              text: '🫧 Bubbles',
               onClick: () => cinematic?.playEffervescence({ benchEntry, liquidColor: '#6ee7b7', duration: 3.2 })
-            }),
+            }, [svgIcon('bubbles', 14), ' Bubbles']),
             el('button', {
               class: 'tab-btn',
-              text: '🎬 Video',
               onClick: () => openVideoTheater({ drawer, initialId: 'flame_test', showToast })
-            })
+            }, [svgIcon('video', 14), ' Video'])
           ])
         );
         for (const opt of sim.options) {
@@ -1860,7 +1838,11 @@ async function openQuestsDrawer(initialTab = 'quests') {
                 el('td', { text: String(st.level) }),
                 el('td', { text: String(st.exp) }),
                 el('td', { text: String(st.tokens) }),
-                el('td', { text: st.checkedInToday ? `✓ (${st.streak}d)` : '—' }),
+                el('td', {}, [
+                  st.checkedInToday
+                    ? el('span', { class: 'icon-label' }, [svgIcon('check', 14), ` (${st.streak}d)`])
+                    : '—'
+                ]),
                 el('td', { text: String(st.solvedCount) }),
                 el('td', {
                   text: st.firstTryTotal > 0 ? `${st.firstTryHits}/${st.firstTryTotal}` : '—'
@@ -1883,7 +1865,6 @@ async function openQuestsDrawer(initialTab = 'quests') {
             el('button', {
               class: 'btn primary',
               disabled: me.checkedInToday,
-              text: me.checkedInToday ? 'Checked In ✓' : 'Check In',
               onClick: async () => {
                 try {
                   const res = await api.checkin();
@@ -1894,7 +1875,7 @@ async function openQuestsDrawer(initialTab = 'quests') {
                   showToast(err.message);
                 }
               }
-            })
+            }, me.checkedInToday ? [svgIcon('check', 15), ' Checked In'] : ['Check In'])
           ])
         ])
       );
@@ -1931,7 +1912,7 @@ async function openQuestsDrawer(initialTab = 'quests') {
 
         body.appendChild(
           el('div', { class: 'card', style: 'background:#fdecd8;' }, [
-            el('strong', { text: '🎓 Teacher: Publish Special Quest' }),
+            el('strong', { class: 'icon-label' }, [svgIcon('grad', 16), ' Teacher: Publish Special Quest']),
             titleIn,
             kindSel,
             unitIn,
@@ -1986,7 +1967,6 @@ async function openQuestsDrawer(initialTab = 'quests') {
                 el('button', {
                   class: 'btn primary',
                   disabled: !q.eligible || q.claimed,
-                  text: q.claimed ? 'Claimed ✓' : q.eligible ? 'Claim' : 'In Progress',
                   onClick: async () => {
                     try {
                       const res = await api.claimQuest(q.id);
@@ -1997,7 +1977,7 @@ async function openQuestsDrawer(initialTab = 'quests') {
                       showToast(err.message);
                     }
                   }
-                })
+                }, q.claimed ? [svgIcon('check', 15), ' Claimed'] : [q.eligible ? 'Claim' : 'In Progress'])
               ])
             ])
           );
@@ -2028,7 +2008,8 @@ function computeProximityAction() {
       if (dist <= 1.75) {
         return {
           key: `challenge:${state.visiting.visitId}`,
-          label: `👋 Challenge ${state.visiting.host.display_name} (Space)`,
+          icon: 'wave',
+          label: `Challenge ${state.visiting.host.display_name} (Space)`,
           run: () => {
             state.playerAvatar.triggerWave();
             state.hostAvatar.triggerWave();
@@ -2048,7 +2029,8 @@ function computeProximityAction() {
     if (pos.x >= 3.35 && pos.z >= 3.35) {
       return {
         key: 'return_home',
-        label: '🚪 Return to My Lab (Space)',
+        icon: 'door',
+        label: 'Return to My Lab (Space)',
         run: async () => {
           state.visiting = null;
           state.needsRespawn = true;
@@ -2077,7 +2059,8 @@ function computeProximityAction() {
   if (nearestBench) {
     return {
       key: `sim:${nearestBench.id}`,
-      label: '🔥 Flame Test (Space)',
+      icon: 'flame',
+      label: 'Flame Test (Space)',
       run: () => openSimulationModal(nearestBench.id)
     };
   }
@@ -2085,7 +2068,8 @@ function computeProximityAction() {
   if (pos.z <= -3.3 && pos.x >= -1.8 && pos.x <= 1.8) {
     return {
       key: 'study_wall',
-      label: '🧪 Chemistry Practice (Space)',
+      icon: 'flask',
+      label: 'Chemistry Practice (Space)',
       run: () =>
         openStudyDrawer({
           drawer,
@@ -2101,7 +2085,8 @@ function computeProximityAction() {
   if (pos.x >= 3.35 && pos.z >= 3.35) {
     return {
       key: 'exit_visit',
-      label: '🚪 Visit Classmates (Space)',
+      icon: 'door',
+      label: 'Visit Classmates (Space)',
       run: () => openVisitsDrawer('peers')
     };
   }
@@ -2120,9 +2105,8 @@ function updateProximityPrompt() {
   proximityRoot.appendChild(
     el('button', {
       class: 'proximity-prompt',
-      text: prompt.label,
       onClick: () => prompt.run()
-    })
+    }, [prompt.icon ? svgIcon(prompt.icon, 16) : null, prompt.label])
   );
 }
 
@@ -2210,12 +2194,12 @@ async function initSession() {
         } else if (id === 'f01' || id === 'sofa') {
           const p = entry.root.position;
           state.playerAvatar?.setSitting(true, [p.x, p.z], entry.root.rotation.y, id === 'sofa' ? 0.22 : 0.26);
-          state.playerAvatar?.say('Cozy break time ☕');
+          state.playerAvatar?.say('Cozy break time!');
           sound.playPop();
         } else if (id === 'lamp' || id === 'f03' || id === 'beakers' || id === 'prism') {
           const on = state.room?.toggleFurnitureLight(entry);
           sound.playClick();
-          state.playerAvatar?.say(on ? 'Glow ON ✨' : 'Glow OFF');
+          state.playerAvatar?.say(on ? 'Glow ON' : 'Glow OFF');
         }
       },
       onGridHover: async ({ x, z }) => {

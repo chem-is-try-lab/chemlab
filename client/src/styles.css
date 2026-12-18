@@ -307,11 +307,12 @@ html, body, #app {
   position: fixed;
   inset: 0;
   z-index: 20;
-  background: rgba(24, 40, 35, 0.25);
+  background: rgba(16, 22, 33, 0.36);
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding: 12px;
+  padding: 68px 20px 76px;
+  box-sizing: border-box;
 }
 
 @media (min-width: 768px) {
@@ -359,8 +360,8 @@ html, body, #app {
 }
 
 .drawer-card {
-  width: min(760px, calc(100vw - 36px));
-  max-height: min(82dvh, 740px);
+  width: min(820px, calc(100vw - 32px));
+  max-height: 100%;
   background: var(--cream-solid);
   border: 1px solid var(--border);
   border-radius: 22px;
@@ -645,6 +646,7 @@ html, body, #app {
 }
 
 .item-thumb-wrap {
+  position: relative;
   width: 100%;
   height: 118px;
   border-radius: 10px;
@@ -654,6 +656,56 @@ html, body, #app {
   align-items: center;
   justify-content: center;
   overflow: hidden;
+}
+
+.thumb-lv-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(36, 48, 60, 0.84);
+  color: #fffaf0;
+  letter-spacing: 0.02em;
+}
+
+.card-title-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.card-title {
+  display: block;
+  width: 100%;
+  font-size: 13.5px;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ui-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+.icon-label,
+.nav-btn,
+.icon-btn,
+.emote-btn,
+.tab-btn,
+.btn,
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
 }
 
 .item-thumb {

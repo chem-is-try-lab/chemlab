@@ -738,7 +738,7 @@ test('08 Edge cases: 7-day checkin wrap, 4+ main retries = 1 token, expired sim,
     const s1Cred = accounts.find((a) => a.username === 'class_01');
     const tCred = accounts.find((a) => a.username === 'teacher');
 
-    // HTTPS proxy header triggers __Host-lab cookie with Secure;HttpOnly;SameSite=Strict
+    // HTTPS proxy header triggers __Host-lab cookie with Secure;HttpOnly;SameSite=Lax
     const httpsLogin = await app.inject({
       method: 'POST',
       url: '/api/v1/sessions',
@@ -751,10 +751,10 @@ test('08 Edge cases: 7-day checkin wrap, 4+ main retries = 1 token, expired sim,
     });
     assert.equal(httpsLogin.statusCode, 201);
     const setCookie = String(httpsLogin.headers['set-cookie']);
-    assert.match(setCookie, /^__Host-lab=/);
+    assert.match(setCookie, /__Host-lab=/);
     assert.match(setCookie, /Secure/);
     assert.match(setCookie, /HttpOnly/);
-    assert.match(setCookie, /SameSite=Strict/);
+    assert.match(setCookie, /SameSite=Lax/);
 
     let s1 = await loginAs(app, s1Cred.username, s1Cred.password, { newPassword: 'StudentOnePass123!' });
     const teacher = await loginAs(app, tCred.username, tCred.password, { newPassword: 'TeacherPass2027!' });
@@ -980,6 +980,71 @@ test('09 Config overrides & validate-questions dry-run CLI', async () => {
       else process.env.EXAM_DATE = prevExam;
     }
   } finally {
+    env.cleanup();
+  }
+});
+
+test('10 CSRF bootstrap cookie sync recovers Visits and Simulations without CSRF_INVALID', async () => {
+  const env = createTempEnv(EXTRA_QUESTIONS);
+  const db = openDatabase(':memory:');
+  const app = await buildApp({ db, questionDbPath: env.qPath, now: () => 1_750_000_000, quiet: true });
+  try {
+    const accounts = await provisionClassroom(db, { studentCount: 3 });
+    const s1Cred = accounts.find((a) => a.username === 'class_01');
+    const s2Cred = accounts.find((a) => a.username === 'class_02');
+    const s1 = await loginAs(app, s1Cred.username, s1Cred.password, { newPassword: 'StudentOneCsrf2027!' });
+    await loginAs(app, s2Cred.username, s2Cred.password, { newPassword: 'StudentTwoCsrf2027!' });
+
+    // Simulate browser tab with session cookie only (no CSRF header or lab_csrf cookie yet)
+    const sessionOnlyCookie = s1.cookie
+      .split(';')
+      .map((c) => c.trim())
+      .filter((c) => !c.startsWith('lab_csrf='))
+      .join('; ');
+    const bootRes = await app.inject({
+      method: 'GET',
+      url: '/api/v1/bootstrap',
+      headers: { cookie: sessionOnlyCookie }
+    });
+    assert.equal(bootRes.statusCode, 200);
+    const bootBody = bootRes.json();
+    assert.ok(bootBody.csrf && bootBody.csrf.length >= 16);
+    const bootCookies = String(bootRes.headers['set-cookie']);
+    assert.match(bootCookies, /lab_csrf=/);
+    assert.match(bootCookies, /SameSite=Lax/);
+
+    // Subsequent Visit and Simulation calls succeed using restored bootstrap CSRF token
+    const visitRes = await app.inject({
+      method: 'POST',
+      url: '/api/v1/visits',
+      headers: {
+        cookie: s1.cookie,
+        'x-csrf-token': bootBody.csrf,
+        'idempotency-key': '11111111-1111-4111-8111-111111111111'
+      },
+      payload: { hostId: bootBody.peers[0] }
+    });
+    assert.equal(visitRes.statusCode, 201);
+
+    const invRes = await app.inject({
+      method: 'GET',
+      url: '/api/v1/me/inventory',
+      headers: { cookie: s1.cookie }
+    });
+    const bench = invRes.json().items.find((i) => i.item_id === 'bench');
+    const simRes = await app.inject({
+      method: 'POST',
+      url: '/api/v1/simulations',
+      headers: {
+        cookie: s1.cookie,
+        'x-csrf-token': bootBody.csrf,
+        'idempotency-key': '22222222-2222-4222-8222-222222222222'
+      },
+      payload: { inventoryId: bench.id }
+    });
+    assert.equal(simRes.statusCode, 201);
+  } finally {
+    await app.close();
     env.cleanup();
   }
 });

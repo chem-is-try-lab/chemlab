@@ -1,5 +1,6 @@
 import { api } from './api.js';
 import { el } from './drawer.js';
+import { svgIcon } from './icons.js';
 import { sound } from './sound.js';
 
 const FALLBACK_VIDEOS = [
@@ -75,13 +76,12 @@ export async function openVideoTheater({ drawer, initialId = 'flame_test', showT
         el('div', { class: 'tabs' }, videos.map((v) =>
           el('button', {
             class: `tab-btn ${v.id === activeId ? 'active' : ''}`,
-            text: v.custom ? `🎞 ${v.title}` : v.title.split(' (')[0],
             onClick: () => {
               sound.playClick();
               activeId = v.id;
               render();
             }
-          })
+          }, v.custom ? [svgIcon('film', 14), ` ${v.title}`] : [v.title.split(' (')[0]])
         ))
       );
 
@@ -120,23 +120,21 @@ export async function openVideoTheater({ drawer, initialId = 'flame_test', showT
               el('button', {
                 class: 'btn primary',
                 style: 'min-height:36px;padding:4px 12px;',
-                text: '⏯ Play / Pause',
                 onClick: () => {
                   sound.playClick();
                   if (videoEl.paused) videoEl.play().catch(() => {});
                   else videoEl.pause();
                 }
-              }),
+              }, [svgIcon('play', 14), ' Play / Pause']),
               el('button', {
                 class: 'btn',
                 style: 'min-height:36px;padding:4px 12px;',
-                text: '↺ Replay',
                 onClick: () => {
                   sound.playClick();
                   videoEl.currentTime = 0;
                   videoEl.play().catch(() => {});
                 }
-              })
+              }, [svgIcon('rotate', 14), ' Replay'])
             ]),
             el('div', { class: 'row', style: 'gap:6px;' }, [
               el('span', { class: 'muted', text: 'Speed:' }),

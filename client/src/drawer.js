@@ -29,7 +29,12 @@ export class DrawerController {
   }
 
   showToast(message, durationMs = 2800) {
-    this.toastEl.textContent = message;
+    if (message instanceof Node) {
+      this.toastEl.innerHTML = '';
+      this.toastEl.appendChild(message);
+    } else {
+      this.toastEl.textContent = message;
+    }
     this.toastEl.hidden = false;
     clearTimeout(this.toastTimer);
     this.toastTimer = setTimeout(() => {
@@ -76,9 +81,14 @@ export class DrawerController {
       })
     ]);
 
-    const card = el('div', { class: 'drawer-card', role: 'dialog', 'aria-label': title }, [
+    const titleText = typeof title === 'string' ? title : title?.textContent || 'Drawer';
+    const titleEl = el('h2', { class: 'drawer-title' }, [
+      typeof title === 'string' ? title : title
+    ]);
+
+    const card = el('div', { class: 'drawer-card', role: 'dialog', 'aria-label': titleText }, [
       el('div', { class: 'drawer-head' }, [
-        el('h2', { class: 'drawer-title', text: title }),
+        titleEl,
         headActions
       ]),
       body

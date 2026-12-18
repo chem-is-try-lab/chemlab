@@ -1,10 +1,11 @@
 import { api } from './api.js';
 import { el } from './drawer.js';
+import { svgIcon } from './icons.js';
 import { sound } from './sound.js';
 import { matchVideoForTopic, openVideoTheater } from './videos.js';
 
 const MASCOT_CHEERS = [
-  'Crisp reasoning! Keep that streak burning 🔥',
+  'Crisp reasoning! Keep that streak burning!',
   'Chem Lab Wizard! Watch the atoms click together!',
   'First-try accuracy unlocks bonus coins!'
 ];
@@ -29,9 +30,9 @@ function buildMascotBanner(phase, combo, customMsg = null) {
           ? `${combo}× Combo Streak! You’re on fire!`
           : MASCOT_CHEERS[combo % MASCOT_CHEERS.length]);
   return el('div', { class: 'mascot-banner' }, [
-    el('span', { class: 'mascot-avatar', text: '🧪' }),
+    el('span', { class: 'mascot-avatar' }, [svgIcon('flask', 18)]),
     el('span', { text: msg }),
-    combo >= 2 ? el('span', { class: 'badge amber', text: `🔥 ${combo}×` }) : null
+    combo >= 2 ? el('span', { class: 'badge amber' }, [svgIcon('flame', 13), ` ${combo}×`]) : null
   ]);
 }
 
@@ -108,9 +109,8 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
               }),
               el('button', {
                 class: 'btn amber',
-                text: '🎬 Watch Experiment Videos',
                 onClick: () => openVideoTheater({ drawer, initialId: 'flame_test', showToast })
-              })
+              }, [svgIcon('video', 16), ' Watch Experiment Videos'])
             ])
           );
           return;
@@ -137,12 +137,11 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
             el('button', {
               class: 'tab-btn',
               style: 'min-height:34px;padding:4px 10px;font-size:12px;',
-              text: '🎬 Watch Experiment Video',
               onClick: () => {
                 sound.playClick();
                 openVideoTheater({ drawer, initialId: videoId, showToast });
               }
-            })
+            }, [svgIcon('video', 14), ' Watch Experiment Video'])
           ])
         );
 
@@ -213,7 +212,7 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
                       state.combo = (state.combo || 0) + 1;
                       sound.playCorrect(state.combo);
                       cinematic?.playSuccess({ colorHex: '#41EECE', avatar: state.playerAvatar });
-                      state.playerAvatar?.say(`+${res.exp || 0} EXP! 🔥`);
+                      state.playerAvatar?.say(`+${res.exp || 0} EXP!`);
                     } else {
                       state.combo = 0;
                       sound.playWrong();
@@ -224,7 +223,7 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
                       const newLevel = state.boot?.me?.level || 1;
                       if (newLevel > prevLevel) {
                         sound.playLevelUp();
-                        showToast(`🎉 Level Up! Welcome to Lv.${newLevel}!`, 3800);
+                        showToast(`Level Up! Welcome to Lv.${newLevel}!`, 3800);
                         onCelebration?.('#FFD166');
                       }
                     }
@@ -312,9 +311,8 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
         }),
         el('button', {
           class: 'btn',
-          text: '🎬 Watch Lab Video',
           onClick: () => openVideoTheater({ drawer, initialId: matchVideoForTopic(`${run.unit || ''} ${run.stem || ''}`), showToast })
-        })
+        }, [svgIcon('video', 15), ' Watch Lab Video'])
       ])
     );
   };
@@ -338,7 +336,9 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
       list.appendChild(
         el('div', { class: `rubric-item ${hit ? 'hit' : ''}` }, [
           el('span', { text: label }),
-          el('span', { text: hit ? 'Matched ✓' : 'Missed' })
+          hit
+            ? el('span', { class: 'icon-label' }, [svgIcon('check', 14), ' Matched'])
+            : el('span', { text: 'Missed' })
         ])
       );
     }

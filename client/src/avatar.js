@@ -77,6 +77,16 @@ export class LabAvatar {
     this.group.position.set(0.0, 0, 1.55);
     this.room.scene.add(this.group);
 
+    if (room?.contactShadowGeo && room?.contactShadowMat) {
+      this.contactShadow = new T.Mesh(room.contactShadowGeo, room.contactShadowMat);
+      this.contactShadow.rotation.x = -Math.PI / 2;
+      this.contactShadow.scale.set(0.92, 0.92, 1);
+      this.contactShadow.position.set(0, 0.008, 0);
+      this.contactShadow.renderOrder = 2;
+      this.contactShadow.userData.isContactShadow = true;
+      this.group.add(this.contactShadow);
+    }
+
     this.root = null;
     this.mixer = null;
     this.clips = {};
@@ -210,21 +220,21 @@ export class LabAvatar {
   triggerEmote(type = 'wave') {
     if (type === 'wave') {
       this.triggerWave();
-      this.say('Hello, fellow chemist! 👋');
+      this.say('Hello, fellow chemist!');
       sound.playWave();
     } else if (type === 'cheer') {
       this.triggerCelebrate();
-      this.say('DSE Chem mastery! 🎉');
+      this.say('DSE Chem mastery!');
       sound.playCorrect(2);
       this.room?.spawnCelebrationBurst(this.group.position, '#FFD166');
     } else if (type === 'eureka') {
       this.triggerCurious();
-      this.say('Aha! Reaction balanced! 🧪');
+      this.say('Aha! Reaction balanced!');
       sound.playPop();
       this.room?.spawnCelebrationBurst(this.group.position, '#41EECE');
     } else if (type === 'heart') {
       this.triggerWave();
-      this.say('Cozy lab vibes ❤️');
+      this.say('Cozy lab vibes!');
       sound.playHeart();
       this.room?.spawnCelebrationBurst(this.group.position, '#F472B6');
     }
@@ -334,6 +344,11 @@ export class LabAvatar {
       this.group.position.y = Math.sin(p * Math.PI) * 0.34;
     } else if (this.group.position.y !== 0) {
       this.group.position.y = 0;
+    }
+    if (this.contactShadow) {
+      this.contactShadow.position.y = 0.008 - this.group.position.y;
+      const airScale = Math.max(0.65, 0.92 - this.group.position.y * 0.45);
+      this.contactShadow.scale.set(airScale, airScale, 1);
     }
 
     if (this.speechTimer > 0) {

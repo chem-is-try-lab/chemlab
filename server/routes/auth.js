@@ -80,7 +80,7 @@ export default async function authRoutes(fastify) {
       .prepare('INSERT INTO sessions(digest, student_id, expires, csrf_hash) VALUES(?, ?, ?, ?)')
       .run(digest, user.id, expires, csrfHash);
 
-    setSessionCookie(reply, req, cookieSecret);
+    setSessionCookie(reply, req, cookieSecret, csrfToken);
     return reply.code(201).send({
       mustChange: user.must_change === 1,
       csrf: csrfToken

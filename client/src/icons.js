@@ -1,0 +1,161 @@
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+const PATHS = {
+  flask: [
+    ['path', { d: 'M9 3h6' }],
+    ['path', { d: 'M10 3v5.2l-4.9 8.4A2 2 0 0 0 6.8 20h10.4a2 2 0 0 0 1.7-3.4L14 8.2V3' }],
+    ['path', { d: 'M7.5 14h9' }]
+  ],
+  flame: [
+    ['path', { d: 'M12 3c.6 3-1.8 4.6-2 7-.1 1.3.7 2.4 2 2.4 1.6 0 2.5-1.5 2.1-3.3 1.9 1.2 3.2 3.3 3.2 5.4A5.3 5.3 0 0 1 12 20a5.3 5.3 0 0 1-5.3-5.3c0-3.1 2.2-6 5.3-11.7Z' }]
+  ],
+  bubbles: [
+    ['circle', { cx: '8.5', cy: '15.5', r: '3.5' }],
+    ['circle', { cx: '16.5', cy: '10.5', r: '2.5' }],
+    ['circle', { cx: '13', cy: '5.5', r: '1.7' }]
+  ],
+  video: [
+    ['rect', { x: '3', y: '6', width: '13', height: '12', rx: '2' }],
+    ['path', { d: 'm16 10 5-3v10l-5-3Z' }]
+  ],
+  play: [
+    ['polygon', { points: '6 4 20 12 6 20 6 4' }]
+  ],
+  rotate: [
+    ['path', { d: 'M3 12a9 9 0 1 0 3-6.7L3 8' }],
+    ['path', { d: 'M3 3v5h5' }]
+  ],
+  shop: [
+    ['path', { d: 'M6 8h12l1 12H5L6 8Z' }],
+    ['path', { d: 'M9 8V6a3 3 0 0 1 6 0v2' }]
+  ],
+  decor: [
+    ['rect', { x: '3', y: '3', width: '7', height: '7', rx: '1.5' }],
+    ['rect', { x: '14', y: '3', width: '7', height: '7', rx: '1.5' }],
+    ['rect', { x: '3', y: '14', width: '7', height: '7', rx: '1.5' }],
+    ['rect', { x: '14', y: '14', width: '7', height: '7', rx: '1.5' }]
+  ],
+  users: [
+    ['circle', { cx: '9', cy: '8', r: '3.2' }],
+    ['path', { d: 'M3.5 19a5.5 5.5 0 0 1 11 0' }],
+    ['circle', { cx: '16.5', cy: '9.5', r: '2.3' }],
+    ['path', { d: 'M15.5 19a4.5 4.5 0 0 1 5-4.3' }]
+  ],
+  award: [
+    ['circle', { cx: '12', cy: '9', r: '5' }],
+    ['path', { d: 'M9 13.5 8 21l4-2.2L16 21l-1-7.5' }]
+  ],
+  coin: [
+    ['circle', { cx: '12', cy: '12', r: '8.5' }],
+    ['path', { d: 'M12 7.5v9' }],
+    ['path', { d: 'M14.5 9.8a2.5 2.5 0 0 0-5 0c0 1.4 1.3 1.9 2.5 2.2s2.5.8 2.5 2.2a2.5 2.5 0 0 1-5 0' }]
+  ],
+  check: [
+    ['polyline', { points: '5 12.5 10 17.5 19 7' }]
+  ],
+  x: [
+    ['path', { d: 'M18 6 6 18' }],
+    ['path', { d: 'm6 6 12 12' }]
+  ],
+  heart: [
+    ['path', { d: 'M12 20s-7-4.6-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.4-7 10-7 10Z' }]
+  ],
+  'heart-filled': [
+    ['path', { d: 'M12 20s-7-4.6-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.4-7 10-7 10Z', fill: 'currentColor' }]
+  ],
+  wave: [
+    ['path', { d: 'M18 11V6a1.5 1.5 0 0 0-3 0v4' }],
+    ['path', { d: 'M15 10V4.5a1.5 1.5 0 0 0-3 0V10' }],
+    ['path', { d: 'M12 10V5.5a1.5 1.5 0 0 0-3 0V12' }],
+    ['path', { d: 'M9 12v-1.5a1.5 1.5 0 0 0-3 0V14a6 6 0 0 0 12 0v-3Z' }]
+  ],
+  sparkles: [
+    ['path', { d: 'm12 3 1.7 4.3L18 9l-4.3 1.7L12 15l-1.7-4.3L6 9l4.3-1.7Z' }],
+    ['path', { d: 'm19 15 .8 2 .2.1 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8Z' }]
+  ],
+  zap: [
+    ['polygon', { points: '13 2 4 14 11 14 10 22 20 10 13 10 13 2' }]
+  ],
+  leaf: [
+    ['path', { d: 'M19 4C10 4 5 9 5 17c0 1.2.3 2.2.8 3 4.8-.5 9.2-2.7 11.7-7.2A13 13 0 0 0 19 4Z' }],
+    ['path', { d: 'M5 19c3-3 7-6 11-9' }]
+  ],
+  eye: [
+    ['path', { d: 'M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z' }],
+    ['circle', { cx: '12', cy: '12', r: '2.5' }]
+  ],
+  'volume-on': [
+    ['polygon', { points: '4 9 9 9 14 5 14 19 9 15 4 15 4 9' }],
+    ['path', { d: 'M17.5 8.5a5 5 0 0 1 0 7' }],
+    ['path', { d: 'M19.8 6a8.5 8.5 0 0 1 0 12' }]
+  ],
+  'volume-off': [
+    ['polygon', { points: '4 9 9 9 14 5 14 19 9 15 4 15 4 9' }],
+    ['path', { d: 'm17 9 5 6' }],
+    ['path', { d: 'm22 9-5 6' }]
+  ],
+  settings: [
+    ['circle', { cx: '12', cy: '12', r: '3' }],
+    ['path', { d: 'M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.79 1 1.44 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z' }]
+  ],
+  door: [
+    ['path', { d: 'M5 20V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v15' }],
+    ['path', { d: 'M3 20h18' }],
+    ['circle', { cx: '14.5', cy: '12', r: '1' }]
+  ],
+  grad: [
+    ['path', { d: 'm2 10 10-5 10 5-10 5-10-5Z' }],
+    ['path', { d: 'M6 12.2v4.6c0 1.2 2.7 2.4 6 2.4s6-1.2 6-2.4v-4.6' }]
+  ],
+  film: [
+    ['rect', { x: '3', y: '5', width: '18', height: '14', rx: '2' }],
+    ['path', { d: 'M7 5v14' }],
+    ['path', { d: 'M17 5v14' }],
+    ['path', { d: 'M3 9.5h4' }],
+    ['path', { d: 'M3 14.5h4' }],
+    ['path', { d: 'M17 9.5h4' }],
+    ['path', { d: 'M17 14.5h4' }]
+  ]
+};
+
+/**
+ * Render a clean 1.75px stroke inline SVG icon element.
+ */
+export function svgIcon(name, size = 16, cls = '') {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', String(size));
+  svg.setAttribute('height', String(size));
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.75');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', cls ? `ui-icon ${cls}` : 'ui-icon');
+
+  const shapes = PATHS[name] || PATHS.flask;
+  for (const [tag, attrs] of shapes) {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      node.setAttribute(k, v);
+    }
+    svg.appendChild(node);
+  }
+  return svg;
+}
+
+/**
+ * Build a span containing an SVG icon + crisp label text (zero raw emoji strings).
+ */
+export function iconLabel(iconName, text, size = 15) {
+  const wrap = document.createElement('span');
+  wrap.className = 'icon-label';
+  wrap.appendChild(svgIcon(iconName, size));
+  if (text !== undefined && text !== null && text !== '') {
+    const span = document.createElement('span');
+    span.textContent = String(text);
+    wrap.appendChild(span);
+  }
+  return wrap;
+}

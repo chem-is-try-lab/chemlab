@@ -45,8 +45,8 @@ export function setGlassQuality(root, highQuality = true) {
     if (!o.isMesh) return;
     for (const mat of [o.material].flat()) {
       if (!mat || mat.name !== 'mat_glass' || !mat.isMeshPhysicalMaterial) continue;
-      mat.transmission = highQuality ? 0.78 : 0.0;
-      mat.opacity = highQuality ? 0.90 : 0.30;
+      mat.transmission = highQuality ? 0.85 : 0.0;
+      mat.opacity = highQuality ? 0.92 : 0.32;
       mat.roughness = highQuality ? 0.08 : 0.14;
       mat.needsUpdate = true;
     }
@@ -64,16 +64,16 @@ export function style(root, overrides = {}) {
         const phys = new T.MeshPhysicalMaterial({
           name: 'mat_glass',
           color: col,
-          roughness: Number.isFinite(p.roughness) ? p.roughness : 0.06,
+          roughness: Number.isFinite(p.roughness) ? p.roughness : 0.08,
           metalness: 0.0,
-          transmission: Number.isFinite(p.transmission) ? p.transmission : 0.80,
+          transmission: Number.isFinite(p.transmission) ? p.transmission : 0.85,
           ior: 1.45,
           thickness: 0.16,
           clearcoat: 0.85,
           clearcoatRoughness: 0.06,
           envMapIntensity: 1.25,
           transparent: true,
-          opacity: Number.isFinite(p.opacity) ? p.opacity : 0.90,
+          opacity: Number.isFinite(p.opacity) ? p.opacity : 0.92,
           depthWrite: false
         });
         return phys;
@@ -85,10 +85,10 @@ export function style(root, overrides = {}) {
       for (const k of ['roughness', 'metalness', 'emissiveIntensity', 'opacity']) {
         if (Number.isFinite(p[k])) v[k] = p[k];
       }
-      if (m.name === 'mat_metal' || m.name === 'mat_brass' || (v.metalness >= 0.5 && !Number.isFinite(p.metalness))) {
-        v.metalness = 0.80;
-        v.roughness = 0.28;
-        v.envMapIntensity = 1.15;
+      if (m.name === 'mat_metal' || m.name === 'mat_brass' || v.metalness >= 0.5) {
+        v.metalness = Number.isFinite(p.metalness) ? p.metalness : 0.85;
+        v.roughness = Number.isFinite(p.roughness) ? p.roughness : 0.28;
+        v.envMapIntensity = 1.25;
       } else {
         if (!Number.isFinite(v.envMapIntensity)) v.envMapIntensity = 0.45;
         else v.envMapIntensity = Math.min(v.envMapIntensity, 0.45);
