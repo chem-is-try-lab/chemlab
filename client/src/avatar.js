@@ -82,6 +82,7 @@ export class LabAvatar {
     this.pauseTimer = 1.5;
     this.waveTimer = 0;
     this.nearbyPlayerPos = null;
+    this.breathClock = Math.random() * Math.PI * 2;
     this.reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false;
 
     this.nameEl = document.createElement('div');
@@ -226,6 +227,13 @@ export class LabAvatar {
       this._updatePlayer(dt);
     } else {
       this._updateNpc(dt);
+    }
+
+    if (this.root && !this.reducedMotion) {
+      this.breathClock += dt;
+      const isIdle = !this.activeClip || this.activeClip === this.clips.Idle;
+      const targetScaleY = isIdle ? 1 + 0.014 * Math.sin(this.breathClock * 2.4) : 1.0;
+      this.root.scale.y += (targetScaleY - this.root.scale.y) * Math.min(1, dt * 8);
     }
 
     this._updateNameplate();
