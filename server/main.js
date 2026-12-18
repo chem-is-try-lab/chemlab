@@ -19,6 +19,7 @@ import questRoutes from './routes/quests.js';
 const PROJECT_ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DIST_DIR = join(PROJECT_ROOT, 'dist');
 const MODELS_DIR = join(PROJECT_ROOT, 'assets', 'models');
+const THUMBNAILS_DIR = join(PROJECT_ROOT, 'assets', 'thumbnails');
 
 export async function buildApp(opts = {}) {
   const isProd = process.env.NODE_ENV === 'production';
@@ -111,13 +112,21 @@ export async function buildApp(opts = {}) {
     { prefix: '/api/v1' }
   );
 
-  // Serve whitelisted .glb models only
+  // Serve whitelisted .glb models & .png 3D thumbnails only
   if (existsSync(MODELS_DIR)) {
     await fastify.register(fastifyStatic, {
       root: MODELS_DIR,
       prefix: '/assets/models/',
       decorateReply: false,
       allowedPath: (pathName) => pathName.endsWith('.glb')
+    });
+  }
+  if (existsSync(THUMBNAILS_DIR)) {
+    await fastify.register(fastifyStatic, {
+      root: THUMBNAILS_DIR,
+      prefix: '/assets/thumbnails/',
+      decorateReply: false,
+      allowedPath: (pathName) => pathName.endsWith('.png')
     });
   }
 

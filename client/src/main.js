@@ -40,7 +40,9 @@ const state = {
   placeRotation: 0,
   selectedPlacedId: null,
   showAll: false,
-  bloomEnabled: true,
+  qualityPref: 'auto',
+  qualityMode: 'high',
+  skipMotion: typeof localStorage !== 'undefined' && localStorage.getItem('chemlab_skip_fx') === '1',
   lightMode: 'morning',
   manualLightOverride: false,
   zoomed: false,
@@ -57,6 +59,23 @@ const triggerCelebration = (color = '#41EECE') => {
   state.room?.spawnCelebrationBurst(state.playerAvatar?.group.position, color);
 };
 
+const makeSkipFxBtn = () =>
+  el('button', {
+    class: `tab-btn ${state.skipMotion ? 'active' : ''}`,
+    style: 'min-height:34px;padding:4px 10px;font-size:12px;',
+    title: 'Toggle 3D camera dolly & reaction FX speed',
+    text: state.skipMotion ? '⚡ Fast' : '🎬 FX On',
+    onClick: (e) => {
+      state.skipMotion = !state.skipMotion;
+      try {
+        localStorage.setItem('chemlab_skip_fx', state.skipMotion ? '1' : '0');
+      } catch {}
+      state.room?.cinematic?.setSkipMotion(state.skipMotion);
+      e.currentTarget.textContent = state.skipMotion ? '⚡ Fast' : '🎬 FX On';
+      e.currentTarget.classList.toggle('active', state.skipMotion);
+    }
+  });
+
 const drawer = new DrawerController(
   drawerRoot,
   toastEl,
@@ -69,34 +88,162 @@ const drawer = new DrawerController(
 );
 const showToast = (msg, ms) => drawer.showToast(msg, ms);
 
+const SURFACE_HOST_ITEMS = new Set(['bench', 'titrate', 'f09', 'shelf', 'cabinet', 'sink']);
+const SURFACE_HEIGHTS = {
+  bench: 0.80,
+  titrate: 0.21,
+  f09: 0.82,
+  sink: 0.83,
+  shelf: 1.57,
+  cabinet: 1.61
+};
+const WALL_SLOT_CHOICES = [
+  ['back_left', 'Back Wall Left'],
+  ['back_right', 'Back Wall Right'],
+  ['left_front', 'Left Wall Front']
+];
+const WALL_STYLE_CHOICES = [
+  ['cream_plaster', 'Cream Plaster', '#FAF4E7'],
+  ['mint_tile', 'Mint Ceramic', '#D9EFE4'],
+  ['vintage_brick', 'Warm Brick', '#DFB89A'],
+  ['starry_navy', 'Starry Navy', '#2F3F6B']
+];
+const FLOOR_STYLE_CHOICES = [
+  ['warm_oak', 'Warm Oak', '#D8B382'],
+  ['checkered_tile', 'Checkered Tile', '#DCEEE5'],
+  ['beige_stone', 'Beige Stone', '#E2D6BE'],
+  ['terrazzo', 'Terrazzo', '#F2E8D6']
+];
+const WALL_ART_CHOICES = [
+  ['periodic_classic', 'Periodic Table'],
+  ['neon_molecules', 'Neon Molecules'],
+  ['botanical_lab', 'Green Chem'],
+  ['dse_formulas', 'DSE Formulas']
+];
+const RUG_STYLE_CHOICES = [
+  ['sage_oval', 'Mint Rug'],
+  ['peach_woven', 'Peach Rug'],
+  ['sky_cloud', 'Cloud Rug'],
+  ['none', 'No Rug']
+];
+const HAIR_STYLE_CHOICES = [
+  ['bob', 'Classic Bob'],
+  ['spiky', 'Spiky'],
+  ['bun', 'Twin Buns'],
+  ['wavy', 'Wavy Long']
+];
+const HAIR_COLOR_CHOICES = [
+  ['chestnut', 'Chestnut', '#6E4530'],
+  ['espresso', 'Espresso', '#3B2822'],
+  ['honey', 'Honey', '#D8A24A'],
+  ['matcha', 'Matcha', '#6B9C78'],
+  ['berry', 'Berry', '#B96488'],
+  ['slate', 'Slate Blue', '#5A6D94']
+];
+const ROOM_PRESETS = [
+  {
+    id: 'cozy_wood',
+    name: 'Cozy Wood',
+    light: 'morning',
+    shell_style: {
+      wallStyle: 'cream_plaster',
+      floorStyle: 'warm_oak',
+      wallArt: 'periodic_classic',
+      rugStyle: 'sage_oval'
+    }
+  },
+  {
+    id: 'mint_clean',
+    name: 'Mint Clean',
+    light: 'morning',
+    shell_style: {
+      wallStyle: 'mint_tile',
+      floorStyle: 'checkered_tile',
+      wallArt: 'botanical_lab',
+      rugStyle: 'sky_cloud'
+    }
+  },
+  {
+    id: 'night_glow',
+    name: 'Night Glow Lab',
+    light: 'night',
+    shell_style: {
+      wallStyle: 'starry_navy',
+      floorStyle: 'terrazzo',
+      wallArt: 'neon_molecules',
+      rugStyle: 'peach_woven'
+    }
+  }
+];
+
+function getItemThumbUrl(item, variantId) {
+  if (!item) return '';
+  if (item.kind === 'theme') {
+    const v = item.variants?.[0]?.variant_id;
+    const cols =
+      v === 't1_1' ? ['#EEF5EA', '#8DAE8A']
+        : v === 't2_1' ? ['#E5F3F7', '#6D9BB0']
+          : ['#31406E', '#75F2DD'];
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="18" fill="${cols[0]}"/><rect x="14" y="68" width="92" height="36" rx="10" fill="${cols[1]}"/><circle cx="88" cy="36" r="14" fill="${cols[1]}" opacity="0.8"/></svg>`;
+    return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+  }
+  if (item.kind === 'skill') {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="18" fill="#FFF3D6"/><path d="M62 18 L34 66 H58 L52 102 L86 52 H60 Z" fill="#F59E0B" stroke="#7C2D12" stroke-width="4" stroke-linejoin="round"/></svg>`;
+    return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+  }
+  const vid = variantId || item.variants?.[0]?.variant_id || '';
+  return `/assets/thumbnails/${encodeURIComponent(item.item_id)}_${encodeURIComponent(vid)}.png`;
+}
+
 // Client-side layout validator matching server rules for instant placement feedback
 function validateDraftPlacement(draftPlacements, candidate) {
+  const item = state.catalogById.get(candidate.item_id);
+  if (!item) return false;
+  const layer = candidate.layer || 'floor';
+
+  if (layer === 'surface') {
+    if (item.heightTier === 'H' || item.footprint[0] !== 1 || item.footprint[1] !== 1) return false;
+    const host = draftPlacements.find(
+      (p) => p.id === candidate.hostId && (p.layer || 'floor') === 'floor' && SURFACE_HOST_ITEMS.has(p.item_id)
+    );
+    if (!host) return false;
+    const count = draftPlacements.filter(
+      (p) => p.id !== candidate.id && p.layer === 'surface' && p.hostId === host.id
+    ).length;
+    return count < 3;
+  }
+
+  if (layer === 'wall') {
+    if (!WALL_SLOT_CHOICES.some(([id]) => id === candidate.wallSlot)) return false;
+    return !draftPlacements.some(
+      (p) => p.id !== candidate.id && p.layer === 'wall' && p.wallSlot === candidate.wallSlot
+    );
+  }
+
   const grid = new Set();
   for (const p of draftPlacements) {
-    if (p.id === candidate.id) continue;
+    if (p.id === candidate.id || (p.layer && p.layer !== 'floor')) continue;
     for (let dz = 0; dz < p.d; dz++) {
       for (let dx = 0; dx < p.w; dx++) {
         grid.add(`${p.x + dx},${p.z + dz}`);
       }
     }
   }
-  const item = state.catalogById.get(candidate.item_id);
-  if (!item) return false;
-  if (candidate.x < 0 || candidate.z < 0 || candidate.x + candidate.w > 8 || candidate.z + candidate.d > 8) return false;
+  if (candidate.x < 0 || candidate.z < 0 || candidate.x + candidate.w > 10 || candidate.z + candidate.d > 10) return false;
   if (item.heightTier === 'H' && candidate.x !== 0 && candidate.z !== 0) return false;
   for (let dz = 0; dz < candidate.d; dz++) {
     for (let dx = 0; dx < candidate.w; dx++) {
       const k = `${candidate.x + dx},${candidate.z + dz}`;
-      if (k === '7,7' || grid.has(k)) return false;
+      if (k === '9,9' || grid.has(k)) return false;
       grid.add(k);
     }
   }
-  const visited = new Set(['7,7']);
-  const q = [[7, 7]];
+  const visited = new Set(['9,9']);
+  const q = [[9, 9]];
   while (q.length > 0) {
     const [cx, cz] = q.shift();
     for (const [nx, nz] of [[cx + 1, cz], [cx - 1, cz], [cx, cz + 1], [cx, cz - 1]]) {
-      if (nx < 0 || nx > 7 || nz < 0 || nz > 7) continue;
+      if (nx < 0 || nx > 9 || nz < 0 || nz > 9) continue;
       const k = `${nx},${nz}`;
       if (grid.has(k) || visited.has(k)) continue;
       visited.add(k);
@@ -106,10 +253,68 @@ function validateDraftPlacement(draftPlacements, candidate) {
   return visited.size >= 6;
 }
 
+function buildPlacementCandidate(inv, item, x, z, rotation, draftPlacements) {
+  if (item.footprint[0] === 1 && item.footprint[1] === 1 && item.heightTier !== 'H') {
+    const host = draftPlacements.find(
+      (p) =>
+        p.id !== inv.id &&
+        (p.layer || 'floor') === 'floor' &&
+        SURFACE_HOST_ITEMS.has(p.item_id) &&
+        x >= p.x &&
+        x < p.x + p.w &&
+        z >= p.z &&
+        z < p.z + p.d
+    );
+    if (host) {
+      const count = draftPlacements.filter(
+        (p) => p.id !== inv.id && p.layer === 'surface' && p.hostId === host.id
+      ).length;
+      if (count < 3) {
+        return {
+          candidate: {
+            id: inv.id,
+            item_id: inv.item_id,
+            variant_id: inv.variant_id,
+            x: host.x,
+            z: host.z,
+            rotation,
+            w: 1,
+            d: 1,
+            layer: 'surface',
+            hostId: host.id
+          },
+          host
+        };
+      }
+    }
+  }
+  const rotated = rotation === 90 || rotation === 270;
+  const w = rotated ? item.footprint[1] : item.footprint[0];
+  const d = rotated ? item.footprint[0] : item.footprint[1];
+  return {
+    candidate: {
+      id: inv.id,
+      item_id: inv.item_id,
+      variant_id: inv.variant_id,
+      x,
+      z,
+      rotation,
+      w,
+      d,
+      layer: 'floor'
+    },
+    host: null
+  };
+}
+
 function avatarIdsToVariantMap(avatarIdsObj) {
   const out = {};
-  for (const [slot, invId] of Object.entries(avatarIdsObj || {})) {
-    const inv = state.inventory.find((i) => i.id === invId);
+  for (const [slot, val] of Object.entries(avatarIdsObj || {})) {
+    if (slot === 'hairStyle' || slot === 'hairColor') {
+      if (typeof val === 'string' && val) out[slot] = val;
+      continue;
+    }
+    const inv = state.inventory.find((i) => i.id === val);
     if (inv) out[slot] = inv.variant_id;
   }
   return out;
@@ -127,6 +332,8 @@ async function refreshScene({ respawn = false } = {}) {
     const inv = state.inventory.find((i) => i.id === activeLab.theme_id);
     themeVariant = inv?.variant_id || null;
   }
+  const shellStyle = state.visiting ? state.visiting.lab.shell_style : activeLab.shell_style;
+  state.room.setShellStyle(shellStyle || {});
   state.room.setTheme(themeVariant);
   if (!state.manualLightOverride) {
     const defaultLight =
@@ -247,11 +454,23 @@ function updateHud() {
         }
       }),
       el('button', {
-        class: `icon-btn ${state.bloomEnabled ? 'active' : ''}`,
-        text: state.bloomEnabled ? '✨ Glow' : 'Glow',
-        title: 'Toggle subtle chemical liquid glow',
+        class: `icon-btn ${state.qualityMode === 'high' ? 'active' : ''}`,
+        text:
+          state.qualityPref === 'auto'
+            ? '⚡ Auto'
+            : state.qualityPref === 'high'
+              ? '✨ High'
+              : '🌿 Eco',
+        title: `Graphics quality (${state.qualityPref} → ${state.qualityMode})`,
         onClick: () => {
-          state.bloomEnabled = state.room?.setBloomEnabled(!state.bloomEnabled) ?? !state.bloomEnabled;
+          const order = ['auto', 'high', 'eco'];
+          const next = order[(order.indexOf(state.qualityPref) + 1) % order.length];
+          const res = state.room?.setQualityPref(next);
+          if (res) {
+            state.qualityPref = res.pref;
+            state.qualityMode = res.mode;
+          }
+          showToast(`Graphics: ${state.qualityPref.toUpperCase()} (${state.qualityMode})`);
           updateHud();
         }
       }),
@@ -375,7 +594,8 @@ function updateHud() {
           state,
           refreshUser: refreshUserData,
           showToast,
-          onCelebration: triggerCelebration
+          onCelebration: triggerCelebration,
+          makeSkipBtn: makeSkipFxBtn
         })
     }),
     el('button', {
@@ -667,6 +887,13 @@ function openShopDrawer() {
               }
             },
             [
+              el('div', { class: 'item-thumb-wrap' }, [
+                el('img', {
+                  class: 'item-thumb',
+                  src: getItemThumbUrl(item, curVar?.variant_id),
+                  alt: item.name
+                })
+              ]),
               el('div', { class: 'row' }, [
                 el('strong', { text: item.name }),
                 el('span', { class: 'badge', text: `Lv.${item.min_level}` })
@@ -727,7 +954,15 @@ async function enterEditMode() {
   state.editMode = true;
   state.editDraft = {
     theme_id: state.lab.theme_id,
-    placements: structuredClone(state.lab.placements)
+    placements: structuredClone(state.lab.placements),
+    shell_style: structuredClone(
+      state.lab.shell_style || {
+        wallStyle: 'cream_plaster',
+        floorStyle: 'warm_oak',
+        wallArt: 'periodic_classic',
+        rugStyle: 'sage_oval'
+      }
+    )
   };
   state.editUndoStack = [];
   state.selectedInvToPlace = null;
@@ -775,13 +1010,16 @@ async function removeSelectedPlaced() {
   if (!state.selectedPlacedId) return;
   const idx = state.editDraft.placements.findIndex((x) => x.id === state.selectedPlacedId);
   if (idx === -1) return;
-  const candidateList = state.editDraft.placements.filter((_, i) => i !== idx);
+  const removedId = state.editDraft.placements[idx].id;
+  const candidateList = state.editDraft.placements.filter(
+    (p, i) => i !== idx && !(p.layer === 'surface' && p.hostId === removedId)
+  );
   if (candidateList.length > 0 && !validateDraftPlacement(candidateList, candidateList[0])) {
     showToast('Cannot remove item');
     return;
   }
   pushUndo();
-  state.editDraft.placements.splice(idx, 1);
+  state.editDraft.placements = candidateList;
   state.selectedPlacedId = null;
   state.room.setSelectedTile(null);
   updateHud();
@@ -793,7 +1031,8 @@ async function saveLabLayout() {
     const res = await api.saveLab({
       revision: state.lab.revision,
       theme_id: state.editDraft.theme_id,
-      placements: state.editDraft.placements
+      placements: state.editDraft.placements,
+      shell_style: state.editDraft.shell_style
     });
     state.editMode = false;
     state.editDraft = null;
@@ -816,13 +1055,17 @@ function openLayoutDrawer() {
         el('div', { class: 'tabs' }, [
           el('button', { class: `tab-btn ${tab === 'place' ? 'active' : ''}`, text: 'Inventory', onClick: () => { tab = 'place'; render(); } }),
           el('button', { class: `tab-btn ${tab === 'placed' ? 'active' : ''}`, text: 'Placed List', onClick: () => { tab = 'placed'; render(); } }),
-          el('button', { class: `tab-btn ${tab === 'theme' ? 'active' : ''}`, text: 'Themes', onClick: () => { tab = 'theme'; render(); } }),
+          el('button', { class: `tab-btn ${tab === 'theme' ? 'active' : ''}`, text: 'Styles & Presets', onClick: () => { tab = 'theme'; render(); } }),
           el('button', { class: `tab-btn ${tab === 'wear' ? 'active' : ''}`, text: 'Wardrobe', onClick: () => { tab = 'wear'; render(); } })
         ])
       );
 
       if (tab === 'place') {
         const placedSet = new Set(state.editDraft.placements.map((p) => p.id));
+        const usedWallSlots = new Set(
+          state.editDraft.placements.filter((p) => p.layer === 'wall').map((p) => p.wallSlot)
+        );
+        const freeWallSlot = WALL_SLOT_CHOICES.find(([id]) => !usedWallSlots.has(id))?.[0] || null;
         const available = state.inventory.filter((inv) => {
           const item = state.catalogById.get(inv.item_id);
           return item && (item.kind === 'starter' || item.kind === 'furniture') && !placedSet.has(inv.id);
@@ -830,25 +1073,71 @@ function openLayoutDrawer() {
         if (available.length === 0) {
           body.appendChild(el('p', { class: 'muted', text: 'No unplaced furniture in storage. Visit the Shop to claim free items or buy new gear!' }));
         } else {
-          body.appendChild(el('p', { class: 'muted', text: 'Select an item, close this panel, then tap any floor tile to place it.' }));
+          body.appendChild(
+            el('p', {
+              class: 'muted',
+              text: 'Select an item, then tap a floor tile (or drop 1×1 props onto a bench/shelf to snap on top!).'
+            })
+          );
           const grid = el('div', { class: 'grid-cards' });
           for (const inv of available) {
             const item = state.catalogById.get(inv.item_id);
             const v = item.variants.find((x) => x.variant_id === inv.variant_id);
-            grid.appendChild(
-              el('div', { class: `card ${state.selectedInvToPlace?.id === inv.id ? 'selected' : ''}` }, [
-                el('strong', { text: item.name }),
-                el('span', { class: 'muted', text: `${v?.name || ''} · ${item.footprint[0]}×${item.footprint[1]} ${item.heightTier}` }),
+            const canWall = Boolean(freeWallSlot && item.footprint[0] === 1 && item.footprint[1] === 1 && item.heightTier !== 'H');
+            const actionRow = [
+              el('button', {
+                class: 'btn primary',
+                text: 'Place on Floor / Table',
+                onClick: () => {
+                  state.selectedInvToPlace = inv;
+                  state.selectedPlacedId = null;
+                  drawer.close();
+                  showToast(`Tap a floor tile or tabletop for ${item.name}`);
+                }
+              })
+            ];
+            if (canWall) {
+              actionRow.push(
                 el('button', {
-                  class: 'btn primary',
-                  text: 'Select to Place',
-                  onClick: () => {
-                    state.selectedInvToPlace = inv;
-                    state.selectedPlacedId = null;
-                    drawer.close();
-                    showToast(`Tap a floor tile to place ${item.name}`);
+                  class: 'btn',
+                  text: `Hang on Wall`,
+                  onClick: async () => {
+                    const candidate = {
+                      id: inv.id,
+                      item_id: inv.item_id,
+                      variant_id: inv.variant_id,
+                      x: 0,
+                      z: 0,
+                      rotation: freeWallSlot === 'left_front' ? 90 : 0,
+                      w: 1,
+                      d: 1,
+                      layer: 'wall',
+                      wallSlot: freeWallSlot
+                    };
+                    if (!validateDraftPlacement(state.editDraft.placements, candidate)) {
+                      showToast('No free wall slot left');
+                      return;
+                    }
+                    pushUndo();
+                    state.editDraft.placements.push(candidate);
+                    await refreshScene();
+                    render();
                   }
                 })
+              );
+            }
+            grid.appendChild(
+              el('div', { class: `card ${state.selectedInvToPlace?.id === inv.id ? 'selected' : ''}` }, [
+                el('div', { class: 'item-thumb-wrap' }, [
+                  el('img', {
+                    class: 'item-thumb',
+                    src: getItemThumbUrl(item, inv.variant_id),
+                    alt: item.name
+                  })
+                ]),
+                el('strong', { text: item.name }),
+                el('span', { class: 'muted', text: `${v?.name || ''} · ${item.footprint[0]}×${item.footprint[1]} ${item.heightTier}` }),
+                ...actionRow
               ])
             );
           }
@@ -858,10 +1147,23 @@ function openLayoutDrawer() {
         const grid = el('div', { class: 'grid-cards' });
         for (const p of state.editDraft.placements) {
           const item = state.catalogById.get(p.item_id);
+          const locText =
+            p.layer === 'wall'
+              ? `Wall (${p.wallSlot})`
+              : p.layer === 'surface'
+                ? `Tabletop · Host #${p.hostId}`
+                : `Tile (${p.x}, ${p.z}) · ${p.w}×${p.d} · ${p.rotation}°`;
           grid.appendChild(
             el('div', { class: `card ${state.selectedPlacedId === p.id ? 'selected' : ''}` }, [
+              el('div', { class: 'item-thumb-wrap' }, [
+                el('img', {
+                  class: 'item-thumb',
+                  src: getItemThumbUrl(item, p.variant_id),
+                  alt: item?.name || p.item_id
+                })
+              ]),
               el('strong', { text: item?.name || p.item_id }),
-              el('span', { class: 'muted', text: `Tile (${p.x}, ${p.z}) · ${p.w}×${p.d} · ${p.rotation}°` }),
+              el('span', { class: 'muted', text: locText }),
               el('button', {
                 class: 'btn',
                 text: 'Select',
@@ -869,7 +1171,9 @@ function openLayoutDrawer() {
                   state.selectedPlacedId = p.id;
                   state.selectedInvToPlace = null;
                   state.placeRotation = p.rotation;
-                  state.room.setSelectedTile(p.x, p.z);
+                  if (!p.layer || p.layer === 'floor') {
+                    state.room.setSelectedTile(p.x, p.z);
+                  }
                   drawer.close();
                   updateHud();
                   showToast(`Selected ${item?.name} — tap floor to move, or Rotate / Store`);
@@ -880,66 +1184,197 @@ function openLayoutDrawer() {
         }
         body.appendChild(grid);
       } else if (tab === 'theme') {
-        const themes = state.inventory.filter((inv) => state.catalogById.get(inv.item_id)?.kind === 'theme');
+        const curShell = state.editDraft.shell_style || {
+          wallStyle: 'cream_plaster',
+          floorStyle: 'warm_oak',
+          wallArt: 'periodic_classic',
+          rugStyle: 'sage_oval'
+        };
+        const setShellField = async (key, val) => {
+          pushUndo();
+          state.editDraft.shell_style = { ...curShell, [key]: val };
+          state.editDraft.theme_id = null;
+          await refreshScene();
+          render();
+        };
+
+        body.appendChild(el('strong', { text: '1-Click Starter Room Presets' }));
         body.appendChild(
-          el('button', {
-            class: `btn ${state.editDraft.theme_id === null ? 'primary' : ''}`,
-            text: 'Default Cream Lab',
-            onClick: async () => {
-              pushUndo();
-              state.editDraft.theme_id = null;
-              await refreshScene();
-              render();
-            }
-          })
-        );
-        for (const t of themes) {
-          const item = state.catalogById.get(t.item_id);
-          body.appendChild(
+          el('div', { class: 'preset-row' }, ROOM_PRESETS.map((preset) =>
             el('button', {
-              class: `btn ${state.editDraft.theme_id === t.id ? 'primary' : ''}`,
-              text: item.name,
+              class: 'btn',
+              text: preset.name,
               onClick: async () => {
                 pushUndo();
-                state.editDraft.theme_id = t.id;
+                state.editDraft.shell_style = { ...preset.shell_style };
+                state.editDraft.theme_id = null;
+                state.manualLightOverride = true;
+                state.lightMode = preset.light;
+                state.room.applyLightingMode(preset.light, false);
+                updateHud();
                 await refreshScene();
                 render();
+                showToast(`Applied "${preset.name}" preset`);
               }
             })
-          );
+          ))
+        );
+
+        body.appendChild(el('strong', { text: 'Walls' }));
+        body.appendChild(
+          el('div', { class: 'style-chip-grid' }, WALL_STYLE_CHOICES.map(([id, label, hex]) =>
+            el('button', {
+              class: `style-chip ${curShell.wallStyle === id ? 'active' : ''}`,
+              onClick: () => setShellField('wallStyle', id)
+            }, [
+              el('span', { class: 'style-swatch-dot', style: `background:${hex};` }),
+              el('span', { text: label })
+            ])
+          ))
+        );
+
+        body.appendChild(el('strong', { text: 'Flooring' }));
+        body.appendChild(
+          el('div', { class: 'style-chip-grid' }, FLOOR_STYLE_CHOICES.map(([id, label, hex]) =>
+            el('button', {
+              class: `style-chip ${curShell.floorStyle === id ? 'active' : ''}`,
+              onClick: () => setShellField('floorStyle', id)
+            }, [
+              el('span', { class: 'style-swatch-dot', style: `background:${hex};` }),
+              el('span', { text: label })
+            ])
+          ))
+        );
+
+        body.appendChild(el('strong', { text: 'Wall Poster' }));
+        body.appendChild(
+          el('div', { class: 'style-chip-grid' }, WALL_ART_CHOICES.map(([id, label]) =>
+            el('button', {
+              class: `style-chip ${curShell.wallArt === id ? 'active' : ''}`,
+              text: label,
+              onClick: () => setShellField('wallArt', id)
+            })
+          ))
+        );
+
+        body.appendChild(el('strong', { text: 'Area Rug' }));
+        body.appendChild(
+          el('div', { class: 'style-chip-grid' }, RUG_STYLE_CHOICES.map(([id, label]) =>
+            el('button', {
+              class: `style-chip ${curShell.rugStyle === id ? 'active' : ''}`,
+              text: label,
+              onClick: () => setShellField('rugStyle', id)
+            })
+          ))
+        );
+
+        const themes = state.inventory.filter((inv) => state.catalogById.get(inv.item_id)?.kind === 'theme');
+        if (themes.length > 0) {
+          body.appendChild(el('strong', { text: 'Owned Color Themes' }));
+          const tGrid = el('div', { class: 'grid-cards' });
+          for (const t of themes) {
+            const item = state.catalogById.get(t.item_id);
+            tGrid.appendChild(
+              el('div', { class: `card ${state.editDraft.theme_id === t.id ? 'selected' : ''}` }, [
+                el('div', { class: 'item-thumb-wrap' }, [
+                  el('img', { class: 'item-thumb', src: getItemThumbUrl(item, t.variant_id), alt: item.name })
+                ]),
+                el('strong', { text: item.name }),
+                el('button', {
+                  class: `btn ${state.editDraft.theme_id === t.id ? 'primary' : ''}`,
+                  text: state.editDraft.theme_id === t.id ? 'Active' : 'Apply Theme',
+                  onClick: async () => {
+                    pushUndo();
+                    state.editDraft.theme_id = t.id;
+                    await refreshScene();
+                    render();
+                  }
+                })
+              ])
+            );
+          }
+          body.appendChild(tGrid);
         }
       } else if (tab === 'wear') {
-        const slots = [['Head', 'Head'], ['Face', 'Face'], ['Body', 'Body'], ['Back', 'Back']];
         const draftAvatar = { ...state.lab.avatar };
+        const saveDraftAvatar = async (msg) => {
+          try {
+            const res = await api.saveAvatar(state.lab.avatar_rev, draftAvatar);
+            state.lab.avatar = { ...draftAvatar };
+            state.lab.avatar_rev = res.avatar_rev;
+            await refreshUserData();
+            render();
+            showToast(msg);
+          } catch (err) {
+            showToast(err.message);
+          }
+        };
+
+        const curStyle = draftAvatar.hairStyle || 'bob';
+        const curColor = draftAvatar.hairColor || 'chestnut';
+        body.appendChild(el('strong', { text: 'Hairstyle' }));
+        body.appendChild(
+          el('div', { class: 'style-chip-grid' }, HAIR_STYLE_CHOICES.map(([id, label]) =>
+            el('button', {
+              class: `style-chip ${curStyle === id ? 'active' : ''}`,
+              text: label,
+              onClick: async () => {
+                draftAvatar.hairStyle = id;
+                await saveDraftAvatar(`Hairstyle: ${label}`);
+              }
+            })
+          ))
+        );
+
+        body.appendChild(el('strong', { text: 'Hair Color' }));
+        body.appendChild(
+          el('div', { class: 'style-chip-grid' }, HAIR_COLOR_CHOICES.map(([id, label, hex]) =>
+            el('button', {
+              class: `style-chip ${curColor === id ? 'active' : ''}`,
+              onClick: async () => {
+                draftAvatar.hairColor = id;
+                await saveDraftAvatar(`Hair color: ${label}`);
+              }
+            }, [
+              el('span', { class: 'style-swatch-dot', style: `background:${hex};` }),
+              el('span', { text: label })
+            ])
+          ))
+        );
+
+        const slots = [['Head', 'Headwear'], ['Face', 'Eyewear'], ['Body', 'Lab Coat & Outfit'], ['Back', 'Back & Aura']];
         for (const [slot, label] of slots) {
           const owned = state.inventory.filter((inv) => state.catalogById.get(inv.item_id)?.slot === slot);
-          const sel = el('select', { class: 'select' }, [
-            el('option', { value: '', text: `(None equipped — ${label})` }),
-            ...owned.map((inv) => {
-              const item = state.catalogById.get(inv.item_id);
-              const v = item.variants.find((x) => x.variant_id === inv.variant_id);
-              return el('option', {
-                value: String(inv.id),
-                selected: draftAvatar[slot] === inv.id,
-                text: `${item.name} (${v?.name || ''})`
-              });
-            })
-          ]);
-          sel.addEventListener('change', async () => {
-            const val = sel.value ? Number(sel.value) : null;
-            if (val === null) delete draftAvatar[slot];
-            else draftAvatar[slot] = val;
-            try {
-              const res = await api.saveAvatar(state.lab.avatar_rev, draftAvatar);
-              state.lab.avatar = { ...draftAvatar };
-              state.lab.avatar_rev = res.avatar_rev;
-              await refreshUserData();
-              showToast('Avatar look updated');
-            } catch (err) {
-              showToast(err.message);
-            }
-          });
-          body.appendChild(el('div', { class: 'row' }, [el('strong', { text: label }), sel]));
+          body.appendChild(el('strong', { text: label }));
+          if (owned.length === 0) {
+            body.appendChild(el('p', { class: 'muted', text: `No ${label.toLowerCase()} owned yet — visit the Shop!` }));
+            continue;
+          }
+          const wGrid = el('div', { class: 'grid-cards' });
+          for (const inv of owned) {
+            const item = state.catalogById.get(inv.item_id);
+            const v = item.variants.find((x) => x.variant_id === inv.variant_id);
+            const equipped = draftAvatar[slot] === inv.id;
+            wGrid.appendChild(
+              el('div', { class: `card ${equipped ? 'selected' : ''}` }, [
+                el('div', { class: 'item-thumb-wrap' }, [
+                  el('img', { class: 'item-thumb', src: getItemThumbUrl(item, inv.variant_id), alt: item.name })
+                ]),
+                el('strong', { text: item.name }),
+                el('span', { class: 'muted', text: v?.name || '' }),
+                el('button', {
+                  class: `btn ${equipped ? '' : 'primary'}`,
+                  text: equipped ? 'Unequip' : 'Equip',
+                  onClick: async () => {
+                    if (equipped) delete draftAvatar[slot];
+                    else draftAvatar[slot] = inv.id;
+                    await saveDraftAvatar(equipped ? `Unequipped ${item.name}` : `Equipped ${item.name}`);
+                  }
+                })
+              ])
+            );
+          }
+          body.appendChild(wGrid);
         }
       }
     });
@@ -1138,21 +1573,51 @@ async function enterVisit(hostId) {
 const FLAME_COLOR_HEX = {
   'Golden Yellow': '#FFCC22',
   Lilac: '#C78BFF',
-  'Brick Red': '#FF4E2A'
+  'Brick Red': '#FF4E2A',
+  'Apple Green': '#34D399'
 };
 
 async function openSimulationModal(invId) {
   try {
     const sim = await api.startSim(invId);
-    state.room?.setBenchFlame('#38B6FF', 120);
+    const cinematic = state.room?.cinematic;
+    const benchEntry =
+      state.room?.placedEntries.find((e) => e.placement?.id === invId) ||
+      state.room?.placedEntries.find((e) => e.item.item_id === 'bench' || e.item.item_id === 'titrate') ||
+      null;
+
+    cinematic?.dollyToBench(benchEntry);
+    cinematic?.playFlameTest({ benchEntry, colorHex: '#38B6FF', duration: 30 });
+
     drawer.open(
       'sim',
       `Flame Test Lab: ${sim.ion}`,
       (body) => {
         body.appendChild(
           el('p', {
-            text: `Identify the flame colour produced by ${sim.ion} ions (time limit: ${sim.ttl}s):`
+            text: `Observe the bench reaction and identify the flame colour produced by ${sim.ion} ions (time limit: ${sim.ttl}s):`
           })
+        );
+        body.appendChild(
+          el('div', { class: 'row' }, [
+            el('span', { class: 'muted', text: '3D Lab FX:' }),
+            el('button', {
+              class: 'tab-btn',
+              text: '🔥 Flame',
+              onClick: () => cinematic?.playFlameTest({ benchEntry, colorHex: '#38B6FF', duration: 4 })
+            }),
+            el('button', {
+              class: 'tab-btn',
+              text: '🧪 Titrate',
+              onClick: () =>
+                cinematic?.playTitration({ benchEntry, fromColor: '#7dd3fc', toColor: '#f472b6', duration: 3.2 })
+            }),
+            el('button', {
+              class: 'tab-btn',
+              text: '🫧 Bubbles',
+              onClick: () => cinematic?.playEffervescence({ benchEntry, liquidColor: '#6ee7b7', duration: 3.2 })
+            })
+          ])
         );
         for (const opt of sim.options) {
           body.appendChild(
@@ -1165,8 +1630,13 @@ async function openSimulationModal(invId) {
                   const expectedHex =
                     sim.ion === 'Na⁺' ? '#FFCC22' : sim.ion === 'K⁺' ? '#C78BFF' : '#FF4E2A';
                   const flareHex = res.passed ? expectedHex : FLAME_COLOR_HEX[opt] || '#FF7955';
-                  state.room?.setBenchFlame(flareHex, 3.5);
-                  if (res.passed) triggerCelebration(expectedHex);
+                  cinematic?.playFlameTest({ benchEntry, colorHex: flareHex, duration: 4.0 });
+                  if (res.passed) {
+                    cinematic?.playSuccess({ benchEntry, colorHex: expectedHex, avatar: state.playerAvatar });
+                    triggerCelebration(expectedHex);
+                  } else {
+                    cinematic?.playCurious({ benchEntry, avatar: state.playerAvatar });
+                  }
                   if (res.balance) await refreshUserData();
                   body.innerHTML = '';
                   body.appendChild(
@@ -1187,9 +1657,14 @@ async function openSimulationModal(invId) {
           );
         }
       },
-      () => {
-        if (state.room && state.room.flameResetTimer > 4) {
-          state.room.setBenchFlame(null, 0);
+      null,
+      {
+        cinematic: true,
+        headerExtra: makeSkipFxBtn(),
+        onExit: () => {
+          if (state.room) state.room.setBenchFlame(null, 0);
+          cinematic?.reset();
+          cinematic?.dollyBack();
         }
       }
     );
@@ -1459,13 +1934,14 @@ function computeProximityAction() {
               hostName: state.visiting.host.display_name,
               refreshUser: refreshUserData,
               showToast,
-              onCelebration: triggerCelebration
+              onCelebration: triggerCelebration,
+              state
             });
           }
         };
       }
     }
-    if (pos.x >= 2.45 && pos.z >= 2.45) {
+    if (pos.x >= 3.35 && pos.z >= 3.35) {
       return {
         key: 'return_home',
         label: '🚪 Return to My Lab (Space)',
@@ -1485,9 +1961,9 @@ function computeProximityAction() {
   let nearestBench = null;
   let nearestDist = Infinity;
   for (const p of placements) {
-    if (p.item_id !== 'bench' && p.item_id !== 'titrate') continue;
-    const cx = p.x + p.w / 2 - 4;
-    const cz = p.z + p.d / 2 - 4;
+    if ((p.item_id !== 'bench' && p.item_id !== 'titrate') || (p.layer && p.layer !== 'floor')) continue;
+    const cx = p.x + p.w / 2 - 5;
+    const cz = p.z + p.d / 2 - 5;
     const d = Math.hypot(pos.x - cx, pos.z - cz);
     if (d <= 1.55 && d < nearestDist) {
       nearestDist = d;
@@ -1502,7 +1978,7 @@ function computeProximityAction() {
     };
   }
 
-  if (pos.z <= -2.5 && pos.x >= -1.8 && pos.x <= 2.2) {
+  if (pos.z <= -3.3 && pos.x >= -1.8 && pos.x <= 1.8) {
     return {
       key: 'study_wall',
       label: '🧪 Chemistry Practice (Space)',
@@ -1512,12 +1988,13 @@ function computeProximityAction() {
           state,
           refreshUser: refreshUserData,
           showToast,
-          onCelebration: triggerCelebration
+          onCelebration: triggerCelebration,
+          makeSkipBtn: makeSkipFxBtn
         })
     };
   }
 
-  if (pos.x >= 2.45 && pos.z >= 2.45) {
+  if (pos.x >= 3.35 && pos.z >= 3.35) {
     return {
       key: 'exit_visit',
       label: '🚪 Visit Classmates (Space)',
@@ -1569,7 +2046,9 @@ async function initSession() {
         }
       }
     });
-    state.bloomEnabled = state.room.bloomEnabled;
+    state.qualityPref = state.room.qualityPref;
+    state.qualityMode = state.room.qualityMode;
+    state.room.cinematic?.setSkipMotion(state.skipMotion);
     await state.room.loadShell();
     state.playerAvatar = new LabAvatar(state.room, { mode: 'player', isHost: false });
     state.room.setActors([state.playerAvatar]);
@@ -1601,7 +2080,8 @@ async function initSession() {
             hostName: state.visiting.host.display_name,
             refreshUser: refreshUserData,
             showToast,
-            onCelebration: triggerCelebration
+            onCelebration: triggerCelebration,
+            state
           });
         } else if (!state.visiting) {
           openStudyDrawer({
@@ -1609,7 +2089,8 @@ async function initSession() {
             state,
             refreshUser: refreshUserData,
             showToast,
-            onCelebration: triggerCelebration
+            onCelebration: triggerCelebration,
+            makeSkipBtn: makeSkipFxBtn
           });
         }
       },
@@ -1624,13 +2105,20 @@ async function initSession() {
           state.inventory.find((i) => i.id === state.selectedPlacedId);
         if (!inv) return;
         const item = state.catalogById.get(inv.item_id);
-        const rotated = state.placeRotation === 90 || state.placeRotation === 270;
-        const w = rotated ? item.footprint[1] : item.footprint[0];
-        const d = rotated ? item.footprint[0] : item.footprint[1];
-        const candidate = { id: inv.id, item_id: inv.item_id, variant_id: inv.variant_id, x, z, rotation: state.placeRotation, w, d };
+        const { candidate, host } = buildPlacementCandidate(inv, item, x, z, state.placeRotation, state.editDraft.placements);
         const valid = validateDraftPlacement(state.editDraft.placements, candidate);
         state.room.setSelectedTile(x, z);
-        await state.room.showPreview(item, inv.variant_id, x, z, state.placeRotation, w, d, valid);
+        await state.room.showPreview(
+          item,
+          inv.variant_id,
+          candidate.x,
+          candidate.z,
+          candidate.rotation,
+          candidate.w,
+          candidate.d,
+          valid,
+          { layer: candidate.layer, surfaceY: host ? (SURFACE_HEIGHTS[host.item_id] ?? 0.80) : 0 }
+        );
       },
       onGridTap: async ({ x, z }) => {
         if (!state.editMode) return;
@@ -1638,10 +2126,7 @@ async function initSession() {
           const inv = state.selectedInvToPlace ||
             state.inventory.find((i) => i.id === state.selectedPlacedId);
           const item = state.catalogById.get(inv.item_id);
-          const rotated = state.placeRotation === 90 || state.placeRotation === 270;
-          const w = rotated ? item.footprint[1] : item.footprint[0];
-          const d = rotated ? item.footprint[0] : item.footprint[1];
-          const candidate = { id: inv.id, item_id: inv.item_id, variant_id: inv.variant_id, x, z, rotation: state.placeRotation, w, d };
+          const { candidate, host } = buildPlacementCandidate(inv, item, x, z, state.placeRotation, state.editDraft.placements);
           if (!validateDraftPlacement(state.editDraft.placements, candidate)) {
             showToast(item.heightTier === 'H' && x !== 0 && z !== 0 ? 'Tall furniture must touch a back wall (x=0 or z=0)' : 'Cannot place item on those tiles');
             return;
@@ -1655,10 +2140,11 @@ async function initSession() {
           state.room.clearPreview();
           updateHud();
           await refreshScene();
+          if (host) showToast(`Snapped ${item.name} onto ${state.catalogById.get(host.item_id)?.name || 'surface'}`);
           return;
         }
         const hit = state.editDraft.placements.find(
-          (p) => x >= p.x && x < p.x + p.w && z >= p.z && z < p.z + p.d
+          (p) => (!p.layer || p.layer === 'floor') && x >= p.x && x < p.x + p.w && z >= p.z && z < p.z + p.d
         );
         if (hit) {
           state.selectedPlacedId = hit.id;

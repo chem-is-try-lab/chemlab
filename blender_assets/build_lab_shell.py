@@ -1,13 +1,13 @@
 """
-Procedural Blender 4.3 architectural generator for Luminous Chem Lab (Cozy ACNH Diorama Edition).
-Generates assets/models/lab_shell.glb aligned to the 8x8 interior (x in [-4,4], y in [-4,4], floor z=0).
+Procedural Blender 4.3 architectural generator for Luminous Chem Lab (10x10 Zoned ACNH Diorama Edition).
+Generates assets/models/lab_shell.glb aligned to the 10x10 interior (x in [-5,5], y in [-5,5], floor z=0).
 Features:
-- Layered 0.56-unit thick beveled walnut + warm honey-oak diorama plinth
-- Seamless honey-oak floor (UV0 tiled UVs, UV1 denoised 1024^2 Metal Cycles AO)
-- Seamless warm cream plaster walls with 0.18m oak baseboards, wainscoting dado rail, molding panels & chamfered wall caps
-- Architectural warm timber ceiling beam & recessed golden soffit cove (no sterile HVAC box)
-- Deep recessed sunlit window with beveled mullions, sill succulent & pastel reagent vials
-- Planar-UV0 Periodic Table wall chart + Cork Bulletin Board + woven pastel oval starter rug
+- Layered 0.58-unit thick beveled walnut + warm honey-oak diorama plinth
+- Seamless 10x10 floor (UV0 tiled UVs, UV1 denoised 1024^2 Metal Cycles AO)
+- Seamless Back Wall & Boolean-cut Left Wall with 4-pane panoramic sunlit window + rosette plant + vials
+- Three distinct zones: Central Experiment Zone (braided oval rug), Wall Equipment Zone, Corner Lounge Zone
+- Architectural warm timber ceiling beam + 5 rafters + golden recessed cove light
+- Planar-UV0 Periodic Table / Wall Art board + Cork Bulletin Board + Entrance threshold at (9,9)
 - Apple Silicon Metal GPU Cycles auto-detection + OpenImageDenoise
 
 Run from project root:
@@ -134,14 +134,15 @@ def map_planar_uv0(ob, fn):
             uv0.data[loop_idx].uv = fn(v.co.x + ox, v.co.y + oy, v.co.z + oz)
 
 
-def create_uv0(solid_objs, floor_obj, wall_objs, pt_board_obj, cork_board_obj, rug_obj):
-    map_planar_uv0(floor_obj, lambda wx, wy, _wz: ((wx + 4.02) / 8.04, (wy + 4.02) / 8.04))
-    map_planar_uv0(pt_board_obj, lambda wx, _wy, wz: ((wx - (-1.16)) / 2.42, (wz - 1.21) / 1.06))
-    map_planar_uv0(cork_board_obj, lambda wx, _wy, wz: ((wx - 1.72) / 1.04, (wz - 1.38) / 0.78))
-    map_planar_uv0(rug_obj, lambda wx, wy, _wz: ((wx - (-0.05) + 1.34) / 2.68, (wy - (-0.78) + 0.80) / 1.60))
+def create_uv0(solid_objs, floor_obj, wall_objs, pt_board_obj, cork_board_obj, rug_obj, lounge_obj):
+    map_planar_uv0(floor_obj, lambda wx, wy, _wz: ((wx + 5.02) / 10.04, (wy + 5.02) / 10.04))
+    map_planar_uv0(pt_board_obj, lambda wx, _wy, wz: ((wx - (-1.45)) / 2.60, (wz - 1.21) / 1.12))
+    map_planar_uv0(cork_board_obj, lambda wx, _wy, wz: ((wx - 2.08) / 1.20, (wz - 1.36) / 0.88))
+    map_planar_uv0(rug_obj, lambda wx, wy, _wz: ((wx - 0.0 + 1.42) / 2.84, (wy - (-0.75) + 0.86) / 1.72))
+    map_planar_uv0(lounge_obj, lambda wx, wy, _wz: ((wx - (-3.15) + 1.12) / 2.24, (wy - (-3.05) + 0.92) / 1.84))
 
     wall_set = set(wall_objs)
-    special = {floor_obj, pt_board_obj, cork_board_obj, rug_obj}
+    special = {floor_obj, pt_board_obj, cork_board_obj, rug_obj, lounge_obj}
     for ob in solid_objs:
         if ob in special:
             continue
@@ -157,7 +158,7 @@ def create_uv0(solid_objs, floor_obj, wall_objs, pt_board_obj, cork_board_obj, r
         bpy.context.view_layer.objects.active = ob
         bpy.ops.object.mode_set(mode='EDIT')
         bpy.ops.mesh.select_all(action='SELECT')
-        bpy.ops.uv.cube_project(cube_size=3.2 if ob in wall_set else 2.0)
+        bpy.ops.uv.cube_project(cube_size=3.6 if ob in wall_set else 2.0)
         bpy.ops.object.mode_set(mode='OBJECT')
 
 
@@ -165,7 +166,6 @@ def build_lab_shell():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.unit_settings.system = 'METRIC'
 
-    # Required themeable architectural materials (exact names preserved, zero .001 suffixes)
     m_floor = make_mat('mat_floor', (0.89, 0.75, 0.56), roughness=0.75)
     m_wall = make_mat('mat_wall', (0.965, 0.935, 0.880), roughness=0.84)
     m_trim = make_mat('mat_trim', (0.74, 0.51, 0.32), roughness=0.66)
@@ -174,10 +174,10 @@ def build_lab_shell():
     m_led = make_mat('mat_led', (1.0, 0.90, 0.66), roughness=0.30, glow=1.45)
     m_exit = make_mat('mat_exit', (0.50, 0.85, 0.70), roughness=0.50, glow=0.45)
 
-    # Cozy diorama plinth, timber beam, textured boards, rug & micro-prop materials
     m_plinth = make_mat('mat_plinth', (0.44, 0.27, 0.17), roughness=0.72)
     m_wood = make_mat('mat_wood', (0.78, 0.55, 0.36), roughness=0.68)
     m_rug = make_mat('mat_rug', (0.82, 0.91, 0.86), roughness=0.94)
+    m_lounge = make_mat('mat_lounge_mat', (0.95, 0.86, 0.76), roughness=0.92)
     m_pt_board = make_mat('mat_pt_board', (0.99, 0.97, 0.93), roughness=0.72)
     m_cork_board = make_mat('mat_cork_board', (0.82, 0.62, 0.42), roughness=0.86)
     m_terracotta = make_mat('mat_terracotta', (0.84, 0.46, 0.33), roughness=0.76)
@@ -185,28 +185,31 @@ def build_lab_shell():
     m_liq_sky = make_mat('mat_liq_sky', (0.49, 0.83, 0.99), roughness=0.25, glow=1.35)
     m_liq_coral = make_mat('mat_liq_coral', (0.99, 0.64, 0.69), roughness=0.25, glow=1.35)
 
-    root = bpy.data.objects.new('CozyDioramaShell', None)
+    root = bpy.data.objects.new('CozyDioramaShell10x10', None)
     bpy.context.collection.objects.link(root)
 
-    # 1. Layered 0.56-unit Thick Beveled Diorama Plinth + Floor (top strictly Z = 0)
-    add_box(root, m_plinth, 'DioramaPlinth', 0.0, 0.0, -0.56, 8.58, 8.58, 0.44, bevel=0.075, segments=3)
-    add_box(root, m_wood, 'PlinthRim', 0.0, 0.0, -0.12, 8.32, 8.32, 0.11, bevel=0.028, segments=3)
-    floor_obj = add_box(root, m_floor, 'CozyFloor', 0.0, 0.0, -0.04, 8.04, 8.04, 0.04, bevel=0.008, segments=2)
+    # 1. Layered 0.58-unit Thick Beveled 10x10 Diorama Plinth + Floor (interior [-5,5]x[-5,5], Z=0)
+    add_box(root, m_plinth, 'DioramaPlinth', 0.0, 0.0, -0.58, 10.60, 10.60, 0.46, bevel=0.075, segments=3)
+    add_box(root, m_wood, 'PlinthRim', 0.0, 0.0, -0.12, 10.34, 10.34, 0.11, bevel=0.028, segments=3)
+    floor_obj = add_box(root, m_floor, 'CozyFloor', 0.0, 0.0, -0.04, 10.04, 10.04, 0.04, bevel=0.008, segments=2)
 
-    # 2. Seamless Cream Plaster Back Wall + Oak Baseboard (0.18m), Dado Rail, Wainscoting & Cap
-    back_wall = add_box(root, m_wall, 'BackWall', -0.13, 4.14, 0.0, 8.54, 0.28, 3.18, bevel=0.032, segments=3)
-    add_box(root, m_trim, 'BackBaseboard', -0.12, 3.99, 0.0, 8.28, 0.06, 0.18, bevel=0.014, segments=2)
-    add_box(root, m_wood, 'BackChairRail', -0.12, 3.99, 0.96, 8.28, 0.045, 0.065, bevel=0.012, segments=2)
-    add_box(root, m_trim, 'BackTopCap', -0.13, 4.14, 3.15, 8.60, 0.34, 0.085, bevel=0.022, segments=3)
-    for wx in (-2.95, -1.0, 1.0, 2.95):
-        add_box(root, m_wood, f'BackWainscot_{wx:.1f}', wx, 4.00, 0.28, 1.62, 0.025, 0.56, bevel=0.008, segments=2)
+    # Subtle Zone Transition Runner Strip in Wall-Side Equipment Zone (Y = +4.55)
+    add_box(root, m_wood, 'EquipZoneStrip', 0.0, 3.96, 0.0, 9.80, 0.06, 0.007, bevel=0.002, segments=1)
 
-    # 3. Seamless Boolean-Cut Left Wall + Warm Oak Baseboard, Wainscoting & Cap
-    left_wall = add_box(root, m_wall, 'LeftWall', -4.14, -0.01, 0.0, 0.28, 8.28, 3.18, bevel=0.0, segments=2)
-    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(-4.14, 0.0, 1.75))
+    # 2. Seamless Back Wall (Y = +5.14) + Oak Baseboard (0.18m), Dado Rail, Wainscoting & Cap
+    back_wall = add_box(root, m_wall, 'BackWall', -0.13, 5.14, 0.0, 10.56, 0.28, 3.20, bevel=0.032, segments=3)
+    add_box(root, m_trim, 'BackBaseboard', -0.12, 4.99, 0.0, 10.28, 0.06, 0.18, bevel=0.014, segments=2)
+    add_box(root, m_wood, 'BackChairRail', -0.12, 4.99, 0.96, 10.28, 0.045, 0.065, bevel=0.012, segments=2)
+    add_box(root, m_trim, 'BackTopCap', -0.13, 5.14, 3.16, 10.62, 0.34, 0.085, bevel=0.022, segments=3)
+    for wx in (-3.6, -1.2, 1.2, 3.6):
+        add_box(root, m_wood, f'BackWainscot_{wx:.1f}', wx, 5.00, 0.28, 1.95, 0.025, 0.56, bevel=0.008, segments=2)
+
+    # 3. Seamless Boolean-Cut Left Wall (X = -5.14) + Baseboard, Wainscoting & Cap
+    left_wall = add_box(root, m_wall, 'LeftWall', -5.14, -0.01, 0.0, 0.28, 10.30, 3.20, bevel=0.0, segments=2)
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(-5.14, 0.0, 1.78))
     cutter = bpy.context.object
     cutter.name = 'WinCutter'
-    cutter.scale = (0.65, 3.44, 1.42)
+    cutter.scale = (0.65, 4.56, 1.48)
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
 
     bool_mod = left_wall.modifiers.new('CutWindow', 'BOOLEAN')
@@ -220,63 +223,72 @@ def build_lab_shell():
     bevel_lw.segments = 3
     bevel_lw.limit_method = 'ANGLE'
 
-    add_box(root, m_trim, 'LeftBaseboard', -3.99, -0.12, 0.0, 0.06, 8.28, 0.18, bevel=0.014, segments=2)
-    add_box(root, m_wood, 'LeftChairRailFront', -3.99, -2.86, 0.96, 0.045, 2.28, 0.065, bevel=0.012, segments=2)
-    add_box(root, m_wood, 'LeftChairRailBack', -3.99, 2.86, 0.96, 0.045, 2.28, 0.065, bevel=0.012, segments=2)
-    add_box(root, m_trim, 'LeftTopCap', -4.14, -0.01, 3.15, 0.34, 8.34, 0.085, bevel=0.022, segments=3)
-    for wy in (-2.95, 2.95):
-        add_box(root, m_wood, f'LeftWainscot_{wy:.1f}', -4.00, wy, 0.28, 0.025, 1.65, 0.56, bevel=0.008, segments=2)
+    add_box(root, m_trim, 'LeftBaseboard', -4.99, -0.12, 0.0, 0.06, 10.28, 0.18, bevel=0.014, segments=2)
+    add_box(root, m_wood, 'LeftChairRailFront', -4.99, -3.62, 0.96, 0.045, 2.74, 0.065, bevel=0.012, segments=2)
+    add_box(root, m_wood, 'LeftChairRailBack', -4.99, 3.62, 0.96, 0.045, 2.74, 0.065, bevel=0.012, segments=2)
+    add_box(root, m_trim, 'LeftTopCap', -5.14, -0.01, 3.16, 0.34, 10.36, 0.085, bevel=0.022, segments=3)
+    for wy in (-3.65, 3.65):
+        add_box(root, m_wood, f'LeftWainscot_{wy:.1f}', -5.00, wy, 0.28, 0.025, 2.15, 0.56, bevel=0.008, segments=2)
 
-    # 4. Deep Recessed Sunlit Window: warm oak casing, protruding sill, crisp shadow mullions + cozy sill props
-    add_box(root, m_trim, 'WindowSill', -3.95, 0.0, 0.98, 0.36, 3.64, 0.08, bevel=0.020, segments=3)
-    add_box(root, m_trim, 'WindowHead', -4.05, 0.0, 2.43, 0.28, 3.62, 0.08, bevel=0.018, segments=3)
-    for wy in (-1.71, -0.57, 0.57, 1.71):
-        add_box(root, m_trim, f'WindowMullion_{wy:.1f}', -4.04, wy, 1.04, 0.14, 0.085, 1.42, bevel=0.016, segments=3)
-    add_box(root, m_trim, 'WindowTransom', -4.04, 0.0, 1.94, 0.12, 3.44, 0.065, bevel=0.014, segments=3)
-    add_box(root, m_glass, 'WindowGlass', -4.14, 0.0, 1.04, 0.02, 3.44, 1.42, bevel=0.0)
-    add_box(root, m_sky, 'WindowSky', -4.30, 0.0, 0.96, 0.02, 3.74, 1.58, bevel=0.0)
+    # 4. Panoramic 4-Pane Sunlit Window (Y in [-2.3, 2.3], Z in [1.04, 2.52]) + Sill Plant & Vials
+    add_box(root, m_trim, 'WindowSill', -4.95, 0.0, 0.98, 0.36, 4.78, 0.08, bevel=0.020, segments=3)
+    add_box(root, m_trim, 'WindowHead', -5.05, 0.0, 2.49, 0.28, 4.74, 0.08, bevel=0.018, segments=3)
+    for wy in (-2.28, -1.14, 0.0, 1.14, 2.28):
+        add_box(root, m_trim, f'WindowMullion_{wy:.1f}', -5.04, wy, 1.04, 0.14, 0.085, 1.48, bevel=0.014, segments=2)
+    add_box(root, m_trim, 'WindowTransom', -5.04, 0.0, 1.98, 0.12, 4.56, 0.065, bevel=0.012, segments=2)
+    add_box(root, m_glass, 'WindowGlass', -5.14, 0.0, 1.04, 0.02, 4.56, 1.48, bevel=0.0)
+    add_box(root, m_sky, 'WindowSky', -5.30, 0.0, 0.94, 0.02, 4.88, 1.66, bevel=0.0)
 
-    # Cozy sill micro-props: mini terracotta succulent + glowing pastel reagent vials
-    add_cyl(root, m_terracotta, 'SillPot', -3.88, -1.16, 1.06, 0.075, 0.105, verts=16, bevel=0.012, segments=2)
-    add_sphere(root, m_plant, 'SillLeafC', -3.88, -1.16, 1.20, 0.056, scale=(1.0, 1.0, 0.72), segs=12, rings=8)
-    add_sphere(root, m_plant, 'SillLeafL', -3.88, -1.21, 1.18, 0.048, scale=(1.1, 0.8, 0.65), segs=10, rings=8)
-    add_sphere(root, m_plant, 'SillLeafR', -3.88, -1.11, 1.18, 0.048, scale=(0.9, 1.1, 0.65), segs=10, rings=8)
+    add_cyl(root, m_terracotta, 'SillPot', -4.88, -1.62, 1.06, 0.078, 0.105, verts=16, bevel=0.012, segments=2)
+    add_cyl(root, m_terracotta, 'SillPotRim', -4.88, -1.62, 1.148, 0.086, 0.024, verts=16, bevel=0.008, segments=2)
+    add_sphere(root, m_plant, 'SillLeafC', -4.88, -1.62, 1.20, 0.052, scale=(1.0, 1.0, 0.72), segs=10, rings=6)
+    for ang_deg in (0, 72, 144, 216, 288):
+        rad = math.radians(ang_deg)
+        add_sphere(
+            root, m_plant, f'SillPetal_{ang_deg}',
+            -4.88 + math.cos(rad) * 0.044, -1.62 + math.sin(rad) * 0.044, 1.185,
+            0.036, scale=(1.1, 0.85, 0.60), segs=8, rings=6
+        )
 
-    add_cyl(root, m_glass, 'SillFlask1', -3.89, 1.04, 1.06, 0.046, 0.14, verts=14, bevel=0.006, segments=2)
-    add_cyl(root, m_liq_sky, 'SillLiq1', -3.89, 1.04, 1.066, 0.036, 0.078, verts=12, bevel=0.004, segments=2)
-    add_cyl(root, m_glass, 'SillFlask2', -3.89, 1.22, 1.06, 0.040, 0.11, verts=14, bevel=0.006, segments=2)
-    add_cyl(root, m_liq_coral, 'SillLiq2', -3.89, 1.22, 1.066, 0.031, 0.058, verts=12, bevel=0.004, segments=2)
+    add_cyl(root, m_glass, 'SillFlask1', -4.89, 1.48, 1.06, 0.048, 0.145, verts=14, bevel=0.006, segments=2)
+    add_cyl(root, m_liq_sky, 'SillLiq1', -4.89, 1.48, 1.066, 0.038, 0.082, verts=12, bevel=0.004, segments=2)
+    add_cyl(root, m_glass, 'SillFlask2', -4.89, 1.66, 1.06, 0.042, 0.115, verts=14, bevel=0.006, segments=2)
+    add_cyl(root, m_liq_coral, 'SillLiq2', -4.89, 1.66, 1.066, 0.032, 0.062, verts=12, bevel=0.004, segments=2)
 
-    # 5. Architectural Warm Timber Ceiling Beam + Cozy Wainscot Frieze & Warm Cove Light (zero white box)
-    add_box(root, m_wood, 'CeilingFrieze', 0.05, 3.98, 2.86, 7.90, 0.06, 0.24, bevel=0.014, segments=2)
-    add_box(root, m_wood, 'CeilingBeamMain', 0.05, 3.74, 2.74, 7.45, 0.24, 0.22, bevel=0.032, segments=3)
-    for idx, bx in enumerate((-2.8, -0.95, 0.95, 2.8)):
-        add_box(root, m_trim, f'BeamRafter_{idx}', bx, 3.82, 2.69, 0.11, 0.42, 0.36, bevel=0.016, segments=2)
-    add_box(root, m_led, 'CoveLightStrip', 0.05, 3.93, 2.70, 7.05, 0.05, 0.035, bevel=0.006, segments=2)
+    # 5. Architectural Warm Timber Ceiling Beam + 5 Rafters & Recessed Warm Cove Strip
+    add_box(root, m_wood, 'CeilingFrieze', 0.05, 4.98, 2.88, 9.85, 0.06, 0.24, bevel=0.014, segments=2)
+    add_box(root, m_wood, 'CeilingBeamMain', 0.05, 4.74, 2.75, 9.40, 0.24, 0.22, bevel=0.030, segments=2)
+    for idx, bx in enumerate((-3.8, -1.9, 0.0, 1.9, 3.8)):
+        add_box(root, m_trim, f'BeamRafter_{idx}', bx, 4.82, 2.70, 0.11, 0.42, 0.36, bevel=0.014, segments=2)
+    add_box(root, m_led, 'CoveLightStrip', 0.05, 4.93, 2.71, 9.00, 0.05, 0.035, bevel=0.006, segments=2)
 
-    # 6. Warm Oak Framed Periodic Table Chart + Cork Bulletin Board (planar UV0 for crisp textures)
-    add_box(root, m_trim, 'PeriodicFrame', 0.05, 3.97, 1.15, 2.60, 0.065, 1.20, bevel=0.016, segments=2)
-    pt_board_obj = add_box(root, m_pt_board, 'PeriodicBoard', 0.05, 3.94, 1.21, 2.42, 0.03, 1.06, bevel=0.005, segments=2)
+    # 6. Warm Oak Framed Wall Art / Periodic Table & Cork Bulletin Board (planar UV0)
+    add_box(root, m_trim, 'PeriodicFrame', -0.15, 4.97, 1.15, 2.78, 0.065, 1.26, bevel=0.016, segments=2)
+    pt_board_obj = add_box(root, m_pt_board, 'PeriodicBoard', -0.15, 4.94, 1.21, 2.60, 0.03, 1.12, bevel=0.005, segments=2)
 
-    add_box(root, m_trim, 'CorkFrame', 2.24, 3.97, 1.32, 1.18, 0.065, 0.90, bevel=0.016, segments=2)
-    cork_board_obj = add_box(root, m_cork_board, 'CorkBoard', 2.24, 3.94, 1.38, 1.04, 0.03, 0.78, bevel=0.005, segments=2)
+    add_box(root, m_trim, 'CorkFrame', 2.68, 4.97, 1.30, 1.34, 0.065, 1.00, bevel=0.016, segments=2)
+    cork_board_obj = add_box(root, m_cork_board, 'CorkBoard', 2.68, 4.94, 1.36, 1.20, 0.03, 0.88, bevel=0.005, segments=2)
 
-    # 7. Woven Pastel Oval Starter Rug (clean planar UV0, excluded from AO occluders so zero black ring)
+    # 7. Visual Zones: Central Braided Oval Experiment Rug + Front-Left Corner Lounge Mat
     rug_obj = add_cyl(
-        root, m_rug, 'CozyRug', -0.05, -0.78, 0.0, 1.0, 0.012,
-        verts=44, bevel=0.004, segments=2, scale=(1.34, 0.80, 1.0)
+        root, m_rug, 'CozyRug', 0.0, -0.75, 0.0, 1.0, 0.012,
+        verts=40, bevel=0.004, segments=2, scale=(1.42, 0.86, 1.0)
+    )
+    lounge_obj = add_cyl(
+        root, m_lounge, 'LoungeMat', -3.15, -3.05, 0.0, 1.0, 0.010,
+        verts=36, bevel=0.004, segments=2, scale=(1.12, 0.92, 1.0)
     )
 
-    # 8. Warm Entrance Threshold & Soft Exit Mat at corner (7,7) -> Blender x=3.50, y=-3.84
-    add_box(root, m_trim, 'ExitThreshold', 3.50, -3.96, 0.0, 0.96, 0.08, 0.018, bevel=0.007, segments=2)
-    add_box(root, m_exit, 'ExitBeacon', 3.50, -3.84, 0.0, 0.74, 0.08, 0.012, bevel=0.005, segments=2)
+    # 8. Entrance Threshold & Exit Mat at corner (9,9) -> Blender x=4.50, y=-4.84
+    add_box(root, m_trim, 'ExitThreshold', 4.50, -4.96, 0.0, 0.96, 0.08, 0.018, bevel=0.007, segments=2)
+    add_box(root, m_exit, 'ExitBeacon', 4.50, -4.84, 0.0, 0.74, 0.08, 0.012, bevel=0.005, segments=2)
 
-    # 9. Apply modifiers on solid objects, build UV0 + UV1, bake denoised 1024^2 Metal Cycles AO
+    # 9. Apply modifiers, generate UV0 + UV1, bake denoised 1024^2 Metal Cycles AO
     bake_mats = {
         m_floor, m_wall, m_trim, m_plinth, m_wood,
         m_pt_board, m_cork_board, m_terracotta, m_plant
     }
-    skip_mats = {m_glass, m_sky, m_led, m_exit, m_rug, m_liq_sky, m_liq_coral}
+    skip_mats = {m_glass, m_sky, m_led, m_exit, m_rug, m_lounge, m_liq_sky, m_liq_coral}
     solid_objs = []
     hidden_objs = []
 
@@ -297,7 +309,7 @@ def build_lab_shell():
         elif mat in bake_mats:
             solid_objs.append(ob)
 
-    create_uv0(solid_objs, floor_obj, [back_wall, left_wall], pt_board_obj, cork_board_obj, rug_obj)
+    create_uv0(solid_objs, floor_obj, [back_wall, left_wall], pt_board_obj, cork_board_obj, rug_obj, lounge_obj)
 
     for ob in solid_objs:
         ao_uv = ob.data.uv_layers.new(name='AO_UV')
@@ -325,7 +337,7 @@ def build_lab_shell():
         tex_nodes[mat] = tex
 
     scene = bpy.context.scene
-    used_gpu = configure_cycles_device(scene, samples=96)
+    configure_cycles_device(scene, samples=96)
     try:
         bpy.ops.object.bake(type='AO')
     except Exception as exc:
@@ -351,8 +363,9 @@ def build_lab_shell():
     for ob in solid_objs:
         ob.data.uv_layers['UVMap'].active = True
         ob.data.uv_layers['UVMap'].active_render = True
-    rug_obj.data.uv_layers['UVMap'].active = True
-    rug_obj.data.uv_layers['UVMap'].active_render = True
+    for ob in (rug_obj, lounge_obj):
+        ob.data.uv_layers['UVMap'].active = True
+        ob.data.uv_layers['UVMap'].active_render = True
 
     for ob in hidden_objs:
         ob.hide_render = False

@@ -50,7 +50,7 @@ export default async function visitRoutes(fastify) {
           .run(auth.user.id, hostId, now);
 
         const layout = db
-          .prepare('SELECT revision, theme_id, placements FROM lab_layouts WHERE student_id = ?')
+          .prepare('SELECT revision, theme_id, placements, shell_style FROM lab_layouts WHERE student_id = ?')
           .get(hostId);
 
         let themeVariant = null;
@@ -73,7 +73,8 @@ export default async function visitRoutes(fastify) {
             lab: {
               revision: layout?.revision ?? 0,
               theme: themeVariant,
-              placements: layout ? JSON.parse(layout.placements) : []
+              placements: layout ? JSON.parse(layout.placements) : [],
+              shell_style: layout?.shell_style ? JSON.parse(layout.shell_style) : {}
             }
           }
         };

@@ -46,7 +46,7 @@ export async function provisionClassroom(db, { now = Math.floor(Date.now() / 100
     "INSERT INTO inventory(student_id, item_id, variant_id, source, acquired_at) VALUES(?, 'bench', 'bench_1', 'seed', ?)"
   );
   const insertLayout = db.prepare(
-    'INSERT INTO lab_layouts(student_id, revision, theme_id, placements, updated_at) VALUES(?, 0, NULL, ?, ?)'
+    "INSERT INTO lab_layouts(student_id, revision, theme_id, placements, shell_style, updated_at) VALUES(?, 0, NULL, ?, '{}', ?)"
   );
 
   db.exec('BEGIN IMMEDIATE');
@@ -57,7 +57,7 @@ export async function provisionClassroom(db, { now = Math.floor(Date.now() / 100
       const invRes = insertSeedBench.run(studentId, now);
       const invId = Number(invRes.lastInsertRowid);
       const initialPlacements = [
-        { id: invId, item_id: 'bench', variant_id: 'bench_1', x: 3, z: 2, rotation: 0, w: 2, d: 1 }
+        { id: invId, item_id: 'bench', variant_id: 'bench_1', x: 4, z: 3, rotation: 0, w: 2, d: 1 }
       ];
       insertLayout.run(studentId, JSON.stringify(initialPlacements), now);
     }

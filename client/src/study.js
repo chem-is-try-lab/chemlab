@@ -1,168 +1,224 @@
 import { api } from './api.js';
 import { el } from './drawer.js';
 
-export async function openStudyDrawer({ drawer, state, refreshUser, showToast, onCelebration }) {
-  drawer.open('study', 'Chemistry Practice', (body) => {
-    body.appendChild(el('p', { class: 'muted', text: 'Loading question…' }));
+export async function openStudyDrawer({ drawer, state, refreshUser, showToast, onCelebration, makeSkipBtn }) {
+  const cinematic = state.room?.cinematic;
+  const benchEntry =
+    state.room?.placedEntries.find((e) => e.item.item_id === 'bench' || e.item.item_id === 'titrate') ||
+    state.room?.placedEntries[0] ||
+    null;
+
+  const opts = () => ({
+    cinematic: Boolean(benchEntry),
+    headerExtra: makeSkipBtn ? makeSkipBtn() : null,
+    onExit: () => {
+      cinematic?.reset();
+      cinematic?.dollyBack();
+    }
   });
+
+  if (benchEntry) {
+    cinematic?.dollyToBench(benchEntry);
+  }
+
+  drawer.open(
+    'study',
+    'Chemistry Practice',
+    (body) => {
+      body.appendChild(el('p', { class: 'muted', text: 'Loading question…' }));
+    },
+    null,
+    opts()
+  );
 
   try {
     const run = await api.startRun();
-    renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCelebration });
+    renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCelebration, makeSkipBtn, opts });
   } catch (err) {
-    drawer.open('study', 'Chemistry Practice', (body) => {
-      body.appendChild(el('p', { text: err.message }));
-    });
+    drawer.open(
+      'study',
+      'Chemistry Practice',
+      (body) => {
+        body.appendChild(el('p', { text: err.message }));
+      },
+      null,
+      opts()
+    );
   }
 }
 
-function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCelebration }) {
+function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCelebration, makeSkipBtn, opts }) {
   const skillTipBox = el('div', { class: 'card', hidden: true });
+  const cinematic = state.room?.cinematic;
+
+  const triggerNextQuestion = () =>
+    openStudyDrawer({ drawer, state, refreshUser, showToast, onCelebration, makeSkipBtn });
 
   const render = (cur) => {
-    drawer.open('study', 'Chemistry Practice', (body) => {
-      if (cur.phase === 'empty') {
-        body.appendChild(
-          el('div', { class: 'card' }, [
-            el('strong', { text: 'All available main questions completed!' }),
-            el('p', {
-              class: 'muted',
-              text: 'Check back when your teacher adds more questions, or try a Flame Test simulation and visit classmates.'
-            })
-          ])
-        );
-        return;
-      }
+    if (cur.phase === 'main' || cur.phase === 'concept') {
+      cinematic?.playForTopic(`${cur.unit || ''} ${cur.stem || ''}`);
+    }
 
-      const phaseLabel =
-        cur.phase === 'main'
-          ? `Main · Attempt #${cur.trial || 1}`
-          : cur.phase === 'concept'
-            ? 'Concept Check (solve to retry main)'
-            : 'Extension Thinking (bonus coins)';
-
-      body.appendChild(
-        el('div', { class: 'row' }, [
-          el('span', { class: 'badge', text: cur.unit || 'DSE Chemistry' }),
-          el('span', { class: 'badge amber', text: phaseLabel })
-        ])
-      );
-
-      body.appendChild(el('div', { class: 'card' }, [el('strong', { text: cur.stem })]));
-
-      if (cur.hint) {
-        body.appendChild(
-          el('div', { class: 'card', style: 'background:#fdecd8;' }, [
-            el('strong', { text: 'Hint: ' }),
-            el('span', { text: cur.hint })
-          ])
-        );
-      }
-
-      if (cur.phase === 'main' || cur.phase === 'concept') {
-        if (cur.phase === 'main') {
-          const skills = (state.inventory || []).filter((i) =>
-            ['hint', 'formula', 'unit'].includes(i.item_id)
+    drawer.open(
+      'study',
+      'Chemistry Practice',
+      (body) => {
+        if (cur.phase === 'empty') {
+          body.appendChild(
+            el('div', { class: 'card' }, [
+              el('strong', { text: 'All available main questions completed!' }),
+              el('p', {
+                class: 'muted',
+                text: 'Check back when your teacher adds more questions, or try a Flame Test simulation and visit classmates.'
+              })
+            ])
           );
-          if (skills.length > 0) {
-            const grouped = new Map();
-            for (const s of skills) {
-              if (!grouped.has(s.item_id)) grouped.set(s.item_id, s);
-            }
-            const labelMap = {
-              hint: 'Concept Hint',
-              formula: 'Formula Card',
-              unit: 'Unit Card'
-            };
-            const bar = el('div', { class: 'row' }, [
-              el('span', { class: 'muted', text: 'Skill Cards:' }),
-              ...[...grouped.values()].map((inv) =>
-                el('button', {
-                  class: 'tab-btn',
-                  text: labelMap[inv.item_id],
-                  onClick: async () => {
-                    try {
-                      const res = await api.useSkill(cur.id, inv.id, cur.rev);
-                      const msg = res.hint || res.formula || res.unitNote;
-                      skillTipBox.innerHTML = '';
-                      skillTipBox.appendChild(el('strong', { text: `${labelMap[inv.item_id]}: ` }));
-                      skillTipBox.appendChild(el('span', { text: msg }));
-                      skillTipBox.hidden = false;
-                      await refreshUser();
-                    } catch (err) {
-                      showToast(err.message);
-                    }
-                  }
-                })
-              )
-            ]);
-            body.appendChild(bar);
-          }
-          body.appendChild(skillTipBox);
+          return;
         }
 
-        const choicesWrap = el('div', { style: 'display:flex;flex-direction:column;gap:8px;' });
-        for (const [key, text] of Object.entries(cur.choices || {})) {
-          choicesWrap.appendChild(
-            el('button', {
-              class: 'btn choice-btn',
-              text: `${key}. ${text}`,
-              onClick: async () => {
-                try {
-                  const res = await api.submitAnswer(cur.id, cur.rev, cur.phase, key);
-                  if (res.balance) await refreshUser();
-                  if (res.phase === 'done') {
-                    if (res.correct) onCelebration?.('#41EECE');
-                    showDone(body, res);
-                  } else if (res.phase === 'extension') {
-                    onCelebration?.('#41EECE');
-                    showToast(`First-try correct! +${res.token} Coins · +${res.exp} EXP`);
-                    render({ ...cur, ...res });
-                  } else if (cur.phase === 'main' && !res.correct) {
-                    showToast('Let’s check the underlying concept first!');
-                    render({ ...cur, ...res, hint: null });
-                  } else if (cur.phase === 'concept' && res.correct) {
-                    showToast('Concept mastered! Now retry the main question.');
-                    render({ ...cur, ...res, hint: null });
-                  } else {
-                    render({ ...cur, ...res });
-                  }
-                } catch (err) {
-                  showToast(err.message);
-                }
-              }
-            })
-          );
-        }
-        body.appendChild(choicesWrap);
-      } else if (cur.phase === 'extension') {
-        const ta = el('textarea', {
-          class: 'textarea',
-          maxlength: '600',
-          placeholder: 'Write your chemistry explanation (max 600 chars, or submit blank to view the model answer)'
-        });
-        body.appendChild(ta);
+        const phaseLabel =
+          cur.phase === 'main'
+            ? `Main · Attempt #${cur.trial || 1}`
+            : cur.phase === 'concept'
+              ? 'Concept Check (solve to retry main)'
+              : 'Extension Thinking (bonus coins)';
+
         body.appendChild(
           el('div', { class: 'row' }, [
-            el('span', { class: 'muted', text: '≥80% = +2 Coins · ≥50% = +1 Coin' }),
-            el('button', {
-              class: 'btn primary',
-              text: 'Submit Explanation',
-              onClick: async () => {
-                try {
-                  const res = await api.submitExtension(cur.id, cur.rev, ta.value);
-                  if (res.balance) await refreshUser();
-                  if (res.token > 0) onCelebration?.('#FFD464');
-                showExtensionResult(body, res);
-                } catch (err) {
-                  showToast(err.message);
-                }
-              }
-            })
+            el('span', { class: 'badge', text: cur.unit || 'DSE Chemistry' }),
+            el('span', { class: 'badge amber', text: phaseLabel })
           ])
         );
-      }
-    });
+
+        body.appendChild(el('div', { class: 'card' }, [el('strong', { text: cur.stem })]));
+
+        if (cur.hint) {
+          body.appendChild(
+            el('div', { class: 'card', style: 'background:#fdecd8;' }, [
+              el('strong', { text: 'Hint: ' }),
+              el('span', { text: cur.hint })
+            ])
+          );
+        }
+
+        if (cur.phase === 'main' || cur.phase === 'concept') {
+          if (cur.phase === 'main') {
+            const skills = (state.inventory || []).filter((i) =>
+              ['hint', 'formula', 'unit'].includes(i.item_id)
+            );
+            if (skills.length > 0) {
+              const grouped = new Map();
+              for (const s of skills) {
+                if (!grouped.has(s.item_id)) grouped.set(s.item_id, s);
+              }
+              const labelMap = {
+                hint: 'Concept Hint',
+                formula: 'Formula Card',
+                unit: 'Unit Card'
+              };
+              const bar = el('div', { class: 'row' }, [
+                el('span', { class: 'muted', text: 'Skill Cards:' }),
+                ...[...grouped.values()].map((inv) =>
+                  el('button', {
+                    class: 'tab-btn',
+                    text: labelMap[inv.item_id],
+                    onClick: async () => {
+                      try {
+                        const res = await api.useSkill(cur.id, inv.id, cur.rev);
+                        const msg = res.hint || res.formula || res.unitNote;
+                        skillTipBox.innerHTML = '';
+                        skillTipBox.appendChild(el('strong', { text: `${labelMap[inv.item_id]}: ` }));
+                        skillTipBox.appendChild(el('span', { text: msg }));
+                        skillTipBox.hidden = false;
+                        await refreshUser();
+                      } catch (err) {
+                        showToast(err.message);
+                      }
+                    }
+                  })
+                )
+              ]);
+              body.appendChild(bar);
+            }
+            body.appendChild(skillTipBox);
+          }
+
+          const choicesWrap = el('div', { style: 'display:flex;flex-direction:column;gap:8px;' });
+          for (const [key, text] of Object.entries(cur.choices || {})) {
+            choicesWrap.appendChild(
+              el('button', {
+                class: 'btn choice-btn',
+                text: `${key}. ${text}`,
+                onClick: async () => {
+                  try {
+                    const res = await api.submitAnswer(cur.id, cur.rev, cur.phase, key);
+                    if (res.balance) await refreshUser();
+                    if (res.correct) {
+                      cinematic?.playSuccess({ colorHex: '#41EECE', avatar: state.playerAvatar });
+                    } else {
+                      cinematic?.playCurious({ avatar: state.playerAvatar });
+                    }
+
+                    if (res.phase === 'done') {
+                      if (res.correct) onCelebration?.('#41EECE');
+                      showDone(body, res);
+                    } else if (res.phase === 'extension') {
+                      onCelebration?.('#41EECE');
+                      showToast(`First-try correct! +${res.token} Coins · +${res.exp} EXP`);
+                      render({ ...cur, ...res });
+                    } else if (cur.phase === 'main' && !res.correct) {
+                      showToast('Let’s check the underlying concept first!');
+                      render({ ...cur, ...res, hint: null });
+                    } else if (cur.phase === 'concept' && res.correct) {
+                      showToast('Concept mastered! Now retry the main question.');
+                      render({ ...cur, ...res, hint: null });
+                    } else {
+                      render({ ...cur, ...res });
+                    }
+                  } catch (err) {
+                    showToast(err.message);
+                  }
+                }
+              })
+            );
+          }
+          body.appendChild(choicesWrap);
+        } else if (cur.phase === 'extension') {
+          const ta = el('textarea', {
+            class: 'textarea',
+            maxlength: '600',
+            placeholder: 'Write your chemistry explanation (max 600 chars, or submit blank to view the model answer)'
+          });
+          body.appendChild(ta);
+          body.appendChild(
+            el('div', { class: 'row' }, [
+              el('span', { class: 'muted', text: '≥80% = +2 Coins · ≥50% = +1 Coin' }),
+              el('button', {
+                class: 'btn primary',
+                text: 'Submit Explanation',
+                onClick: async () => {
+                  try {
+                    const res = await api.submitExtension(cur.id, cur.rev, ta.value);
+                    if (res.balance) await refreshUser();
+                    if (res.token > 0) {
+                      cinematic?.playSuccess({ colorHex: '#FFD464', avatar: state.playerAvatar });
+                      onCelebration?.('#FFD464');
+                    } else {
+                      cinematic?.playCurious({ avatar: state.playerAvatar });
+                    }
+                    showExtensionResult(body, res);
+                  } catch (err) {
+                    showToast(err.message);
+                  }
+                }
+              })
+            ])
+          );
+        }
+      },
+      null,
+      opts()
+    );
   };
 
   const showDone = (body, res) => {
@@ -177,7 +233,7 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
       el('button', {
         class: 'btn primary',
         text: 'Next Question',
-        onClick: () => openStudyDrawer({ drawer, state, refreshUser, showToast })
+        onClick: triggerNextQuestion
       })
     );
   };
@@ -210,7 +266,7 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
       el('button', {
         class: 'btn primary',
         text: 'Continue to Next Question',
-        onClick: () => openStudyDrawer({ drawer, state, refreshUser, showToast })
+        onClick: triggerNextQuestion
       })
     );
   };
@@ -218,7 +274,15 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
   render(run);
 }
 
-export async function openVisitChallengeDrawer({ drawer, visitId, hostName, refreshUser, showToast, onCelebration }) {
+export async function openVisitChallengeDrawer({
+  drawer,
+  visitId,
+  hostName,
+  refreshUser,
+  showToast,
+  onCelebration,
+  state
+}) {
   drawer.open('visit_challenge', `${hostName}'s Challenge`, (body) => {
     body.appendChild(el('p', { class: 'muted', text: 'Loading challenge…' }));
   });
@@ -241,7 +305,12 @@ export async function openVisitChallengeDrawer({ drawer, visitId, hostName, refr
               try {
                 const res = await api.submitAnswer(ch.id, ch.rev, 'visit', key);
                 if (res.balance) await refreshUser();
-                if (res.correct) onCelebration?.('#FFAE54');
+                if (res.correct) {
+                  state?.room?.cinematic?.playSuccess({ colorHex: '#FFAE54', avatar: state?.playerAvatar });
+                  onCelebration?.('#FFAE54');
+                } else {
+                  state?.room?.cinematic?.playCurious({ avatar: state?.playerAvatar });
+                }
                 body.innerHTML = '';
                 body.appendChild(
                   el('div', { class: 'card' }, [

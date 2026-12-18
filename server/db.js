@@ -27,7 +27,7 @@ export function openDatabase(dbPath) {
   if (!hasStudents) {
     db.exec(readFileSync(SCHEMA_PATH, 'utf8'));
     seed(db);
-    db.exec('PRAGMA user_version = 2;');
+    db.exec('PRAGMA user_version = 3;');
   } else {
     migrate(db);
   }
@@ -61,5 +61,13 @@ export function migrate(db) {
       throw err;
     }
     version = 2;
+  }
+  if (version < 3) {
+    const cols = db.prepare('PRAGMA table_info(lab_layouts)').all().map((c) => c.name);
+    if (!cols.includes('shell_style')) {
+      db.exec("ALTER TABLE lab_layouts ADD COLUMN shell_style TEXT NOT NULL DEFAULT '{}' CHECK(json_type(shell_style)='object');");
+    }
+    db.exec('PRAGMA user_version = 3;');
+    version = 3;
   }
 }

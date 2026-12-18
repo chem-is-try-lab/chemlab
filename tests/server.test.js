@@ -489,7 +489,7 @@ test('04-07 Shop concurrency, layout validation, visits, checkins, sims, quests,
     const lab1 = (await app.inject({ method: 'GET', url: '/api/v1/me/lab', headers: { cookie: s1.cookie } })).json();
     const benchInvId = lab1.placements[0].id;
 
-    // Invalid placement: block entrance (7,7)
+    // Invalid placement: block entrance (9,9)
     const badEntrance = await app.inject({
       method: 'PUT',
       url: '/api/v1/me/lab',
@@ -497,12 +497,12 @@ test('04-07 Shop concurrency, layout validation, visits, checkins, sims, quests,
       payload: {
         revision: lab1.revision,
         theme_id: null,
-        placements: [{ id: benchInvId, item_id: 'bench', variant_id: 'bench_1', x: 6, z: 7, rotation: 0 }]
+        placements: [{ id: benchInvId, item_id: 'bench', variant_id: 'bench_1', x: 8, z: 9, rotation: 0 }]
       }
     });
     assert.equal(badEntrance.statusCode, 422);
 
-    // Valid rotation 90 -> w=1, d=2
+    // Valid rotation 90 -> w=1, d=2 + shell_style persistence
     const goodRot = await app.inject({
       method: 'PUT',
       url: '/api/v1/me/lab',
@@ -510,11 +510,41 @@ test('04-07 Shop concurrency, layout validation, visits, checkins, sims, quests,
       payload: {
         revision: lab1.revision,
         theme_id: null,
+        shell_style: {
+          wallStyle: 'mint_tile',
+          floorStyle: 'checkered_tile',
+          wallArt: 'neon_molecules',
+          rugStyle: 'sky_cloud'
+        },
         placements: [{ id: benchInvId, item_id: 'bench', variant_id: 'bench_1', x: 3, z: 2, rotation: 90, w: 1, d: 2 }]
       }
     });
     assert.equal(goodRot.statusCode, 200);
     assert.equal(goodRot.json().revision, 1);
+
+    // Place an already-claimed 1x1 f01 prop onto bench surface layer
+    const invBefore = await app.inject({ method: 'GET', url: '/api/v1/me/inventory', headers: { cookie: s1.cookie } });
+    const propInvId = invBefore.json().items.find((i) => i.item_id === 'f01').id;
+    const surfaceSave = await app.inject({
+      method: 'PUT',
+      url: '/api/v1/me/lab',
+      headers: s1.headers(),
+      payload: {
+        revision: 1,
+        theme_id: null,
+        placements: [
+          { id: benchInvId, item_id: 'bench', variant_id: 'bench_1', x: 3, z: 2, rotation: 90, w: 1, d: 2 },
+          { id: propInvId, item_id: 'f01', variant_id: 'f01_1', x: 3, z: 2, rotation: 0, w: 1, d: 1, layer: 'surface', hostId: benchInvId }
+        ]
+      }
+    });
+    assert.equal(surfaceSave.statusCode, 200);
+    assert.equal(surfaceSave.json().revision, 2);
+
+    const labAfter = await app.inject({ method: 'GET', url: '/api/v1/me/lab', headers: { cookie: s1.cookie } });
+    assert.equal(labAfter.statusCode, 200);
+    assert.equal(labAfter.json().shell_style.wallStyle, 'mint_tile');
+    assert.equal(labAfter.json().placements.find((p) => p.id === propInvId)?.layer, 'surface');
 
     // Simulation at 23:59 HKT
     const simStart = await app.inject({
@@ -625,7 +655,7 @@ test('04-07 Shop concurrency, layout validation, visits, checkins, sims, quests,
       method: 'PUT',
       url: '/api/v1/me/avatar',
       headers: s1.headers(),
-      payload: { avatar_rev: 0, avatar: { Face: wearId } }
+      payload: { avatar_rev: 0, avatar: { Face: wearId, hairStyle: 'bun', hairColor: 'matcha' } }
     });
     assert.equal(eq.statusCode, 200);
 
@@ -640,6 +670,9 @@ test('04-07 Shop concurrency, layout validation, visits, checkins, sims, quests,
     assert.equal(visitRes.statusCode, 201);
     const visit = visitRes.json();
     assert.equal(visit.host.avatar.Face, 'a1_1');
+    assert.equal(visit.host.avatar.hairStyle, 'bun');
+    assert.equal(visit.host.avatar.hairColor, 'matcha');
+    assert.equal(visit.lab.shell_style.wallStyle, 'mint_tile');
 
     const likeRes = await app.inject({
       method: 'PUT',

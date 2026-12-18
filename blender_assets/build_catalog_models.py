@@ -154,10 +154,15 @@ def build_bench(m):  # Handcrafted ACNH diorama lab bench 2x1 M (<= 8k tris)
     # Thick chunky beveled tabletop + warm oak rear reagent riser
     box(p, m['primary'], 'Tabletop', 0, 0, 0.71, 1.94, 0.94, 0.09, bevel=0.032, segments=3)
     box(p, m['accent'], 'RiserBack', 0, 0.36, 0.80, 1.82, 0.14, 0.10, bevel=0.020, segments=2)
-    # Warm tray + glowing amber conical flask + glowing mint round-bottom flask
+    # Warm tray + glowing amber conical flask + mini titration burette stand + glowing mint round-bottom flask
     box(p, m['accent'], 'Tray', -0.48, -0.06, 0.80, 0.56, 0.38, 0.026, bevel=0.012, segments=2)
     cone(p, m['glass'], 'ConicalFlask', -0.60, -0.06, 0.826, 0.105, 0.032, 0.18, verts=16)
     cyl(p, m['liquid'], 'ConicalLiq', -0.60, -0.06, 0.832, 0.088, 0.075, verts=16, bevel=0)
+    cyl(p, m['brass'], 'BuretteRod', -0.60, 0.10, 0.826, 0.014, 0.62, verts=10, bevel=0.003, segments=2)
+    box(p, m['accent'], 'BuretteClamp', -0.60, 0.02, 1.30, 0.045, 0.18, 0.028, bevel=0.006, segments=2)
+    cyl(p, m['glass'], 'BuretteTube', -0.60, -0.06, 1.12, 0.017, 0.34, verts=12, open_ends=True)
+    cyl(p, m['liq_sky'], 'BuretteLiq', -0.60, -0.06, 1.14, 0.012, 0.22, verts=10, bevel=0)
+    cone(p, m['glass'], 'BuretteTip', -0.60, -0.06, 1.075, 0.004, 0.016, 0.045, verts=10)
     sphere(p, m['glass'], 'RoundFlask', -0.37, -0.03, 0.90, 0.078, segs=12, rings=8)
     cyl(p, m['glass'], 'RoundNeck', -0.37, -0.03, 0.96, 0.024, 0.10, verts=12, open_ends=True)
     cyl(p, m['liq_mint'], 'RoundLiq', -0.37, -0.03, 0.845, 0.062, 0.068, verts=12, bevel=0)
@@ -170,7 +175,7 @@ def build_bench(m):  # Handcrafted ACNH diorama lab bench 2x1 M (<= 8k tris)
     cyl(p, m['terracotta'], 'DeskPot', -0.78, -0.28, 0.80, 0.062, 0.085, verts=12, bevel=0.008, segments=2)
     sphere(p, m['plant'], 'DeskSucculentC', -0.78, -0.28, 0.91, 0.048, scale=(1.0, 1.0, 0.72), segs=10, rings=6)
     sphere(p, m['plant'], 'DeskSucculentL', -0.82, -0.26, 0.90, 0.038, segs=10, rings=6)
-    # Bunsen burner + brass collar + heat mat + live colorable Flame mesh
+    # Alcohol lamp / Bunsen burner + brass collar + heat mat + live colorable Flame mesh
     box(p, m['marks'], 'HeatMat', 0.50, -0.05, 0.80, 0.34, 0.34, 0.018, bevel=0.008, segments=2)
     cyl(p, m['accent'], 'BurnerBase', 0.50, -0.05, 0.818, 0.098, 0.03, verts=16, bevel=0.008, segments=2)
     cyl(p, m['brass'], 'BurnerCollar', 0.50, -0.05, 0.848, 0.038, 0.04, verts=14, bevel=0)
@@ -203,10 +208,10 @@ def build_f02(m):  # 筆筒 1x1 L
 
 def build_f03(m):  # 試管架 1x1 L
     p = add_empty('TubeRack')
-    box(p, m['primary'], 'Base', 0, 0, 0.0, 0.68, 0.28, 0.05, bevel=0.012)
+    box(p, m['primary'], 'Base', 0, 0, 0.0, 0.68, 0.28, 0.05, bevel=0.014)
     for sx in (-0.28, 0.28):
-        box(p, m['accent'], 'Post', sx, 0, 0.05, 0.05, 0.12, 0.26, bevel=0.01)
-    box(p, m['primary'], 'TopBar', 0, 0, 0.28, 0.64, 0.14, 0.04, bevel=0.01)
+        box(p, m['accent'], 'Post', sx, 0, 0.05, 0.05, 0.12, 0.26, bevel=0.012)
+    box(p, m['primary'], 'TopBar', 0, 0, 0.28, 0.64, 0.14, 0.04, bevel=0.012)
     for i, x in enumerate((-0.18, -0.06, 0.06, 0.18)):
         cyl(p, m['glass'], 'Tube', x, 0, 0.06, 0.036, 0.36, open_ends=True)
         cyl(p, m['liquid'], 'Reagent', x, 0, 0.065, 0.030, 0.16 + 0.03 * (i % 2))
@@ -348,7 +353,8 @@ def build_titrate(m):  # Modern titration bench 2x1 M
     box(p, m['accent'], 'BuretteClamp', -0.32, 0.10, 0.82, 0.08, 0.26, 0.035, bevel=0.006)
     cyl(p, m['glass'], 'Burette', -0.32, -0.02, 0.46, 0.026, 0.66, open_ends=True)
     cyl(p, m['liquid'], 'Titrant', -0.32, -0.02, 0.50, 0.020, 0.46)
-    box(p, m['accent'], 'Stopcock', -0.32, -0.02, 0.46, 0.075, 0.025, 0.025, bevel=0.004)
+    box(p, m['accent'], 'Stopcock', -0.32, -0.02, 0.46, 0.075, 0.025, 0.025, bevel=0.005)
+    cone(p, m['glass'], 'BuretteTip', -0.32, -0.02, 0.415, 0.005, 0.022, 0.045, verts=12)
     cone(p, m['glass'], 'Erlenmeyer', -0.32, -0.02, 0.235, 0.125, 0.038, 0.19)
     cyl(p, m['liquid'], 'Indicator', -0.32, -0.02, 0.24, 0.105, 0.065)
     # Digital pH meter + reagent bottle + live Flame accent dish
@@ -498,62 +504,108 @@ def build_wear_a6(m):  # 月桂冠 Head
     sphere(p, m['liquid'], 'Crest', 0, -0.32, 0.06, 0.05)
 
 
-def build_host(m):  # Expressive Animal Crossing style chemistry chibi researcher
+def build_host(m):  # Hero 2.2-head-tall ACNH / blind-box designer-toy chibi researcher
+    def bake_mods(ob):
+        bpy.context.view_layer.objects.active = ob
+        for mod in list(ob.modifiers):
+            try:
+                bpy.ops.object.modifier_apply(modifier=mod.name)
+            except RuntimeError:
+                ob.modifiers.remove(mod)
+        return ob
+
     root = add_empty('HostAvatar')
-    body = add_empty('BodyRoot', parent=root, loc=(0, 0, 0.48))
+    body = add_empty('BodyRoot', parent=root, loc=(0, 0, 0.46))
 
-    # Tailored cream lab coat over rich sage-teal knit sweater + warm coral tie/badge
-    cone(body, m['primary'], 'TorsoCoat', 0, 0, -0.22, 0.225, 0.165, 0.42)
-    box(body, m['sweater'], 'KnitSweater', 0, -0.145, -0.02, 0.135, 0.06, 0.26, bevel=0.012, segments=2)
-    box(body, m['tie'], 'CollarTie', 0, -0.17, 0.04, 0.045, 0.025, 0.12, bevel=0.006, segments=2)
+    # Tailored cream lab coat over knit cardigan + tie + pockets + 3 brass buttons
+    bake_mods(cone(body, m['primary'], 'TorsoCoat', 0, 0, -0.22, 0.23, 0.16, 0.42))
+    bake_mods(box(body, m['sweater'], 'KnitCardigan', 0, -0.145, -0.02, 0.14, 0.06, 0.26, bevel=0.014, segments=2))
+    bake_mods(box(body, m['tie'], 'CollarTie', 0, -0.172, 0.04, 0.046, 0.025, 0.12, bevel=0.006, segments=2))
     for sx in (-1, 1):
-        box(body, m['primary'], 'Lapel', sx * 0.082, -0.16, 0.06, 0.068, 0.035, 0.16, bevel=0.01, rot=(0, 0, -0.25 * sx), segments=2)
-    box(body, m['accent'], 'Pocket', 0.09, -0.178, 0.02, 0.075, 0.025, 0.08, bevel=0.008, segments=2)
-    cyl(body, m['liquid'], 'PocketPen', 0.09, -0.182, 0.06, 0.01, 0.075)
-    for bz in (-0.04, -0.12):
-        sphere(body, m['brass'], 'Button', 0.0, -0.188, bz, 0.016)
+        bake_mods(box(body, m['primary'], f'Lapel_{sx}', sx * 0.084, -0.162, 0.06, 0.070, 0.036, 0.16, bevel=0.010, rot=(0, 0, -0.26 * sx), segments=2))
+        bake_mods(box(body, m['primary'], f'HipPocket_{sx}', sx * 0.125, -0.172, -0.15, 0.075, 0.035, 0.09, bevel=0.010, segments=2))
+    bake_mods(box(body, m['accent'], 'ChestPocket', 0.092, -0.178, 0.02, 0.076, 0.026, 0.082, bevel=0.008, segments=2))
+    bake_mods(cyl(body, m['liquid'], 'PocketPen', 0.092, -0.184, 0.06, 0.010, 0.075, verts=10))
+    for bz in (0.01, -0.065, -0.14):
+        bake_mods(sphere(body, m['brass'], f'CoatButton_{bz:.2f}', 0.0, -0.192, bz, 0.017, segs=12, rings=8))
 
-    # Head with rich chestnut-caramel rounded hair, bangs, side locks, cute top curl & glossy eyes
-    head = add_empty('HeadRoot', parent=body, loc=(0, 0, 0.48))
-    sphere(head, m['skin'], 'HeadSphere', 0, 0, 0.0, 0.275)
-    sphere(head, m['hair'], 'HairBack', 0, 0.035, 0.055, 0.282, scale=(1.03, 1.03, 0.96))
-    sphere(head, m['hair'], 'HairTop', 0, -0.02, 0.20, 0.19, scale=(1.22, 1.02, 0.68))
-    sphere(head, m['hair'], 'AhogeCurl', 0.02, 0.0, 0.34, 0.052, scale=(0.8, 0.8, 1.35))
-    for sx, bx in ((-1, -0.105), (0, 0.0), (1, 0.105)):
-        sphere(head, m['hair'], f'Bang_{sx}', bx, -0.215, 0.14, 0.090, scale=(1.0, 0.66, 0.9))
+    # 2.2-head-tall head with sculpted ears, button nose, glossy dual-catchlight eyes, smile & blush
+    head = add_empty('HeadRoot', parent=body, loc=(0, 0, 0.49))
+    bake_mods(sphere(head, m['skin'], 'HeadSphere', 0, 0, 0.0, 0.305, scale=(1.03, 0.98, 0.98), segs=24, rings=16))
     for sx in (-1, 1):
-        sphere(head, m['hair'], f'SideLock_{sx}', 0.23 * sx, -0.08, 0.02, 0.085, scale=(0.65, 0.85, 1.35))
+        bake_mods(sphere(head, m['skin'], f'Ear_{sx}', 0.295 * sx, 0.0, -0.02, 0.068, scale=(0.55, 0.72, 1.0), segs=12, rings=8))
+    bake_mods(sphere(head, m['blush'], 'ButtonNose', 0, -0.298, -0.035, 0.024, scale=(1.0, 0.75, 0.75), segs=10, rings=6))
+    bake_mods(box(head, m['tie'], 'Smile', 0, -0.286, -0.095, 0.048, 0.018, 0.012, bevel=0.004, segments=2))
+
+    # Expressive eyes (sclera halo + iris + twin catchlights + sculpted brows + rosy cheeks)
     for s in (-1, 1):
-        sphere(head, m['eye'], 'Eye', 0.102 * s, -0.250, -0.01, 0.030)
-        sphere(head, m['marks'], 'Catchlight', 0.110 * s, -0.274, 0.002, 0.012)
-        box(head, m['hair'], 'Brow', 0.102 * s, -0.250, 0.052, 0.058, 0.016, 0.015, bevel=0.004, rot=(0, 0.12 * s, 0), segments=2)
-        sphere(head, m['blush'], 'Blush', 0.155 * s, -0.230, -0.068, 0.048, scale=(1.05, 0.35, 0.58))
+        bake_mods(sphere(head, m['marks'], f'Sclera_{s}', 0.112 * s, -0.270, -0.008, 0.040, scale=(1.0, 0.48, 1.18), segs=14, rings=10))
+        bake_mods(sphere(head, m['eye'], f'Iris_{s}', 0.114 * s, -0.282, -0.008, 0.031, scale=(0.95, 0.46, 1.12), segs=14, rings=10))
+        bake_mods(sphere(head, m['marks'], f'CatchHi_{s}', 0.123 * s, -0.296, 0.006, 0.011, segs=10, rings=6))
+        bake_mods(sphere(head, m['marks'], f'CatchLo_{s}', 0.104 * s, -0.294, -0.022, 0.006, segs=8, rings=6))
+        bake_mods(box(head, m['hair'], f'Brow_{s}', 0.112 * s, -0.272, 0.062, 0.068, 0.018, 0.016, bevel=0.005, rot=(0, 0.14 * s, 0), segments=2))
+        bake_mods(sphere(head, m['blush'], f'Blush_{s}', 0.172 * s, -0.252, -0.078, 0.052, scale=(1.1, 0.35, 0.58), segs=12, rings=8))
 
-    # Articulated arms (pivoting at shoulders)
-    arm_l = add_empty('ArmLPivot', parent=body, loc=(-0.21, 0, 0.14))
-    cyl(arm_l, m['primary'], 'SleeveL', 0, 0, -0.16, 0.056, 0.16, bevel=0.016, segments=2)
-    sphere(arm_l, m['skin'], 'HandL', 0, 0, -0.20, 0.050)
+    # 4 Sculpted Toggleable Hairstyle Groups sharing mat_hair
+    hs_bob = add_empty('HairStyle_bob', parent=head)
+    bake_mods(sphere(hs_bob, m['hair'], 'BobCrown', 0, 0.035, 0.06, 0.312, scale=(1.04, 1.03, 0.96), segs=22, rings=14))
+    bake_mods(sphere(hs_bob, m['hair'], 'BobTop', 0, -0.02, 0.22, 0.20, scale=(1.22, 1.04, 0.68), segs=16, rings=10))
+    for sx, bx in ((-1, -0.11), (0, 0.0), (1, 0.11)):
+        bake_mods(sphere(hs_bob, m['hair'], f'BobBang_{sx}', bx, -0.235, 0.155, 0.095, scale=(1.0, 0.68, 0.9), segs=12, rings=8))
+    for sx in (-1, 1):
+        bake_mods(sphere(hs_bob, m['hair'], f'BobLock_{sx}', 0.26 * sx, -0.08, 0.01, 0.092, scale=(0.65, 0.85, 1.42), segs=12, rings=8))
 
-    arm_r = add_empty('ArmRPivot', parent=body, loc=(0.21, 0, 0.14))
-    cyl(arm_r, m['primary'], 'SleeveR', 0, 0, -0.16, 0.056, 0.16, bevel=0.016, segments=2)
-    sphere(arm_r, m['skin'], 'HandR', 0, 0, -0.20, 0.050)
+    hs_spiky = add_empty('HairStyle_spiky', parent=head)
+    bake_mods(sphere(hs_spiky, m['hair'], 'SpikyCap', 0, 0.03, 0.07, 0.308, scale=(1.02, 1.02, 0.95), segs=18, rings=12))
+    for i, (sx, sy, sz, rx, ry) in enumerate((
+        (-0.14, -0.18, 0.22, -0.4, 0.4), (0.0, -0.20, 0.26, -0.45, 0.0), (0.14, -0.18, 0.22, -0.4, -0.4),
+        (-0.18, 0.04, 0.28, 0.2, 0.55), (0.0, 0.08, 0.32, 0.35, 0.0), (0.18, 0.04, 0.28, 0.2, -0.55),
+    )):
+        bake_mods(cone(hs_spiky, m['hair'], f'SpikyTuft_{i}', sx, sy, sz, 0.082, 0.008, 0.19, verts=12, rot=(rx, ry, 0)))
 
-    # Articulated cocoa trousers + honey-tan rounded loafers (pivoting at hips)
+    hs_bun = add_empty('HairStyle_bun', parent=head)
+    bake_mods(sphere(hs_bun, m['hair'], 'BunCap', 0, 0.03, 0.055, 0.310, scale=(1.03, 1.02, 0.95), segs=18, rings=12))
+    for sx in (-1, 1):
+        bake_mods(sphere(hs_bun, m['hair'], f'BunOrb_{sx}', 0.22 * sx, 0.02, 0.29, 0.125, segs=14, rings=10))
+        bake_mods(sphere(hs_bun, m['hair'], f'BunBang_{sx}', 0.10 * sx, -0.24, 0.155, 0.095, scale=(1.05, 0.65, 0.85), segs=12, rings=8))
+
+    hs_wavy = add_empty('HairStyle_wavy', parent=head)
+    bake_mods(sphere(hs_wavy, m['hair'], 'WavyCrown', 0, 0.04, 0.055, 0.314, scale=(1.06, 1.04, 0.97), segs=18, rings=12))
+    for sx in (-1, 1):
+        bake_mods(sphere(hs_wavy, m['hair'], f'WavyCurtain_{sx}', 0.25 * sx, -0.06, -0.06, 0.11, scale=(0.68, 0.95, 1.65), segs=12, rings=8))
+        bake_mods(sphere(hs_wavy, m['hair'], f'WavyFlare_{sx}', 0.27 * sx, -0.02, -0.18, 0.105, scale=(0.85, 0.9, 1.0), segs=12, rings=8))
+        bake_mods(sphere(hs_wavy, m['hair'], f'WavyBang_{sx}', 0.11 * sx, -0.24, 0.14, 0.095, scale=(1.1, 0.68, 0.92), segs=12, rings=8))
+
+    # Articulated arms with rolled cuffs & rounded hands
+    arm_l = add_empty('ArmLPivot', parent=body, loc=(-0.215, 0, 0.14))
+    bake_mods(cyl(arm_l, m['primary'], 'SleeveL', 0, 0, -0.15, 0.056, 0.15, verts=16, bevel=0.014, segments=2))
+    bake_mods(cyl(arm_l, m['marks'], 'CuffL', 0, 0, -0.175, 0.060, 0.032, verts=16, bevel=0.008, segments=2))
+    bake_mods(sphere(arm_l, m['skin'], 'HandL', 0, 0, -0.205, 0.052, segs=12, rings=8))
+
+    arm_r = add_empty('ArmRPivot', parent=body, loc=(0.215, 0, 0.14))
+    bake_mods(cyl(arm_r, m['primary'], 'SleeveR', 0, 0, -0.15, 0.056, 0.15, verts=16, bevel=0.014, segments=2))
+    bake_mods(cyl(arm_r, m['marks'], 'CuffR', 0, 0, -0.175, 0.060, 0.032, verts=16, bevel=0.008, segments=2))
+    bake_mods(sphere(arm_r, m['skin'], 'HandR', 0, 0, -0.205, 0.052, segs=12, rings=8))
+
+    # Articulated cocoa trousers + two-tone chunky loafers
     leg_l = add_empty('LegLPivot', parent=body, loc=(-0.09, 0, -0.20))
-    cyl(leg_l, m['pants'], 'LegL', 0, 0, -0.22, 0.070, 0.22, bevel=0.02, segments=2)
-    box(leg_l, m['shoes'], 'ShoeL', 0, -0.03, -0.28, 0.125, 0.185, 0.065, bevel=0.022, segments=2)
+    bake_mods(cyl(leg_l, m['pants'], 'LegL', 0, 0, -0.21, 0.072, 0.21, verts=16, bevel=0.018, segments=2))
+    bake_mods(box(leg_l, m['shoes'], 'ShoeL', 0, -0.03, -0.26, 0.128, 0.19, 0.058, bevel=0.020, segments=2))
+    bake_mods(box(leg_l, m['marks'], 'ShoeSoleL', 0, -0.03, -0.28, 0.134, 0.196, 0.022, bevel=0.008, segments=2))
 
     leg_r = add_empty('LegRPivot', parent=body, loc=(0.09, 0, -0.20))
-    cyl(leg_r, m['pants'], 'LegR', 0, 0, -0.22, 0.070, 0.22, bevel=0.02, segments=2)
-    box(leg_r, m['shoes'], 'ShoeR', 0, -0.03, -0.28, 0.125, 0.185, 0.065, bevel=0.022, segments=2)
+    bake_mods(cyl(leg_r, m['pants'], 'LegR', 0, 0, -0.21, 0.072, 0.21, verts=16, bevel=0.018, segments=2))
+    bake_mods(box(leg_r, m['shoes'], 'ShoeR', 0, -0.03, -0.26, 0.128, 0.19, 0.058, bevel=0.020, segments=2))
+    bake_mods(box(leg_r, m['marks'], 'ShoeSoleR', 0, -0.03, -0.28, 0.134, 0.196, 0.022, bevel=0.008, segments=2))
 
-    add_empty('Socket_Head', parent=head, loc=(0, 0, 0.28))
-    add_empty('Socket_Face', parent=head, loc=(0, -0.265, -0.01))
+    add_empty('Socket_Head', parent=head, loc=(0, 0, 0.305))
+    add_empty('Socket_Face', parent=head, loc=(0, -0.285, -0.008))
     add_empty('Socket_Body', parent=body, loc=(0, 0, 0.02))
     add_empty('Socket_Back', parent=body, loc=(0, 0.14, 0.04))
+    add_empty('Socket_HandR', parent=arm_r, loc=(0, 0, -0.22))
 
     def set_pose(frame, bob=0.0, head_tilt=0.0, leg_ang=0.0, arm_l_rot=(0, 0, 0), arm_r_rot=(0, 0, 0)):
-        body.location = (0, 0, 0.48 + bob)
+        body.location = (0, 0, 0.46 + bob)
         body.keyframe_insert('location', frame=frame)
         head.rotation_euler = Euler((0, head_tilt, 0))
         head.keyframe_insert('rotation_euler', frame=frame)

@@ -1,26 +1,68 @@
 import { assertAllowedFields } from '../http.js';
 import { ApiError } from './transactions.js';
 
+export const GRID_SIZE = 10;
+export const ENTRANCE_CELL = [9, 9];
+
 const VALID_ROTATIONS = new Set([0, 90, 180, 270]);
 const VALID_AVATAR_SLOTS = new Set(['Head', 'Face', 'Body', 'Back']);
+const VALID_HAIR_STYLES = new Set(['bob', 'spiky', 'bun', 'wavy']);
+const VALID_HAIR_COLORS = new Set(['chestnut', 'espresso', 'honey', 'matcha', 'berry', 'slate']);
+
+export const VALID_WALL_STYLES = new Set(['cream_plaster', 'mint_tile', 'vintage_brick', 'starry_navy']);
+export const VALID_FLOOR_STYLES = new Set(['warm_oak', 'checkered_tile', 'beige_stone', 'terrazzo']);
+export const VALID_WALL_ARTS = new Set(['periodic_classic', 'neon_molecules', 'botanical_lab', 'dse_formulas']);
+export const VALID_RUG_STYLES = new Set(['sage_oval', 'peach_woven', 'sky_cloud', 'none']);
+
+const SURFACE_HOST_ITEMS = new Set(['bench', 'titrate', 'f09', 'shelf', 'cabinet', 'sink']);
+const VALID_WALL_SLOTS = new Set(['back_left', 'back_right', 'left_front']);
 
 /**
- * Count 4-connected unoccupied cells reachable from entrance (7,7) via BFS.
+ * Validate custom room shell style selections (walls, floor, wall art, rug).
  */
-export function countReachableFromEntrance(occupiedMask) {
-  const entranceBit = 1n << 63n; // (7,7) -> 7*8 + 7 = 63
+export function validateShellStyle(style) {
+  if (!style || typeof style !== 'object' || Array.isArray(style)) {
+    throw new ApiError(422, 'INVALID_SHELL_STYLE');
+  }
+  assertAllowedFields(style, ['wallStyle', 'floorStyle', 'wallArt', 'rugStyle']);
+  const out = {};
+  if (style.wallStyle !== undefined) {
+    if (!VALID_WALL_STYLES.has(style.wallStyle)) throw new ApiError(422, 'INVALID_SHELL_STYLE');
+    out.wallStyle = style.wallStyle;
+  }
+  if (style.floorStyle !== undefined) {
+    if (!VALID_FLOOR_STYLES.has(style.floorStyle)) throw new ApiError(422, 'INVALID_SHELL_STYLE');
+    out.floorStyle = style.floorStyle;
+  }
+  if (style.wallArt !== undefined) {
+    if (!VALID_WALL_ARTS.has(style.wallArt)) throw new ApiError(422, 'INVALID_SHELL_STYLE');
+    out.wallArt = style.wallArt;
+  }
+  if (style.rugStyle !== undefined) {
+    if (!VALID_RUG_STYLES.has(style.rugStyle)) throw new ApiError(422, 'INVALID_SHELL_STYLE');
+    out.rugStyle = style.rugStyle;
+  }
+  return out;
+}
+
+/**
+ * Count 4-connected unoccupied cells reachable from entrance (9,9) via BFS.
+ */
+export function countReachableFromEntrance(occupiedMask, gridSize = GRID_SIZE) {
+  const entranceIdx = gridSize * gridSize - 1;
+  const entranceBit = 1n << BigInt(entranceIdx);
   if ((occupiedMask & entranceBit) !== 0n) return 0;
 
   let visited = entranceBit;
-  const queue = [[7, 7]];
+  const queue = [[gridSize - 1, gridSize - 1]];
   let count = 0;
 
   while (queue.length > 0) {
     const [cx, cz] = queue.shift();
     count++;
     for (const [nx, nz] of [[cx + 1, cz], [cx - 1, cz], [cx, cz + 1], [cx, cz - 1]]) {
-      if (nx < 0 || nx > 7 || nz < 0 || nz > 7) continue;
-      const bit = 1n << BigInt(nz * 8 + nx);
+      if (nx < 0 || nx >= gridSize || nz < 0 || nz >= gridSize) continue;
+      const bit = 1n << BigInt(nz * gridSize + nx);
       if ((occupiedMask & bit) !== 0n || (visited & bit) !== 0n) continue;
       visited |= bit;
       queue.push([nx, nz]);
@@ -30,8 +72,8 @@ export function countReachableFromEntrance(occupiedMask) {
 }
 
 /**
- * Validate entire lab layout (theme ownership, furniture ownership, bitset collisions,
- * wall constraint for heightTier H, entrance freedom, and >=6 reachable walkable cells).
+ * Validate entire lab layout (theme ownership, furniture ownership, 10x10 bitset collisions,
+ * wall constraint for heightTier H, surface/wall layers, entrance freedom, and >=6 reachable cells).
  */
 export function validateLabPlacements(db, studentId, { theme_id, placements }) {
   if (theme_id !== null) {
@@ -60,11 +102,10 @@ export function validateLabPlacements(db, studentId, { theme_id, placements }) {
   );
 
   const seenIds = new Set();
-  let occupiedMask = 0n;
-  const normalized = [];
+  const parsedItems = [];
 
   for (const p of placements) {
-    assertAllowedFields(p, ['id', 'item_id', 'variant_id', 'x', 'z', 'rotation', 'w', 'd']);
+    assertAllowedFields(p, ['id', 'item_id', 'variant_id', 'x', 'z', 'rotation', 'w', 'd', 'layer', 'hostId', 'wallSlot']);
     if (!Number.isInteger(p.id) || p.id < 1) throw new ApiError(422, 'INVALID_PLACEMENT_ID');
     if (seenIds.has(p.id)) throw new ApiError(422, 'DUPLICATE_PLACEMENT_ID');
     seenIds.add(p.id);
@@ -77,7 +118,23 @@ export function validateLabPlacements(db, studentId, { theme_id, placements }) {
       throw new ApiError(422, 'ITEM_VARIANT_MISMATCH');
     }
 
-    if (!Number.isInteger(p.x) || !Number.isInteger(p.z) || p.x < 0 || p.x > 7 || p.z < 0 || p.z > 7) {
+    const layer = p.layer ?? 'floor';
+    if (!['floor', 'surface', 'wall'].includes(layer)) {
+      throw new ApiError(422, 'INVALID_LAYER');
+    }
+    parsedItems.push({ p, inv, layer });
+  }
+
+  let occupiedMask = 0n;
+  const floorById = new Map();
+  const surfaceCounts = new Map();
+  const usedWallSlots = new Set();
+  const normalized = [];
+
+  // Pass 1: Validate all floor placements on the 10x10 grid
+  for (const { p, inv, layer } of parsedItems) {
+    if (layer !== 'floor') continue;
+    if (!Number.isInteger(p.x) || !Number.isInteger(p.z) || p.x < 0 || p.x >= GRID_SIZE || p.z < 0 || p.z >= GRID_SIZE) {
       throw new ApiError(422, 'INVALID_COORDINATES');
     }
     if (!VALID_ROTATIONS.has(p.rotation)) {
@@ -91,7 +148,7 @@ export function validateLabPlacements(db, studentId, { theme_id, placements }) {
     if ((p.w !== undefined && p.w !== w) || (p.d !== undefined && p.d !== d)) {
       throw new ApiError(422, 'INVALID_FOOTPRINT');
     }
-    if (p.x + w > 8 || p.z + d > 8) {
+    if (p.x + w > GRID_SIZE || p.z + d > GRID_SIZE) {
       throw new ApiError(422, 'OUT_OF_BOUNDS');
     }
     if (inv.height_tier === 'H' && p.x !== 0 && p.z !== 0) {
@@ -100,7 +157,7 @@ export function validateLabPlacements(db, studentId, { theme_id, placements }) {
 
     for (let dz = 0; dz < d; dz++) {
       for (let dx = 0; dx < w; dx++) {
-        const bit = 1n << BigInt((p.z + dz) * 8 + (p.x + dx));
+        const bit = 1n << BigInt((p.z + dz) * GRID_SIZE + (p.x + dx));
         if ((occupiedMask & bit) !== 0n) {
           throw new ApiError(422, 'TILE_COLLISION');
         }
@@ -108,7 +165,7 @@ export function validateLabPlacements(db, studentId, { theme_id, placements }) {
       }
     }
 
-    normalized.push({
+    const entry = {
       id: inv.id,
       item_id: inv.item_id,
       variant_id: inv.variant_id,
@@ -117,13 +174,64 @@ export function validateLabPlacements(db, studentId, { theme_id, placements }) {
       rotation: p.rotation,
       w,
       d
-    });
+    };
+    floorById.set(inv.id, entry);
+    normalized.push(entry);
   }
 
-  if ((occupiedMask & (1n << 63n)) !== 0n) {
+  // Pass 2: Validate surface & wall layer placements
+  for (const { p, inv, layer } of parsedItems) {
+    if (layer === 'floor') continue;
+    if (layer === 'surface') {
+      if (inv.w !== 1 || inv.d !== 1 || inv.height_tier === 'H') {
+        throw new ApiError(422, 'ITEM_NOT_SURFACE_ELIGIBLE');
+      }
+      const host = floorById.get(p.hostId);
+      if (!host || !SURFACE_HOST_ITEMS.has(host.item_id)) {
+        throw new ApiError(422, 'INVALID_SURFACE_HOST');
+      }
+      const count = surfaceCounts.get(host.id) || 0;
+      if (count >= 3) {
+        throw new ApiError(422, 'SURFACE_FULL');
+      }
+      surfaceCounts.set(host.id, count + 1);
+      normalized.push({
+        id: inv.id,
+        item_id: inv.item_id,
+        variant_id: inv.variant_id,
+        x: host.x,
+        z: host.z,
+        rotation: VALID_ROTATIONS.has(p.rotation) ? p.rotation : 0,
+        w: 1,
+        d: 1,
+        layer: 'surface',
+        hostId: host.id
+      });
+    } else if (layer === 'wall') {
+      if (!VALID_WALL_SLOTS.has(p.wallSlot) || usedWallSlots.has(p.wallSlot)) {
+        throw new ApiError(422, 'WALL_SLOT_OCCUPIED');
+      }
+      usedWallSlots.add(p.wallSlot);
+      normalized.push({
+        id: inv.id,
+        item_id: inv.item_id,
+        variant_id: inv.variant_id,
+        x: 0,
+        z: 0,
+        rotation: p.wallSlot === 'left_front' ? 90 : 0,
+        w: inv.w,
+        d: inv.d,
+        layer: 'wall',
+        wallSlot: p.wallSlot
+      });
+    }
+  }
+
+  const entranceBit = 1n << BigInt(GRID_SIZE * GRID_SIZE - 1);
+  if ((occupiedMask & entranceBit) !== 0n) {
     throw new ApiError(422, 'ENTRANCE_BLOCKED');
   }
-  const reachable = countReachableFromEntrance(occupiedMask);
+  const reachable = countReachableFromEntrance(occupiedMask, GRID_SIZE);
   if (reachable < 6) {
     throw new ApiError(422, 'INSUFFICIENT_WALKABLE_SPACE', { reachable });
   }
@@ -132,7 +240,7 @@ export function validateLabPlacements(db, studentId, { theme_id, placements }) {
 }
 
 /**
- * Validate avatar equipment slot -> inventoryId mapping.
+ * Validate avatar equipment slot -> inventoryId mapping plus Day-1 hair style/color options.
  */
 export function validateAvatarSlots(db, studentId, avatar) {
   if (!avatar || typeof avatar !== 'object' || Array.isArray(avatar)) {
@@ -146,19 +254,31 @@ export function validateAvatarSlots(db, studentId, avatar) {
   );
 
   const cleaned = {};
-  for (const [slot, invId] of Object.entries(avatar)) {
+  for (const [slot, val] of Object.entries(avatar)) {
+    if (slot === 'hairStyle') {
+      if (val === null) continue;
+      if (!VALID_HAIR_STYLES.has(val)) throw new ApiError(422, 'INVALID_HAIR_STYLE');
+      cleaned.hairStyle = val;
+      continue;
+    }
+    if (slot === 'hairColor') {
+      if (val === null) continue;
+      if (!VALID_HAIR_COLORS.has(val)) throw new ApiError(422, 'INVALID_HAIR_COLOR');
+      cleaned.hairColor = val;
+      continue;
+    }
     if (!VALID_AVATAR_SLOTS.has(slot)) {
       throw new ApiError(422, 'INVALID_AVATAR_SLOT', { slot });
     }
-    if (invId === null) continue;
-    if (!Number.isInteger(invId) || invId < 1) {
+    if (val === null) continue;
+    if (!Number.isInteger(val) || val < 1) {
       throw new ApiError(422, 'INVALID_AVATAR_ITEM');
     }
-    const row = invStmt.get(invId, studentId);
+    const row = invStmt.get(val, studentId);
     if (!row || row.kind !== 'wear' || row.slot !== slot) {
       throw new ApiError(422, 'INVALID_AVATAR_ITEM', { slot });
     }
-    cleaned[slot] = invId;
+    cleaned[slot] = val;
   }
   return cleaned;
 }

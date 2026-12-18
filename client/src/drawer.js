@@ -24,6 +24,7 @@ export class DrawerController {
     this.onOpen = onOpen;
     this.currentName = null;
     this.onCleanup = null;
+    this.onExit = null;
     this.toastTimer = null;
   }
 
@@ -36,7 +37,8 @@ export class DrawerController {
     }, durationMs);
   }
 
-  open(name, title, renderBody, onCleanup = null) {
+  open(name, title, renderBody, onCleanup = null, options = {}) {
+    const prevName = this.currentName;
     if (this.onCleanup) {
       try {
         this.onCleanup();
@@ -45,22 +47,39 @@ export class DrawerController {
       }
       this.onCleanup = null;
     }
+    if (prevName && prevName !== name && this.onExit) {
+      try {
+        this.onExit();
+      } catch {
+        // ignore exit error
+      }
+      this.onExit = null;
+    }
+
     this.currentName = name;
     this.onCleanup = onCleanup;
+    if (options.onExit !== undefined) {
+      this.onExit = options.onExit;
+    }
     this.rootEl.innerHTML = '';
 
     const body = el('div', { class: 'drawer-body' });
     renderBody(body);
 
+    const headActions = el('div', { class: 'drawer-head-actions' }, [
+      options.headerExtra || null,
+      el('button', {
+        class: 'btn',
+        style: 'min-height:36px;padding:4px 12px',
+        text: 'Close',
+        onClick: () => this.close()
+      })
+    ]);
+
     const card = el('div', { class: 'drawer-card', role: 'dialog', 'aria-label': title }, [
       el('div', { class: 'drawer-head' }, [
         el('h2', { class: 'drawer-title', text: title }),
-        el('button', {
-          class: 'btn',
-          style: 'min-height:36px;padding:4px 12px',
-          text: 'Close',
-          onClick: () => this.close()
-        })
+        headActions
       ]),
       body
     ]);
@@ -68,7 +87,7 @@ export class DrawerController {
     const backdrop = el(
       'div',
       {
-        class: 'drawer-backdrop',
+        class: `drawer-backdrop ${options.cinematic ? 'cinematic' : ''}`,
         onClick: (e) => {
           if (e.target === backdrop) this.close();
         }
@@ -89,6 +108,14 @@ export class DrawerController {
         // ignore cleanup error
       }
       this.onCleanup = null;
+    }
+    if (this.onExit) {
+      try {
+        this.onExit();
+      } catch {
+        // ignore exit error
+      }
+      this.onExit = null;
     }
     this.currentName = null;
     this.rootEl.innerHTML = '';

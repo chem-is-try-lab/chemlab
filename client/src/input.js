@@ -26,9 +26,9 @@ export class RoomInput {
     this._setNdc(e);
     const pt = new T.Vector3();
     if (!this.raycaster.ray.intersectPlane(this.room.floorHitPlane, pt)) return null;
-    const gx = Math.floor(pt.x + 4);
-    const gz = Math.floor(pt.z + 4);
-    if (gx < 0 || gx > 7 || gz < 0 || gz > 7) return null;
+    const gx = Math.floor(pt.x + 5);
+    const gz = Math.floor(pt.z + 5);
+    if (gx < 0 || gx > 9 || gz < 0 || gz > 9) return null;
     return { x: gx, z: gz };
   }
 

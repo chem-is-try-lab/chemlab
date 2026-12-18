@@ -2,7 +2,15 @@ import * as T from 'three';
 import { model } from '../models.js';
 import { bfsAllReachable, buildWalkableGrid, shortestPath } from './pathing.js';
 
-const INNER_BOUND = 3.58; // 4.0 half-floor minus 0.42m capsule + baseboard clearance
+const INNER_BOUND = 4.58; // 5.0 half-floor minus 0.42m capsule + baseboard clearance
+const HAIR_COLORS = {
+  chestnut: '#6E422C',
+  espresso: '#3B2820',
+  honey: '#C79252',
+  matcha: '#538A74',
+  berry: '#A8586B',
+  slate: '#5D6B82'
+};
 
 export function clampInterior(x, z, bound = INNER_BOUND) {
   return [
@@ -65,7 +73,7 @@ export class LabAvatar {
     this.radius = 0.30;
 
     this.group = new T.Group();
-    this.group.position.set(0.0, 0, 1.35);
+    this.group.position.set(0.0, 0, 1.55);
     this.room.scene.add(this.group);
 
     this.root = null;
@@ -76,11 +84,15 @@ export class LabAvatar {
     this.moveInput = { x: 0, y: 0 };
     this.boxes = [];
     this.blocked = buildWalkableGrid([]);
-    this.reachable = [[7, 7]];
-    this.currentCell = [7, 7];
+    this.reachable = [[9, 9]];
+    this.currentCell = [9, 9];
     this.path = [];
     this.pauseTimer = 1.5;
     this.waveTimer = 0;
+    this.jumpTimer = 0;
+    this.jumpDuration = 0.75;
+    this.curiousTimer = 0;
+    this.curiousDuration = 0.90;
     this.nearbyPlayerPos = null;
     this.breathClock = Math.random() * Math.PI * 2;
     this.reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false;
@@ -99,8 +111,23 @@ export class LabAvatar {
     this.root = await model({ actor: true, glbUrl: '/assets/models/host.glb' });
     this.group.add(this.root);
 
+    const chosenHair = avatarVariantMap?.hairStyle || 'bob';
+    const chosenColorHex = HAIR_COLORS[avatarVariantMap?.hairColor] || HAIR_COLORS.chestnut;
+    this.root.traverse((o) => {
+      if (o.name?.startsWith('HairStyle_')) {
+        o.visible = o.name === `HairStyle_${chosenHair}`;
+      }
+      if (o.isMesh) {
+        for (const mat of [o.material].flat()) {
+          if (mat?.name === 'mat_hair' && mat.color) {
+            mat.color.set(chosenColorHex);
+          }
+        }
+      }
+    });
+
     for (const [slot, variantId] of Object.entries(avatarVariantMap || {})) {
-      if (!variantId) continue;
+      if (!variantId || slot === 'hairStyle' || slot === 'hairColor') continue;
       const itemId = variantId.split('_')[0];
       const item = catalogById?.get(itemId);
       if (!item) continue;
@@ -133,6 +160,20 @@ export class LabAvatar {
     this.playClip('Wave');
   }
 
+  triggerCelebrate() {
+    this.triggerWave();
+    if (!this.reducedMotion) {
+      this.jumpTimer = this.jumpDuration;
+    }
+  }
+
+  triggerCurious() {
+    this.playClip('Idle');
+    if (!this.reducedMotion) {
+      this.curiousTimer = this.curiousDuration;
+    }
+  }
+
   setMoveInput(x, y) {
     this.moveInput.x = x;
     this.moveInput.y = y;
@@ -142,25 +183,25 @@ export class LabAvatar {
     this.nearbyPlayerPos = posOrNull;
   }
 
-  spawnSafe(placements, preferred = [0.0, 1.35]) {
+  spawnSafe(placements, preferred = [0.0, 1.55]) {
     this.updatePlacements(placements);
     if (this.mode === 'npc') {
       // Place NPC host on a walkable interior tile well away from bottom edge
-      const interior = this.reachable.filter(([cx, cz]) => cx >= 1 && cx <= 5 && cz >= 1 && cz <= 5);
+      const interior = this.reachable.filter(([cx, cz]) => cx >= 1 && cx <= 7 && cz >= 1 && cz <= 7);
       const pool = interior.length > 0 ? interior : this.reachable;
-      let best = pool[0] || [3, 4];
+      let best = pool[0] || [4, 5];
       let bestScore = Infinity;
       for (const [cx, cz] of pool) {
-        const wx = cx - 3.5;
-        const wz = cz - 3.5;
-        const score = Math.hypot(wx - (-1.2), wz - 0.6);
+        const wx = cx - 4.5;
+        const wz = cz - 4.5;
+        const score = Math.hypot(wx - (-1.4), wz - 0.7);
         if (score < bestScore) {
           bestScore = score;
           best = [cx, cz];
         }
       }
       this.currentCell = best;
-      const [hx, hz] = clampInterior(best[0] - 3.5, best[1] - 3.5);
+      const [hx, hz] = clampInterior(best[0] - 4.5, best[1] - 4.5);
       this.group.position.set(hx, 0, hz);
       this.path = [];
       return;
@@ -168,41 +209,43 @@ export class LabAvatar {
 
     let target = clampInterior(preferred[0], preferred[1]);
     if (isInsideBoxes(target[0], target[1], this.radius, this.boxes)) {
-      const interior = this.reachable.filter(([cx, cz]) => cx >= 1 && cx <= 6 && cz >= 1 && cz <= 6);
+      const interior = this.reachable.filter(([cx, cz]) => cx >= 1 && cx <= 8 && cz >= 1 && cz <= 8);
       const pool = interior.length > 0 ? interior : this.reachable;
-      let best = pool[0] || [4, 5];
+      let best = pool[0] || [5, 6];
       let bestDist = Infinity;
       for (const [cx, cz] of pool) {
-        const wx = cx - 3.5;
-        const wz = cz - 3.5;
+        const wx = cx - 4.5;
+        const wz = cz - 4.5;
         const d = Math.hypot(wx - target[0], wz - target[1]);
         if (d < bestDist) {
           bestDist = d;
           best = [cx, cz];
         }
       }
-      target = [best[0] - 3.5, best[1] - 3.5];
+      target = [best[0] - 4.5, best[1] - 4.5];
     }
     const [sx, sz] = resolveCircleVsBoxes(target[0], target[1], this.radius, this.boxes);
     this.group.position.set(sx, 0, sz);
   }
 
   updatePlacements(placements) {
-    this.boxes = placements.map((p) => ({
-      minX: p.x - 4 + 0.04,
-      maxX: p.x + p.w - 4 - 0.04,
-      minZ: p.z - 4 + 0.04,
-      maxZ: p.z + p.d - 4 - 0.04
-    }));
-    this.blocked = buildWalkableGrid(placements);
-    const { cells } = bfsAllReachable(this.blocked, [7, 7]);
-    this.reachable = cells.length > 0 ? cells : [[7, 7]];
+    this.boxes = placements
+      .filter((p) => p.layer !== 'surface' && p.layer !== 'wall')
+      .map((p) => ({
+        minX: p.x - 5 + 0.04,
+        maxX: p.x + p.w - 5 - 0.04,
+        minZ: p.z - 5 + 0.04,
+        maxZ: p.z + p.d - 5 - 0.04
+      }));
+    this.blocked = buildWalkableGrid(placements, 10);
+    const { cells } = bfsAllReachable(this.blocked, [9, 9]);
+    this.reachable = cells.length > 0 ? cells : [[9, 9]];
 
     if (this.mode === 'npc') {
       if (this.blocked[this.currentCell[1]]?.[this.currentCell[0]]) {
-        const fallback = this.reachable.find(([cx, cz]) => cx >= 1 && cx <= 6 && cz >= 1 && cz <= 6) || this.reachable[0] || [6, 6];
+        const fallback = this.reachable.find(([cx, cz]) => cx >= 1 && cx <= 8 && cz >= 1 && cz <= 8) || this.reachable[0] || [8, 8];
         this.currentCell = fallback;
-        const [hx, hz] = clampInterior(fallback[0] - 3.5, fallback[1] - 3.5);
+        const [hx, hz] = clampInterior(fallback[0] - 4.5, fallback[1] - 4.5);
         this.group.position.set(hx, 0, hz);
         this.path = [];
       } else if (this.path.some(([px, pz]) => this.blocked[pz]?.[px])) {
@@ -229,11 +272,29 @@ export class LabAvatar {
       this._updateNpc(dt);
     }
 
-    if (this.root && !this.reducedMotion) {
-      this.breathClock += dt;
-      const isIdle = !this.activeClip || this.activeClip === this.clips.Idle;
-      const targetScaleY = isIdle ? 1 + 0.014 * Math.sin(this.breathClock * 2.4) : 1.0;
-      this.root.scale.y += (targetScaleY - this.root.scale.y) * Math.min(1, dt * 8);
+    if (this.jumpTimer > 0) {
+      this.jumpTimer = Math.max(0, this.jumpTimer - dt);
+      const p = 1 - this.jumpTimer / this.jumpDuration;
+      this.group.position.y = Math.sin(p * Math.PI) * 0.34;
+    } else if (this.group.position.y !== 0) {
+      this.group.position.y = 0;
+    }
+
+    if (this.root) {
+      if (this.curiousTimer > 0) {
+        this.curiousTimer = Math.max(0, this.curiousTimer - dt);
+        const p = 1 - this.curiousTimer / this.curiousDuration;
+        this.root.rotation.z = Math.sin(p * Math.PI * 2) * 0.16;
+      } else if (Math.abs(this.root.rotation.z) > 0.001) {
+        this.root.rotation.z = 0;
+      }
+
+      if (!this.reducedMotion) {
+        this.breathClock += dt;
+        const isIdle = !this.activeClip || this.activeClip === this.clips.Idle;
+        const targetScaleY = isIdle ? 1 + 0.014 * Math.sin(this.breathClock * 2.4) : 1.0;
+        this.root.scale.y += (targetScaleY - this.root.scale.y) * Math.min(1, dt * 8);
+      }
     }
 
     this._updateNameplate();
@@ -304,7 +365,7 @@ export class LabAvatar {
       if (this.path.length > 0) {
         this.playClip('Walk');
         const [tx, tz] = this.path[0];
-        const [ctx, ctz] = clampInterior(tx - 3.5, tz - 3.5);
+        const [ctx, ctz] = clampInterior(tx - 4.5, tz - 4.5);
         const targetPos = new T.Vector3(ctx, 0, ctz);
         const delta = targetPos.clone().sub(this.group.position);
         const dist = delta.length();
@@ -334,7 +395,7 @@ export class LabAvatar {
         this.playClip('Idle');
         this.pauseTimer -= dt;
         if (this.pauseTimer <= 0) {
-          const pool = this.reachable.filter(([cx, cz]) => cx >= 1 && cx <= 6 && cz >= 1 && cz <= 6);
+          const pool = this.reachable.filter(([cx, cz]) => cx >= 1 && cx <= 8 && cz >= 1 && cz <= 8);
           const choices = pool.length > 1 ? pool : this.reachable;
           const pick = choices[Math.floor(Math.random() * choices.length)];
           if (pick[0] !== this.currentCell[0] || pick[1] !== this.currentCell[1]) {

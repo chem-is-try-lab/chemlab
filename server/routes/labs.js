@@ -1,5 +1,5 @@
 import { assertAllowedFields, authenticate } from '../http.js';
-import { validateAvatarSlots, validateLabPlacements } from '../services/layout.js';
+import { validateAvatarSlots, validateLabPlacements, validateShellStyle } from '../services/layout.js';
 import { ApiError, runIdempotentTx } from '../services/transactions.js';
 
 export default async function labRoutes(fastify) {
@@ -191,13 +191,14 @@ export default async function labRoutes(fastify) {
   fastify.get('/me/lab', async (req) => {
     const auth = authenticate(fastify.db, req);
     const layout = fastify.db
-      .prepare('SELECT revision, theme_id, placements FROM lab_layouts WHERE student_id = ?')
+      .prepare('SELECT revision, theme_id, placements, shell_style FROM lab_layouts WHERE student_id = ?')
       .get(auth.user.id);
 
     return {
       revision: layout?.revision ?? 0,
       theme_id: layout?.theme_id ?? null,
       placements: layout ? JSON.parse(layout.placements) : [],
+      shell_style: layout?.shell_style ? JSON.parse(layout.shell_style) : {},
       avatar: auth.user.avatar,
       avatar_rev: auth.user.avatar_rev
     };
@@ -205,8 +206,8 @@ export default async function labRoutes(fastify) {
 
   fastify.put('/me/lab', async (req, reply) => {
     const auth = authenticate(fastify.db, req);
-    assertAllowedFields(req.body, ['revision', 'theme_id', 'placements']);
-    const { revision, theme_id, placements } = req.body;
+    assertAllowedFields(req.body, ['revision', 'theme_id', 'placements', 'shell_style']);
+    const { revision, theme_id, placements, shell_style } = req.body;
     if (!Number.isInteger(revision) || revision < 0) {
       throw new ApiError(400, 'INVALID_REVISION');
     }
@@ -219,7 +220,7 @@ export default async function labRoutes(fastify) {
       { studentId: auth.user.id, key, method: req.method, path: req.url, body: req.body },
       (db) => {
         const current = db
-          .prepare('SELECT revision FROM lab_layouts WHERE student_id = ?')
+          .prepare('SELECT revision, shell_style FROM lab_layouts WHERE student_id = ?')
           .get(auth.user.id);
         if (!current) throw new ApiError(404, 'LAB_NOT_FOUND');
         if (current.revision !== revision) {
@@ -227,11 +228,13 @@ export default async function labRoutes(fastify) {
         }
 
         const normalized = validateLabPlacements(db, auth.user.id, { theme_id, placements });
+        const nextShellStyle =
+          shell_style !== undefined ? JSON.stringify(validateShellStyle(shell_style)) : current.shell_style || '{}';
         const upd = db
           .prepare(
-            'UPDATE lab_layouts SET revision = revision + 1, theme_id = ?, placements = ?, updated_at = ? WHERE student_id = ? AND revision = ?'
+            'UPDATE lab_layouts SET revision = revision + 1, theme_id = ?, placements = ?, shell_style = ?, updated_at = ? WHERE student_id = ? AND revision = ?'
           )
-          .run(theme_id, JSON.stringify(normalized), now, auth.user.id, revision);
+          .run(theme_id, JSON.stringify(normalized), nextShellStyle, now, auth.user.id, revision);
 
         if (Number(upd.changes) !== 1) {
           throw new ApiError(409, 'REVISION_CONFLICT');

@@ -48,7 +48,8 @@ CREATE TRIGGER free_count AFTER INSERT ON inventory WHEN NEW.source='free' BEGIN
 END;
 CREATE TABLE lab_layouts(
  student_id INTEGER PRIMARY KEY REFERENCES students,revision INTEGER NOT NULL DEFAULT 0,
- theme_id INTEGER REFERENCES inventory, placements TEXT NOT NULL DEFAULT '[]' CHECK(json_type(placements)='array'), updated_at INTEGER NOT NULL
+ theme_id INTEGER REFERENCES inventory, placements TEXT NOT NULL DEFAULT '[]' CHECK(json_type(placements)='array'),
+ shell_style TEXT NOT NULL DEFAULT '{}' CHECK(json_type(shell_style)='object'), updated_at INTEGER NOT NULL
 ) STRICT;
 CREATE TABLE visit_logs(
  id INTEGER PRIMARY KEY,visitor_id INTEGER NOT NULL REFERENCES students,host_id INTEGER NOT NULL REFERENCES students,

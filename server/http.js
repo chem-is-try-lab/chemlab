@@ -164,8 +164,12 @@ export function resolvePublicAvatar(db, studentId, avatarObj) {
   if (entries.length === 0) return {};
   const stmt = db.prepare('SELECT variant_id FROM inventory WHERE id = ? AND student_id = ?');
   const out = {};
-  for (const [slot, invId] of entries) {
-    const row = stmt.get(invId, studentId);
+  for (const [slot, val] of entries) {
+    if (slot === 'hairStyle' || slot === 'hairColor') {
+      if (typeof val === 'string') out[slot] = val;
+      continue;
+    }
+    const row = stmt.get(val, studentId);
     if (row) out[slot] = row.variant_id;
   }
   return out;

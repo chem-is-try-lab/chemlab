@@ -123,14 +123,14 @@ test('Stage 08.3: 100 random avatar BFS paths never clip or leave walkable tiles
     for (let k = 0; k < count; k++) {
       const w = 1 + rand(2);
       const d = 1;
-      const x = rand(8 - w + 1);
-      const z = rand(8 - d + 1);
+      const x = rand(10 - w + 1);
+      const z = rand(10 - d + 1);
       let candidateMask = 0n;
       let conflict = false;
       for (let dz = 0; dz < d; dz++) {
         for (let dx = 0; dx < w; dx++) {
-          const bit = 1n << BigInt((z + dz) * 8 + (x + dx));
-          if (bit === 1n << 63n || (mask & bit) !== 0n) conflict = true;
+          const bit = 1n << BigInt((z + dz) * 10 + (x + dx));
+          if (bit === 1n << 99n || (mask & bit) !== 0n) conflict = true;
           candidateMask |= bit;
         }
       }
@@ -141,7 +141,7 @@ test('Stage 08.3: 100 random avatar BFS paths never clip or leave walkable tiles
     }
 
     const blocked = buildWalkableGrid(placements);
-    const { cells } = bfsAllReachable(blocked, [7, 7]);
+    const { cells } = bfsAllReachable(blocked, [9, 9]);
     assert.ok(cells.length >= 6);
 
     for (let pIdx = 0; pIdx < 5; pIdx++) {
@@ -151,7 +151,7 @@ test('Stage 08.3: 100 random avatar BFS paths never clip or leave walkable tiles
       let prev = from;
       for (const step of path) {
         const [sx, sz] = step;
-        assert.ok(sx >= 0 && sx < 8 && sz >= 0 && sz < 8);
+        assert.ok(sx >= 0 && sx < 10 && sz >= 0 && sz < 10);
         assert.equal(blocked[sz][sx], false, 'Path stepped into blocked furniture tile!');
         assert.equal(Math.abs(sx - prev[0]) + Math.abs(sz - prev[1]), 1, 'Path must be 4-connected orthogonal');
         prev = step;
@@ -161,4 +161,18 @@ test('Stage 08.3: 100 random avatar BFS paths never clip or leave walkable tiles
     }
   }
   assert.equal(totalPaths, 100);
+});
+
+test('Stage 08.4: Every catalog GLB item-variant has a rendered 3D PNG thumbnail', () => {
+  let checked = 0;
+  for (const item of items) {
+    if (!item.glbUrl) continue;
+    for (const v of item.variants) {
+      const thumbPath = `./assets/thumbnails/${item.item_id}_${v.variant_id}.png`;
+      assert.ok(existsSync(thumbPath), `Missing thumbnail ${thumbPath}`);
+      assert.ok(statSync(thumbPath).size > 500, `Thumbnail too small: ${thumbPath}`);
+      checked++;
+    }
+  }
+  assert.ok(checked >= 120, `Expected >= 120 GLB thumbnails, got ${checked}`);
 });

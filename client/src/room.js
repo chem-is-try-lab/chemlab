@@ -5,7 +5,8 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { model } from '../models.js';
+import { model, setGlassQuality } from '../models.js';
+import { CinematicLabController } from './cinematic.js';
 
 const THEMES = {
   default: { wall: '#FFFFFF', floor: '#FFFFFF', trim: '#C68F60', plinth: '#7A4C2E', wood: '#D69F68' },
@@ -15,7 +16,7 @@ const THEMES = {
 };
 
 const STUDIO_GRADIENTS = {
-  morning: ['#B8DFFA', '#FBF0D9', '#F4DFC0'],
+  morning: ['#C4E4FA', '#FBF2DF', '#F5E4C8'],
   dusk: ['#C5B8E2', '#F9C9A4', '#EDB58E'],
   night: ['#1E2B4E', '#31406E', '#252E4F']
 };
@@ -32,8 +33,26 @@ const LED_COVE_COLORS = {
   night: '#75F2DD'
 };
 
-const DEFAULT_CAM_POS = new T.Vector3(11.5, 13.5, 11.5);
-const DEFAULT_TARGET = new T.Vector3(0, 0.42, 0);
+const DEFAULT_CAM_POS = new T.Vector3(14.4, 15.8, 14.4);
+const DEFAULT_TARGET = new T.Vector3(0, 0.36, 0);
+const ZERO_MAT = new T.Matrix4().makeScale(0, 0, 0);
+const tmpObj = new T.Object3D();
+const tmpCol = new T.Color();
+
+const SURFACE_HEIGHTS = {
+  bench: 0.80,
+  titrate: 0.21,
+  f09: 0.82,
+  sink: 0.83,
+  shelf: 1.57,
+  cabinet: 1.61
+};
+
+const WALL_SLOT_TRANSFORMS = {
+  back_left: [-3.15, 1.35, -4.89, 0],
+  back_right: [4.10, 1.35, -4.89, 0],
+  left_front: [-4.89, 1.35, 3.55, Math.PI / 2]
+};
 
 function disposeInstanceMaterials(root) {
   root.traverse((o) => {
@@ -60,17 +79,16 @@ function createWoodFloorTextures(size = 2048, anisotropy = 4) {
   roughCanvas.height = size;
   const rCtx = roughCanvas.getContext('2d');
 
-  // Rich honey-oak plank base (stays warm and inviting under both sun and shade)
-  ctx.fillStyle = '#DFBA89';
+  ctx.fillStyle = '#E2BE8E';
   ctx.fillRect(0, 0, size, size);
-  bCtx.fillStyle = '#d8d8d8';
+  bCtx.fillStyle = '#dadada';
   bCtx.fillRect(0, 0, size, size);
   rCtx.fillStyle = '#c4c4c4';
   rCtx.fillRect(0, 0, size, size);
 
   const rows = 10;
   const plankH = size / rows;
-  const tones = ['#E2BE8E', '#D9B17E', '#E8C99B', '#D4A874', '#DFBA89'];
+  const tones = ['#E4C394', '#DCBA8A', '#E8C99D', '#D8B382', '#E1BF90'];
   let seed = 4219;
   const rand = () => {
     seed = (seed * 1664525 + 1013904223) >>> 0;
@@ -88,38 +106,36 @@ function createWoodFloorTextures(size = 2048, anisotropy = 4) {
       ctx.fillStyle = tone;
       ctx.fillRect(x0, y0, w, plankH);
 
-      const rShade = Math.round(180 + rand() * 34);
+      const rShade = Math.round(186 + rand() * 20);
       rCtx.fillStyle = `rgb(${rShade},${rShade},${rShade})`;
       rCtx.fillRect(x0, y0, w, plankH);
 
-      // Warm oak wood grain streaks inside each plank
-      for (let g = 0; g < 22; g++) {
-        const gy = y0 + rand() * plankH;
-        const gh = Math.max(1, (size / 1024) * (1.2 + rand() * 2.4));
-        const alpha = 0.045 + rand() * 0.055;
-        ctx.fillStyle = rand() > 0.40 ? `rgba(136, 86, 46, ${alpha})` : `rgba(255, 240, 212, ${alpha})`;
+      // Subtle clean continuous wood grain streaks (low noise, crisp look)
+      for (let g = 0; g < 12; g++) {
+        const gy = y0 + (g + 0.5) * (plankH / 12);
+        const gh = Math.max(1, (size / 1024) * 1.4);
+        const alpha = 0.016 + rand() * 0.012;
+        ctx.fillStyle = rand() > 0.45 ? `rgba(136, 86, 46, ${alpha})` : `rgba(255, 245, 224, ${alpha})`;
         ctx.fillRect(x0, gy, w, gh);
-        bCtx.fillStyle = `rgba(148, 148, 148, ${alpha * 1.15})`;
+        bCtx.fillStyle = `rgba(175, 175, 175, ${alpha * 1.2})`;
         bCtx.fillRect(x0, gy, w, gh);
       }
 
-      // Vertical butt seam between planks
-      const seamW = Math.max(2, size / 512);
-      ctx.fillStyle = 'rgba(116, 74, 42, 0.40)';
+      const seamW = Math.max(2, size / 600);
+      ctx.fillStyle = 'rgba(128, 86, 52, 0.30)';
       ctx.fillRect(x0, y0, seamW, plankH);
-      bCtx.fillStyle = '#505050';
+      bCtx.fillStyle = '#707070';
       bCtx.fillRect(x0, y0, seamW, plankH);
-      rCtx.fillStyle = '#ebebeb';
+      rCtx.fillStyle = '#e5e5e5';
       rCtx.fillRect(x0, y0, seamW, plankH);
     }
 
-    // Horizontal plank seam
-    const hSeam = Math.max(2, size / 420);
-    ctx.fillStyle = 'rgba(116, 74, 42, 0.44)';
+    const hSeam = Math.max(2, size / 480);
+    ctx.fillStyle = 'rgba(128, 86, 52, 0.34)';
     ctx.fillRect(0, y0, size, hSeam);
-    bCtx.fillStyle = '#484848';
+    bCtx.fillStyle = '#686868';
     bCtx.fillRect(0, y0, size, hSeam);
-    rCtx.fillStyle = '#eeeeee';
+    rCtx.fillStyle = '#e8e8e8';
     rCtx.fillRect(0, y0, size, hSeam);
   }
 
@@ -138,34 +154,288 @@ function createWoodFloorTextures(size = 2048, anisotropy = 4) {
   return { map, bumpMap, roughnessMap };
 }
 
-function createWallPlasterTexture(size = 1024) {
+function createWallStyleTexture(style = 'cream_plaster', size = 1024) {
   const c = document.createElement('canvas');
   c.width = size;
   c.height = size;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#F7EEDD';
-  ctx.fillRect(0, 0, size, size);
 
-  let seed = 8831;
-  const rand = () => {
-    seed = (seed * 1664525 + 1013904223) >>> 0;
-    return seed / 4294967296;
-  };
-  for (let i = 0; i < 4200; i++) {
-    const x = rand() * size;
-    const y = rand() * size;
-    const r = 3 + rand() * 14;
-    ctx.fillStyle = rand() > 0.5 ? 'rgba(232, 214, 184, 0.09)' : 'rgba(255, 250, 240, 0.11)';
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fill();
+  if (style === 'mint_tile') {
+    ctx.fillStyle = '#E8F5EF';
+    ctx.fillRect(0, 0, size, size);
+    const cols = 12;
+    const rows = 12;
+    const tw = size / cols;
+    const th = size / rows;
+    const tones = ['#E8F5EF', '#E1F1E9', '#EDF8F3', '#E4F3EC'];
+    for (let r = 0; r < rows; r++) {
+      const off = (r % 2) * (tw * 0.5);
+      for (let col = -1; col <= cols; col++) {
+        ctx.fillStyle = tones[(r * 5 + col + 12) % tones.length];
+        ctx.fillRect(col * tw + off + 3, r * th + 3, tw - 6, th - 6);
+      }
+    }
+    ctx.strokeStyle = 'rgba(130, 174, 154, 0.38)';
+    ctx.lineWidth = 4;
+    for (let r = 0; r <= rows; r++) {
+      ctx.beginPath();
+      ctx.moveTo(0, r * th);
+      ctx.lineTo(size, r * th);
+      ctx.stroke();
+    }
+  } else if (style === 'vintage_brick') {
+    ctx.fillStyle = '#EEDEC9';
+    ctx.fillRect(0, 0, size, size);
+    const cols = 8;
+    const rows = 16;
+    const bw = size / cols;
+    const bh = size / rows;
+    const tones = ['#DFB89A', '#E7C5A8', '#D9AE8E', '#E3BE9F'];
+    for (let r = 0; r < rows; r++) {
+      const off = (r % 2) * (bw * 0.5);
+      for (let col = -1; col <= cols; col++) {
+        ctx.fillStyle = tones[(r * 7 + col + 16) % tones.length];
+        ctx.fillRect(col * bw + off + 4, r * bh + 4, bw - 8, bh - 8);
+      }
+    }
+  } else if (style === 'starry_navy') {
+    const g = ctx.createLinearGradient(0, 0, 0, size);
+    g.addColorStop(0.0, '#2A395F');
+    g.addColorStop(1.0, '#3D4F80');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size);
+    let seed = 9183;
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    for (let i = 0; i < 65; i++) {
+      const sx = rand() * size;
+      const sy = rand() * size * 0.85;
+      const sr = 2 + rand() * 3.5;
+      ctx.fillStyle = `rgba(255, 241, 186, ${0.38 + rand() * 0.45})`;
+      ctx.beginPath();
+      ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else {
+    const g = ctx.createLinearGradient(0, 0, 0, size);
+    g.addColorStop(0.0, '#FAF4E7');
+    g.addColorStop(1.0, '#F5EBDA');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size);
   }
+
   const tex = new T.CanvasTexture(c);
   tex.colorSpace = T.SRGBColorSpace;
   return tex;
 }
 
-function createRugTexture(size = 512) {
+function createFloorStyleTextures(style = 'warm_oak', size = 2048, anisotropy = 4) {
+  if (style === 'warm_oak') {
+    return createWoodFloorTextures(size, anisotropy);
+  }
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+
+  const b = document.createElement('canvas');
+  b.width = size;
+  b.height = size;
+  const bCtx = b.getContext('2d');
+
+  const r = document.createElement('canvas');
+  r.width = size;
+  r.height = size;
+  const rCtx = r.getContext('2d');
+
+  if (style === 'checkered_tile') {
+    const cells = 10;
+    const step = size / cells;
+    for (let row = 0; row < cells; row++) {
+      for (let col = 0; col < cells; col++) {
+        ctx.fillStyle = (row + col) % 2 === 0 ? '#FAF3E4' : '#D5EADF';
+        ctx.fillRect(col * step, row * step, step, step);
+        ctx.strokeStyle = 'rgba(130, 146, 138, 0.24)';
+        ctx.lineWidth = Math.max(2, size / 400);
+        ctx.strokeRect(col * step, row * step, step, step);
+      }
+    }
+    bCtx.fillStyle = '#dcdcdc';
+    bCtx.fillRect(0, 0, size, size);
+    rCtx.fillStyle = '#a8a8a8';
+    rCtx.fillRect(0, 0, size, size);
+  } else if (style === 'beige_stone') {
+    ctx.fillStyle = '#E8DEC9';
+    ctx.fillRect(0, 0, size, size);
+    const cols = 5;
+    const rows = 5;
+    const sw = size / cols;
+    const sh = size / rows;
+    const tones = ['#E8DEC9', '#E2D6BE', '#EFE6D4', '#DDD0B6'];
+    for (let row = 0; row < rows; row++) {
+      const off = (row % 2) * (sw * 0.5);
+      for (let col = -1; col <= cols; col++) {
+        ctx.fillStyle = tones[(row * 3 + col + 8) % tones.length];
+        ctx.fillRect(col * sw + off + 4, row * sh + 4, sw - 8, sh - 8);
+      }
+    }
+    bCtx.fillStyle = '#d4d4d4';
+    bCtx.fillRect(0, 0, size, size);
+    rCtx.fillStyle = '#cccccc';
+    rCtx.fillRect(0, 0, size, size);
+  } else {
+    // terrazzo
+    ctx.fillStyle = '#F6F0E4';
+    ctx.fillRect(0, 0, size, size);
+    let seed = 3117;
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    const chips = ['#84C6AF', '#E6A96E', '#8DBCE0', '#E89B96', '#D2C5AE'];
+    for (let i = 0; i < 900; i++) {
+      ctx.save();
+      ctx.translate(rand() * size, rand() * size);
+      ctx.rotate(rand() * Math.PI * 2);
+      ctx.fillStyle = chips[i % chips.length];
+      const cw = 8 + rand() * 18;
+      const ch = 6 + rand() * 14;
+      ctx.fillRect(-cw / 2, -ch / 2, cw, ch);
+      ctx.restore();
+    }
+    bCtx.fillStyle = '#dcdcdc';
+    bCtx.fillRect(0, 0, size, size);
+    rCtx.fillStyle = '#b4b4b4';
+    rCtx.fillRect(0, 0, size, size);
+  }
+
+  const map = new T.CanvasTexture(c);
+  map.colorSpace = T.SRGBColorSpace;
+  map.anisotropy = anisotropy;
+  const bumpMap = new T.CanvasTexture(b);
+  bumpMap.colorSpace = T.NoColorSpace;
+  const roughnessMap = new T.CanvasTexture(r);
+  roughnessMap.colorSpace = T.NoColorSpace;
+  return { map, bumpMap, roughnessMap };
+}
+
+function createWallArtTexture(art = 'periodic_classic') {
+  if (art === 'periodic_classic') return createPeriodicTableTexture();
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+
+  if (art === 'neon_molecules') {
+    ctx.fillStyle = '#1B2540';
+    ctx.fillRect(0, 0, 1024, 512);
+    ctx.strokeStyle = '#6EE7B7';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(20, 20, 984, 472);
+    ctx.fillStyle = '#E6FBF3';
+    ctx.font = 'bold 34px -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('MOLECULAR NEON LAB · ORGANIC & WATER', 512, 72);
+    // Benzene hexagon
+    ctx.strokeStyle = '#7DD3FC';
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 - Math.PI / 6;
+      const px = 260 + Math.cos(a) * 104;
+      const py = 280 + Math.sin(a) * 104;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(260, 280, 62, 0, Math.PI * 2);
+    ctx.stroke();
+    // H2O molecule
+    ctx.strokeStyle = '#FDE68A';
+    ctx.lineWidth = 9;
+    ctx.beginPath();
+    ctx.moveTo(570, 320);
+    ctx.lineTo(660, 240);
+    ctx.lineTo(750, 320);
+    ctx.stroke();
+    for (const [cx, cy, rad, col, txt] of [
+      [660, 240, 44, '#FDA4AF', 'O'],
+      [570, 320, 30, '#93C5FD', 'H'],
+      [750, 320, 30, '#93C5FD', 'H'],
+      [880, 280, 38, '#6EE7B7', 'C']
+    ]) {
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#1B2540';
+      ctx.font = 'bold 28px -apple-system, sans-serif';
+      ctx.fillText(txt, cx, cy + 10);
+    }
+  } else if (art === 'botanical_lab') {
+    ctx.fillStyle = '#F8F4E8';
+    ctx.fillRect(0, 0, 1024, 512);
+    ctx.strokeStyle = '#84B89F';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(22, 22, 980, 468);
+    ctx.fillStyle = '#335243';
+    ctx.font = 'bold 34px -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('GREEN CHEMISTRY & NATURAL EXTRACTS', 512, 74);
+    for (const [fx, col, lbl] of [[240, '#84C6AF', 'pH Indicator'], [512, '#C8A6D8', 'Lavender Oil'], [784, '#F2BE72', 'Citric Acid']]) {
+      ctx.fillStyle = '#E5F2EC';
+      ctx.fillRect(fx - 95, 118, 190, 320);
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(fx, 290, 68, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(fx - 22, 168, 44, 72);
+      ctx.fillStyle = '#3B342C';
+      ctx.font = 'bold 22px -apple-system, sans-serif';
+      ctx.fillText(lbl, fx, 410);
+    }
+  } else {
+    // dse_formulas
+    ctx.fillStyle = '#FCF9F0';
+    ctx.fillRect(0, 0, 1024, 512);
+    ctx.strokeStyle = '#2C8A72';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(20, 20, 984, 472);
+    ctx.fillStyle = '#1E5B4B';
+    ctx.font = 'bold 34px -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('HKDSE ESSENTIAL CHEMISTRY FORMULAS', 512, 70);
+    const cards = [
+      ['Moles', 'n = m / M = M × V(dm³)', '#DDF2E9'],
+      ['Acids & pH', 'pH = -log₁₀[H⁺(aq)]', '#DCECF8'],
+      ['Energetics', 'ΔH = -m c ΔT / n', '#FBE8D6'],
+      ['Equilibrium', 'Kc = [C]^c[D]^d / [A]^a[B]^b', '#EFE4F8']
+    ];
+    cards.forEach(([title, eq, bg], idx) => {
+      const x = 64 + (idx % 2) * 468;
+      const y = 110 + Math.floor(idx / 2) * 182;
+      ctx.fillStyle = bg;
+      ctx.fillRect(x, y, 428, 150);
+      ctx.fillStyle = '#2A332E';
+      ctx.font = 'bold 24px -apple-system, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(title, x + 24, y + 48);
+      ctx.font = 'bold 28px monospace';
+      ctx.fillText(eq, x + 24, y + 106);
+    });
+  }
+
+  const tex = new T.CanvasTexture(c);
+  tex.flipY = false;
+  tex.colorSpace = T.SRGBColorSpace;
+  return tex;
+}
+
+function createRugTexture(style = 'sage_oval', size = 512) {
   const c = document.createElement('canvas');
   c.width = size;
   c.height = size;
@@ -174,7 +444,14 @@ function createRugTexture(size = 512) {
   const cy = size / 2;
   const R = size * 0.48;
 
-  ctx.fillStyle = '#7DC2AA';
+  const palettes = {
+    sage_oval: ['#84C6AF', '#A7D8C5', '#FCF4E3', '#CEEADB', 'rgba(104, 168, 145, 0.75)'],
+    peach_woven: ['#E89B84', '#F3BA9E', '#FFF6EA', '#FAD8C6', 'rgba(196, 118, 92, 0.75)'],
+    sky_cloud: ['#8BC3E8', '#B7DDF5', '#F8FBFF', '#DDF0FC', 'rgba(102, 154, 198, 0.75)']
+  };
+  const [c1, c2, c3, c4, dash] = palettes[style] || palettes.sage_oval;
+
+  ctx.fillStyle = c1;
   ctx.fillRect(0, 0, size, size);
 
   const ring = (rad, color) => {
@@ -183,24 +460,22 @@ function createRugTexture(size = 512) {
     ctx.arc(cx, cy, rad, 0, Math.PI * 2);
     ctx.fill();
   };
-  ring(R * 0.99, '#7DC2AA');
-  ring(R * 0.87, '#9ED4BF');
-  ring(R * 0.78, '#FBF2DF');
-  ring(R * 0.71, '#C4E5D6');
+  ring(R * 0.99, c1);
+  ring(R * 0.89, c2);
+  ring(R * 0.80, c3);
+  ring(R * 0.72, c4);
 
-  // Woven stitch ring
-  ctx.strokeStyle = '#6FB29A';
-  ctx.lineWidth = 4;
-  ctx.setLineDash([10, 8]);
+  ctx.strokeStyle = dash;
+  ctx.lineWidth = 3.5;
+  ctx.setLineDash([12, 9]);
   ctx.beginPath();
-  ctx.arc(cx, cy, R * 0.82, 0, Math.PI * 2);
+  ctx.arc(cx, cy, R * 0.845, 0, Math.PI * 2);
   ctx.stroke();
   ctx.setLineDash([]);
 
-  // Subtle knit grain
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
-  ctx.lineWidth = 2;
-  for (let y = 0; y < size; y += 8) {
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+  ctx.lineWidth = 1.5;
+  for (let y = 0; y < size; y += 10) {
     ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.lineTo(size, y);
@@ -221,7 +496,6 @@ function createPeriodicTableTexture() {
   ctx.fillStyle = '#FCF7EC';
   ctx.fillRect(0, 0, 1024, 512);
 
-  // Subtle poster margin
   ctx.strokeStyle = '#D9C8AE';
   ctx.lineWidth = 6;
   ctx.strokeRect(18, 18, 988, 476);
@@ -297,8 +571,8 @@ function createCorkBoardTexture() {
     seed = (seed * 1664525 + 1013904223) >>> 0;
     return seed / 4294967296;
   };
-  for (let i = 0; i < 3200; i++) {
-    ctx.fillStyle = rand() > 0.5 ? 'rgba(130, 82, 42, 0.14)' : 'rgba(245, 214, 174, 0.14)';
+  for (let i = 0; i < 1600; i++) {
+    ctx.fillStyle = rand() > 0.5 ? 'rgba(130, 82, 42, 0.08)' : 'rgba(245, 214, 174, 0.08)';
     ctx.fillRect(rand() * 512, rand() * 512, 3, 3);
   }
 
@@ -306,7 +580,7 @@ function createCorkBoardTexture() {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(rot);
-    ctx.fillStyle = 'rgba(60, 35, 15, 0.18)';
+    ctx.fillStyle = 'rgba(60, 35, 15, 0.16)';
     ctx.fillRect(4, 6, w, h);
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
@@ -382,15 +656,18 @@ export class LabRoom {
     this.onViewChanged = onViewChanged || null;
     this.scene = new T.Scene();
     this.reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false;
-    const isMobile = /iPhone|iPad|Android/i.test(navigator.userAgent);
-    this.isMobile = isMobile;
+    this.isMobile = /iPhone|iPad|Android/i.test(navigator.userAgent);
+
+    const savedPref = typeof localStorage !== 'undefined' ? localStorage.getItem('chemlab_quality') : null;
+    this.qualityPref = ['auto', 'high', 'eco'].includes(savedPref) ? savedPref : 'auto';
+    this.qualityMode = this._resolveQuality(this.qualityPref);
 
     this.camera = new T.OrthographicCamera(-6, 6, 6, -6, 0.1, 80);
     this.camera.position.copy(DEFAULT_CAM_POS);
     this.camera.lookAt(DEFAULT_TARGET);
 
     this.renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    this.pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    this.pixelRatio = Math.min(window.devicePixelRatio || 1, this.qualityMode === 'eco' ? 1.5 : 2);
     this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.outputColorSpace = T.SRGBColorSpace;
     this.renderer.toneMapping = T.ACESFilmicToneMapping;
@@ -398,13 +675,12 @@ export class LabRoom {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = T.PCFSoftShadowMap;
 
-    // Subtle studio reflection environment for warm glossy ceramics, brass, glass & liquids
+    // Subtle studio reflection environment for physical glass, brass & liquids
     this.pmrem = new T.PMREMGenerator(this.renderer);
     this.envRT = this.pmrem.fromScene(new RoomEnvironment(), 0.04);
     this.scene.environment = this.envRT.texture;
-    this.scene.environmentIntensity = 0.40;
+    this.scene.environmentIntensity = 0.42;
 
-    // Studio background & window sky canvas textures
     this.bgCanvas = document.createElement('canvas');
     this.bgCanvas.width = 512;
     this.bgCanvas.height = 512;
@@ -413,41 +689,53 @@ export class LabRoom {
     this.scene.background = this.bgTex;
 
     this.winSkyCanvas = document.createElement('canvas');
-    this.winSkyCanvas.width = 256;
-    this.winSkyCanvas.height = 256;
+    this.winSkyCanvas.width = 512;
+    this.winSkyCanvas.height = 512;
     this.winSkyTex = new T.CanvasTexture(this.winSkyCanvas);
     this.winSkyTex.colorSpace = T.SRGBColorSpace;
 
-    // High-resolution procedural textures for floor, walls, rug & boards
     const maxAniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy?.() || 4);
-    this.woodFloorTex = createWoodFloorTextures(isMobile ? 1024 : 2048, maxAniso);
-    this.wallPlasterTex = createWallPlasterTexture(isMobile ? 512 : 1024);
-    this.rugTex = createRugTexture(512);
-    this.ptBoardTex = createPeriodicTableTexture();
+    this.floorTexSize = this.qualityMode === 'eco' ? 1024 : 2048;
+    this.maxAniso = maxAniso;
+    this.styleTexCache = { wall: new Map(), floor: new Map(), art: new Map(), rug: new Map() };
+    this.currentShellStyle = {
+      wallStyle: 'cream_plaster',
+      floorStyle: 'warm_oak',
+      wallArt: 'periodic_classic',
+      rugStyle: 'sage_oval'
+    };
+    this.woodFloorTex = createFloorStyleTextures('warm_oak', this.floorTexSize, maxAniso);
+    this.styleTexCache.floor.set('warm_oak', this.woodFloorTex);
+    this.wallPlasterTex = createWallStyleTexture('cream_plaster', 1024);
+    this.styleTexCache.wall.set('cream_plaster', this.wallPlasterTex);
+    this.rugTex = createRugTexture('sage_oval', 512);
+    this.styleTexCache.rug.set('sage_oval', this.rugTex);
+    this.ptBoardTex = createWallArtTexture('periodic_classic');
+    this.styleTexCache.art.set('periodic_classic', this.ptBoardTex);
     this.corkBoardTex = createCorkBoardTexture();
 
     // 3-Layer Cinematic Lighting Rig
     this.hemi = new T.HemisphereLight('#D8ECFF', '#F0D7B8', 1.05);
     this.scene.add(this.hemi);
 
+    const shadowRes = this.qualityMode === 'eco' ? 1024 : 2048;
     this.dir = new T.DirectionalLight('#FFF1D6', 2.4);
-    this.dir.position.set(-8.4, 9.2, 1.9);
-    this.dir.target.position.set(0.5, 0.2, 0.2);
+    this.dir.position.set(-10.2, 11.2, 2.4);
+    this.dir.target.position.set(0.4, 0.2, 0.2);
     this.scene.add(this.dir.target);
     this.dir.castShadow = true;
-    this.dir.shadow.mapSize.set(2048, 2048);
+    this.dir.shadow.mapSize.set(shadowRes, shadowRes);
     this.dir.shadow.camera.near = 1.5;
-    this.dir.shadow.camera.far = 24;
-    this.dir.shadow.camera.left = -6.0;
-    this.dir.shadow.camera.right = 6.0;
-    this.dir.shadow.camera.top = 6.0;
-    this.dir.shadow.camera.bottom = -6.0;
+    this.dir.shadow.camera.far = 28;
+    this.dir.shadow.camera.left = -7.4;
+    this.dir.shadow.camera.right = 7.4;
+    this.dir.shadow.camera.top = 7.4;
+    this.dir.shadow.camera.bottom = -7.4;
     this.dir.shadow.bias = -0.0005;
     this.dir.shadow.normalBias = 0.02;
     this.dir.shadow.radius = 2.5;
     this.scene.add(this.dir);
 
-    // Warm interior wall bounce light so back & left cream walls remain luminous cream
     this.rim = new T.DirectionalLight('#FFE4BD', 0.62);
     this.rim.position.set(7.5, 6.5, 6.0);
     this.scene.add(this.rim);
@@ -462,7 +750,6 @@ export class LabRoom {
     this.scene.add(this.flameLight);
     this.flameResetTimer = 0;
 
-    // Room shell + sunbeam + drifting dust motes
     this.roomGroup = new T.Group();
     this.scene.add(this.roomGroup);
     this.floorHitPlane = new T.Plane(new T.Vector3(0, 1, 0), 0);
@@ -478,28 +765,29 @@ export class LabRoom {
     this.furnitureGroup = new T.Group();
     this.scene.add(this.furnitureGroup);
 
-    this.bubbleGroup = new T.Group();
-    this.scene.add(this.bubbleGroup);
-    this.bubbles = [];
+    // InstancedMesh pools for ambient rising flask bubbles & celebration bursts
+    this.ambientBubbles = [];
+    this.ambientBubbleMesh = this._makeInstancedPool(new T.SphereGeometry(0.021, 8, 6), 32, 0.72);
+    this.scene.add(this.ambientBubbleMesh);
+
+    this.burstParticles = [];
+    this.burstMesh = this._makeInstancedPool(new T.SphereGeometry(0.044, 8, 6), 48, 0.94);
+    this.scene.add(this.burstMesh);
 
     this.previewGroup = new T.Group();
     this.scene.add(this.previewGroup);
-
-    this.burstGroup = new T.Group();
-    this.scene.add(this.burstGroup);
-    this.burstParticles = [];
 
     this.gridOverlay = this._buildGridLines();
     this.gridOverlay.visible = false;
     this.scene.add(this.gridOverlay);
 
-    // Tightly framed, locked-in OrbitControls around the diorama island
+    // Bounded OrbitControls with generous default breathing room
     this.controls = new OrbitControls(this.camera, this.canvas);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
     this.controls.target.copy(DEFAULT_TARGET);
-    this.controls.minZoom = 0.98;
-    this.controls.maxZoom = 2.0;
+    this.controls.minZoom = 0.88;
+    this.controls.maxZoom = 2.4;
     this.controls.minPolarAngle = Math.PI * 0.24;
     this.controls.maxPolarAngle = Math.PI * 0.36;
     this.controls.minAzimuthAngle = Math.PI * 0.14;
@@ -515,9 +803,8 @@ export class LabRoom {
       this.onViewChanged?.(this.isViewModified());
     });
 
-    // Subtle Selective Bloom (UnrealBloomPass, toggleable for older iPads)
-    const savedBloom = typeof localStorage !== 'undefined' ? localStorage.getItem('chemlab_bloom') : null;
-    this.bloomEnabled = savedBloom === '1' ? true : savedBloom === '0' ? false : !isMobile && !this.reducedMotion;
+    // Selective post-processing linked to Adaptive Quality mode
+    this.bloomEnabled = this.qualityMode === 'high' && !this.reducedMotion;
     const w = this.canvas.clientWidth || window.innerWidth || 1280;
     const h = this.canvas.clientHeight || window.innerHeight || 800;
     this.composer = new EffectComposer(this.renderer);
@@ -527,6 +814,8 @@ export class LabRoom {
     this.bloomPass = new UnrealBloomPass(new T.Vector2(w, h), 0.11, 0.32, 0.94);
     this.composer.addPass(this.bloomPass);
     this.composer.addPass(new OutputPass());
+
+    this.cinematic = new CinematicLabController(this);
 
     this.placedEntries = [];
     this.showAll = false;
@@ -547,16 +836,71 @@ export class LabRoom {
     this.resize();
   }
 
+  _resolveQuality(pref) {
+    if (pref === 'high' || pref === 'eco') return pref;
+    return this.isMobile || this.reducedMotion ? 'eco' : 'high';
+  }
+
+  _makeInstancedPool(geometry, capacity, opacity) {
+    const mat = new T.MeshBasicMaterial({
+      color: '#ffffff',
+      transparent: true,
+      opacity,
+      depthWrite: false
+    });
+    const mesh = new T.InstancedMesh(geometry, mat, capacity);
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    mesh.frustumCulled = false;
+    tmpCol.set('#ffffff');
+    for (let i = 0; i < capacity; i++) {
+      mesh.setMatrixAt(i, ZERO_MAT);
+      mesh.setColorAt(i, tmpCol);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    return mesh;
+  }
+
+  setQualityPref(pref) {
+    const next = ['auto', 'high', 'eco'].includes(pref) ? pref : 'auto';
+    this.qualityPref = next;
+    this.qualityMode = this._resolveQuality(next);
+    try {
+      localStorage.setItem('chemlab_quality', next);
+    } catch {}
+
+    const isHigh = this.qualityMode === 'high';
+    this.bloomEnabled = isHigh && !this.reducedMotion;
+    this.pixelRatio = Math.min(window.devicePixelRatio || 1, isHigh ? 2 : 1.5);
+    this.renderer.setPixelRatio(this.pixelRatio);
+    this.composer?.setPixelRatio(this.pixelRatio);
+
+    const shadowRes = isHigh ? 2048 : 1024;
+    if (this.dir.shadow.mapSize.width !== shadowRes) {
+      this.dir.shadow.mapSize.set(shadowRes, shadowRes);
+      this.dir.shadow.map?.dispose?.();
+      this.dir.shadow.map = null;
+      this.dir.shadow.needsUpdate = true;
+    }
+
+    setGlassQuality(this.roomGroup, isHigh);
+    for (const entry of this.placedEntries) {
+      setGlassQuality(entry.root, isHigh);
+    }
+    this.resize();
+    return { pref: this.qualityPref, mode: this.qualityMode };
+  }
+
   _clampTarget() {
-    if (!this.controls) return;
+    if (!this.controls || this.cinematic?.isDollying) return;
     const t = this.controls.target;
-    t.x = Math.max(-0.9, Math.min(0.9, t.x));
-    t.y = Math.max(0.2, Math.min(0.85, t.y));
-    t.z = Math.max(-0.9, Math.min(0.9, t.z));
+    t.x = Math.max(-1.1, Math.min(1.1, t.x));
+    t.y = Math.max(0.18, Math.min(0.85, t.y));
+    t.z = Math.max(-1.1, Math.min(1.1, t.z));
   }
 
   isViewModified() {
-    if (!this.controls) return false;
+    if (!this.controls || this.cinematic?.isDollying) return false;
     const zoomDiff = Math.abs(this.camera.zoom - 1) > 0.04;
     const targetDiff = this.controls.target.distanceTo(DEFAULT_TARGET) > 0.06;
     const angleDiff = this.camera.position.distanceTo(DEFAULT_CAM_POS) > 0.35;
@@ -565,9 +909,6 @@ export class LabRoom {
 
   setBloomEnabled(enabled) {
     this.bloomEnabled = Boolean(enabled);
-    try {
-      localStorage.setItem('chemlab_bloom', this.bloomEnabled ? '1' : '0');
-    } catch {}
     return this.bloomEnabled;
   }
 
@@ -582,7 +923,6 @@ export class LabRoom {
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
 
-    // Warm sunlit halo behind floating diorama
     const rg = ctx.createRadialGradient(w * 0.48, h * 0.47, w * 0.05, w * 0.48, h * 0.47, w * 0.62);
     rg.addColorStop(0, 'rgba(255, 249, 232, 0.38)');
     rg.addColorStop(1, 'rgba(255, 249, 232, 0.0)');
@@ -596,6 +936,7 @@ export class LabRoom {
     const ctx = this.winSkyCanvas.getContext('2d');
     const w = this.winSkyCanvas.width;
     const h = this.winSkyCanvas.height;
+    const s = w / 256;
     const g = ctx.createLinearGradient(0, 0, 0, h);
     g.addColorStop(0, '#' + topCol.getHexString());
     g.addColorStop(1, '#' + botCol.getHexString());
@@ -603,18 +944,21 @@ export class LabRoom {
     ctx.fillRect(0, 0, w, h);
 
     if (mode === 'night') {
-      ctx.fillStyle = 'rgba(255, 246, 210, 0.85)';
-      for (const [sx, sy, sr] of [[42, 46, 2.4], [148, 66, 3.0], [88, 128, 2.0], [198, 102, 2.4], [118, 38, 2.6]]) {
+      ctx.fillStyle = 'rgba(255, 246, 210, 0.88)';
+      for (const [sx, sy, sr] of [[42, 46, 2.4], [148, 66, 3.0], [88, 128, 2.0], [198, 102, 2.4], [118, 38, 2.6], [220, 44, 2.0]]) {
         ctx.beginPath();
-        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+        ctx.arc(sx * s, sy * s, sr * s, 0, Math.PI * 2);
         ctx.fill();
       }
+      ctx.fillStyle = 'rgba(255, 242, 196, 0.9)';
+      ctx.beginPath();
+      ctx.arc(212 * s, 68 * s, 16 * s, 0, Math.PI * 2);
+      ctx.fill();
     } else {
-      // Soft painted storybook clouds
-      ctx.fillStyle = mode === 'dusk' ? 'rgba(255, 232, 210, 0.55)' : 'rgba(255, 255, 255, 0.72)';
-      for (const [cx, cy, r] of [[68, 96, 26], [96, 90, 32], [126, 98, 24], [182, 136, 24], [208, 130, 30], [232, 138, 22]]) {
+      ctx.fillStyle = mode === 'dusk' ? 'rgba(255, 232, 210, 0.62)' : 'rgba(255, 255, 255, 0.78)';
+      for (const [cx, cy, r] of [[58, 92, 26], [88, 86, 33], [118, 94, 24], [174, 132, 25], [202, 126, 32], [228, 134, 22]]) {
         ctx.beginPath();
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.arc(cx * s, cy * s, r * s, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -633,13 +977,13 @@ export class LabRoom {
       side: T.DoubleSide
     });
 
-    const floorPatch = new T.Mesh(new T.PlaneGeometry(4.6, 3.1), this.sunbeamMat);
+    const floorPatch = new T.Mesh(new T.PlaneGeometry(5.4, 3.6), this.sunbeamMat);
     floorPatch.rotation.x = -Math.PI / 2;
     floorPatch.rotation.z = -0.18;
-    floorPatch.position.set(-1.30, 0.014, 0.25);
+    floorPatch.position.set(-1.95, 0.014, 0.35);
 
-    const rayPlane = new T.Mesh(new T.PlaneGeometry(4.2, 1.65), this.sunbeamMat);
-    rayPlane.position.set(-2.30, 1.08, 0.15);
+    const rayPlane = new T.Mesh(new T.PlaneGeometry(4.8, 1.85), this.sunbeamMat);
+    rayPlane.position.set(-3.1, 1.12, 0.2);
     rayPlane.rotation.y = Math.PI * 0.08;
     rayPlane.rotation.z = -0.56;
 
@@ -648,13 +992,13 @@ export class LabRoom {
   }
 
   _buildDustMotes() {
-    const count = 36;
+    const count = 34;
     const positions = new Float32Array(count * 3);
     const meta = [];
     for (let i = 0; i < count; i++) {
-      const bx = -3.4 + Math.random() * 3.8;
-      const by = 0.45 + Math.random() * 1.8;
-      const bz = -1.5 + Math.random() * 3.0;
+      const bx = -4.3 + Math.random() * 4.6;
+      const by = 0.45 + Math.random() * 1.9;
+      const bz = -1.8 + Math.random() * 3.6;
       positions[i * 3] = bx;
       positions[i * 3 + 1] = by;
       positions[i * 3 + 2] = bz;
@@ -666,7 +1010,7 @@ export class LabRoom {
       map: createMoteSpriteTexture(),
       size: 0.095,
       transparent: true,
-      opacity: 0.48,
+      opacity: 0.46,
       blending: T.AdditiveBlending,
       depthWrite: false,
       color: '#FFF4D0'
@@ -677,55 +1021,48 @@ export class LabRoom {
   }
 
   _rebuildBeakerBubbles() {
-    while (this.bubbleGroup.children.length > 0) {
-      const c = this.bubbleGroup.children.pop();
-      c.geometry?.dispose?.();
-      c.material?.dispose?.();
+    this.ambientBubbles = [];
+    if (this.reducedMotion) {
+      for (let i = 0; i < this.ambientBubbleMesh.count; i++) this.ambientBubbleMesh.setMatrixAt(i, ZERO_MAT);
+      this.ambientBubbleMesh.instanceMatrix.needsUpdate = true;
+      return;
     }
-    this.bubbles = [];
-    if (this.reducedMotion) return;
 
-    const bubbleGeo = new T.SphereGeometry(0.022, 8, 6);
-    const colors = ['#73ffe2', '#fcd34d', '#7dd3fc', '#fda4af'];
+    const colors = [new T.Color('#73ffe2'), new T.Color('#fcd34d'), new T.Color('#7dd3fc'), new T.Color('#fda4af')];
     for (const entry of this.placedEntries) {
       if (entry.item.item_id !== 'bench' && entry.item.item_id !== 'titrate') continue;
       const flaskBase = entry.root.position.clone().add(new T.Vector3(-0.46, 0.92, 0.02));
-      for (let i = 0; i < 8; i++) {
-        const mat = new T.MeshBasicMaterial({
-          color: colors[i % colors.length],
-          transparent: true,
-          opacity: 0.72
-        });
-        const mesh = new T.Mesh(bubbleGeo, mat);
-        const phase = (i / 8) + Math.random() * 0.25;
-        mesh.position.set(
-          flaskBase.x + (Math.random() - 0.5) * 0.22,
-          flaskBase.y,
-          flaskBase.z + (Math.random() - 0.5) * 0.16
-        );
-        this.bubbleGroup.add(mesh);
-        this.bubbles.push({
-          mesh,
-          mat,
-          ox: mesh.position.x,
+      const perBench = this.qualityMode === 'eco' ? 4 : 8;
+      for (let i = 0; i < perBench && this.ambientBubbles.length < 32; i++) {
+        this.ambientBubbles.push({
+          ox: flaskBase.x + (Math.random() - 0.5) * 0.22,
           oy: flaskBase.y,
-          oz: mesh.position.z,
-          t: phase % 1,
-          speed: 0.35 + Math.random() * 0.25
+          oz: flaskBase.z + (Math.random() - 0.5) * 0.16,
+          t: ((i / perBench) + Math.random() * 0.25) % 1,
+          speed: 0.35 + Math.random() * 0.25,
+          color: colors[i % colors.length]
         });
       }
     }
+    for (let i = this.ambientBubbles.length; i < this.ambientBubbleMesh.count; i++) {
+      this.ambientBubbleMesh.setMatrixAt(i, ZERO_MAT);
+    }
+    this.ambientBubbleMesh.instanceMatrix.needsUpdate = true;
   }
 
   _registerShellMaterials(root) {
-    this.shellMaterials = { wall: [], floor: [], trim: [], plinth: [], wood: [], sky: [], led: [] };
+    this.shellMaterials = { wall: [], floor: [], trim: [], plinth: [], wood: [], sky: [], led: [], pt: [], cork: [], rug: [] };
+    this.rugMesh = null;
+    this.loungeMesh = null;
     const shadowCastNames = new Set([
       'LeftWall', 'WindowSill', 'WindowHead', 'WindowTransom',
-      'CeilingBeamMain', 'CeilingFrieze', 'SillPot', 'SillFlask1', 'SillFlask2', 'FallbackWallX'
+      'CeilingBeamMain', 'CeilingFrieze', 'SillPot', 'SillPotRim', 'SillFlask1', 'SillFlask2', 'FallbackWallX'
     ]);
 
     root.traverse((o) => {
       if (!o.isMesh) return;
+      if (o.name === 'CozyRug') this.rugMesh = o;
+      if (o.name === 'LoungeMat') this.loungeMesh = o;
       o.receiveShadow = true;
       o.castShadow = shadowCastNames.has(o.name) || o.name.startsWith('WindowMullion') || o.name.startsWith('BeamRafter');
 
@@ -733,31 +1070,34 @@ export class LabRoom {
         if (mat.name === 'mat_wall') {
           this.shellMaterials.wall.push(mat);
           mat.map = this.wallPlasterTex;
-          if (mat.aoMap) mat.aoMapIntensity = 0.56;
+          if (mat.aoMap) mat.aoMapIntensity = 0.52;
           mat.roughness = 0.86;
           mat.needsUpdate = true;
         } else if (mat.name === 'mat_floor') {
           this.shellMaterials.floor.push(mat);
           mat.map = this.woodFloorTex.map;
           mat.bumpMap = this.woodFloorTex.bumpMap;
-          mat.bumpScale = 0.016;
+          mat.bumpScale = 0.008;
           mat.roughnessMap = this.woodFloorTex.roughnessMap;
           mat.roughness = 0.75;
-          if (mat.aoMap) mat.aoMapIntensity = 0.72;
+          if (mat.aoMap) mat.aoMapIntensity = 0.70;
           mat.needsUpdate = true;
         } else if (mat.name === 'mat_rug') {
+          this.shellMaterials.rug.push(mat);
           mat.map = this.rugTex;
           mat.color.set('#ffffff');
           mat.roughness = 0.94;
-          if (mat.aoMap) mat.aoMapIntensity = 0.35;
+          if (mat.aoMap) mat.aoMapIntensity = 0.30;
           mat.needsUpdate = true;
         } else if (mat.name === 'mat_pt_board') {
+          this.shellMaterials.pt.push(mat);
           mat.map = this.ptBoardTex;
           mat.color.set('#ffffff');
           mat.roughness = 0.72;
           if (mat.aoMap) mat.aoMapIntensity = 0.35;
           mat.needsUpdate = true;
         } else if (mat.name === 'mat_cork_board') {
+          this.shellMaterials.cork.push(mat);
           mat.map = this.corkBoardTex;
           mat.color.set('#ffffff');
           mat.roughness = 0.86;
@@ -765,13 +1105,13 @@ export class LabRoom {
           mat.needsUpdate = true;
         } else if (mat.name === 'mat_trim') {
           this.shellMaterials.trim.push(mat);
-          if (mat.aoMap) mat.aoMapIntensity = 0.75;
+          if (mat.aoMap) mat.aoMapIntensity = 0.72;
         } else if (mat.name === 'mat_plinth') {
           this.shellMaterials.plinth.push(mat);
-          if (mat.aoMap) mat.aoMapIntensity = 0.75;
+          if (mat.aoMap) mat.aoMapIntensity = 0.72;
         } else if (mat.name === 'mat_wood') {
           this.shellMaterials.wood.push(mat);
-          if (mat.aoMap) mat.aoMapIntensity = 0.75;
+          if (mat.aoMap) mat.aoMapIntensity = 0.72;
         } else if (mat.name === 'mat_window_sky') {
           this.shellMaterials.sky.push(mat);
           mat.map = this.winSkyTex;
@@ -782,6 +1122,8 @@ export class LabRoom {
         }
       }
     });
+    setGlassQuality(root, this.qualityMode === 'high');
+    this.setShellStyle(this.currentShellStyle);
   }
 
   _buildFallbackShell() {
@@ -794,19 +1136,19 @@ export class LabRoom {
     const trimMat = new T.MeshStandardMaterial({ color: THEMES.default.trim, roughness: 0.68 });
     trimMat.name = 'mat_trim';
 
-    const plinth = new T.Mesh(new T.BoxGeometry(8.56, 0.52, 8.56), plinthMat);
-    plinth.position.set(0, -0.30, 0);
-    const floor = new T.Mesh(new T.BoxGeometry(8.04, 0.04, 8.04), floorMat);
+    const plinth = new T.Mesh(new T.BoxGeometry(10.60, 0.54, 10.60), plinthMat);
+    plinth.position.set(0, -0.31, 0);
+    const floor = new T.Mesh(new T.BoxGeometry(10.04, 0.04, 10.04), floorMat);
     floor.position.set(0, -0.02, 0);
-    const wallZ = new T.Mesh(new T.BoxGeometry(8.5, 3.16, 0.26), wallMat);
-    wallZ.position.set(-0.12, 1.58, -4.14);
-    const wallX = new T.Mesh(new T.BoxGeometry(0.26, 3.16, 8.28), wallMat);
+    const wallZ = new T.Mesh(new T.BoxGeometry(10.52, 3.16, 0.26), wallMat);
+    wallZ.position.set(-0.12, 1.58, -5.14);
+    const wallX = new T.Mesh(new T.BoxGeometry(0.26, 3.16, 10.28), wallMat);
     wallX.name = 'FallbackWallX';
-    wallX.position.set(-4.14, 1.58, -0.01);
-    const skirtZ = new T.Mesh(new T.BoxGeometry(8.26, 0.18, 0.06), trimMat);
-    skirtZ.position.set(-0.12, 0.09, -3.99);
-    const skirtX = new T.Mesh(new T.BoxGeometry(0.06, 0.18, 8.26), trimMat);
-    skirtX.position.set(-3.99, 0.09, -0.12);
+    wallX.position.set(-5.14, 1.58, -0.01);
+    const skirtZ = new T.Mesh(new T.BoxGeometry(10.26, 0.18, 0.06), trimMat);
+    skirtZ.position.set(-0.12, 0.09, -4.99);
+    const skirtX = new T.Mesh(new T.BoxGeometry(0.06, 0.18, 10.26), trimMat);
+    skirtX.position.set(-4.99, 0.09, -0.12);
 
     this.roomGroup.add(plinth, floor, wallZ, wallX, skirtZ, skirtX);
     this._registerShellMaterials(this.roomGroup);
@@ -830,19 +1172,82 @@ export class LabRoom {
 
   _buildGridLines() {
     const pts = [];
-    for (let i = -4; i <= 4; i++) {
-      pts.push(new T.Vector3(i, 0.018, -4), new T.Vector3(i, 0.018, 4));
-      pts.push(new T.Vector3(-4, 0.018, i), new T.Vector3(4, 0.018, i));
+    for (let i = -5; i <= 5; i++) {
+      pts.push(new T.Vector3(i, 0.018, -5), new T.Vector3(i, 0.018, 5));
+      pts.push(new T.Vector3(-5, 0.018, i), new T.Vector3(5, 0.018, i));
     }
     const geo = new T.BufferGeometry().setFromPoints(pts);
     return new T.LineSegments(geo, new T.LineBasicMaterial({ color: '#2c8a72', transparent: true, opacity: 0.45 }));
   }
 
+  setShellStyle(shellStyle = {}) {
+    const next = {
+      wallStyle: shellStyle?.wallStyle || 'cream_plaster',
+      floorStyle: shellStyle?.floorStyle || 'warm_oak',
+      wallArt: shellStyle?.wallArt || 'periodic_classic',
+      rugStyle: shellStyle?.rugStyle || 'sage_oval'
+    };
+    this.currentShellStyle = next;
+
+    let wallTex = this.styleTexCache.wall.get(next.wallStyle);
+    if (!wallTex) {
+      wallTex = createWallStyleTexture(next.wallStyle, 1024);
+      this.styleTexCache.wall.set(next.wallStyle, wallTex);
+    }
+    for (const m of this.shellMaterials.wall) {
+      m.map = wallTex;
+      if (next.wallStyle !== 'cream_plaster') m.color.set('#ffffff');
+      m.needsUpdate = true;
+    }
+
+    let floorTex = this.styleTexCache.floor.get(next.floorStyle);
+    if (!floorTex) {
+      floorTex = createFloorStyleTextures(next.floorStyle, this.floorTexSize, this.maxAniso);
+      this.styleTexCache.floor.set(next.floorStyle, floorTex);
+    }
+    for (const m of this.shellMaterials.floor) {
+      m.map = floorTex.map;
+      m.bumpMap = floorTex.bumpMap;
+      m.roughnessMap = floorTex.roughnessMap;
+      if (next.floorStyle !== 'warm_oak') m.color.set('#ffffff');
+      m.needsUpdate = true;
+    }
+
+    let artTex = this.styleTexCache.art.get(next.wallArt);
+    if (!artTex) {
+      artTex = createWallArtTexture(next.wallArt);
+      this.styleTexCache.art.set(next.wallArt, artTex);
+    }
+    for (const m of this.shellMaterials.pt) {
+      m.map = artTex;
+      m.needsUpdate = true;
+    }
+
+    if (this.rugMesh) {
+      if (next.rugStyle === 'none') {
+        this.rugMesh.visible = false;
+      } else {
+        this.rugMesh.visible = true;
+        let rTex = this.styleTexCache.rug.get(next.rugStyle);
+        if (!rTex) {
+          rTex = createRugTexture(next.rugStyle, 512);
+          this.styleTexCache.rug.set(next.rugStyle, rTex);
+        }
+        for (const m of this.shellMaterials.rug) {
+          m.map = rTex;
+          m.needsUpdate = true;
+        }
+      }
+    }
+  }
+
   setTheme(themeVariant) {
     this.currentTheme = themeVariant || 'default';
     const pal = THEMES[this.currentTheme] || THEMES.default;
-    for (const m of this.shellMaterials.wall) m.color.set(pal.wall);
-    for (const m of this.shellMaterials.floor) m.color.set(pal.floor);
+    const isCustomWall = this.currentShellStyle?.wallStyle && this.currentShellStyle.wallStyle !== 'cream_plaster';
+    const isCustomFloor = this.currentShellStyle?.floorStyle && this.currentShellStyle.floorStyle !== 'warm_oak';
+    for (const m of this.shellMaterials.wall) m.color.set(isCustomWall && this.currentTheme === 'default' ? '#ffffff' : pal.wall);
+    for (const m of this.shellMaterials.floor) m.color.set(isCustomFloor && this.currentTheme === 'default' ? '#ffffff' : pal.floor);
     for (const m of this.shellMaterials.trim) m.color.set(pal.trim);
     for (const m of this.shellMaterials.plinth) m.color.set(pal.plinth);
     for (const m of this.shellMaterials.wood) m.color.set(pal.wood);
@@ -928,18 +1333,18 @@ export class LabRoom {
   resize() {
     const w = this.canvas.clientWidth || window.innerWidth;
     const h = this.canvas.clientHeight || window.innerHeight;
-    this.pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    this.pixelRatio = Math.min(window.devicePixelRatio || 1, this.qualityMode === 'eco' ? 1.5 : 2);
     this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.setSize(w, h, false);
     this.composer?.setPixelRatio(this.pixelRatio);
     this.composer?.setSize(w, h);
     this.bloomPass?.setSize(w, h);
 
-    // Tightly fit the full handcrafted diorama plinth inside the viewport
+    // Pull back cleanly for ~10-12% breathing room around the 10x10 diorama plinth
     const corners = [];
-    for (const x of [-4.34, 4.34]) {
-      for (const y of [-0.58, 3.24]) {
-        for (const z of [-4.34, 4.34]) {
+    for (const x of [-5.45, 5.45]) {
+      for (const y of [-0.64, 3.30]) {
+        for (const z of [-5.45, 5.45]) {
           corners.push(new T.Vector3(x, y, z));
         }
       }
@@ -955,7 +1360,7 @@ export class LabRoom {
       if (p.y > maxY) maxY = p.y;
     }
     const aspect = w / Math.max(1, h);
-    const pad = aspect < 0.7 ? 1.08 : 1.02;
+    const pad = aspect < 0.7 ? 1.22 : 1.24;
     const spanX = (maxX - minX) * pad;
     const spanY = (maxY - minY) * pad;
     let halfW, halfH;
@@ -978,7 +1383,7 @@ export class LabRoom {
   }
 
   setZoom(nextZoom) {
-    this.zoom = Math.max(0.98, Math.min(2.0, nextZoom));
+    this.zoom = Math.max(0.88, Math.min(2.4, nextZoom));
     this.camera.zoom = this.zoom;
     this.camera.updateProjectionMatrix();
     this.controls?.update();
@@ -1004,20 +1409,47 @@ export class LabRoom {
   }
 
   async setPlacements(placements, catalogById) {
+    this.cinematic?.reset();
     for (const entry of this.placedEntries) {
       this.furnitureGroup.remove(entry.root);
       disposeInstanceMaterials(entry.root);
     }
     this.placedEntries = [];
 
+    const placementById = new Map(placements.map((p) => [p.id, p]));
     const loaded = await Promise.all(
       placements.map(async (p) => {
         const item = catalogById.get(p.item_id);
         if (!item) return null;
         const variant = item.variants.find((v) => v.variant_id === p.variant_id) || item.variants[0];
         const obj = await model(item, variant?.variantMaterialOverrides || {});
-        obj.rotation.y = (-p.rotation * Math.PI) / 180;
-        obj.position.set(p.x + p.w / 2 - 4, 0, p.z + p.d / 2 - 4);
+        setGlassQuality(obj, this.qualityMode === 'high');
+
+        if (p.layer === 'wall') {
+          const [wx, wy, wz, wry] = WALL_SLOT_TRANSFORMS[p.wallSlot || 'back_left'] || WALL_SLOT_TRANSFORMS.back_left;
+          obj.position.set(wx, wy, wz);
+          obj.rotation.y = wry;
+        } else if (p.layer === 'surface' && p.hostId !== undefined) {
+          const host = placementById.get(p.hostId);
+          if (host) {
+            const hx = host.x + host.w / 2 - 5;
+            const hz = host.z + host.d / 2 - 5;
+            const hy = SURFACE_HEIGHTS[host.item_id] ?? 0.80;
+            const siblings = placements.filter((x) => x.layer === 'surface' && x.hostId === p.hostId);
+            const idx = Math.max(0, siblings.findIndex((x) => x.id === p.id));
+            const spread = siblings.length <= 1 ? 0 : (idx - (siblings.length - 1) / 2) * 0.44;
+            const alongX = host.w >= host.d;
+            obj.position.set(hx + (alongX ? spread : 0), hy, hz + (alongX ? 0 : spread));
+            obj.rotation.y = (-p.rotation * Math.PI) / 180;
+          } else {
+            obj.rotation.y = (-p.rotation * Math.PI) / 180;
+            obj.position.set(p.x + p.w / 2 - 5, 0, p.z + p.d / 2 - 5);
+          }
+        } else {
+          obj.rotation.y = (-p.rotation * Math.PI) / 180;
+          obj.position.set(p.x + p.w / 2 - 5, 0, p.z + p.d / 2 - 5);
+        }
+
         obj.userData.placement = p;
         obj.userData.item = item;
 
@@ -1093,29 +1525,25 @@ export class LabRoom {
 
   spawnCelebrationBurst(worldPos, colorHex = '#41EECE') {
     if (this.reducedMotion) return;
-    const geo = new T.SphereGeometry(0.048, 8, 6);
     const origin = worldPos ? worldPos.clone() : new T.Vector3(0, 0.5, 0);
+    const count = this.qualityMode === 'eco' ? 12 : 22;
 
-    for (let i = 0; i < 22; i++) {
-      const mat = new T.MeshBasicMaterial({
-        color: i % 3 === 0 ? '#FFD464' : colorHex,
-        transparent: true,
-        opacity: 0.95
-      });
-      const mesh = new T.Mesh(geo, mat);
-      const ang = (i / 22) * Math.PI * 2 + Math.random() * 0.3;
+    for (let i = 0; i < count; i++) {
+      if (this.burstParticles.length >= this.burstMesh.count) {
+        this.burstParticles.shift();
+      }
+      const ang = (i / count) * Math.PI * 2 + Math.random() * 0.3;
       const spd = 0.8 + Math.random() * 1.4;
-      mesh.position.set(origin.x, origin.y + 0.95, origin.z);
-      this.burstGroup.add(mesh);
       this.burstParticles.push({
-        mesh,
-        geo,
-        mat,
+        x: origin.x,
+        y: origin.y + 0.95,
+        z: origin.z,
         vx: Math.cos(ang) * spd,
         vy: 1.9 + Math.random() * 1.6,
         vz: Math.sin(ang) * spd,
         life: 0,
-        maxLife: 0.9 + Math.random() * 0.35
+        maxLife: 0.9 + Math.random() * 0.35,
+        color: new T.Color(i % 3 === 0 ? '#FFD464' : colorHex)
       });
     }
   }
@@ -1157,13 +1585,14 @@ export class LabRoom {
     }
   }
 
-  async showPreview(item, variantId, x, z, rotation, w, d, valid) {
+  async showPreview(item, variantId, x, z, rotation, w, d, valid, extra = {}) {
     this.clearPreview();
     if (!item) return;
     const variant = item.variants.find((v) => v.variant_id === variantId) || item.variants[0];
     const obj = await model(item, variant?.variantMaterialOverrides || {});
+    const py = extra?.layer === 'surface' ? (extra.surfaceY ?? 0.80) : 0.02;
     obj.rotation.y = (-rotation * Math.PI) / 180;
-    obj.position.set(x + w / 2 - 4, 0.02, z + d / 2 - 4);
+    obj.position.set(x + w / 2 - 5, py, z + d / 2 - 5);
     obj.traverse((o) => {
       if (!o.isMesh) return;
       for (const mat of [o.material].flat()) {
@@ -1178,7 +1607,7 @@ export class LabRoom {
       new T.MeshBasicMaterial({ color: valid ? '#2c8a72' : '#d94b3d', transparent: true, opacity: 0.35 })
     );
     pad.rotation.x = -Math.PI / 2;
-    pad.position.set(x + w / 2 - 4, 0.025, z + d / 2 - 4);
+    pad.position.set(x + w / 2 - 5, extra?.layer === 'surface' ? py + 0.01 : 0.025, z + d / 2 - 5);
     this.previewGroup.add(pad, obj);
   }
 
@@ -1241,7 +1670,6 @@ export class LabRoom {
     if (!this.reducedMotion) {
       this.animClock += dt;
 
-      // Ambient drifting sunbeam dust motes
       if (this.dustMotes && this.dustMotes.points.visible) {
         const attr = this.dustMotes.geo.getAttribute('position');
         for (let i = 0; i < this.dustMotes.meta.length; i++) {
@@ -1257,19 +1685,28 @@ export class LabRoom {
         attr.needsUpdate = true;
       }
 
-      // Rising reagent bubbles above active flasks
-      for (const b of this.bubbles) {
-        b.t = (b.t + dt * b.speed) % 1;
-        b.mesh.position.set(
-          b.ox + Math.sin(b.t * Math.PI * 3) * 0.025,
-          b.oy + b.t * 0.34,
-          b.oz
-        );
-        b.mat.opacity = Math.sin(b.t * Math.PI) * 0.72;
-        b.mesh.scale.setScalar(0.6 + 0.5 * Math.sin(b.t * Math.PI));
+      // InstancedMesh update for ambient bubbles
+      for (let i = 0; i < this.ambientBubbleMesh.count; i++) {
+        if (i < this.ambientBubbles.length) {
+          const b = this.ambientBubbles[i];
+          b.t = (b.t + dt * b.speed) % 1;
+          tmpObj.position.set(
+            b.ox + Math.sin(b.t * Math.PI * 3) * 0.025,
+            b.oy + b.t * 0.34,
+            b.oz
+          );
+          tmpObj.rotation.set(0, 0, 0);
+          tmpObj.scale.setScalar(0.6 + 0.5 * Math.sin(b.t * Math.PI));
+          tmpObj.updateMatrix();
+          this.ambientBubbleMesh.setMatrixAt(i, tmpObj.matrix);
+          this.ambientBubbleMesh.setColorAt(i, b.color);
+        } else {
+          this.ambientBubbleMesh.setMatrixAt(i, ZERO_MAT);
+        }
       }
+      this.ambientBubbleMesh.instanceMatrix.needsUpdate = true;
+      if (this.ambientBubbleMesh.instanceColor) this.ambientBubbleMesh.instanceColor.needsUpdate = true;
 
-      // Springy hover bounce on Decor placement preview
       if (this.previewGroup.children.length > 0) {
         const pulse = 1 + 0.025 * Math.sin(this.animClock * 5.2);
         this.previewGroup.children.forEach((child, idx) => {
@@ -1294,28 +1731,40 @@ export class LabRoom {
       }
     }
 
-    // Update celebration particles
+    // InstancedMesh update for celebration bursts
     for (let i = this.burstParticles.length - 1; i >= 0; i--) {
       const p = this.burstParticles[i];
       p.life += dt;
       if (p.life >= p.maxLife) {
-        this.burstGroup.remove(p.mesh);
-        p.mat.dispose();
         this.burstParticles.splice(i, 1);
-        if (this.burstParticles.length === 0) p.geo.dispose();
         continue;
       }
       p.vy -= 4.2 * dt;
-      p.mesh.position.x += p.vx * dt;
-      p.mesh.position.y = Math.max(0.05, p.mesh.position.y + p.vy * dt);
-      p.mesh.position.z += p.vz * dt;
-      p.mat.opacity = Math.max(0, 1 - p.life / p.maxLife);
-      const s = 1 - 0.5 * (p.life / p.maxLife);
-      p.mesh.scale.setScalar(s);
+      p.x += p.vx * dt;
+      p.y = Math.max(0.05, p.y + p.vy * dt);
+      p.z += p.vz * dt;
     }
+    for (let i = 0; i < this.burstMesh.count; i++) {
+      if (i < this.burstParticles.length) {
+        const p = this.burstParticles[i];
+        tmpObj.position.set(p.x, p.y, p.z);
+        tmpObj.rotation.set(0, 0, 0);
+        tmpObj.scale.setScalar(Math.max(0, 1 - 0.55 * (p.life / p.maxLife)));
+        tmpObj.updateMatrix();
+        this.burstMesh.setMatrixAt(i, tmpObj.matrix);
+        this.burstMesh.setColorAt(i, p.color);
+      } else {
+        this.burstMesh.setMatrixAt(i, ZERO_MAT);
+      }
+    }
+    this.burstMesh.instanceMatrix.needsUpdate = true;
+    if (this.burstMesh.instanceColor) this.burstMesh.instanceColor.needsUpdate = true;
 
-    this.controls?.update();
-    this._clampTarget();
+    this.cinematic?.update(dt);
+    if (!this.cinematic?.isDollying) {
+      this.controls?.update();
+      this._clampTarget();
+    }
     this._updateOcclusionFading(dt);
 
     if (this.bloomEnabled && this.composer) {
@@ -1340,8 +1789,8 @@ export class LabRoom {
       }
       if (this.selectedTile) {
         const { x, z } = this.selectedTile;
-        const cx = x - 3.5;
-        const cz = z - 3.5;
+        const cx = x - 4.5;
+        const cz = z - 4.5;
         targets.push(
           new T.Vector3(cx - 0.35, 0.1, cz - 0.35),
           new T.Vector3(cx + 0.35, 0.1, cz - 0.35),
