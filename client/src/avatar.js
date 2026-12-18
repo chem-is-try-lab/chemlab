@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { model } from '../models.js';
 import { bfsAllReachable, buildWalkableGrid, shortestPath } from './pathing.js';
+import { sound } from './sound.js';
 
 const INNER_BOUND = 4.58; // 5.0 half-floor minus 0.42m capsule + baseboard clearance
 const HAIR_COLORS = {
@@ -96,10 +97,20 @@ export class LabAvatar {
     this.nearbyPlayerPos = null;
     this.breathClock = Math.random() * Math.PI * 2;
     this.reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false;
+    this.isSitting = false;
+    this.seatHeight = 0.24;
+    this.speechText = '';
+    this.speechTimer = 0;
 
+    const layer = document.getElementById('nameplate-layer');
     this.nameEl = document.createElement('div');
     this.nameEl.className = isHost ? 'nameplate host' : 'nameplate';
-    document.getElementById('nameplate-layer')?.appendChild(this.nameEl);
+    layer?.appendChild(this.nameEl);
+
+    this.speechEl = document.createElement('div');
+    this.speechEl.className = 'speech-bubble';
+    this.speechEl.hidden = true;
+    layer?.appendChild(this.speechEl);
   }
 
   async load(displayName, avatarVariantMap = {}, catalogById) {
@@ -171,6 +182,51 @@ export class LabAvatar {
     this.playClip('Idle');
     if (!this.reducedMotion) {
       this.curiousTimer = this.curiousDuration;
+    }
+  }
+
+  say(text, durationMs = 3200) {
+    this.speechText = text || '';
+    this.speechTimer = text ? durationMs / 1000 : 0;
+    if (this.speechEl) {
+      this.speechEl.textContent = this.speechText;
+      this.speechEl.hidden = !this.speechText;
+    }
+  }
+
+  setSitting(sitting, seatPos = null, seatYaw = 0, seatHeight = 0.24) {
+    this.isSitting = Boolean(sitting);
+    this.seatHeight = seatHeight;
+    if (this.isSitting && seatPos) {
+      this.group.position.set(seatPos[0], 0, seatPos[1]);
+      this.group.rotation.y = seatYaw;
+      this.playClip('Idle');
+    } else if (this.root) {
+      this.root.position.y = 0;
+      this.root.rotation.x = 0;
+    }
+  }
+
+  triggerEmote(type = 'wave') {
+    if (type === 'wave') {
+      this.triggerWave();
+      this.say('Hello, fellow chemist! 👋');
+      sound.playWave();
+    } else if (type === 'cheer') {
+      this.triggerCelebrate();
+      this.say('DSE Chem mastery! 🎉');
+      sound.playCorrect(2);
+      this.room?.spawnCelebrationBurst(this.group.position, '#FFD166');
+    } else if (type === 'eureka') {
+      this.triggerCurious();
+      this.say('Aha! Reaction balanced! 🧪');
+      sound.playPop();
+      this.room?.spawnCelebrationBurst(this.group.position, '#41EECE');
+    } else if (type === 'heart') {
+      this.triggerWave();
+      this.say('Cozy lab vibes ❤️');
+      sound.playHeart();
+      this.room?.spawnCelebrationBurst(this.group.position, '#F472B6');
     }
   }
 
@@ -280,7 +336,21 @@ export class LabAvatar {
       this.group.position.y = 0;
     }
 
+    if (this.speechTimer > 0) {
+      this.speechTimer = Math.max(0, this.speechTimer - dt);
+      if (this.speechTimer <= 0 && this.speechEl) {
+        this.speechEl.hidden = true;
+      }
+    }
+
     if (this.root) {
+      if (this.isSitting) {
+        this.root.position.y = this.seatHeight;
+        this.root.rotation.x = -0.14;
+      } else {
+        if (this.root.position.y !== 0) this.root.position.y = 0;
+        if (this.root.rotation.x !== 0) this.root.rotation.x = 0;
+      }
       if (this.curiousTimer > 0) {
         this.curiousTimer = Math.max(0, this.curiousTimer - dt);
         const p = 1 - this.curiousTimer / this.curiousDuration;
@@ -313,6 +383,7 @@ export class LabAvatar {
     }
 
     if (mag > 0.05) {
+      if (this.isSitting) this.setSitting(false);
       // Derive screen-space walking direction dynamically from current camera orientation
       const camForwardXZ = new T.Vector3();
       this.room.camera.getWorldDirection(camForwardXZ);
@@ -419,11 +490,16 @@ export class LabAvatar {
     const sy = (-headWorld.y * 0.5 + 0.5) * h;
     this.nameEl.style.left = `${sx}px`;
     this.nameEl.style.top = `${sy}px`;
+    if (this.speechEl && !this.speechEl.hidden) {
+      this.speechEl.style.left = `${sx}px`;
+      this.speechEl.style.top = `${sy - 30}px`;
+    }
   }
 
   destroy() {
     this.room.scene.remove(this.group);
     disposeObjectMaterials(this.root);
     this.nameEl?.remove();
+    this.speechEl?.remove();
   }
 }

@@ -1,5 +1,39 @@
 import { api } from './api.js';
 import { el } from './drawer.js';
+import { sound } from './sound.js';
+import { matchVideoForTopic, openVideoTheater } from './videos.js';
+
+const MASCOT_CHEERS = [
+  'Crisp reasoning! Keep that streak burning 🔥',
+  'Chem Lab Wizard! Watch the atoms click together!',
+  'First-try accuracy unlocks bonus coins!'
+];
+
+function buildProgressBar(phase) {
+  const step = phase === 'main' ? 1 : phase === 'concept' ? 2 : 3;
+  return el('div', { class: 'progress-steps', title: 'Lesson Progress' }, [
+    el('div', { class: `progress-seg ${step >= 1 ? 'done' : ''}` }),
+    el('div', { class: `progress-seg ${step === 2 ? 'warn' : step >= 3 ? 'done' : ''}` }),
+    el('div', { class: `progress-seg ${step >= 3 ? 'done' : ''}` })
+  ]);
+}
+
+function buildMascotBanner(phase, combo, customMsg = null) {
+  const msg =
+    customMsg ||
+    (phase === 'concept'
+      ? 'No rush! Check the core concept first, then retry the main question.'
+      : phase === 'extension'
+        ? 'Bonus round! Include key DSE marking terms for +1 to +2 extra coins.'
+        : combo >= 2
+          ? `${combo}× Combo Streak! You’re on fire!`
+          : MASCOT_CHEERS[combo % MASCOT_CHEERS.length]);
+  return el('div', { class: 'mascot-banner' }, [
+    el('span', { class: 'mascot-avatar', text: '🧪' }),
+    el('span', { text: msg }),
+    combo >= 2 ? el('span', { class: 'badge amber', text: `🔥 ${combo}×` }) : null
+  ]);
+}
 
 export async function openStudyDrawer({ drawer, state, refreshUser, showToast, onCelebration, makeSkipBtn }) {
   const cinematic = state.room?.cinematic;
@@ -64,17 +98,27 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
       'Chemistry Practice',
       (body) => {
         if (cur.phase === 'empty') {
+          body.appendChild(buildMascotBanner('main', 0, 'Great job finishing every available main question!'));
           body.appendChild(
             el('div', { class: 'card' }, [
               el('strong', { text: 'All available main questions completed!' }),
               el('p', {
                 class: 'muted',
-                text: 'Check back when your teacher adds more questions, or try a Flame Test simulation and visit classmates.'
+                text: 'Check back when your teacher adds more questions, or watch studio experiment videos and challenge classmates.'
+              }),
+              el('button', {
+                class: 'btn amber',
+                text: '🎬 Watch Experiment Videos',
+                onClick: () => openVideoTheater({ drawer, initialId: 'flame_test', showToast })
               })
             ])
           );
           return;
         }
+
+        const prevLevel = state.boot?.me?.level || 1;
+        const combo = state.combo || 0;
+        const videoId = matchVideoForTopic(`${cur.unit || ''} ${cur.stem || ''}`);
 
         const phaseLabel =
           cur.phase === 'main'
@@ -83,13 +127,26 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
               ? 'Concept Check (solve to retry main)'
               : 'Extension Thinking (bonus coins)';
 
+        body.appendChild(buildProgressBar(cur.phase));
         body.appendChild(
           el('div', { class: 'row' }, [
-            el('span', { class: 'badge', text: cur.unit || 'DSE Chemistry' }),
-            el('span', { class: 'badge amber', text: phaseLabel })
+            el('div', { class: 'row', style: 'gap:6px;' }, [
+              el('span', { class: 'badge', text: cur.unit || 'DSE Chemistry' }),
+              el('span', { class: 'badge amber', text: phaseLabel })
+            ]),
+            el('button', {
+              class: 'tab-btn',
+              style: 'min-height:34px;padding:4px 10px;font-size:12px;',
+              text: '🎬 Watch Experiment Video',
+              onClick: () => {
+                sound.playClick();
+                openVideoTheater({ drawer, initialId: videoId, showToast });
+              }
+            })
           ])
         );
 
+        body.appendChild(buildMascotBanner(cur.phase, combo));
         body.appendChild(el('div', { class: 'card' }, [el('strong', { text: cur.stem })]));
 
         if (cur.hint) {
@@ -152,11 +209,24 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
                 onClick: async () => {
                   try {
                     const res = await api.submitAnswer(cur.id, cur.rev, cur.phase, key);
-                    if (res.balance) await refreshUser();
                     if (res.correct) {
+                      state.combo = (state.combo || 0) + 1;
+                      sound.playCorrect(state.combo);
                       cinematic?.playSuccess({ colorHex: '#41EECE', avatar: state.playerAvatar });
+                      state.playerAvatar?.say(`+${res.exp || 0} EXP! 🔥`);
                     } else {
+                      state.combo = 0;
+                      sound.playWrong();
                       cinematic?.playCurious({ avatar: state.playerAvatar });
+                    }
+                    if (res.balance) {
+                      await refreshUser();
+                      const newLevel = state.boot?.me?.level || 1;
+                      if (newLevel > prevLevel) {
+                        sound.playLevelUp();
+                        showToast(`🎉 Level Up! Welcome to Lv.${newLevel}!`, 3800);
+                        onCelebration?.('#FFD166');
+                      }
                     }
 
                     if (res.phase === 'done') {
@@ -201,9 +271,11 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
                     const res = await api.submitExtension(cur.id, cur.rev, ta.value);
                     if (res.balance) await refreshUser();
                     if (res.token > 0) {
+                      sound.playCorrect((state.combo || 0) + 1);
                       cinematic?.playSuccess({ colorHex: '#FFD464', avatar: state.playerAvatar });
                       onCelebration?.('#FFD464');
                     } else {
+                      sound.playWrong();
                       cinematic?.playCurious({ avatar: state.playerAvatar });
                     }
                     showExtensionResult(body, res);
@@ -223,6 +295,8 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
 
   const showDone = (body, res) => {
     body.innerHTML = '';
+    body.appendChild(buildProgressBar('extension'));
+    body.appendChild(buildMascotBanner('main', state.combo || 1, 'Question Complete! Ready for the next challenge?'));
     body.appendChild(
       el('div', { class: 'card' }, [
         el('strong', { text: 'Question Complete!' }),
@@ -230,11 +304,18 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
       ])
     );
     body.appendChild(
-      el('button', {
-        class: 'btn primary',
-        text: 'Next Question',
-        onClick: triggerNextQuestion
-      })
+      el('div', { class: 'row' }, [
+        el('button', {
+          class: 'btn primary',
+          text: 'Next Question',
+          onClick: triggerNextQuestion
+        }),
+        el('button', {
+          class: 'btn',
+          text: '🎬 Watch Lab Video',
+          onClick: () => openVideoTheater({ drawer, initialId: matchVideoForTopic(`${run.unit || ''} ${run.stem || ''}`), showToast })
+        })
+      ])
     );
   };
 

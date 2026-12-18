@@ -9,16 +9,16 @@ import { model, setGlassQuality } from '../models.js';
 import { CinematicLabController } from './cinematic.js';
 
 const THEMES = {
-  default: { wall: '#FFFFFF', floor: '#FFFFFF', trim: '#BC8352', plinth: '#6C4126', wood: '#CC945E' },
-  t1_1: { wall: '#EEF5EA', floor: '#F6E6CF', trim: '#8DAE8A', plinth: '#637D60', wood: '#A2BD9D' },
-  t2_1: { wall: '#E5F3F7', floor: '#F0DEC8', trim: '#6D9BB0', plinth: '#4A6E80', wood: '#87B0C2' },
-  t3_1: { wall: '#586791', floor: '#B28B79', trim: '#B3A2D4', plinth: '#453B5C', wood: '#9989BD' }
+  default: { wall: '#FFFFFF', floor: '#FFFFFF', trim: '#9E683B', plinth: '#522E1A', wood: '#B07744' },
+  t1_1: { wall: '#EEF5EA', floor: '#F6E6CF', trim: '#789E75', plinth: '#4D694A', wood: '#89AB84' },
+  t2_1: { wall: '#E5F3F7', floor: '#F0DEC8', trim: '#56859C', plinth: '#395A6B', wood: '#709DB2' },
+  t3_1: { wall: '#46547C', floor: '#9E7664', trim: '#9E8DC2', plinth: '#352C4A', wood: '#8373A8' }
 };
 
 const STUDIO_GRADIENTS = {
-  morning: ['#D2E6F5', '#F3EDE2', '#E8DEC9'],
-  dusk: ['#BEB4DC', '#F1C29E', '#E3AC86'],
-  night: ['#18233E', '#243154', '#161E36']
+  morning: ['#AEC9DF', '#DED2BF', '#CBB99F'],
+  dusk: ['#8B7AB0', '#D99E76', '#BD7F5B'],
+  night: ['#11192E', '#1B2747', '#0E1426']
 };
 
 const WINDOW_SKY_PALETTES = {
@@ -79,7 +79,7 @@ function createWoodFloorTextures(size = 2048, anisotropy = 4) {
   roughCanvas.height = size;
   const rCtx = roughCanvas.getContext('2d');
 
-  ctx.fillStyle = '#D4AC78';
+  ctx.fillStyle = '#B5814C';
   ctx.fillRect(0, 0, size, size);
   bCtx.fillStyle = '#dadada';
   bCtx.fillRect(0, 0, size, size);
@@ -88,7 +88,7 @@ function createWoodFloorTextures(size = 2048, anisotropy = 4) {
 
   const rows = 10;
   const plankH = size / rows;
-  const tones = ['#D8B17E', '#CFA56F', '#DCBA88', '#C89B64', '#D4AC78'];
+  const tones = ['#B88450', '#AD7946', '#C28E58', '#A36F3E', '#B5814C'];
   let seed = 4219;
   const rand = () => {
     seed = (seed * 1664525 + 1013904223) >>> 0;
@@ -161,13 +161,13 @@ function createWallStyleTexture(style = 'cream_plaster', size = 1024) {
   const ctx = c.getContext('2d');
 
   if (style === 'mint_tile') {
-    ctx.fillStyle = '#E8F5EF';
+    ctx.fillStyle = '#CCE4D7';
     ctx.fillRect(0, 0, size, size);
     const cols = 12;
     const rows = 12;
     const tw = size / cols;
     const th = size / rows;
-    const tones = ['#E8F5EF', '#E1F1E9', '#EDF8F3', '#E4F3EC'];
+    const tones = ['#CCE4D7', '#C3DDD0', '#D4EBDF', '#C7E0D3'];
     for (let r = 0; r < rows; r++) {
       const off = (r % 2) * (tw * 0.5);
       for (let col = -1; col <= cols; col++) {
@@ -175,7 +175,7 @@ function createWallStyleTexture(style = 'cream_plaster', size = 1024) {
         ctx.fillRect(col * tw + off + 3, r * th + 3, tw - 6, th - 6);
       }
     }
-    ctx.strokeStyle = 'rgba(130, 174, 154, 0.38)';
+    ctx.strokeStyle = 'rgba(98, 145, 124, 0.42)';
     ctx.lineWidth = 4;
     for (let r = 0; r <= rows; r++) {
       ctx.beginPath();
@@ -184,13 +184,13 @@ function createWallStyleTexture(style = 'cream_plaster', size = 1024) {
       ctx.stroke();
     }
   } else if (style === 'vintage_brick') {
-    ctx.fillStyle = '#EEDEC9';
+    ctx.fillStyle = '#DFC3A6';
     ctx.fillRect(0, 0, size, size);
     const cols = 8;
     const rows = 16;
     const bw = size / cols;
     const bh = size / rows;
-    const tones = ['#DFB89A', '#E7C5A8', '#D9AE8E', '#E3BE9F'];
+    const tones = ['#C99674', '#D3A483', '#BE8B69', '#CE9D7B'];
     for (let r = 0; r < rows; r++) {
       const off = (r % 2) * (bw * 0.5);
       for (let col = -1; col <= cols; col++) {
@@ -200,8 +200,8 @@ function createWallStyleTexture(style = 'cream_plaster', size = 1024) {
     }
   } else if (style === 'starry_navy') {
     const g = ctx.createLinearGradient(0, 0, 0, size);
-    g.addColorStop(0.0, '#2A395F');
-    g.addColorStop(1.0, '#3D4F80');
+    g.addColorStop(0.0, '#1B2748');
+    g.addColorStop(1.0, '#2B3A66');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, size, size);
     let seed = 9183;
@@ -213,15 +213,15 @@ function createWallStyleTexture(style = 'cream_plaster', size = 1024) {
       const sx = rand() * size;
       const sy = rand() * size * 0.85;
       const sr = 2 + rand() * 3.5;
-      ctx.fillStyle = `rgba(255, 241, 186, ${0.38 + rand() * 0.45})`;
+      ctx.fillStyle = `rgba(255, 241, 186, ${0.42 + rand() * 0.45})`;
       ctx.beginPath();
       ctx.arc(sx, sy, sr, 0, Math.PI * 2);
       ctx.fill();
     }
   } else {
     const g = ctx.createLinearGradient(0, 0, 0, size);
-    g.addColorStop(0.0, '#FAF4E7');
-    g.addColorStop(1.0, '#F5EBDA');
+    g.addColorStop(0.0, '#E6D9C3');
+    g.addColorStop(1.0, '#D8C7AC');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, size, size);
   }
@@ -249,9 +249,9 @@ function createLoungeMatTexture(size = 512) {
     ctx.arc(cx, cy, rad, 0, Math.PI * 2);
     ctx.fill();
   };
-  ring(r * 0.99, '#9DC7B5');
-  ring(r * 0.90, '#EFE6D5');
-  ring(r * 0.78, '#F8F2E6');
+  ring(r * 0.99, '#7AA994');
+  ring(r * 0.90, '#D6C3A5');
+  ring(r * 0.78, '#E5D7BF');
 
   ctx.strokeStyle = 'rgba(130, 165, 148, 0.45)';
   ctx.lineWidth = 3;
@@ -496,9 +496,9 @@ function createRugTexture(style = 'sage_oval', size = 512) {
   const R = size * 0.48;
 
   const palettes = {
-    sage_oval: ['#84C6AF', '#A7D8C5', '#FCF4E3', '#CEEADB', 'rgba(104, 168, 145, 0.75)'],
-    peach_woven: ['#E89B84', '#F3BA9E', '#FFF6EA', '#FAD8C6', 'rgba(196, 118, 92, 0.75)'],
-    sky_cloud: ['#8BC3E8', '#B7DDF5', '#F8FBFF', '#DDF0FC', 'rgba(102, 154, 198, 0.75)']
+    sage_oval: ['#5B9F87', '#82BBA6', '#EDE1C9', '#AED4C3', 'rgba(72, 130, 109, 0.82)'],
+    peach_woven: ['#D47E66', '#E5A184', '#F2E3CE', '#ECC2AB', 'rgba(170, 92, 68, 0.82)'],
+    sky_cloud: ['#64A4CE', '#91C4E8', '#E7F1F8', '#BFE0F5', 'rgba(72, 126, 170, 0.82)']
   };
   const [c1, c2, c3, c4, dash] = palettes[style] || palettes.sage_oval;
 
@@ -544,10 +544,10 @@ function createPeriodicTableTexture() {
   c.height = 512;
   const ctx = c.getContext('2d');
 
-  ctx.fillStyle = '#FCF7EC';
+  ctx.fillStyle = '#EFE5D0';
   ctx.fillRect(0, 0, 1024, 512);
 
-  ctx.strokeStyle = '#D9C8AE';
+  ctx.strokeStyle = '#C4B192';
   ctx.lineWidth = 6;
   ctx.strokeRect(18, 18, 988, 476);
 
@@ -615,7 +615,7 @@ function createCorkBoardTexture() {
   c.height = 512;
   const ctx = c.getContext('2d');
 
-  ctx.fillStyle = '#C99A6B';
+  ctx.fillStyle = '#AD7E4F';
   ctx.fillRect(0, 0, 512, 512);
   let seed = 701;
   const rand = () => {
@@ -722,9 +722,14 @@ export class LabRoom {
     this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.outputColorSpace = T.SRGBColorSpace;
     this.renderer.toneMapping = T.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.0;
+    this.renderer.toneMappingExposure = 0.92;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = T.PCFSoftShadowMap;
+    this.canvas = canvas;
+    canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+    });
+    this.toggledGlowIds = new Set();
 
     // Subtle studio reflection environment for physical glass, brass & liquids
     this.pmrem = new T.PMREMGenerator(this.renderer);
@@ -1002,21 +1007,41 @@ export class LabRoom {
     ctx.fillRect(0, 0, w, h);
 
     if (mode === 'night') {
-      ctx.fillStyle = 'rgba(255, 246, 210, 0.88)';
+      ctx.fillStyle = 'rgba(255, 246, 210, 0.92)';
       for (const [sx, sy, sr] of [[42, 46, 2.4], [148, 66, 3.0], [88, 128, 2.0], [198, 102, 2.4], [118, 38, 2.6], [220, 44, 2.0]]) {
         ctx.beginPath();
         ctx.arc(sx * s, sy * s, sr * s, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.fillStyle = 'rgba(255, 242, 196, 0.9)';
+      ctx.fillStyle = 'rgba(255, 242, 196, 0.94)';
       ctx.beginPath();
       ctx.arc(212 * s, 68 * s, 16 * s, 0, Math.PI * 2);
       ctx.fill();
+      // Twilight outdoor pine/tree canopy along lower sill
+      ctx.fillStyle = '#1E333E';
+      for (const [tx, ty, tr] of [[24, 238, 42], [78, 244, 46], [138, 240, 44], [194, 242, 48], [240, 236, 40]]) {
+        ctx.beginPath();
+        ctx.arc(tx * s, ty * s, tr * s, 0, Math.PI * 2);
+        ctx.fill();
+      }
     } else {
-      ctx.fillStyle = mode === 'dusk' ? 'rgba(255, 232, 210, 0.62)' : 'rgba(255, 255, 255, 0.78)';
-      for (const [cx, cy, r] of [[58, 92, 26], [88, 86, 33], [118, 94, 24], [174, 132, 25], [202, 126, 32], [228, 134, 22]]) {
+      ctx.fillStyle = mode === 'dusk' ? 'rgba(255, 224, 198, 0.72)' : 'rgba(255, 255, 255, 0.84)';
+      for (const [cx, cy, r] of [[58, 92, 26], [88, 86, 33], [118, 94, 24], [174, 122, 25], [202, 116, 32], [228, 124, 22]]) {
         ctx.beginPath();
         ctx.arc(cx * s, cy * s, r * s, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Cozy Ghibli outdoor foliage hills & leafy treetops visible through the window
+      ctx.fillStyle = mode === 'dusk' ? '#567862' : '#6FA37A';
+      for (const [tx, ty, tr] of [[24, 242, 44], [76, 248, 48], [134, 242, 42], [190, 246, 50], [238, 238, 42]]) {
+        ctx.beginPath();
+        ctx.arc(tx * s, ty * s, tr * s, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = mode === 'dusk' ? '#6D8F74' : '#88BA8E';
+      for (const [tx, ty, tr] of [[48, 232, 28], [108, 234, 30], [166, 230, 32], [220, 232, 28]]) {
+        ctx.beginPath();
+        ctx.arc(tx * s, ty * s, tr * s, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -1706,6 +1731,34 @@ export class LabRoom {
 
   setSelectedTile(x, z) {
     this.selectedTile = x === null ? null : { x, z };
+  }
+
+  toggleFurnitureLight(entry) {
+    if (!entry?.placement) return false;
+    const id = entry.placement.id;
+    const nextOn = !this.toggledGlowIds.has(id);
+    if (nextOn) this.toggledGlowIds.add(id);
+    else this.toggledGlowIds.delete(id);
+
+    for (const m of entry.meshes || []) {
+      if (m.origEmissive > 0 || m.mat?.name === 'mat_liquid' || entry.item?.item_id === 'lamp') {
+        m.mat.emissiveIntensity = nextOn ? Math.max(1.4, (m.origEmissive || 0.4) * 1.9) : m.origEmissive;
+        if (nextOn && m.origEmissive === 0 && m.mat?.emissive) {
+          m.mat.emissive.set('#FFD479');
+        }
+      }
+    }
+    if (nextOn) {
+      const p = entry.root.position;
+      this.localLight.color.set(entry.item?.item_id === 'lamp' ? '#FFE29A' : '#6FF7DF');
+      this.localLight.position.set(p.x, p.y + 1.0, p.z);
+      this.localLight.intensity = 1.65;
+      this.localLight.visible = true;
+    } else if (this.toggledGlowIds.size === 0) {
+      this.localLight.intensity = 1.1;
+      this.localLight.visible = false;
+    }
+    return nextOn;
   }
 
   update(dt) {

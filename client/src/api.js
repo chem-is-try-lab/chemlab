@@ -105,6 +105,7 @@ export const api = {
   claimFree: (item_id, variant_id) => request('POST', '/me/free', { item_id, variant_id }, { idempotent: true }),
   purchase: (item_id, variant_id) => request('POST', '/me/purchases', { item_id, variant_id }, { idempotent: true }),
   getLab: () => request('GET', '/me/lab'),
+  getVideos: () => request('GET', '/videos'),
   saveLab: (payload) => request('PUT', '/me/lab', payload, { idempotent: true }),
   saveAvatar: (avatar_rev, avatar) => request('PUT', '/me/avatar', { avatar_rev, avatar }, { idempotent: true }),
   startRun: () => request('POST', '/runs', {}, { idempotent: true }),

@@ -7,6 +7,8 @@ import { MovementController } from './joystick.js';
 import { DrawerController, el } from './drawer.js';
 import { openStudyDrawer, openVisitChallengeDrawer } from './study.js';
 import { ShopPreviewStage } from './preview.js';
+import { sound } from './sound.js';
+import { openVideoTheater } from './videos.js';
 
 const appEl = document.getElementById('app');
 appEl.innerHTML = `
@@ -52,7 +54,8 @@ const state = {
   movement: null,
   activePrompt: null,
   lastPromptKey: '',
-  needsRespawn: true
+  needsRespawn: true,
+  combo: 0
 };
 
 const triggerCelebration = (color = '#41EECE') => {
@@ -426,15 +429,26 @@ function updateHud() {
       el('div', { class: 'hud-stats' }, [
         el('span', { class: 'badge', text: `Lv.${me.level}` }),
         el('span', { class: 'badge', text: `EXP ${me.exp}` }),
-        el('span', { class: 'badge amber', text: `🪙 ${me.tokens}` })
+        el('span', { class: 'badge amber', text: `🪙 ${me.tokens}` }),
+        me.streakCount > 0 ? el('span', { class: 'badge amber', text: `🔥 ${me.streakCount}d` }) : null
       ])
     ]),
     el('div', { class: 'hud-actions' }, [
       el('button', {
         class: 'icon-btn',
+        title: 'Experiment Video Theater',
+        text: '🎬 Videos',
+        onClick: () => {
+          sound.playClick();
+          openVideoTheater({ drawer, initialId: 'flame_test', showToast });
+        }
+      }),
+      el('button', {
+        class: 'icon-btn',
         title: 'Switch Lighting',
         text: state.lightMode === 'morning' ? '☀️ Day' : state.lightMode === 'dusk' ? '🌇 Dusk' : '🌙 Night',
         onClick: () => {
+          sound.playClick();
           const order = ['morning', 'dusk', 'night'];
           const next = order[(order.indexOf(state.lightMode) + 1) % order.length];
           state.lightMode = next;
@@ -448,6 +462,7 @@ function updateHud() {
         text: state.showAll ? 'Show All ✓' : 'X-Ray',
         title: 'Toggle furniture occlusion fade',
         onClick: () => {
+          sound.playClick();
           state.showAll = !state.showAll;
           state.room?.setShowAll(state.showAll);
           updateHud();
@@ -463,6 +478,7 @@ function updateHud() {
               : '🌿 Eco',
         title: `Graphics quality (${state.qualityPref} → ${state.qualityMode})`,
         onClick: () => {
+          sound.playClick();
           const order = ['auto', 'high', 'eco'];
           const next = order[(order.indexOf(state.qualityPref) + 1) % order.length];
           const res = state.room?.setQualityPref(next);
@@ -474,12 +490,22 @@ function updateHud() {
           updateHud();
         }
       }),
+      el('button', {
+        class: 'icon-btn',
+        title: sound.isMuted() ? 'Unmute Sound Effects' : 'Mute Sound Effects',
+        text: sound.isMuted() ? '🔇' : '🔊',
+        onClick: () => {
+          sound.toggleMute();
+          updateHud();
+        }
+      }),
       state.zoomed
         ? el('button', {
             class: 'icon-btn',
             text: '1×',
             title: 'Reset camera zoom',
             onClick: () => {
+              sound.playClick();
               state.room?.resetView();
               state.zoomed = false;
               updateHud();
@@ -490,7 +516,10 @@ function updateHud() {
         class: 'icon-btn',
         text: '⚙',
         title: 'Account Settings',
-        onClick: openAccountDrawer
+        onClick: () => {
+          sound.playClick();
+          openAccountDrawer();
+        }
       })
     ])
   ]);
@@ -509,6 +538,14 @@ function updateHud() {
             try {
               const res = await api.likeVisit(v.visitId, !v.liked);
               v.liked = res.liked;
+              if (res.liked) {
+                sound.playHeart();
+                state.room?.spawnCelebrationBurst(state.hostAvatar?.group.position, '#F472B6');
+                state.hostAvatar?.triggerWave();
+                state.hostAvatar?.say('Thanks for the ❤️ like! Cozy lab vibes!', 3200);
+              } else {
+                sound.playClick();
+              }
               updateHud();
             } catch (err) {
               showToast(err.message);
@@ -520,6 +557,7 @@ function updateHud() {
           style: 'min-height:34px;padding:4px 10px',
           text: 'Return Home',
           onClick: async () => {
+            sound.playClick();
             state.visiting = null;
             state.needsRespawn = true;
             updateHud();
@@ -620,6 +658,25 @@ function updateHud() {
     })
   ]);
   hudRoot.appendChild(nav);
+
+  if (!state.editMode && !drawer.currentName && loginRoot.children.length === 0) {
+    hudRoot.appendChild(
+      el('div', { class: 'emote-bar', 'aria-label': 'Avatar emotes' }, [
+        ['wave', '👋', 'Wave'],
+        ['cheer', '🎉', 'Cheer'],
+        ['eureka', '🧪', 'Eureka!'],
+        ['heart', '❤️', 'Cozy Love']
+      ].map(([type, icon, label]) =>
+        el('button', {
+          class: 'emote-btn',
+          title: label,
+          text: icon,
+          onClick: () => state.playerAvatar?.triggerEmote(type)
+        })
+      ))
+    );
+  }
+
   syncControlsVisibility();
 }
 
@@ -1563,10 +1620,52 @@ async function enterVisit(hostId) {
     drawer.close();
     updateHud();
     await refreshScene({ respawn: true });
+    sound.playWave();
+    state.hostAvatar?.triggerWave();
+    state.hostAvatar?.say('Welcome to my lab! Tap me for a challenge! 👋', 4000);
     showToast(`Entered ${res.host.display_name}'s lab — walk around or challenge the host!`);
   } catch (err) {
     showToast(err.message);
   }
+}
+
+function openBenchHub(invId) {
+  sound.playClick();
+  drawer.open('bench_hub', 'Experiment Bench Station', (body) => {
+    body.appendChild(
+      el('p', {
+        class: 'muted',
+        text: 'Choose a hands-on 3D chemistry activity at your bench:'
+      })
+    );
+    body.appendChild(
+      el('div', { style: 'display:flex;flex-direction:column;gap:10px;' }, [
+        el('button', {
+          class: 'btn primary',
+          text: '🔥 Start Flame Test Simulation (Earn Coins & EXP)',
+          onClick: () => openSimulationModal(invId)
+        }),
+        el('button', {
+          class: 'btn amber',
+          text: '🎬 Open Experiment Video Theater (4 Studio Clips)',
+          onClick: () => openVideoTheater({ drawer, initialId: 'flame_test', showToast })
+        }),
+        el('button', {
+          class: 'btn',
+          text: '🧪 Launch Chemistry Practice Run',
+          onClick: () =>
+            openStudyDrawer({
+              drawer,
+              state,
+              refreshUser: refreshUserData,
+              showToast,
+              onCelebration: triggerCelebration,
+              makeSkipBtn: makeSkipFxBtn
+            })
+        })
+      ])
+    );
+  });
 }
 
 // ---------- Daily Check-in, Simulation, Quests & Teacher Overview ----------
@@ -1616,6 +1715,11 @@ async function openSimulationModal(invId) {
               class: 'tab-btn',
               text: '🫧 Bubbles',
               onClick: () => cinematic?.playEffervescence({ benchEntry, liquidColor: '#6ee7b7', duration: 3.2 })
+            }),
+            el('button', {
+              class: 'tab-btn',
+              text: '🎬 Video',
+              onClick: () => openVideoTheater({ drawer, initialId: 'flame_test', showToast })
             })
           ])
         );
@@ -2095,8 +2199,23 @@ async function initSession() {
         }
       },
       onFurnitureClick: (entry) => {
-        if (!state.visiting && (entry.item.item_id === 'bench' || entry.item.item_id === 'titrate')) {
-          openSimulationModal(entry.placement.id);
+        const id = entry?.item?.item_id;
+        if (!id) return;
+        if (id === 'bench' || id === 'titrate') {
+          if (state.visiting) {
+            openVideoTheater({ drawer, initialId: id === 'titrate' ? 'titration' : 'flame_test', showToast });
+          } else {
+            openBenchHub(entry.placement.id);
+          }
+        } else if (id === 'f01' || id === 'sofa') {
+          const p = entry.root.position;
+          state.playerAvatar?.setSitting(true, [p.x, p.z], entry.root.rotation.y, id === 'sofa' ? 0.22 : 0.26);
+          state.playerAvatar?.say('Cozy break time ☕');
+          sound.playPop();
+        } else if (id === 'lamp' || id === 'f03' || id === 'beakers' || id === 'prism') {
+          const on = state.room?.toggleFurnitureLight(entry);
+          sound.playClick();
+          state.playerAvatar?.say(on ? 'Glow ON ✨' : 'Glow OFF');
         }
       },
       onGridHover: async ({ x, z }) => {

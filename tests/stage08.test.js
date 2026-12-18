@@ -176,3 +176,11 @@ test('Stage 08.4: Every catalog GLB item-variant has a rendered 3D PNG thumbnail
   }
   assert.ok(checked >= 120, `Expected >= 120 GLB thumbnails, got ${checked}`);
 });
+
+test('Stage 08.5: All 4 rendered 3D experiment MP4 videos exist and exceed 20 KB', () => {
+  for (const id of ['flame_test', 'titration', 'effervescence', 'precipitation']) {
+    const p = `./assets/videos/${id}.mp4`;
+    assert.ok(existsSync(p), `Missing video ${p}`);
+    assert.ok(statSync(p).size > 20 * 1024, `Video too small: ${p}`);
+  }
+});

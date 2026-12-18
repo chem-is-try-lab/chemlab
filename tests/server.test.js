@@ -295,6 +295,14 @@ test('02 Identity: 30+1 accounts, password change, nickname rules, static isolat
       const r = await app.inject({ method: 'GET', url: secretPath });
       assert.equal(r.statusCode, 404);
     }
+
+    // Experiment Video Theater endpoint + MP4 static serving
+    const vidList = await app.inject({ method: 'GET', url: '/api/v1/videos', headers: { cookie: s1.cookie } });
+    assert.equal(vidList.statusCode, 200);
+    assert.ok(vidList.json().videos.length >= 4);
+    const mp4Res = await app.inject({ method: 'GET', url: '/assets/videos/flame_test.mp4' });
+    assert.equal(mp4Res.statusCode, 200);
+    assert.ok(mp4Res.headers['content-type']?.includes('video/mp4'));
   } finally {
     await app.close();
     env.cleanup();

@@ -20,6 +20,7 @@ const PROJECT_ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DIST_DIR = join(PROJECT_ROOT, 'dist');
 const MODELS_DIR = join(PROJECT_ROOT, 'assets', 'models');
 const THUMBNAILS_DIR = join(PROJECT_ROOT, 'assets', 'thumbnails');
+const VIDEOS_DIR = join(PROJECT_ROOT, 'assets', 'videos');
 
 export async function buildApp(opts = {}) {
   const isProd = process.env.NODE_ENV === 'production';
@@ -127,6 +128,14 @@ export async function buildApp(opts = {}) {
       prefix: '/assets/thumbnails/',
       decorateReply: false,
       allowedPath: (pathName) => pathName.endsWith('.png')
+    });
+  }
+  if (existsSync(VIDEOS_DIR)) {
+    await fastify.register(fastifyStatic, {
+      root: VIDEOS_DIR,
+      prefix: '/assets/videos/',
+      decorateReply: false,
+      allowedPath: (pathName) => pathName.endsWith('.mp4') || pathName.endsWith('.webm')
     });
   }
 

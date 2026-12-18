@@ -1,3 +1,6 @@
+import { existsSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   assertAllowedFields,
   authenticate,
@@ -9,6 +12,42 @@ import { normalizeDisplayName } from '../services/auth.js';
 import { examCountdown, hkDay } from '../services/clock.js';
 import { ApiError } from '../services/transactions.js';
 import { caps, levels, lighting, streak } from '../../config/gameConfig.js';
+
+const BUILTIN_VIDEOS = [
+  {
+    id: 'flame_test',
+    title: 'Flame Test for Metal Ions',
+    unit: 'Analytical & Metal Ions',
+    equation: 'Na⁺ → Golden Yellow | K⁺ → Lilac | Ca²⁺ → Brick Red | Cu²⁺ → Bluish-Green',
+    observation: 'Clean the nichrome wire with concentrated HCl(aq) before dipping into each sample to avoid Na⁺ yellow contamination.',
+    url: '/assets/videos/flame_test.mp4'
+  },
+  {
+    id: 'titration',
+    title: 'Acid-Base Titration (Phenolphthalein)',
+    unit: 'Acids & Bases',
+    equation: 'HCl(aq) + NaOH(aq) → NaCl(aq) + H₂O(l)',
+    observation: 'Adding acid/alkali near the end-point produces a sharp colour shift from colourless to persistent pale pink (pH 8.3–10.0).',
+    url: '/assets/videos/titration.mp4'
+  },
+  {
+    id: 'effervescence',
+    title: 'Metal + Dilute Acid Gas Evolution',
+    unit: 'Acids & Reactions of Metals',
+    equation: 'Mg(s) + 2HCl(aq) → MgCl₂(aq) + H₂(g)',
+    observation: 'Vigorous effervescence of colourless H₂(g) bubbles; test with a burning splint for a characteristic "pop" sound.',
+    url: '/assets/videos/effervescence.mp4'
+  },
+  {
+    id: 'precipitation',
+    title: 'Halide Precipitation Reaction',
+    unit: 'Analytical & Qualitative Tests',
+    equation: 'Ag⁺(aq) + I⁻(aq) → AgI(s)↓  (or Br⁻ cream / Cl⁻ white)',
+    observation: 'Adding acidified AgNO₃(aq) forms an insoluble precipitate cloud that swirls and settles at the bottom of the beaker.',
+    url: '/assets/videos/precipitation.mp4'
+  }
+];
+const CUSTOM_VIDEOS_DIR = fileURLToPath(new URL('../../assets/videos/custom', import.meta.url));
 
 export function samplePeers(db, studentId) {
   const rows = db
@@ -176,5 +215,29 @@ export default async function classroomRoutes(fastify) {
       },
       students
     };
+  });
+
+  fastify.get('/videos', async (req) => {
+    authenticate(fastify.db, req);
+    const videos = [...BUILTIN_VIDEOS];
+    if (existsSync(CUSTOM_VIDEOS_DIR)) {
+      const files = readdirSync(CUSTOM_VIDEOS_DIR)
+        .filter((f) => /\.(mp4|webm)$/i.test(f) && !f.startsWith('.'))
+        .sort();
+      for (const file of files) {
+        const stem = file.replace(/\.(mp4|webm)$/i, '');
+        const cleanTitle = stem.replace(/[_-]+/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase());
+        videos.push({
+          id: `custom:${stem}`,
+          title: cleanTitle,
+          unit: 'Custom Teacher Video',
+          equation: '',
+          observation: `Custom classroom clip (${file})`,
+          url: `/assets/videos/custom/${encodeURIComponent(file)}`,
+          custom: true
+        });
+      }
+    }
+    return { videos };
   });
 }
