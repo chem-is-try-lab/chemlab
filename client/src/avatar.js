@@ -20,37 +20,9 @@ export function clampInterior(x, z, bound = INNER_BOUND) {
   ];
 }
 
-function createAvatarShadowTexture() {
-  const c = document.createElement('canvas');
-  c.width = 128;
-  c.height = 128;
-  const ctx = c.getContext('2d');
-  const g = ctx.createRadialGradient(64, 64, 10, 64, 64, 62);
-  g.addColorStop(0.0, 'rgba(38, 28, 20, 0.34)');
-  g.addColorStop(0.6, 'rgba(38, 28, 20, 0.14)');
-  g.addColorStop(1.0, 'rgba(38, 28, 20, 0.0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 128, 128);
-  const tex = new T.CanvasTexture(c);
-  tex.colorSpace = T.SRGBColorSpace;
-  return tex;
-}
-
-let sharedAvatarShadowMat = null;
-function getAvatarShadowMaterial() {
-  if (!sharedAvatarShadowMat) {
-    sharedAvatarShadowMat = new T.MeshBasicMaterial({
-      map: createAvatarShadowTexture(),
-      transparent: true,
-      depthWrite: false
-    });
-  }
-  return sharedAvatarShadowMat;
-}
-
 function disposeObjectMaterials(root) {
   root?.traverse((o) => {
-    if (!o.isMesh || o.userData?.isAvatarShadow) return;
+    if (!o.isMesh) return;
     for (const mat of [o.material].flat()) {
       mat?.dispose?.();
     }
@@ -104,12 +76,6 @@ export class LabAvatar {
     this.group = new T.Group();
     this.group.position.set(0.0, 0, 1.55);
     this.room.scene.add(this.group);
-
-    this.shadowDisc = new T.Mesh(new T.PlaneGeometry(0.72, 0.72), getAvatarShadowMaterial());
-    this.shadowDisc.userData.isAvatarShadow = true;
-    this.shadowDisc.rotation.x = -Math.PI / 2;
-    this.shadowDisc.position.set(0, 0.012, 0);
-    this.group.add(this.shadowDisc);
 
     this.root = null;
     this.mixer = null;
@@ -532,7 +498,6 @@ export class LabAvatar {
 
   destroy() {
     this.room.scene.remove(this.group);
-    this.shadowDisc?.geometry?.dispose();
     disposeObjectMaterials(this.root);
     this.nameEl?.remove();
     this.speechEl?.remove();

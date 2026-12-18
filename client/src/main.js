@@ -949,10 +949,12 @@ function openShopDrawer() {
                   class: 'item-thumb',
                   src: getItemThumbUrl(item, curVar?.variant_id),
                   alt: item.name
-                }),
-                el('span', { class: 'badge thumb-lv-badge', text: `Lv.${item.min_level}` })
+                })
               ]),
-              el('strong', { class: 'card-title', text: item.name }),
+              el('div', { class: 'row' }, [
+                el('strong', { text: item.name }),
+                el('span', { class: 'badge', text: `Lv.${item.min_level}` })
+              ]),
               el('span', { class: 'muted', text: `${sizeText} · ${curVar?.name || ''}` }),
               item.variants.length > 1 ? swatchRow : null,
               el('button', {
