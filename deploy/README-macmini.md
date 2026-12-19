@@ -21,7 +21,7 @@ cd "/Users/kw/KW_PROCOWORK/CHEM LAB/ChemLab"
    cp /path/to/consolidated_questions.json "$HOME/ChemPrivate/questions.json"
    npm run validate-questions -- "$HOME/ChemPrivate/questions.json"
    ```
-2. Provision `class_01`–`class_30` + `teacher` and build frontend:
+2. Provision `student01`–`student30` + `teacher` and build frontend:
    ```bash
    export DB_PATH="$HOME/ChemPrivate/class.sqlite"
    export QUESTION_DB_PATH="$HOME/ChemPrivate/questions.json"

@@ -223,6 +223,12 @@ test('02 Identity: 30+1 accounts, password change, nickname rules, static isolat
   const db = openDatabase(env.dbPath);
   const accounts = await provisionClassroom(db, { now: nowSec });
   assert.equal(accounts.length, 31);
+  const stuAccounts = accounts.filter((a) => a.role === 'student');
+  assert.equal(stuAccounts.length, 30);
+  for (const a of stuAccounts) {
+    assert.match(a.username, /^student(0[1-9]|[12]\d|30)$/);
+    assert.equal(a.password, a.username);
+  }
   assert.throws(
     () => db.exec("INSERT INTO students(username,password_hash,display_name,role) VALUES('t2','x','T2','teacher')"),
     /UNIQUE/
@@ -236,7 +242,7 @@ test('02 Identity: 30+1 accounts, password change, nickname rules, static isolat
   });
 
   try {
-    const s1Cred = accounts.find((a) => a.username === 'class_01');
+    const s1Cred = accounts.find((a) => a.username === 'student01');
     const firstSess = await loginAs(app, s1Cred.username, s1Cred.password);
 
     // Must change password before accessing bootstrap full data or study
@@ -326,7 +332,7 @@ test('03 Study: state machine, rewards, idempotency, extension rubric, and skill
   const app = await buildApp({ db, questionDbPath: env.qPath, now: () => nowSec, quiet: true });
 
   try {
-    const s1Cred = accounts.find((a) => a.username === 'class_01');
+    const s1Cred = accounts.find((a) => a.username === 'student01');
     const s1 = await loginAs(app, s1Cred.username, s1Cred.password, { newPassword: 'StudentOnePass123!' });
 
     // Start run
@@ -465,8 +471,8 @@ test('04-07 Shop concurrency, layout validation, visits, checkins, sims, quests,
   const app = await buildApp({ db, questionDbPath: env.qPath, now: () => nowSec, quiet: true });
 
   try {
-    const s1Cred = accounts.find((a) => a.username === 'class_01');
-    const s2Cred = accounts.find((a) => a.username === 'class_02');
+    const s1Cred = accounts.find((a) => a.username === 'student01');
+    const s2Cred = accounts.find((a) => a.username === 'student02');
     const tCred = accounts.find((a) => a.username === 'teacher');
 
     const s1 = await loginAs(app, s1Cred.username, s1Cred.password, { newPassword: 'StudentOnePass123!' });
@@ -787,7 +793,7 @@ test('08 Edge cases: 7-day checkin wrap, 4+ main retries = 1 token, expired sim,
   const app = await buildApp({ db, questionDbPath: env.qPath, now: () => nowSec, quiet: true });
 
   try {
-    const s1Cred = accounts.find((a) => a.username === 'class_01');
+    const s1Cred = accounts.find((a) => a.username === 'student01');
     const tCred = accounts.find((a) => a.username === 'teacher');
 
     // HTTPS proxy header triggers __Host-lab cookie with Secure;HttpOnly;SameSite=Lax
@@ -1007,7 +1013,7 @@ test('09 Config overrides & validate-questions dry-run CLI', async () => {
       assert.equal(app.examDate, '2028-04-15');
       const accounts = await provisionClassroom(app.db, { studentCount: 2 });
       const tCred = accounts.find((a) => a.username === 'teacher');
-      const sCred = accounts.find((a) => a.username === 'class_01');
+      const sCred = accounts.find((a) => a.username === 'student01');
       const tSess = await loginAs(app, tCred.username, tCred.password, { newPassword: 'TeacherPass2028!' });
       const sSess = await loginAs(app, sCred.username, sCred.password, { newPassword: 'StudentPass2028!' });
 
@@ -1042,8 +1048,8 @@ test('10 CSRF bootstrap cookie sync recovers Visits and Simulations without CSRF
   const app = await buildApp({ db, questionDbPath: env.qPath, now: () => 1_750_000_000, quiet: true });
   try {
     const accounts = await provisionClassroom(db, { studentCount: 3 });
-    const s1Cred = accounts.find((a) => a.username === 'class_01');
-    const s2Cred = accounts.find((a) => a.username === 'class_02');
+    const s1Cred = accounts.find((a) => a.username === 'student01');
+    const s2Cred = accounts.find((a) => a.username === 'student02');
     const s1 = await loginAs(app, s1Cred.username, s1Cred.password, { newPassword: 'StudentOneCsrf2027!' });
     await loginAs(app, s2Cred.username, s2Cred.password, { newPassword: 'StudentTwoCsrf2027!' });
 

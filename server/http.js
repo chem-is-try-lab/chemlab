@@ -202,7 +202,7 @@ export function resolvePublicAvatar(db, studentId, avatarObj) {
  */
 export function publicDisplayName(username, displayName, duplicateNamesSet) {
   if (!duplicateNamesSet.has(displayName)) return displayName;
-  const m = /^class_(\d+)$/.exec(username);
+  const m = /^(?:student|class_)(\d+)$/.exec(username);
   return m ? `${displayName} (#${m[1]})` : displayName;
 }
 

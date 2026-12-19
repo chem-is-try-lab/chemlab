@@ -5,8 +5,8 @@ import { openDatabase } from '../db.js';
 import { generateInitialPassword, hashPassword } from '../services/auth.js';
 
 /**
- * Provision class_01..class_30 and teacher with unique scrypt hashes,
- * seed bench_1 at (3,2), no theme, no wear.
+ * Provision student01..student30 (default password matching username) and teacher with unique scrypt hashes,
+ * seed bench_1 at (4,3) and tap_1 at (7.2,0.5), no theme, no wear.
  * Hashes run outside SQLite transaction with max 4 concurrent scrypt jobs.
  */
 export async function provisionClassroom(db, { now = Math.floor(Date.now() / 1000), studentCount = 30 } = {}) {
@@ -14,10 +14,10 @@ export async function provisionClassroom(db, { now = Math.floor(Date.now() / 100
   for (let i = 1; i <= studentCount; i++) {
     const num = String(i).padStart(2, '0');
     accounts.push({
-      username: `class_${num}`,
+      username: `student${num}`,
       displayName: `Student ${num}`,
       role: 'student',
-      password: generateInitialPassword()
+      password: `student${num}`
     });
   }
   accounts.push({

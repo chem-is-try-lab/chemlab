@@ -679,7 +679,7 @@ function showLoginOverlay(mode = 'login', prefillUser = '') {
   const card = el('div', { class: 'drawer-card', style: 'max-width:400px;padding:20px;gap:12px;' });
 
   if (mode === 'login') {
-    const userIn = el('input', { class: 'input', placeholder: 'Username (e.g. class_01 or teacher)', value: prefillUser });
+    const userIn = el('input', { class: 'input', placeholder: 'Username (e.g. student01 or teacher)', value: prefillUser });
     const passIn = el('input', { class: 'input', type: 'password', placeholder: 'Password' });
     const submitBtn = el('button', {
       class: 'btn primary',
