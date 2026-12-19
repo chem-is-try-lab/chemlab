@@ -29,7 +29,7 @@ export function openDatabase(dbPath) {
   if (!hasStudents) {
     db.exec(readFileSync(SCHEMA_PATH, 'utf8'));
     seed(db);
-    db.exec('PRAGMA user_version = 11;');
+    db.exec('PRAGMA user_version = 12;');
   } else {
     migrate(db);
   }
@@ -796,5 +796,112 @@ export function migrate(db) {
       throw err;
     }
     version = 11;
+  }
+  if (version < 12) {
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      // Allow furniture & wear items to be granted as Daily Gift Box rewards (source = 'gift')
+      db.exec(`
+        DROP TRIGGER IF EXISTS grant_check;
+        CREATE TRIGGER grant_check BEFORE INSERT ON inventory BEGIN
+         SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM catalog_items c WHERE c.item_id=NEW.item_id AND
+         ((NEW.source='free' AND c.is_free=1) OR (NEW.source='seed' AND c.kind='starter') OR
+         (NEW.source='buy' AND c.price>0) OR (NEW.source='gift' AND c.kind IN ('skill','furniture','wear'))))
+         THEN RAISE(ABORT,'SOURCE') END;
+         SELECT CASE WHEN NEW.source='free' AND (SELECT free_items_claimed FROM students WHERE id=NEW.student_id)>=2
+         THEN RAISE(ABORT,'FREE_LIMIT') END;
+        END;
+      `);
+
+      const upsertItem = db.prepare(
+        `INSERT INTO catalog_items(item_id, name, kind, min_level, price, is_free, w, d, height_tier, slot, glb_url)
+         VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(item_id) DO UPDATE SET
+           name=excluded.name, kind=excluded.kind, min_level=excluded.min_level, price=excluded.price,
+           is_free=excluded.is_free, w=excluded.w, d=excluded.d, height_tier=excluded.height_tier,
+           slot=excluded.slot, glb_url=excluded.glb_url`
+      );
+      const upsertVar = db.prepare(
+        `INSERT INTO item_variants(variant_id, item_id, name, overrides)
+         VALUES(?, ?, ?, ?)
+         ON CONFLICT(variant_id) DO UPDATE SET name=excluded.name, overrides=excluded.overrides`
+      );
+      for (const it of catalogItems) {
+        upsertItem.run(
+          it.item_id, it.name, it.kind, it.min_level, it.price, it.is_free ? 1 : 0,
+          it.footprint[0], it.footprint[1], it.heightTier, it.slot ?? null, it.glbUrl ?? null
+        );
+        for (const v of it.variants) {
+          upsertVar.run(v.variant_id, it.item_id, v.name, JSON.stringify(v.variantMaterialOverrides));
+        }
+      }
+
+      // Upgrade any existing teacher account to the authentic School Laboratory (still movable/decoratable)
+      const teacher = db.prepare("SELECT id FROM students WHERE role = 'teacher' LIMIT 1").get();
+      if (teacher) {
+        const now = Math.floor(Date.now() / 1000);
+        const layout = db.prepare('SELECT revision, placements, shell_style FROM lab_layouts WHERE student_id = ?').get(teacher.id);
+        if (layout) {
+          const prevShell = JSON.parse(layout.shell_style || '{}');
+          if (prevShell.starterStyle !== 'school_lab') {
+            const placements = JSON.parse(layout.placements || '[]');
+            const findInv = db.prepare('SELECT id, variant_id FROM inventory WHERE student_id = ? AND item_id = ? LIMIT 1');
+            const grantGift = db.prepare("INSERT INTO inventory(student_id, item_id, variant_id, source, acquired_at) VALUES(?, ?, ?, 'gift', ?)");
+            const ensurePlaced = (itemId, varId, x, z, rot, w, d, extra = {}) => {
+              if (placements.some((p) => p.item_id === itemId && (!extra.layer || p.layer === extra.layer))) return;
+              let inv = findInv.get(teacher.id, itemId);
+              if (!inv) {
+                const r = grantGift.run(teacher.id, itemId, varId, now);
+                inv = { id: Number(r.lastInsertRowid), variant_id: varId };
+              }
+              placements.push({ id: inv.id, item_id: itemId, variant_id: inv.variant_id, x, z, rotation: rot, w, d, ...extra });
+            };
+            const benchPlacement = placements.find((p) => p.item_id === 'bench' && (!p.layer || p.layer === 'floor'));
+            if (benchPlacement) { benchPlacement.x = 5.0; benchPlacement.z = 2.3; benchPlacement.rotation = 0; }
+            const stoolPlacement = placements.find((p) => p.item_id === 'stool' && (!p.layer || p.layer === 'floor'));
+            if (stoolPlacement) { stoolPlacement.x = 5.5; stoolPlacement.z = 3.45; stoolPlacement.rotation = 180; }
+            const cupPlacement = placements.find((p) => p.item_id === 'cupboard' && (!p.layer || p.layer === 'floor'));
+            if (cupPlacement) { cupPlacement.x = 0.55; cupPlacement.z = 0.35; cupPlacement.rotation = 0; }
+            const tapPlacement = placements.find((p) => p.item_id === 'tap' && (!p.layer || p.layer === 'floor'));
+            if (tapPlacement) { tapPlacement.x = 9.8; tapPlacement.z = 0.55; tapPlacement.rotation = 0; }
+
+            ensurePlaced('bench_extra', 'bench_extra_4', 4.9, 5.9, 0, 2, 1);
+            ensurePlaced('hood', 'hood_1', 0.45, 4.2, 90, 1, 3);
+            ensurePlaced('f08', 'f08_3', 10.2, 4.4, 270, 1, 2);
+            if (benchPlacement) {
+              ensurePlaced('f03', 'f03_1', 5.2, 2.3, 0, 1, 1, { layer: 'surface', hostId: benchPlacement.id });
+            }
+
+            const schoolShell = {
+              ...prevShell,
+              starterStyle: 'school_lab',
+              styleChosen: true,
+              wallStyle: 'school_tile',
+              wallColor: 'sage',
+              floorStyle: 'epoxy_lab',
+              floorColor: 'slate',
+              wallArt: 'periodic_classic',
+              rugStyle: 'none',
+              roomSize: 'expanded',
+              roomShape: 'square',
+              unlockedSizes: [...new Set(['standard', 'expanded', ...(prevShell.unlockedSizes || [])])],
+              unlockedShapes: [...new Set(['square', ...(prevShell.unlockedShapes || [])])],
+              unlockedWallDesigns: [...new Set(['school_tile', ...(prevShell.unlockedWallDesigns || [])])],
+              unlockedFloorDesigns: [...new Set(['epoxy_lab', ...(prevShell.unlockedFloorDesigns || [])])],
+              unlockedColorPacks: [...new Set(prevShell.unlockedColorPacks || [])]
+            };
+            db.prepare('UPDATE lab_layouts SET revision = revision + 1, placements = ?, shell_style = ?, updated_at = ? WHERE student_id = ?')
+              .run(JSON.stringify(placements), JSON.stringify(schoolShell), now, teacher.id);
+          }
+        }
+      }
+
+      db.exec('PRAGMA user_version = 12;');
+      db.exec('COMMIT;');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
+    version = 12;
   }
 }

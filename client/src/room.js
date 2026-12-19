@@ -44,14 +44,15 @@ const LED_COVE_COLORS = {
 const DEFAULT_CAM_POS = new T.Vector3(0.0, 4.48, 8.65);
 const DEFAULT_TARGET = new T.Vector3(0.0, 0.88, -0.85);
 const DEFAULT_CAM_DIST = DEFAULT_CAM_POS.distanceTo(DEFAULT_TARGET);
-const STARTER_STYLE_IDS = ['classic', 'greenhouse', 'cleanroom', 'apothecary', 'observatory', 'marine'];
+const STARTER_STYLE_IDS = ['classic', 'greenhouse', 'cleanroom', 'apothecary', 'observatory', 'marine', 'school_lab'];
 const STYLE_TRIM_PALETTES = {
   classic: { trim: '#6E4224', wood: '#8F5B32', plinth: '#422616' },
   greenhouse: { trim: '#526F4F', wood: '#698A65', plinth: '#384D36' },
   cleanroom: { trim: '#526A7C', wood: '#6C879B', plinth: '#354857' },
   apothecary: { trim: '#452819', wood: '#5E3923', plinth: '#2E1A10' },
   observatory: { trim: '#605485', wood: '#3E3960', plinth: '#221E38' },
-  marine: { trim: '#3F6578', wood: '#5D8092', plinth: '#2A4554' }
+  marine: { trim: '#3F6578', wood: '#5D8092', plinth: '#2A4554' },
+  school_lab: { trim: '#5D6F66', wood: '#8E6B47', plinth: '#37423D' }
 };
 const ZERO_MAT = new T.Matrix4().makeScale(0, 0, 0);
 const tmpObj = new T.Object3D();
@@ -296,6 +297,115 @@ function createWallStyleTexture(design = 'cream_plaster', colorHex = '#D4C4AA', 
     ctx.fillRect(0, railY, size, railH);
     ctx.fillStyle = adjustHex(colorHex, 0.20);
     ctx.fillRect(0, railY + 2, size, 6);
+  } else if (design === 'school_tile') {
+    const upperTop = adjustHex(colorHex, 0.24);
+    const upperBot = mixHex(colorHex, '#F2EEE5', 0.62);
+    const g = ctx.createLinearGradient(0, 0, 0, size * 0.56);
+    g.addColorStop(0.0, upperTop);
+    g.addColorStop(1.0, upperBot);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size * 0.56);
+
+    const railY = size * 0.55;
+    const railH = size * 0.025;
+    const dadoTop = railY + railH;
+    ctx.fillStyle = adjustHex(colorHex, -0.18);
+    ctx.fillRect(0, dadoTop, size, size - dadoTop);
+    const cols = 16;
+    const rows = 8;
+    const tw = size / cols;
+    const th = (size - dadoTop) / rows;
+    const tones = [colorHex, adjustHex(colorHex, 0.06), adjustHex(colorHex, -0.04)];
+    for (let r = 0; r < rows; r++) {
+      for (let col = 0; col < cols; col++) {
+        ctx.fillStyle = tones[(r * 3 + col) % tones.length];
+        ctx.fillRect(col * tw + 2, dadoTop + r * th + 2, tw - 4, th - 4);
+      }
+    }
+    ctx.fillStyle = '#53625C';
+    ctx.fillRect(0, railY, size, railH);
+  } else if (design === 'hex_lab_tile') {
+    ctx.fillStyle = adjustHex(colorHex, -0.18);
+    ctx.fillRect(0, 0, size, size);
+    const rad = size / 24;
+    const dx = rad * 1.5;
+    const dy = rad * Math.sqrt(3);
+    const tones = [colorHex, adjustHex(colorHex, 0.08), adjustHex(colorHex, -0.05), adjustHex(colorHex, 0.03)];
+    let idx = 0;
+    for (let col = -1; col <= Math.ceil(size / dx) + 1; col++) {
+      const cx = col * dx;
+      const yOff = (col % 2) * (dy / 2);
+      for (let row = -1; row <= Math.ceil(size / dy) + 1; row++) {
+        const cy = row * dy + yOff;
+        ctx.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const ang = (Math.PI / 3) * k;
+          const px = cx + Math.cos(ang) * (rad - 3);
+          const py = cy + Math.sin(ang) * (rad - 3);
+          if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fillStyle = tones[(idx++ + row * 3 + col * 5 + 100) % tones.length];
+        ctx.fill();
+      }
+    }
+  } else if (design === 'chalkboard_panel') {
+    const g = ctx.createLinearGradient(0, 0, 0, size);
+    g.addColorStop(0.0, adjustHex(colorHex, 0.05));
+    g.addColorStop(1.0, adjustHex(colorHex, -0.12));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.07)';
+    ctx.lineWidth = 2;
+    const step = size / 16;
+    for (let i = 1; i < 16; i++) {
+      ctx.beginPath(); ctx.moveTo(0, i * step); ctx.lineTo(size, i * step); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(i * step, 0); ctx.lineTo(i * step, size); ctx.stroke();
+    }
+    ctx.fillStyle = '#7D5836';
+    ctx.fillRect(0, 0, size, size * 0.024);
+    ctx.fillRect(0, size * 0.96, size, size * 0.04);
+  } else if (design === 'cedar_shiplap') {
+    const slatCount = 18;
+    const sh = size / slatCount;
+    const tones = [colorHex, adjustHex(colorHex, 0.07), adjustHex(colorHex, -0.06), adjustHex(colorHex, 0.03)];
+    for (let i = 0; i < slatCount; i++) {
+      ctx.fillStyle = tones[i % tones.length];
+      ctx.fillRect(0, i * sh, size, sh - 4);
+      ctx.fillStyle = adjustHex(colorHex, -0.26);
+      ctx.fillRect(0, (i + 1) * sh - 4, size, 4);
+      ctx.fillStyle = adjustHex(colorHex, 0.14);
+      ctx.fillRect(0, i * sh, size, 2);
+    }
+  } else if (design === 'botanical_mural') {
+    const g = ctx.createLinearGradient(0, 0, 0, size);
+    g.addColorStop(0.0, adjustHex(colorHex, 0.14));
+    g.addColorStop(1.0, adjustHex(colorHex, -0.06));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size);
+    ctx.strokeStyle = adjustHex(colorHex, -0.24);
+    ctx.lineWidth = 4;
+    for (let i = 0; i < 9; i++) {
+      const hx = (i + 0.5) * (size / 9) + (i % 2 === 0 ? 18 : -18);
+      const hy = size * (0.25 + (i % 3) * 0.22);
+      const hr = size * 0.065;
+      ctx.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const ang = (Math.PI / 3) * k - Math.PI / 6;
+        const px = hx + Math.cos(ang) * hr;
+        const py = hy + Math.sin(ang) * hr;
+        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.globalAlpha = 0.28;
+      ctx.stroke();
+      ctx.globalAlpha = 0.22;
+      ctx.fillStyle = i % 2 === 0 ? '#4D7D5B' : '#7CA88A';
+      ctx.beginPath();
+      ctx.ellipse(hx + 20, hy + 28, hr * 0.42, hr * 0.18, -0.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
   } else if (design === 'starry_navy') {
     const g = ctx.createLinearGradient(0, 0, 0, size);
     g.addColorStop(0.0, adjustHex(colorHex, -0.18));
@@ -467,6 +577,76 @@ function createFloorStyleTextures(design = 'warm_oak', colorHex = '#9D683A', siz
     bCtx.fillRect(0, 0, size, size);
     rCtx.fillStyle = '#cccccc';
     rCtx.fillRect(0, 0, size, size);
+  } else if (design === 'epoxy_lab') {
+    const base = mixHex(colorHex, '#D2D8DC', 0.28);
+    ctx.fillStyle = base;
+    ctx.fillRect(0, 0, size, size);
+    const cells = 4;
+    const step = size / cells;
+    ctx.strokeStyle = adjustHex(base, -0.22);
+    ctx.lineWidth = Math.max(2, size / 512);
+    for (let i = 1; i < cells; i++) {
+      ctx.beginPath(); ctx.moveTo(i * step, 0); ctx.lineTo(i * step, size); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, i * step); ctx.lineTo(size, i * step); ctx.stroke();
+    }
+    let seed = 4421;
+    const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    for (let i = 0; i < 650; i++) {
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.28)' : 'rgba(55,68,78,0.12)';
+      ctx.fillRect(rand() * size, rand() * size, 3 + rand() * 4, 3 + rand() * 4);
+    }
+    bCtx.fillStyle = '#e0e0e0'; bCtx.fillRect(0, 0, size, size);
+    rCtx.fillStyle = '#929292'; rCtx.fillRect(0, 0, size, size);
+  } else if (design === 'slate_mosaic') {
+    ctx.fillStyle = adjustHex(colorHex, -0.26);
+    ctx.fillRect(0, 0, size, size);
+    const cells = 8;
+    const step = size / cells;
+    const t1 = adjustHex(colorHex, 0.14);
+    const t2 = adjustHex(colorHex, -0.06);
+    for (let row = 0; row < cells; row++) {
+      for (let col = 0; col < cells; col++) {
+        ctx.fillStyle = (row + col) % 2 === 0 ? t1 : t2;
+        ctx.fillRect(col * step + 4, row * step + 4, step - 8, step - 8);
+      }
+    }
+    ctx.fillStyle = '#ECE6DA';
+    for (let row = 1; row < cells; row++) {
+      for (let col = 1; col < cells; col++) {
+        ctx.save();
+        ctx.translate(col * step, row * step);
+        ctx.rotate(Math.PI / 4);
+        const d = step * 0.13;
+        ctx.fillRect(-d / 2, -d / 2, d, d);
+        ctx.restore();
+      }
+    }
+    bCtx.fillStyle = '#cfcfcf'; bCtx.fillRect(0, 0, size, size);
+    rCtx.fillStyle = '#b4b4b4'; rCtx.fillRect(0, 0, size, size);
+  } else if (design === 'chevron_parquet') {
+    ctx.fillStyle = adjustHex(colorHex, -0.24);
+    ctx.fillRect(0, 0, size, size);
+    const cols = 8;
+    const rows = 16;
+    const cw = size / cols;
+    const rh = size / rows;
+    const tones = [colorHex, adjustHex(colorHex, 0.08), adjustHex(colorHex, -0.08), adjustHex(colorHex, 0.03)];
+    for (let col = 0; col < cols; col++) {
+      const dir = col % 2 === 0 ? 1 : -1;
+      for (let row = -1; row <= rows + 1; row++) {
+        const y0 = row * rh;
+        ctx.fillStyle = tones[(row * 5 + col * 3 + 64) % tones.length];
+        ctx.beginPath();
+        ctx.moveTo(col * cw, y0);
+        ctx.lineTo((col + 1) * cw, y0 + dir * rh * 0.65);
+        ctx.lineTo((col + 1) * cw, y0 + dir * rh * 0.65 + rh - 3);
+        ctx.lineTo(col * cw, y0 + rh - 3);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+    bCtx.fillStyle = '#d4d4d4'; bCtx.fillRect(0, 0, size, size);
+    rCtx.fillStyle = '#a8a8a8'; rCtx.fillRect(0, 0, size, size);
   } else {
     // terrazzo tinted with chosen colorHex + harmonious mineral chips
     const base = mixHex(colorHex, '#EAE3D6', 0.42);
@@ -1502,6 +1682,142 @@ export class LabRoom {
     this.cupboardDisplay?.sync(this.placedEntries, catalogById, apparatus, materials);
   }
 
+  _buildSchoolLabAccents() {
+    const grp = new T.Group();
+    grp.name = 'StyleAccents_school_lab';
+
+    // 1. Wide institutional green chalkboard with HKDSE chemistry chalk notes
+    const cbCanvas = document.createElement('canvas');
+    cbCanvas.width = 1024;
+    cbCanvas.height = 448;
+    const c = cbCanvas.getContext('2d');
+    const bg = c.createLinearGradient(0, 0, 1024, 448);
+    bg.addColorStop(0, '#234A3C');
+    bg.addColorStop(1, '#1A382E');
+    c.fillStyle = bg;
+    c.fillRect(0, 0, 1024, 448);
+    c.fillStyle = 'rgba(255,255,255,0.035)';
+    for (let i = 0; i < 6; i++) {
+      c.beginPath();
+      c.ellipse(180 + i * 140, 220 + (i % 2) * 40, 110, 80, 0.2, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.fillStyle = '#F2F5EA';
+    c.font = 'bold 42px Georgia, serif';
+    c.fillText('HKDSE Chemistry Laboratory', 48, 72);
+    c.strokeStyle = 'rgba(242,245,234,0.55)';
+    c.lineWidth = 3;
+    c.beginPath(); c.moveTo(48, 92); c.lineTo(660, 92); c.stroke();
+
+    c.font = 'bold 30px ui-monospace, Menlo, monospace';
+    c.fillStyle = '#FEF08A';
+    c.fillText('Today: Acid–Base Titration & Redox', 48, 152);
+    c.fillStyle = '#EAF4EE';
+    c.font = '26px ui-monospace, Menlo, monospace';
+    c.fillText('HCl(aq) + NaOH(aq) → NaCl(aq) + H₂O(l)', 48, 214);
+    c.fillText('n = m / M = C × V (dm³)', 48, 268);
+    c.fillText('pH = −log₁₀[H⁺(aq)]', 48, 322);
+    c.fillStyle = '#A7F3D0';
+    c.fillText('Wear goggles · Tie back hair · Report spills', 48, 392);
+
+    c.strokeStyle = 'rgba(255,255,255,0.75)';
+    c.lineWidth = 4;
+    c.beginPath(); c.moveTo(790, 175); c.lineTo(790, 310); c.lineTo(910, 310); c.lineTo(910, 175); c.stroke();
+    c.fillStyle = 'rgba(125,211,252,0.28)';
+    c.fillRect(794, 240, 112, 66);
+    c.fillStyle = '#FDE047';
+    c.font = '22px sans-serif';
+    c.fillText('0.10 M', 816, 282);
+
+    const cbTex = new T.CanvasTexture(cbCanvas);
+    cbTex.colorSpace = T.SRGBColorSpace;
+    const frameMat = new T.MeshStandardMaterial({ color: '#7D5430', roughness: 0.56, metalness: 0.05 });
+    const boardMat = new T.MeshStandardMaterial({ map: cbTex, roughness: 0.88, metalness: 0.0 });
+    const board = new T.Mesh(new T.BoxGeometry(4.2, 1.55, 0.08), frameMat);
+    board.position.set(0, 1.95, -4.86);
+    board.castShadow = true;
+    const face = new T.Mesh(new T.PlaneGeometry(3.98, 1.34), boardMat);
+    face.position.set(0, 1.95, -4.815);
+    const chalkTray = new T.Mesh(new T.BoxGeometry(4.28, 0.07, 0.16), frameMat);
+    chalkTray.position.set(0, 1.15, -4.78);
+    grp.add(board, face, chalkTray);
+
+    // 2. Lab Safety Rules Poster on back-right wall
+    const spCanvas = document.createElement('canvas');
+    spCanvas.width = 512;
+    spCanvas.height = 640;
+    const s = spCanvas.getContext('2d');
+    s.fillStyle = '#F8FAF8';
+    s.fillRect(0, 0, 512, 640);
+    s.fillStyle = '#15803D';
+    s.fillRect(0, 0, 512, 112);
+    s.fillStyle = '#FFFFFF';
+    s.font = 'bold 42px system-ui, sans-serif';
+    s.fillText('LAB SAFETY', 124, 72);
+    s.font = 'bold 28px system-ui, sans-serif';
+    const rules = ['1. Safety Goggles On', '2. No Food or Drinks', '3. Clean Up Spills', '4. Wash Glassware', '5. Eye-Wash Station'];
+    rules.forEach((rTxt, idx) => {
+      s.fillStyle = idx % 2 === 0 ? '#E8F5EE' : '#FFFFFF';
+      s.fillRect(28, 148 + idx * 88, 456, 70);
+      s.fillStyle = '#14532D';
+      s.fillText(rTxt, 52, 193 + idx * 88);
+    });
+    const spTex = new T.CanvasTexture(spCanvas);
+    spTex.colorSpace = T.SRGBColorSpace;
+    const posterFrame = new T.Mesh(new T.BoxGeometry(1.15, 1.44, 0.06), frameMat);
+    posterFrame.position.set(3.25, 1.92, -4.87);
+    const posterFace = new T.Mesh(new T.PlaneGeometry(1.03, 1.32), new T.MeshStandardMaterial({ map: spTex, roughness: 0.72 }));
+    posterFace.position.set(3.25, 1.92, -4.835);
+    grp.add(posterFrame, posterFace);
+
+    // 3. Emergency Eye-Wash & Green Cross sign above right wash bay
+    const ewMat = new T.MeshStandardMaterial({ color: '#16A34A', roughness: 0.4 });
+    const ewSign = new T.Mesh(new T.BoxGeometry(0.66, 0.66, 0.05), ewMat);
+    ewSign.position.set(4.3, 2.35, -4.87);
+    const whiteMat = new T.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.4 });
+    const crossH = new T.Mesh(new T.BoxGeometry(0.42, 0.14, 0.02), whiteMat);
+    crossH.position.set(4.3, 2.35, -4.84);
+    const crossV = new T.Mesh(new T.BoxGeometry(0.14, 0.42, 0.02), whiteMat);
+    crossV.position.set(4.3, 2.35, -4.84);
+    grp.add(ewSign, crossH, crossV);
+
+    // 4. Institutional overhead fluorescent light fixtures
+    const housingMat = new T.MeshStandardMaterial({ color: '#CBD5E1', metalness: 0.55, roughness: 0.35 });
+    const tubeMat = new T.MeshStandardMaterial({ color: '#FFFFFF', emissive: '#E6F4FF', emissiveIntensity: 0.95, roughness: 0.2 });
+    const rodMat = new T.MeshStandardMaterial({ color: '#64748B', metalness: 0.7, roughness: 0.3 });
+    for (const lz of [-2.0, 1.8]) {
+      const bar = new T.Mesh(new T.BoxGeometry(4.8, 0.08, 0.34), housingMat);
+      bar.position.set(0, 3.38, lz);
+      const tube1 = new T.Mesh(new T.BoxGeometry(4.55, 0.04, 0.08), tubeMat);
+      tube1.position.set(0, 3.33, lz - 0.08);
+      const tube2 = new T.Mesh(new T.BoxGeometry(4.55, 0.04, 0.08), tubeMat);
+      tube2.position.set(0, 3.33, lz + 0.08);
+      for (const rx of [-1.9, 1.9]) {
+        const rod = new T.Mesh(new T.CylinderGeometry(0.015, 0.015, 0.45, 8), rodMat);
+        rod.position.set(rx, 3.62, lz);
+        grp.add(rod);
+      }
+      grp.add(bar, tube1, tube2);
+    }
+
+    // 5. Mounted wooden reagent bottle shelf on left-back upper wall
+    const shelfPlank = new T.Mesh(new T.BoxGeometry(2.0, 0.07, 0.28), frameMat);
+    shelfPlank.position.set(-3.35, 1.88, -4.74);
+    grp.add(shelfPlank);
+    const bottleColors = ['#38BDF8', '#FBBF24', '#34D399', '#A78BFA', '#F87171', '#60A5FA'];
+    bottleColors.forEach((col, i) => {
+      const bMat = new T.MeshStandardMaterial({ color: col, roughness: 0.2, metalness: 0.05, transparent: true, opacity: 0.88 });
+      const bMesh = new T.Mesh(new T.CylinderGeometry(0.065, 0.065, 0.22 + (i % 2) * 0.05, 12), bMat);
+      bMesh.position.set(-4.1 + i * 0.30, 2.04, -4.74);
+      const cap = new T.Mesh(new T.CylinderGeometry(0.036, 0.036, 0.05, 10), new T.MeshStandardMaterial({ color: '#334155', roughness: 0.5 }));
+      cap.position.set(-4.1 + i * 0.30, 2.18 + (i % 2) * 0.05, -4.74);
+      grp.add(bMesh, cap);
+    });
+
+    grp.visible = false;
+    return grp;
+  }
+
   _registerShellMaterials(root) {
     this.shellMaterials = { wall: [], floor: [], trim: [], plinth: [], wood: [], sky: [], led: [], pt: [], cork: [], rug: [] };
     this.styleAccentGroups = new Map();
@@ -1841,7 +2157,10 @@ export class LabRoom {
         disposeInstanceMaterials(c);
       }
       this.roomGroup.add(shell);
+      const schoolGrp = this._buildSchoolLabAccents();
+      this.roomGroup.add(schoolGrp);
       this._registerShellMaterials(shell);
+      this.styleAccentGroups.set('school_lab', schoolGrp);
       this.setTheme(this.currentTheme);
       this.applyLightingMode(this.lightMode, true);
     } catch (err) {

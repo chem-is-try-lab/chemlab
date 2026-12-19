@@ -624,7 +624,7 @@ export async function openBasicPracticeDrawer({ drawer, state, refreshUser, show
                       );
                     } else {
                       dw.appendChild(
-                        el('div', { class: 'badge amber', text: 'All 5 basic questions completed for today!' })
+                        el('div', { class: 'badge amber', text: 'Daily practice complete (1/1)! Resets at 06:00 HKT tomorrow.' })
                       );
                     }
                     doneBody.appendChild(dw);

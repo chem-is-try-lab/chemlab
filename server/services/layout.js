@@ -30,7 +30,7 @@ const VALID_HAIR_COLORS = new Set(HAIR_COLOR_CHOICES.map(([id]) => id));
 const VALID_COAT_STYLES = new Set(COAT_STYLE_CHOICES.map(([id]) => id));
 const VALID_COAT_COLORS = new Set(COAT_COLOR_CHOICES.map((c) => c.id));
 
-export const VALID_STARTER_STYLES = new Set(['classic', 'greenhouse', 'cleanroom', 'apothecary', 'observatory', 'marine']);
+export const VALID_STARTER_STYLES = new Set(['classic', 'greenhouse', 'cleanroom', 'apothecary', 'observatory', 'marine', 'school_lab']);
 export const VALID_WALL_STYLES = new Set([...WALL_STYLE_CHOICES.map(([id]) => id), ...WALL_DESIGN_CHOICES.map(([id]) => id)]);
 export const VALID_WALL_COLORS = new Set(WALL_COLOR_CHOICES.map(([id]) => id));
 export const VALID_FLOOR_STYLES = new Set([...FLOOR_STYLE_CHOICES.map(([id]) => id), ...FLOOR_DESIGN_CHOICES.map(([id]) => id)]);
@@ -86,7 +86,8 @@ export function validateShellStyle(style) {
     'wallArt',
     'rugStyle', 'rugColor',
     'backdropPose', 'rugPose', 'propPoses',
-    'roomSize', 'roomShape', 'unlockedSizes', 'unlockedShapes'
+    'roomSize', 'roomShape', 'unlockedSizes', 'unlockedShapes',
+    'unlockedWallDesigns', 'unlockedFloorDesigns', 'unlockedColorPacks'
   ]);
   const out = {};
   if (style.starterStyle !== undefined) {
@@ -166,6 +167,24 @@ export function validateShellStyle(style) {
       throw new ApiError(422, 'INVALID_SHELL_STYLE');
     }
     out.unlockedShapes = [...new Set(style.unlockedShapes)];
+  }
+  if (style.unlockedWallDesigns !== undefined) {
+    if (!Array.isArray(style.unlockedWallDesigns) || !style.unlockedWallDesigns.every((id) => VALID_WALL_STYLES.has(id))) {
+      throw new ApiError(422, 'INVALID_SHELL_STYLE');
+    }
+    out.unlockedWallDesigns = [...new Set(style.unlockedWallDesigns)];
+  }
+  if (style.unlockedFloorDesigns !== undefined) {
+    if (!Array.isArray(style.unlockedFloorDesigns) || !style.unlockedFloorDesigns.every((id) => VALID_FLOOR_STYLES.has(id))) {
+      throw new ApiError(422, 'INVALID_SHELL_STYLE');
+    }
+    out.unlockedFloorDesigns = [...new Set(style.unlockedFloorDesigns)];
+  }
+  if (style.unlockedColorPacks !== undefined) {
+    if (!Array.isArray(style.unlockedColorPacks) || !style.unlockedColorPacks.every((id) => typeof id === 'string' && id.startsWith('pack_'))) {
+      throw new ApiError(422, 'INVALID_SHELL_STYLE');
+    }
+    out.unlockedColorPacks = [...new Set(style.unlockedColorPacks)];
   }
   return out;
 }

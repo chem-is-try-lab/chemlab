@@ -198,6 +198,7 @@ export const api = {
   claimQuest: (id) => request('POST', `/quests/${id}/claim`, {}, { idempotent: true }),
   createQuest: (q) => request('POST', '/teacher/quests', q, { idempotent: true }),
   getTeacherOverview: () => request('GET', '/teacher/overview'),
+  getTeacherQuestionBank: () => request('GET', '/teacher/question-bank'),
   getLabState: () => request('GET', '/me/lab-state'),
   startExperiment: (benchInvId, expId) => request('POST', '/experiments/start', { benchInvId, expId }, { idempotent: true }),
   collectExperiment: (expId) => request('POST', `/experiments/${expId}/collect`, {}, { idempotent: true }),

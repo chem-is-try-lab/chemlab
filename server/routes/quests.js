@@ -2,7 +2,8 @@ import { randomInt } from 'node:crypto';
 import { assertAllowedFields, authenticate } from '../http.js';
 import { dayToUtcMs, hkDay, hkPrevDay } from '../services/clock.js';
 import { ApiError, creditStudent, runIdempotentTx } from '../services/transactions.js';
-import { caps, DAILY_GIFT_MATERIALS, streak as STREAK_TABLE } from '../../config/gameConfig.js';
+import { APPARATUS_IDS, caps, DAILY_GIFT_BOX_POOL, DAILY_GIFT_MATERIALS, streak as STREAK_TABLE } from '../../config/gameConfig.js';
+const APPARATUS_SET = new Set(APPARATUS_IDS);
 
 const FLAME_IONS = [
   { ion: 'Na⁺', answer: 'Golden Yellow' },
@@ -150,18 +151,96 @@ export default async function questRoutes(fastify) {
           throw new ApiError(409, 'ALREADY_CHECKED_IN');
         }
 
-        const balance = creditStudent(db, auth.user.id, `day:${today}`, token, exp, now);
+        let balance = creditStudent(db, auth.user.id, `day:${today}`, token, exp, now);
         if (gift) {
           db.prepare("INSERT INTO inventory(student_id, item_id, variant_id, source, acquired_at) VALUES(?, ?, ?, 'gift', ?)")
             .run(auth.user.id, gift, `${gift}_1`, now);
         }
-        const materialsGranted = DAILY_GIFT_MATERIALS[(streakCount - 1) % DAILY_GIFT_MATERIALS.length] || {};
+        const materialsGranted = { ...(DAILY_GIFT_MATERIALS[(streakCount - 1) % DAILY_GIFT_MATERIALS.length] || {}) };
         const upMat = db.prepare(
           `INSERT INTO student_materials(student_id, material_id, qty) VALUES(?, ?, ?)
            ON CONFLICT(student_id, material_id) DO UPDATE SET qty = qty + excluded.qty`
         );
         for (const [matId, qty] of Object.entries(materialsGranted)) {
           upMat.run(auth.user.id, matId, qty);
+        }
+
+        // Daily Gift Box roll: 10% Special Limited-Edition collectible, 90% basic item / +5 EXP / +5 coins / reagents
+        const roll = typeof fastify.giftRollFn === 'function' ? fastify.giftRollFn() : randomInt(0, 100);
+        const isLimited = roll < (DAILY_GIFT_BOX_POOL.limitedChancePct ?? 10);
+        let giftBox;
+        if (isLimited) {
+          const ownedSet = new Set(
+            db.prepare("SELECT item_id FROM inventory WHERE student_id = ? AND source = 'gift'")
+              .all(auth.user.id)
+              .map((r) => r.item_id)
+          );
+          const unowned = DAILY_GIFT_BOX_POOL.limited.filter((p) => !ownedSet.has(p.itemId));
+          const pool = unowned.length > 0 ? unowned : DAILY_GIFT_BOX_POOL.limited;
+          const pick = pool[randomInt(0, pool.length)];
+          const ins = db.prepare(
+            "INSERT INTO inventory(student_id, item_id, variant_id, source, acquired_at) VALUES(?, ?, ?, 'gift', ?)"
+          ).run(auth.user.id, pick.itemId, pick.variantId, now);
+          giftBox = {
+            rarity: 'limited',
+            kind: 'item',
+            itemId: pick.itemId,
+            variantId: pick.variantId,
+            inventoryId: Number(ins.lastInsertRowid),
+            title: pick.title,
+            subtitle: pick.subtitle
+          };
+        } else {
+          const pick = DAILY_GIFT_BOX_POOL.basic[randomInt(0, DAILY_GIFT_BOX_POOL.basic.length)];
+          if (pick.kind === 'item') {
+            const ins = db.prepare(
+              "INSERT INTO inventory(student_id, item_id, variant_id, source, acquired_at) VALUES(?, ?, ?, 'gift', ?)"
+            ).run(auth.user.id, pick.itemId, pick.variantId, now);
+            const invId = Number(ins.lastInsertRowid);
+            if (APPARATUS_SET.has(pick.itemId)) {
+              db.prepare("INSERT INTO student_apparatus(student_id, item_id, state, inv_id) VALUES(?, ?, 'clean', ?)")
+                .run(auth.user.id, pick.itemId, invId);
+            }
+            giftBox = {
+              rarity: 'basic',
+              kind: 'item',
+              itemId: pick.itemId,
+              variantId: pick.variantId,
+              inventoryId: invId,
+              title: pick.title,
+              subtitle: pick.subtitle
+            };
+          } else if (pick.kind === 'exp') {
+            balance = creditStudent(db, auth.user.id, `giftbox:${today}`, 0, pick.amount, now);
+            giftBox = {
+              rarity: 'basic',
+              kind: 'exp',
+              amount: pick.amount,
+              title: pick.title,
+              subtitle: pick.subtitle
+            };
+          } else if (pick.kind === 'coins') {
+            balance = creditStudent(db, auth.user.id, `giftbox:${today}`, pick.amount, 0, now);
+            giftBox = {
+              rarity: 'basic',
+              kind: 'coins',
+              amount: pick.amount,
+              title: pick.title,
+              subtitle: pick.subtitle
+            };
+          } else {
+            for (const [matId, qty] of Object.entries(pick.materials || {})) {
+              upMat.run(auth.user.id, matId, qty);
+              materialsGranted[matId] = (materialsGranted[matId] || 0) + qty;
+            }
+            giftBox = {
+              rarity: 'basic',
+              kind: 'materials',
+              materials: pick.materials,
+              title: pick.title,
+              subtitle: pick.subtitle
+            };
+          }
         }
 
         return {
@@ -172,6 +251,7 @@ export default async function questRoutes(fastify) {
             exp,
             ...(gift ? { gift } : {}),
             materialsGranted,
+            giftBox,
             balance
           }
         };

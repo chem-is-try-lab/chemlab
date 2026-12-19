@@ -34,6 +34,7 @@ import {
   GREET_REWARD,
   HAIR_COLOR_CHOICES,
   HAIR_STYLE_CHOICES,
+  LIMITED_GIFT_ITEM_SET,
   RAW_MATERIALS,
   RAW_MATERIALS_BY_ID,
   ROOM_SHAPE_OPTIONS,
@@ -43,6 +44,9 @@ import {
   RUG_STYLE_CHOICES,
   SHOP_APPARATUS_IDS,
   SHOP_BENCH_TAP_IDS,
+  SHOP_COLOR_PACKS,
+  SHOP_FLOOR_DESIGNS,
+  SHOP_WALL_DESIGNS,
   STYLE_PACKAGE_SWITCH_PRICE,
   TAP_WASH_SPECS,
   WALL_COLOR_CHOICES,
@@ -742,6 +746,17 @@ function updateHud() {
             }
           })
         : null,
+      state.boot.me.role === 'teacher'
+        ? el('button', {
+            class: `btn primary`,
+            style: 'min-height:34px;padding:4px 11px;font-size:12.5px;',
+            title: 'View all questions & answers',
+            onClick: () => {
+              sound.playClick();
+              openTeacherQuestionBankDrawer();
+            }
+          }, [svgIcon('flask', 14), ' Q&A Bank'])
+        : null,
       el('button', {
         class: 'icon-btn',
         title: 'Account Settings',
@@ -986,7 +1001,7 @@ function updateHud() {
     );
   }
 
-  const basicDone = state.labState?.basicPractice?.countToday ?? state.boot.me.basicCountToday ?? 0;
+  const basicDone = Math.min(1, state.labState?.basicPractice?.countToday ?? state.boot.me.basicCountToday ?? 0);
   const nav = el('div', { class: 'hud-bottom' }, [
     el('button', {
       class: `nav-btn ${drawer.currentName === 'basic_practice' ? 'active' : ''}`,
@@ -1224,7 +1239,7 @@ function computeNextStepHints() {
       action: () => openBenchExperimentDrawer(idleBench.id)
     });
   }
-  const basicDone = ls?.basicPractice?.countToday ?? me.basicCountToday ?? 0;
+  const basicDone = Math.min(1, ls?.basicPractice?.countToday ?? me.basicCountToday ?? 0);
   if (basicDone < 1) {
     hints.push({
       icon: 'flask',
@@ -1255,10 +1270,10 @@ function computeNextStepHints() {
       action: () => openVisitsDrawer('peers')
     });
   }
-  if ((me.free_items_claimed ?? 0) < 4) {
+  if ((me.free_items_claimed ?? 0) < FREE_CLAIM_LIMIT) {
     hints.push({
       icon: 'shop',
-      text: `Claim free lab items in the Shop (${me.free_items_claimed || 0}/4 claimed)`,
+      text: `Claim free lab items in the Shop (${me.free_items_claimed || 0}/${FREE_CLAIM_LIMIT} claimed)`,
       action: () => openShopDrawer('free')
     });
   } else if (me.tokens >= 8) {
@@ -1283,10 +1298,22 @@ function renderSurfaceFinishControls({ body, curShell, onPatch }) {
   const wallFin = resolveWallFinish(curShell);
   const floorFin = resolveFloorFinish(curShell);
   const rugFin = resolveRugFinish(curShell);
+  const isTeacher = state.boot?.me?.role === 'teacher';
+  const unlockedWallSet = new Set([
+    'cream_plaster', 'mint_tile', 'vintage_brick', 'wainscot_panel', 'starry_navy',
+    ...(isTeacher ? ['school_tile'] : []),
+    ...(curShell?.unlockedWallDesigns || [])
+  ]);
+  const unlockedFloorSet = new Set([
+    'warm_oak', 'checkered_tile', 'honey_herringbone', 'beige_stone', 'terrazzo',
+    ...(isTeacher ? ['epoxy_lab'] : []),
+    ...(curShell?.unlockedFloorDesigns || [])
+  ]);
+  const unlockedPackSet = new Set(curShell?.unlockedColorPacks || []);
 
   body.appendChild(el('strong', { text: 'Walls · Design' }));
   body.appendChild(
-    el('div', { class: 'style-chip-grid' }, WALL_DESIGN_CHOICES.map(([id, label]) =>
+    el('div', { class: 'style-chip-grid' }, WALL_DESIGN_CHOICES.filter(([id]) => unlockedWallSet.has(id)).map(([id, label]) =>
       el('button', {
         class: `style-chip ${wallFin.design === id ? 'active' : ''}`,
         text: label,
@@ -1295,7 +1322,7 @@ function renderSurfaceFinishControls({ body, curShell, onPatch }) {
     ))
   );
   body.appendChild(
-    el('div', { class: 'color-dot-grid' }, WALL_COLOR_CHOICES.map(([id, label, hex]) =>
+    el('div', { class: 'color-dot-grid' }, WALL_COLOR_CHOICES.filter((c) => !c[3] || unlockedPackSet.has(c[3])).map(([id, label, hex]) =>
       el('button', {
         class: `color-dot-btn ${wallFin.colorId === id ? 'active' : ''}`,
         style: `background:${hex};`,
@@ -1308,7 +1335,7 @@ function renderSurfaceFinishControls({ body, curShell, onPatch }) {
 
   body.appendChild(el('strong', { text: 'Flooring · Design' }));
   body.appendChild(
-    el('div', { class: 'style-chip-grid' }, FLOOR_DESIGN_CHOICES.map(([id, label]) =>
+    el('div', { class: 'style-chip-grid' }, FLOOR_DESIGN_CHOICES.filter(([id]) => unlockedFloorSet.has(id)).map(([id, label]) =>
       el('button', {
         class: `style-chip ${floorFin.design === id ? 'active' : ''}`,
         text: label,
@@ -1317,7 +1344,7 @@ function renderSurfaceFinishControls({ body, curShell, onPatch }) {
     ))
   );
   body.appendChild(
-    el('div', { class: 'color-dot-grid' }, FLOOR_COLOR_CHOICES.map(([id, label, hex]) =>
+    el('div', { class: 'color-dot-grid' }, FLOOR_COLOR_CHOICES.filter((c) => !c[3] || unlockedPackSet.has(c[3])).map(([id, label, hex]) =>
       el('button', {
         class: `color-dot-btn ${floorFin.colorId === id ? 'active' : ''}`,
         style: `background:${hex};`,
@@ -1340,7 +1367,7 @@ function renderSurfaceFinishControls({ body, curShell, onPatch }) {
   );
   if (rugFin.design !== 'none') {
     body.appendChild(
-      el('div', { class: 'color-dot-grid' }, RUG_COLOR_CHOICES.map(([id, label, hex]) =>
+      el('div', { class: 'color-dot-grid' }, RUG_COLOR_CHOICES.filter((c) => !c[3] || unlockedPackSet.has(c[3])).map(([id, label, hex]) =>
         el('button', {
           class: `color-dot-btn ${rugFin.colorId === id ? 'active' : ''}`,
           style: `background:${hex};`,
@@ -1500,10 +1527,9 @@ function openShopDrawer(initialTab = 'apparatus') {
     ],
     decoration: [
       ['furniture', 'Furniture'],
-      ['wall_floor', 'Wall & Floor'],
-      ['lab_style', 'Lab Style'],
-      ['room_size', 'Room Size'],
-      ['room_shape', 'Room Shape']
+      ['wall_floor', 'Textures & Colours'],
+      ['lab_style', 'Lab Styles'],
+      ['floorplan', 'Floorplan']
     ],
     wardrobe: [
       ['hair_coat', 'Hair & Coat'],
@@ -1512,12 +1538,13 @@ function openShopDrawer(initialTab = 'apparatus') {
   };
 
   const getTabItems = () => {
-    if (subTab === 'exp_apparatus') return state.catalog.filter((i) => SHOP_APPARATUS_SET.has(i.item_id));
-    if (subTab === 'benches_taps') return state.catalog.filter((i) => SHOP_BENCH_TAP_SET.has(i.item_id));
-    if (subTab === 'skills') return state.catalog.filter((i) => i.kind === 'skill');
-    if (subTab === 'furniture') return state.catalog.filter((i) => DECOR_ITEM_SET.has(i.item_id) && !SHOP_APPARATUS_SET.has(i.item_id));
-    if (subTab === 'wall_floor') return state.catalog.filter((i) => i.kind === 'theme');
-    if (subTab === 'wear') return state.catalog.filter((i) => i.kind === 'wear');
+    const visible = state.catalog.filter((i) => !i.limitedOnly && !LIMITED_GIFT_ITEM_SET.has(i.item_id));
+    if (subTab === 'exp_apparatus') return visible.filter((i) => SHOP_APPARATUS_SET.has(i.item_id));
+    if (subTab === 'benches_taps') return visible.filter((i) => SHOP_BENCH_TAP_SET.has(i.item_id));
+    if (subTab === 'skills') return visible.filter((i) => i.kind === 'skill');
+    if (subTab === 'furniture') return visible.filter((i) => DECOR_ITEM_SET.has(i.item_id) && !SHOP_APPARATUS_SET.has(i.item_id));
+    if (subTab === 'wall_floor') return visible.filter((i) => i.kind === 'theme');
+    if (subTab === 'wear') return visible.filter((i) => i.kind === 'wear');
     return [];
   };
 
@@ -1729,12 +1756,20 @@ function openShopDrawer(initialTab = 'apparatus') {
           const curStyle = state.lab?.shell_style?.starterStyle || 'classic';
           const alreadyChosen = Boolean(state.lab?.shell_style?.styleChosen);
           body.appendChild(
-            el('p', {
-              class: 'muted',
-              text: alreadyChosen
-                ? `Your initial full-package architecture is active. Switching to another full architectural package costs ${STYLE_PACKAGE_SWITCH_PRICE} CHEM coins.`
-                : 'Pick your first full-package lab architecture for FREE! Subsequent full-package switches cost 5 CHEM coins.'
-            })
+            el('div', { class: 'row', style: 'justify-content:space-between;align-items:center;gap:10px;' }, [
+              el('p', {
+                class: 'muted',
+                style: 'margin:0;flex:1;',
+                text: alreadyChosen
+                  ? `Your initial full-package architecture is active. Switching to another full architectural package costs ${STYLE_PACKAGE_SWITCH_PRICE} CHEM coins.`
+                  : 'Pick your first full-package lab architecture for FREE! Subsequent full-package switches cost 5 CHEM coins.'
+              }),
+              el('button', {
+                class: 'btn primary',
+                text: 'Customize Bench & Cupboard',
+                onClick: () => openStarterStyleModal({ firstTime: !alreadyChosen, onApplied: () => render() })
+              })
+            ])
           );
           const grid = el('div', { class: 'starter-style-grid' });
           for (const st of STARTER_LABS) {
@@ -1747,7 +1782,7 @@ function openShopDrawer(initialTab = 'apparatus') {
                   isCur ? el('span', { class: 'starter-selected-pill' }, [svgIcon('check', 12), ' Active']) : null
                 ]),
                 el('strong', { class: 'starter-title', text: st.name }),
-                el('span', { class: 'muted', text: st.tagline }),
+                el('span', { class: 'starter-tagline muted', text: st.tagline }),
                 el('div', { class: 'starter-highlights' }, st.highlights.map((h) => el('span', { class: 'badge', text: h }))),
                 el('button', {
                   class: `btn ${isCur ? '' : alreadyChosen ? 'amber' : 'primary'}`,
@@ -1761,19 +1796,20 @@ function openShopDrawer(initialTab = 'apparatus') {
           return;
         }
 
-        // ----- Sub-view: Room Size Expansion -----
-        if (subTab === 'room_size') {
+        // ----- Sub-view: Unified Floorplan Upgrades (Room Size + Room Shape) -----
+        if (subTab === 'floorplan' || subTab === 'room_size' || subTab === 'room_shape') {
           const curShell = state.lab?.shell_style || {};
           const activeSize = curShell.roomSize || 'standard';
           const unlockedSizes = new Set(['standard', ...(curShell.unlockedSizes || [])]);
-          const grid = el('div', { class: 'grid-cards materials-grid' });
+          body.appendChild(el('strong', { text: 'Room Size Expansion' }));
+          const sizeGrid = el('div', { class: 'grid-cards materials-grid' });
           for (const tier of ROOM_SIZE_TIERS) {
             const isActive = activeSize === tier.id;
             const unlocked = unlockedSizes.has(tier.id);
             const locked = !unlocked && me.level < tier.min_level;
             const cantAfford = !unlocked && me.tokens < tier.price;
             const { gridW, gridD } = getRoomDimensions({ ...curShell, roomSize: tier.id });
-            grid.appendChild(
+            sizeGrid.appendChild(
               el('div', { class: `card ${isActive ? 'selected' : ''}` }, [
                 el('div', { class: 'floorplan-svg-box' }, [
                   el('img', { src: makeFloorplanSvg(gridW, gridD, curShell.roomShape || 'square'), alt: tier.name, style: 'width:120px;height:86px;' }),
@@ -1785,27 +1821,23 @@ function openShopDrawer(initialTab = 'apparatus') {
                   class: `btn ${isActive ? '' : unlocked ? 'primary' : 'amber'}`,
                   disabled: isActive || locked || cantAfford,
                   onClick: () => performRoomUpgrade('room_size', tier.id, tier.name)
-                }, isActive ? 'Active Size' : unlocked ? 'Apply Size (Free)' : locked ? `Needs Lv.${tier.min_level}` : priceChildren('Expand · ', tier.price))
+                }, isActive ? 'Active Size' : unlocked ? 'Apply Size' : locked ? `Needs Lv.${tier.min_level}` : priceChildren('Expand · ', tier.price))
               ])
             );
           }
-          body.appendChild(grid);
-          return;
-        }
+          body.appendChild(sizeGrid);
 
-        // ----- Sub-view: Room Shape Change -----
-        if (subTab === 'room_shape') {
-          const curShell = state.lab?.shell_style || {};
           const activeShape = curShell.roomShape || 'square';
           const unlockedShapes = new Set(['square', ...(curShell.unlockedShapes || [])]);
-          const grid = el('div', { class: 'grid-cards' });
+          body.appendChild(el('strong', { style: 'margin-top:8px;', text: 'Floorplan Shape' }));
+          const shapeGrid = el('div', { class: 'grid-cards' });
           for (const opt of ROOM_SHAPE_OPTIONS) {
             const isActive = activeShape === opt.id;
             const unlocked = unlockedShapes.has(opt.id);
             const locked = !unlocked && me.level < opt.min_level;
             const cantAfford = !unlocked && me.tokens < opt.price;
             const { gridW, gridD } = getRoomDimensions({ ...curShell, roomShape: opt.id });
-            grid.appendChild(
+            shapeGrid.appendChild(
               el('div', { class: `card ${isActive ? 'selected' : ''}` }, [
                 el('div', { class: 'floorplan-svg-box' }, [
                   el('img', { src: makeFloorplanSvg(gridW, gridD, opt.id), alt: opt.name, style: 'width:120px;height:86px;' }),
@@ -1817,15 +1849,15 @@ function openShopDrawer(initialTab = 'apparatus') {
                   class: `btn ${isActive ? '' : unlocked ? 'primary' : 'amber'}`,
                   disabled: isActive || locked || cantAfford,
                   onClick: () => performRoomUpgrade('room_shape', opt.id, opt.name)
-                }, isActive ? 'Active Shape' : unlocked ? 'Apply Shape (Free)' : locked ? `Needs Lv.${opt.min_level}` : priceChildren('Unlock · ', opt.price))
+                }, isActive ? 'Active Shape' : unlocked ? 'Apply Shape' : locked ? `Needs Lv.${opt.min_level}` : priceChildren('Unlock · ', opt.price))
               ])
             );
           }
-          body.appendChild(grid);
+          body.appendChild(shapeGrid);
           return;
         }
 
-        // ----- Sub-view: Wall & Floor Finishes + Themes -----
+        // ----- Sub-view: Purchasable Textures, Colour Packs & Free Base Finishes -----
         if (subTab === 'wall_floor') {
           const curShell = state.lab?.shell_style || {
             wallStyle: 'cream_plaster',
@@ -1833,6 +1865,64 @@ function openShopDrawer(initialTab = 'apparatus') {
             wallArt: 'periodic_classic',
             rugStyle: 'sage_oval'
           };
+          const unlockedWalls = new Set(curShell.unlockedWallDesigns || []);
+          const unlockedFloors = new Set(curShell.unlockedFloorDesigns || []);
+          const unlockedPacks = new Set(curShell.unlockedColorPacks || []);
+
+          body.appendChild(el('strong', { text: 'New Wall Textures & Patterns' }));
+          body.appendChild(el('div', { class: 'grid-cards' }, SHOP_WALL_DESIGNS.map((wd) => {
+            const owned = unlockedWalls.has(wd.id);
+            const isActive = curShell.wallStyle === wd.id;
+            const locked = !owned && me.level < wd.min_level;
+            const cantAfford = !owned && me.tokens < wd.price;
+            return el('div', { class: `card ${isActive ? 'selected' : ''}` }, [
+              el('div', { class: 'finish-swatch-banner', style: `background:${wd.previewHex};` }),
+              el('strong', { style: 'font-size:13.5px;', text: wd.name }),
+              el('span', { class: 'muted', style: 'font-size:12px;', text: wd.desc }),
+              el('button', {
+                class: `btn ${isActive ? '' : owned ? 'primary' : 'amber'}`,
+                disabled: isActive || locked || cantAfford,
+                onClick: () => performRoomUpgrade('wall_design', wd.id, wd.name)
+              }, isActive ? 'Active' : owned ? 'Apply' : locked ? `Lv.${wd.min_level}` : priceChildren('', wd.price))
+            ]);
+          })));
+
+          body.appendChild(el('strong', { text: 'New Floor Textures & Patterns' }));
+          body.appendChild(el('div', { class: 'grid-cards' }, SHOP_FLOOR_DESIGNS.map((fd) => {
+            const owned = unlockedFloors.has(fd.id);
+            const isActive = curShell.floorStyle === fd.id;
+            const locked = !owned && me.level < fd.min_level;
+            const cantAfford = !owned && me.tokens < fd.price;
+            return el('div', { class: `card ${isActive ? 'selected' : ''}` }, [
+              el('div', { class: 'finish-swatch-banner', style: `background:${fd.previewHex};` }),
+              el('strong', { style: 'font-size:13.5px;', text: fd.name }),
+              el('span', { class: 'muted', style: 'font-size:12px;', text: fd.desc }),
+              el('button', {
+                class: `btn ${isActive ? '' : owned ? 'primary' : 'amber'}`,
+                disabled: isActive || locked || cantAfford,
+                onClick: () => performRoomUpgrade('floor_design', fd.id, fd.name)
+              }, isActive ? 'Active' : owned ? 'Apply' : locked ? `Lv.${fd.min_level}` : priceChildren('', fd.price))
+            ]);
+          })));
+
+          body.appendChild(el('strong', { text: 'Curated Colour Palettes' }));
+          body.appendChild(el('div', { class: 'grid-cards' }, SHOP_COLOR_PACKS.map((pk) => {
+            const owned = unlockedPacks.has(pk.id);
+            const locked = !owned && me.level < pk.min_level;
+            const cantAfford = !owned && me.tokens < pk.price;
+            return el('div', { class: 'card' }, [
+              el('div', { class: 'palette-strip' }, pk.swatches.map((hex) => el('span', { style: `background:${hex};` }))),
+              el('strong', { style: 'font-size:13.5px;', text: pk.name }),
+              el('span', { class: 'muted', style: 'font-size:12px;', text: pk.desc }),
+              el('button', {
+                class: `btn ${owned ? 'primary' : 'amber'}`,
+                disabled: locked || cantAfford,
+                onClick: () => performRoomUpgrade('color_pack', pk.id, pk.name)
+              }, owned ? 'Apply Palette' : locked ? `Lv.${pk.min_level}` : priceChildren('', pk.price))
+            ]);
+          })));
+
+          body.appendChild(el('strong', { text: 'Apply Unlocked Finishes' }));
           renderSurfaceFinishControls({
             body,
             curShell,
@@ -2346,26 +2436,34 @@ function buildStarterRepositionedPlacements(basePlacements, styleObj) {
 
 function openStarterStyleModal({ firstTime = false, onApplied = null } = {}) {
   const curId = (state.editMode ? state.editDraft?.shell_style?.starterStyle : state.lab?.shell_style?.starterStyle) || 'classic';
+  const curBenchVar = state.lab?.placements?.find((p) => p.item_id === 'bench')?.variant_id || 'bench_1';
+  const curCupVar = state.lab?.placements?.find((p) => p.item_id === 'cupboard')?.variant_id || 'cupboard_1';
   let selectedId = curId;
+  let selectedBenchVar = curBenchVar;
+  let selectedCupVar = curCupVar;
 
   const alreadyChosen = Boolean(state.lab?.shell_style?.styleChosen);
+  const benchItem = state.catalogById.get('bench');
+  const cupItem = state.catalogById.get('cupboard');
+
   const applyChoice = async (styleObj) => {
-    const isSame = curId === styleObj.id && alreadyChosen;
-    if (isSame) {
-      drawer.close();
-      showToast(`${styleObj.name} is already active!`);
-      return;
-    }
     try {
       await state.autoSaveQueue;
-      const res = await api.roomUpgrade({ type: 'style_package', value: styleObj.id });
+      const res = await api.roomUpgrade({
+        type: 'style_package',
+        value: styleObj.id,
+        benchVariantId: selectedBenchVar,
+        cupboardVariantId: selectedCupVar
+      });
       state.lab.revision = res.revision;
       state.lab.theme_id = res.theme_id ?? null;
       state.lab.shell_style = res.shell_style;
+      state.lab.placements = res.placements;
       state.boot.me.tokens = res.tokens;
       if (state.editDraft) {
         state.editDraft.theme_id = res.theme_id ?? null;
         state.editDraft.shell_style = structuredClone(res.shell_style);
+        state.editDraft.placements = structuredClone(res.placements);
       }
       state.needsRespawn = true;
       drawer.close();
@@ -2384,19 +2482,44 @@ function openStarterStyleModal({ firstTime = false, onApplied = null } = {}) {
   };
 
   const renderModal = () => {
+    const selectedStyleObj =
+      selectedId === 'school_lab' && state.boot?.me?.role === 'teacher'
+        ? { id: 'school_lab', name: 'Authentic School Laboratory' }
+        : (STARTER_LABS_BY_ID.get(selectedId) || STARTER_LABS[0]);
     drawer.open(
       'starter_styles',
       el('span', { class: 'icon-label' }, [
         svgIcon('sparkles', 18),
-        firstTime ? ' Choose Your Starting Chemistry Lab' : ' 6 Full Lab Architectural Styles'
+        firstTime ? ' Set Up Your Starting Chemistry Lab' : ' 6 Lab Architectural Styles & Starter Furniture'
       ]),
       (body) => {
         body.appendChild(
           el('p', {
             class: 'muted',
-            text: 'Each starter lab features its own architecture, ceiling fixtures, built-in wall facilities, and initial bench setup. You can move or customize anything freely afterward.'
+            text: '1. Choose your lab architecture  ·  2. Pick your first Lab Bench style  ·  3. Pick your Apparatus Cupboard style. Everything can be moved and customized later!'
           })
         );
+        body.appendChild(el('strong', { text: 'Step 1 · Lab Architecture (6 Full Presets)' }));
+        if (state.boot?.me?.role === 'teacher') {
+          body.appendChild(
+            el('div', { class: 'card', style: 'background:rgba(210,239,228,0.45);border-color:#267f68;' }, [
+              el('div', { class: 'row', style: 'justify-content:space-between;align-items:center;gap:10px;' }, [
+                el('div', {}, [
+                  el('strong', { text: 'Teacher Exclusive · Authentic School Laboratory (12×12)' }),
+                  el('div', { class: 'muted', text: 'Green chalkboard, fluorescent ceiling lights, safety posters, reagent shelf — still fully decoratable.' })
+                ]),
+                el('button', {
+                  class: `btn ${selectedId === 'school_lab' ? 'primary' : ''}`,
+                  text: selectedId === 'school_lab' ? 'Selected' : 'Use School Lab',
+                  onClick: () => {
+                    selectedId = 'school_lab';
+                    renderModal();
+                  }
+                })
+              ])
+            ])
+          );
+        }
         const grid = el('div', { class: 'starter-style-grid' });
         for (const st of STARTER_LABS) {
           const isSelected = selectedId === st.id;
@@ -2413,25 +2536,56 @@ function openStarterStyleModal({ firstTime = false, onApplied = null } = {}) {
                 isSelected ? el('span', { class: 'starter-selected-pill' }, [svgIcon('check', 12), ' Selected']) : null
               ]),
               el('strong', { class: 'starter-title', text: st.name }),
-              el('span', { class: 'muted', text: st.tagline }),
-              el('div', { class: 'starter-highlights' }, st.highlights.map((h) => el('span', { class: 'badge', text: h }))),
-              el('button', {
-                class: `btn ${isSelected ? 'primary' : 'amber'}`,
-                disabled: curId === st.id && alreadyChosen,
-                onClick: (e) => {
-                  e.stopPropagation();
-                  applyChoice(st);
-                }
-              }, firstTime
-                ? (isSelected ? 'Enter This Lab (Free)' : 'Select Style (Free)')
-                : curId === st.id && alreadyChosen
-                  ? 'Active Style'
-                  : ['Switch Style · ', chemCoinIcon(14), String(STYLE_PACKAGE_SWITCH_PRICE)])
+              el('span', { class: 'starter-tagline muted', text: st.tagline }),
+              el('div', { class: 'starter-highlights' }, st.highlights.map((h) => el('span', { class: 'badge', text: h })))
             ])
           );
         }
         body.appendChild(grid);
-      }
+
+        if (benchItem?.variants?.length > 1) {
+          body.appendChild(el('strong', { style: 'margin-top:6px;', text: 'Step 2 · First Lab Bench Style' }));
+          body.appendChild(el('div', { class: 'starter-var-grid' }, benchItem.variants.map((v) =>
+            el('button', {
+              class: `starter-var-card ${selectedBenchVar === v.variant_id ? 'active' : ''}`,
+              onClick: () => { selectedBenchVar = v.variant_id; renderModal(); }
+            }, [
+              el('img', { class: 'starter-var-img', src: getItemThumbUrl(benchItem, v.variant_id), alt: v.name }),
+              el('span', { class: 'starter-var-name', text: v.name })
+            ])
+          )));
+        }
+
+        if (cupItem?.variants?.length > 1) {
+          body.appendChild(el('strong', { style: 'margin-top:6px;', text: 'Step 3 · Apparatus Cupboard Style' }));
+          body.appendChild(el('div', { class: 'starter-var-grid' }, cupItem.variants.map((v) =>
+            el('button', {
+              class: `starter-var-card ${selectedCupVar === v.variant_id ? 'active' : ''}`,
+              onClick: () => { selectedCupVar = v.variant_id; renderModal(); }
+            }, [
+              el('img', { class: 'starter-var-img', src: getItemThumbUrl(cupItem, v.variant_id), alt: v.name }),
+              el('span', { class: 'starter-var-name', text: v.name })
+            ])
+          )));
+        }
+
+        const isSameStyle = curId === selectedStyleObj.id && alreadyChosen;
+        body.appendChild(
+          el('div', { class: 'row', style: 'margin-top:8px;justify-content:flex-end;' }, [
+            el('button', {
+              class: 'btn primary',
+              style: 'min-height:46px;padding:10px 24px;font-size:15px;',
+              onClick: () => applyChoice(selectedStyleObj)
+            }, firstTime
+              ? [`Enter ${selectedStyleObj.name} (Free)`]
+              : isSameStyle
+                ? ['Update Bench & Cupboard (Free)']
+                : [`Switch to ${selectedStyleObj.name} · `, chemCoinIcon(15), String(STYLE_PACKAGE_SWITCH_PRICE)])
+          ])
+        );
+      },
+      null,
+      { fullscreen: true }
     );
   };
   renderModal();
@@ -2768,6 +2922,22 @@ function openLayoutDrawer(initialTab = 'place') {
             render();
           }
         });
+
+        body.appendChild(
+          el('div', { class: 'shop-upgrade-callout' }, [
+            el('div', {}, [
+              el('strong', { text: 'Want More Wall & Floor Textures or Colour Packs?' }),
+              el('div', { class: 'muted', text: 'Unlock Hex Lab Tiles, Chalkboard Panels, Cedar Shiplap, Epoxy Lab Floor, Chevron Parquet, and 3 curated colour palettes in the Shop.' })
+            ]),
+            el('button', {
+              class: 'btn amber',
+              onClick: () => {
+                drawer.close();
+                openShopDrawer('theme');
+              }
+            }, [svgIcon('shop', 14), ' Buy in Shop'])
+          ])
+        );
 
         const themes = state.inventory.filter((inv) => state.catalogById.get(inv.item_id)?.kind === 'theme');
         if (themes.length > 0) {
@@ -4064,6 +4234,359 @@ async function openSimulationModal(invId) {
   }
 }
 
+function openImageLightbox(url, caption = '') {
+  const overlay = el('div', {
+    class: 'mcq-lightbox',
+    onClick: () => overlay.remove()
+  }, [
+    el('div', { class: 'mcq-lightbox-card', onClick: (e) => e.stopPropagation() }, [
+      el('div', { class: 'mcq-lightbox-head' }, [
+        el('strong', { text: caption || 'Reference Diagram' }),
+        el('button', { class: 'btn', style: 'min-height:32px;padding:4px 12px;', text: 'Close', onClick: () => overlay.remove() })
+      ]),
+      el('img', { class: 'mcq-lightbox-img', src: url, alt: caption || 'Reference diagram' })
+    ])
+  ]);
+  document.body.appendChild(overlay);
+}
+
+function openGiftBoxRevealModal(res) {
+  const gb = res?.giftBox || null;
+  const isLimited = gb?.rarity === 'limited';
+  const itemMeta = gb?.itemId ? state.catalogById.get(gb.itemId) : null;
+  const thumbUrl = itemMeta ? getItemThumbUrl(itemMeta, gb.variantId) : null;
+  const matParts = Object.entries(res?.materialsGranted || {})
+    .map(([id, q]) => `${q}× ${RAW_MATERIALS_BY_ID.get(id)?.name || id}`);
+
+  const close = () => overlay.remove();
+  const overlay = el('div', {
+    class: 'giftbox-reveal-overlay',
+    onClick: close
+  }, [
+    el('div', {
+      class: `giftbox-reveal-card ${isLimited ? 'limited' : ''}`,
+      onClick: (e) => e.stopPropagation()
+    }, [
+      el('div', { class: `giftbox-rarity-pill ${isLimited ? 'limited' : ''}` }, [
+        svgIcon(isLimited ? 'sparkles' : 'gift', 14),
+        isLimited ? ' Special Limited Edition (10% Drop!)' : ' Daily Check-In Gift Box'
+      ]),
+      thumbUrl
+        ? el('div', { class: 'giftbox-thumb-wrap' }, [
+            el('img', { class: 'giftbox-thumb-img', src: thumbUrl, alt: gb?.title || 'Gift item' })
+          ])
+        : el('div', { class: 'giftbox-icon-wrap' }, [
+            gb?.kind === 'coins' ? chemCoinIcon(56) : svgIcon(gb?.kind === 'exp' ? 'zap' : 'gift', 52)
+          ]),
+      el('h3', { class: 'giftbox-title', text: gb?.title || 'Daily Gift Reward!' }),
+      gb?.subtitle ? el('p', { class: 'muted', style: 'margin:0;text-align:center;', text: gb.subtitle }) : null,
+      el('div', { class: 'giftbox-streak-summary' }, [
+        el('span', { class: 'badge' }, [chemCoinIcon(13), ` +${res?.token || 0} Streak`]),
+        el('span', { class: 'badge amber', text: `+${res?.exp || 0} EXP` }),
+        res?.gift ? el('span', { class: 'badge', text: '+ Hint Card (Day 7)' }) : null,
+        ...matParts.map((m) => el('span', { class: 'badge', text: m }))
+      ]),
+      el('button', {
+        class: `btn ${isLimited ? 'amber' : 'primary'}`,
+        style: 'width:100%;min-height:44px;margin-top:6px;',
+        text: isLimited ? 'Awesome! Keep in Lab' : 'Collect Reward',
+        onClick: close
+      })
+    ])
+  ]);
+  document.body.appendChild(overlay);
+}
+
+async function openTeacherQuestionBankDrawer() {
+  if (state.boot?.me?.role !== 'teacher') {
+    showToast('Teacher account required');
+    return;
+  }
+  let data = null;
+  let filter = 'all_hkdse'; // all_hkdse | 1A | 1B | 2 | concepts
+  let query = '';
+  let page = 1;
+  const PAGE_SIZE = 25;
+
+  const renderLoading = () => {
+    drawer.open('qbank', 'Teacher Question & Answer Bank', (body) => {
+      body.appendChild(el('p', { class: 'muted', text: 'Loading verified HKDSE & concept questions…' }));
+    }, null, { fullscreen: true });
+  };
+
+  const render = () => {
+    if (!data) {
+      renderLoading();
+      return;
+    }
+    const s = data.summary || {};
+    const qLower = query.trim().toLowerCase();
+
+    const pool = filter === 'concepts'
+      ? (data.concepts || [])
+      : (data.hkdse || []).filter((item) => {
+          if (filter === 'all_hkdse') return true;
+          return item.source?.paper === filter;
+        });
+
+    const filtered = qLower
+      ? pool.filter((item) => {
+          const hay = [
+            item.qid,
+            item.sourceLabel,
+            item.unit,
+            item.stem,
+            item.context,
+            ...(item.statements || []),
+            item.assertionReason?.statement1,
+            item.assertionReason?.statement2,
+            ...Object.values(item.choices || {}),
+            ...(item.hints || (item.hint ? [item.hint] : []))
+          ].filter(Boolean).join(' ').toLowerCase();
+          return hay.includes(qLower);
+        })
+      : pool;
+
+    const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+    if (page > totalPages) page = totalPages;
+    const startIdx = (page - 1) * PAGE_SIZE;
+    const pageItems = filtered.slice(startIdx, startIdx + PAGE_SIZE);
+
+    drawer.open(
+      'qbank',
+      el('span', { class: 'icon-label' }, [svgIcon('flask', 18), ' Teacher Question & Answer Bank']),
+      (body) => {
+        const shell = el('div', { class: 'qbank-shell' });
+        shell.appendChild(
+          el('div', { class: 'row', style: 'flex-wrap:wrap;gap:8px;' }, [
+            el('span', { class: 'badge', text: `Total HKDSE: ${s.hkdseTotal || 0}` }),
+            el('span', { class: 'badge', text: `Paper 1A: ${s.paper1A || 0}` }),
+            el('span', { class: 'badge', text: `Paper 1B: ${s.paper1B || 0}` }),
+            el('span', { class: 'badge', text: `Paper 2: ${s.paper2 || 0}` }),
+            el('span', { class: 'badge amber', text: `Daily & Concept Bank: ${s.conceptTotal || 0}` })
+          ])
+        );
+
+        const searchInput = el('input', {
+          class: 'input qbank-search',
+          type: 'search',
+          placeholder: 'Search stem, source (e.g. 2018 1A Q12), unit, hint…',
+          value: query
+        });
+        searchInput.addEventListener('input', (e) => {
+          query = e.target.value;
+          page = 1;
+          render();
+          // Restore focus smoothly to the recreated input
+          requestAnimationFrame(() => {
+            const nextIn = drawerRoot.querySelector('.qbank-search');
+            if (nextIn) {
+              nextIn.focus();
+              nextIn.setSelectionRange(query.length, query.length);
+            }
+          });
+        });
+
+        const filterDefs = [
+          ['all_hkdse', `All HKDSE (${s.hkdseTotal || 0})`],
+          ['1A', `Paper 1A (${s.paper1A || 0})`],
+          ['1B', `Paper 1B (${s.paper1B || 0})`],
+          ['2', `Paper 2 (${s.paper2 || 0})`],
+          ['concepts', `Daily & Concept (${s.conceptTotal || 0})`]
+        ];
+        shell.appendChild(
+          el('div', { class: 'qbank-toolbar' }, [
+            el('div', { class: 'qbank-filter-row' }, filterDefs.map(([id, label]) =>
+              el('button', {
+                class: `tab-btn ${filter === id ? 'active' : ''}`,
+                text: label,
+                onClick: () => {
+                  filter = id;
+                  page = 1;
+                  render();
+                }
+              })
+            )),
+            searchInput
+          ])
+        );
+
+        const pagerRow = () =>
+          el('div', { class: 'qbank-pager' }, [
+            el('span', { class: 'muted', text: `Showing ${filtered.length === 0 ? 0 : startIdx + 1}–${Math.min(startIdx + PAGE_SIZE, filtered.length)} of ${filtered.length}` }),
+            el('div', { class: 'row', style: 'gap:8px;' }, [
+              el('button', {
+                class: 'btn',
+                style: 'min-height:34px;padding:4px 12px;',
+                disabled: page <= 1,
+                text: 'Prev',
+                onClick: () => { page -= 1; render(); }
+              }),
+              el('span', { class: 'badge', text: `Page ${page} / ${totalPages}` }),
+              el('button', {
+                class: 'btn',
+                style: 'min-height:34px;padding:4px 12px;',
+                disabled: page >= totalPages,
+                text: 'Next',
+                onClick: () => { page += 1; render(); }
+              })
+            ])
+          ]);
+
+        shell.appendChild(pagerRow());
+
+        if (pageItems.length === 0) {
+          shell.appendChild(el('div', { class: 'card' }, [
+            el('p', { class: 'muted', text: 'No questions matched your filter.' })
+          ]));
+        } else {
+          for (let idx = 0; idx < pageItems.length; idx++) {
+            const q = pageItems[idx];
+            const isConcept = filter === 'concepts';
+            const cardChildren = [];
+
+            cardChildren.push(
+              el('div', { class: 'mcq-meta-bar' }, [
+                el('span', { class: 'badge', text: `#${startIdx + idx + 1}` }),
+                isConcept
+                  ? el('span', { class: 'mcq-source-pill', text: `${q.unit || 'Concept'} · ${q.pool || 'main'}` })
+                  : el('span', { class: 'mcq-source-pill', text: q.sourceLabel || q.paperLabel || q.qid }),
+                el('span', { class: 'mcq-verified-pill' }, [svgIcon('check', 13), ` Answer: ${q.answer}`])
+              ])
+            );
+
+            if (q.context || q.table) {
+              const ctx = el('div', { class: 'mcq-context-card' });
+              if (q.context) ctx.appendChild(el('p', { class: 'mcq-context-text', text: q.context }));
+              if (q.table && Array.isArray(q.table.headers) && Array.isArray(q.table.rows)) {
+                ctx.appendChild(
+                  el('div', { class: 'mcq-table-wrap' }, [
+                    el('table', { class: 'mcq-data-table' }, [
+                      el('thead', {}, [el('tr', {}, q.table.headers.map((h) => el('th', { text: String(h) })))]),
+                      el('tbody', {}, q.table.rows.map((r) => el('tr', {}, r.map((c) => el('td', { text: String(c) })))))
+                    ])
+                  ])
+                );
+              }
+              cardChildren.push(ctx);
+            }
+
+            if (Array.isArray(q.figures) && q.figures.length > 0) {
+              cardChildren.push(
+                el('div', { class: 'qbank-fig-strip' }, q.figures.map((url, fIdx) =>
+                  el('button', {
+                    class: 'qbank-fig-btn',
+                    title: 'Click to enlarge diagram',
+                    onClick: () => openImageLightbox(url, `${q.sourceLabel || q.qid} · Diagram ${fIdx + 1}`)
+                  }, [
+                    el('img', { src: url, alt: `Diagram ${fIdx + 1}` })
+                  ])
+                ))
+              );
+            }
+
+            cardChildren.push(el('strong', { class: 'mcq-stem-text', text: q.stem }));
+
+            if (q.assertionReason) {
+              cardChildren.push(
+                el('div', { class: 'mcq-ar-grid' }, [
+                  el('div', { class: 'mcq-ar-box' }, [
+                    el('span', { class: 'mcq-ar-label', text: '1st Statement' }),
+                    el('p', { text: q.assertionReason.statement1 })
+                  ]),
+                  el('div', { class: 'mcq-ar-box' }, [
+                    el('span', { class: 'mcq-ar-label', text: '2nd Statement' }),
+                    el('p', { text: q.assertionReason.statement2 })
+                  ])
+                ])
+              );
+            } else if (Array.isArray(q.statements) && q.statements.length > 0) {
+              cardChildren.push(
+                el('div', { class: 'mcq-statements-list' }, q.statements.map((st, sIdx) =>
+                  el('div', { class: 'mcq-statement-row' }, [
+                    el('span', { class: 'mcq-statement-num', text: `(${sIdx + 1})` }),
+                    el('span', { text: st })
+                  ])
+                ))
+              );
+            }
+
+            const choiceKeys = Object.keys(q.choices || {});
+            cardChildren.push(
+              el('div', { class: 'qbank-choices-grid' }, choiceKeys.map((key) => {
+                const isAns = key === q.answer;
+                const cFig = q.choiceFigures?.[key];
+                return el('div', { class: `qbank-choice-row ${isAns ? 'correct' : ''}` }, [
+                  el('span', { class: `mcq-choice-pill ${isAns ? 'correct' : ''}`, text: key }),
+                  cFig
+                    ? el('img', {
+                        src: cFig,
+                        alt: `Choice ${key}`,
+                        class: 'qbank-choice-fig',
+                        onClick: () => openImageLightbox(cFig, `${q.sourceLabel || q.qid} · Choice ${key}`)
+                      })
+                    : el('span', { class: 'mcq-choice-text', text: String(q.choices[key] ?? '') }),
+                  isAns ? el('span', { class: 'qbank-ans-tag' }, [svgIcon('check', 12), ' Correct']) : null
+                ]);
+              }))
+            );
+
+            const hintsArr = Array.isArray(q.hints) ? q.hints : (q.hint ? [q.hint] : []);
+            if (hintsArr.length > 0) {
+              cardChildren.push(
+                el('div', { class: 'qbank-hints-box' }, [
+                  el('strong', { text: `Prepared Hints (${hintsArr.length})` }),
+                  ...hintsArr.map((hText, hIdx) =>
+                    el('div', { class: 'mcq-hint-item' }, [
+                      el('strong', { text: `Hint ${hIdx + 1}: ` }),
+                      el('span', { text: String(hText) })
+                    ])
+                  )
+                ])
+              );
+            }
+
+            if (isConcept && q.concept) {
+              cardChildren.push(
+                el('div', { class: 'qbank-hints-box', style: 'background:#eff6ff;border-color:#93c5fd;' }, [
+                  el('strong', { text: `Concept Check: ${q.concept.stem}` }),
+                  el('div', { class: 'muted', text: `Answer: ${q.concept.answer} · ${q.concept.choices?.[q.concept.answer] || ''}` })
+                ])
+              );
+            }
+            if (isConcept && q.extension) {
+              cardChildren.push(
+                el('div', { class: 'qbank-hints-box', style: 'background:#f0fdf4;border-color:#86efac;' }, [
+                  el('strong', { text: `Extension Prompt: ${q.extension.stem}` }),
+                  Array.isArray(q.extension.keywords)
+                    ? el('div', { class: 'muted', text: `Marking keywords: ${q.extension.keywords.join(', ')}` })
+                    : null
+                ])
+              );
+            }
+
+            shell.appendChild(el('div', { class: 'qbank-card' }, cardChildren));
+          }
+        }
+
+        shell.appendChild(pagerRow());
+        body.appendChild(shell);
+      },
+      null,
+      { fullscreen: true }
+    );
+  };
+
+  renderLoading();
+  try {
+    data = await api.getTeacherQuestionBank();
+    render();
+  } catch (err) {
+    showToast(err.message);
+    drawer.close();
+  }
+}
+
 async function openQuestsDrawer(initialTab = 'quests') {
   const isTeacher = state.boot.me.role === 'teacher';
   let activeTab = initialTab;
@@ -4104,7 +4627,11 @@ async function openQuestsDrawer(initialTab = 'quests') {
                 }
                 render();
               }
-            })
+            }),
+            el('button', {
+              class: 'tab-btn',
+              onClick: () => openTeacherQuestionBankDrawer()
+            }, [svgIcon('flask', 14), ' Question Bank'])
           ])
         );
       }
@@ -4169,7 +4696,7 @@ async function openQuestsDrawer(initialTab = 'quests') {
           el('div', { class: 'row' }, [
             el('div', {}, [
               el('strong', { class: 'icon-label' }, [svgIcon('gift', 16), ` Daily Check-In Gift Box (Streak: ${me.streakCount}d)`]),
-              el('div', { class: 'muted', text: 'Grants CHEM coins, EXP, and free consumable raw materials every day! Day 7 adds a Concept Hint Card.' })
+              el('div', { class: 'muted', text: 'Grants streak CHEM coins, EXP, free reagents, plus a surprise item or +5 EXP/coins — and a 10% chance at a Special Limited-Edition collectible!' })
             ]),
             el('button', {
               class: 'btn primary',
@@ -4177,14 +4704,11 @@ async function openQuestsDrawer(initialTab = 'quests') {
               onClick: async () => {
                 try {
                   const res = await api.checkin();
-                  const matParts = Object.entries(res.materialsGranted || {})
-                    .map(([id, q]) => `${q}× ${RAW_MATERIALS_BY_ID.get(id)?.name || id}`)
-                    .join(', ');
                   sound.playLevelUp();
-                  triggerCelebration('#FFD464');
-                  showToast(`Gift Box opened! +${res.token} CHEM coins, +${res.exp} EXP${matParts ? `, ${matParts}` : ''}${res.gift ? ' + Hint Card!' : ''}`, 4200);
+                  triggerCelebration(res.giftBox?.rarity === 'limited' ? '#FBBF24' : '#41EECE');
                   await refreshUserData();
                   openQuestsDrawer('quests');
+                  openGiftBoxRevealModal(res);
                 } catch (err) {
                   showToast(err.message);
                 }

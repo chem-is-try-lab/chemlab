@@ -61,6 +61,7 @@ export async function buildApp(opts = {}) {
   fastify.decorate('mcqBank', mcqBank);
   fastify.decorate('now', opts.now ?? (() => Math.floor(Date.now() / 1000)));
   fastify.decorate('examDate', examDate);
+  fastify.decorate('giftRollFn', opts.giftRollFn ?? null);
 
   await fastify.register(fastifyCookie);
   await fastify.register(fastifyRateLimit, {

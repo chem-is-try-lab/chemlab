@@ -263,6 +263,53 @@ export default async function classroomRoutes(fastify) {
     };
   });
 
+  fastify.get('/teacher/question-bank', async (req) => {
+    const auth = authenticate(fastify.db, req);
+    if (auth.user.role !== 'teacher') {
+      throw new ApiError(403, 'TEACHER_ONLY');
+    }
+    const hkdse = fastify.mcqBank?.listAllForTeacher ? fastify.mcqBank.listAllForTeacher() : [];
+    const conceptRows = fastify.db
+      .prepare(
+        `SELECT q.qid, q.version, q.unit, q.pool, q.payload
+         FROM questions_sample q
+         INNER JOIN (
+           SELECT qid, MAX(version) AS max_ver FROM questions_sample GROUP BY qid
+         ) latest ON latest.qid = q.qid AND latest.max_ver = q.version
+         ORDER BY q.pool ASC, q.unit ASC, q.qid ASC`
+      )
+      .all();
+    const concepts = conceptRows.map((r) => {
+      const p = JSON.parse(r.payload || '{}');
+      return {
+        qid: r.qid,
+        version: r.version,
+        unit: r.unit,
+        pool: r.pool,
+        stem: p.stem || '',
+        choices: p.choices || {},
+        answer: p.answer || '',
+        hint: p.hint || null,
+        concept: p.concept || null,
+        extension: p.extension || null
+      };
+    });
+    const paper1A = hkdse.filter((q) => q.source?.paper === '1A').length;
+    const paper1B = hkdse.filter((q) => q.source?.paper === '1B').length;
+    const paper2 = hkdse.filter((q) => q.source?.paper === '2').length;
+    return {
+      summary: {
+        hkdseTotal: hkdse.length,
+        paper1A,
+        paper1B,
+        paper2,
+        conceptTotal: concepts.length
+      },
+      hkdse,
+      concepts
+    };
+  });
+
   fastify.get('/videos', async (req) => {
     authenticate(fastify.db, req);
     const videos = [...BUILTIN_VIDEOS];

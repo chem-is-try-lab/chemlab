@@ -33,6 +33,86 @@
             "emissiveIntensity": 0.42
           }
         }
+      },
+      {
+        "variant_id": "bench_2",
+        "name": "Dark Walnut & Gold",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#6C4932",
+            "roughness": 0.56
+          },
+          "mat_accent": {
+            "color": "#D1A452",
+            "metalness": 0.85,
+            "roughness": 0.28
+          },
+          "mat_liquid": {
+            "color": "#3AC8F0",
+            "emissive": "#1E8FB3",
+            "emissiveIntensity": 0.42
+          }
+        }
+      },
+      {
+        "variant_id": "bench_3",
+        "name": "Sage Lab & Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#5F8F72",
+            "roughness": 0.6
+          },
+          "mat_accent": {
+            "color": "#C89B4D",
+            "metalness": 0.85,
+            "roughness": 0.28
+          },
+          "mat_liquid": {
+            "color": "#5EEAD4",
+            "emissive": "#0F766E",
+            "emissiveIntensity": 0.42
+          }
+        }
+      },
+      {
+        "variant_id": "bench_4",
+        "name": "Slate Blue & Steel",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#4A698A",
+            "roughness": 0.56
+          },
+          "mat_accent": {
+            "color": "#94A9BD",
+            "metalness": 0.82,
+            "roughness": 0.28
+          },
+          "mat_liquid": {
+            "color": "#60A5FA",
+            "emissive": "#2563EB",
+            "emissiveIntensity": 0.42
+          }
+        }
+      },
+      {
+        "variant_id": "bench_5",
+        "name": "Terracotta & Oak",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#B4563A",
+            "roughness": 0.6
+          },
+          "mat_accent": {
+            "color": "#5A3A29",
+            "metalness": 0.12,
+            "roughness": 0.54
+          },
+          "mat_liquid": {
+            "color": "#FBBF24",
+            "emissive": "#B45309",
+            "emissiveIntensity": 0.42
+          }
+        }
       }
     ]
   },
@@ -4330,6 +4410,85 @@
             "emissiveIntensity": 0.32
           }
         }
+      },
+      {
+        "variant_id": "cupboard_2",
+        "name": "Dark Walnut Arch",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#5E3F2B",
+            "roughness": 0.56
+          },
+          "mat_accent": {
+            "color": "#D1A452",
+            "metalness": 0.82,
+            "roughness": 0.28
+          },
+          "mat_liquid": {
+            "color": "#38BDF8",
+            "emissive": "#0284C7",
+            "emissiveIntensity": 0.34
+          }
+        }
+      },
+      {
+        "variant_id": "cupboard_3",
+        "name": "Sage Apothecary",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#5E8B70",
+            "roughness": 0.58
+          },
+          "mat_accent": {
+            "color": "#C89B4D",
+            "metalness": 0.8,
+            "roughness": 0.3
+          },
+          "mat_liquid": {
+            "color": "#6EE7B7",
+            "emissive": "#059669",
+            "emissiveIntensity": 0.34
+          }
+        }
+      },
+      {
+        "variant_id": "cupboard_4",
+        "name": "Slate Cleanroom",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#4B6885",
+            "roughness": 0.52
+          },
+          "mat_accent": {
+            "color": "#A2B5C7",
+            "metalness": 0.85,
+            "roughness": 0.26
+          },
+          "mat_liquid": {
+            "color": "#7DD3FC",
+            "emissive": "#0284C7",
+            "emissiveIntensity": 0.36
+          }
+        }
+      },
+      {
+        "variant_id": "cupboard_5",
+        "name": "Terracotta Heritage",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#B85C3F",
+            "roughness": 0.6
+          },
+          "mat_accent": {
+            "color": "#6E452A",
+            "roughness": 0.54
+          },
+          "mat_liquid": {
+            "color": "#FCD34D",
+            "emissive": "#B45309",
+            "emissiveIntensity": 0.34
+          }
+        }
       }
     ]
   },
@@ -5732,6 +5891,267 @@
             "color": "#60A5FA",
             "emissive": "#2563EB",
             "emissiveIntensity": 0.42
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "gift_test_tube",
+    "name": "Test Tube Stand (Gift)",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 8,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": null,
+    "glbUrl": "/assets/models/f03.glb",
+    "variants": [
+      {
+        "variant_id": "gift_test_tube_1",
+        "name": "Clear Glass Stand",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#C9A27A",
+            "roughness": 0.58
+          },
+          "mat_accent": {
+            "color": "#94A3B8",
+            "metalness": 0.82,
+            "roughness": 0.26
+          },
+          "mat_liquid": {
+            "color": "#67E8F9",
+            "emissive": "#0891B2",
+            "emissiveIntensity": 0.42
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "gift_stationery",
+    "name": "Lab Stationery Set (Gift)",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 8,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": null,
+    "glbUrl": "/assets/models/f12.glb",
+    "variants": [
+      {
+        "variant_id": "gift_stationery_1",
+        "name": "Notebook & Ink Bottles",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#E6C79C",
+            "roughness": 0.62
+          },
+          "mat_accent": {
+            "color": "#4E82A8",
+            "roughness": 0.45
+          },
+          "mat_liquid": {
+            "color": "#A78BFA",
+            "emissive": "#7C3AED",
+            "emissiveIntensity": 0.36
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "lim_gold_burner",
+    "name": "24K Gold & Sapphire Burner",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 999,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": null,
+    "glbUrl": "/assets/models/f06.glb",
+    "variants": [
+      {
+        "variant_id": "lim_gold_burner_1",
+        "name": "Limited 24K Sapphire",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#EAB308",
+            "metalness": 0.88,
+            "roughness": 0.22
+          },
+          "mat_accent": {
+            "color": "#1E3A8A",
+            "metalness": 0.8,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#60A5FA",
+            "emissive": "#2563EB",
+            "emissiveIntensity": 0.72
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "lim_crystal_flask",
+    "name": "Starlight Prism Flask Set",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 999,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": null,
+    "glbUrl": "/assets/models/beakers.glb",
+    "variants": [
+      {
+        "variant_id": "lim_crystal_flask_1",
+        "name": "Limited Starlight Prism",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#E9D5FF",
+            "roughness": 0.28
+          },
+          "mat_accent": {
+            "color": "#F59E0B",
+            "metalness": 0.9,
+            "roughness": 0.2
+          },
+          "mat_liquid": {
+            "color": "#F472B6",
+            "emissive": "#DB2777",
+            "emissiveIntensity": 0.65
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "lim_aurora_easel",
+    "name": "Aurora Gold Periodic Easel",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 999,
+    "is_free": false,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "M",
+    "slot": null,
+    "glbUrl": "/assets/models/f08.glb",
+    "variants": [
+      {
+        "variant_id": "lim_aurora_easel_1",
+        "name": "Limited Aurora Gold",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E",
+            "roughness": 0.44
+          },
+          "mat_accent": {
+            "color": "#FBBF24",
+            "metalness": 0.88,
+            "roughness": 0.22
+          },
+          "mat_liquid": {
+            "color": "#5EEAD4",
+            "emissive": "#14B8A6",
+            "emissiveIntensity": 0.62
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "lim_brass_scope",
+    "name": "Imperial Rose-Gold Microscope",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 999,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "slot": null,
+    "glbUrl": "/assets/models/scope.glb",
+    "variants": [
+      {
+        "variant_id": "lim_brass_scope_1",
+        "name": "Limited Rose-Gold Optics",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D4847A",
+            "metalness": 0.82,
+            "roughness": 0.24
+          },
+          "mat_accent": {
+            "color": "#FDE68A",
+            "metalness": 0.9,
+            "roughness": 0.2
+          },
+          "mat_liquid": {
+            "color": "#34D399",
+            "emissive": "#059669",
+            "emissiveIntensity": 0.58
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "lim_laurel_crown",
+    "name": "Royal Alchemist Crown",
+    "kind": "wear",
+    "min_level": 1,
+    "price": 999,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": "Head",
+    "glbUrl": "/assets/models/a6.glb",
+    "variants": [
+      {
+        "variant_id": "lim_laurel_crown_1",
+        "name": "Limited Royal Crown",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#FACC15",
+            "metalness": 0.92,
+            "roughness": 0.2
+          },
+          "mat_accent": {
+            "color": "#38BDF8",
+            "metalness": 0.72,
+            "roughness": 0.22
+          },
+          "mat_liquid": {
+            "color": "#FDE047",
+            "emissive": "#CA8A04",
+            "emissiveIntensity": 0.68
           }
         }
       }

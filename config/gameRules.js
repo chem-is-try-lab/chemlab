@@ -181,8 +181,28 @@ export const WALL_DESIGN_CHOICES=[
  ['mint_tile','Ceramic Tile'],
  ['vintage_brick','Brick'],
  ['wainscot_panel','Wainscot'],
- ['starry_navy','Starry']
+ ['starry_navy','Starry'],
+ ['school_tile','School Lab Tile'],
+ ['hex_lab_tile','Hex Lab Tile'],
+ ['chalkboard_panel','Chalkboard Wall'],
+ ['cedar_shiplap','Cedar Shiplap'],
+ ['botanical_mural','Botanical Mural']
 ];
+export const SHOP_WALL_DESIGNS=[
+ {id:'hex_lab_tile',name:'Hexagon Lab Tile',price:12,min_level:1,previewHex:'#B8DCD0',desc:'Clean geometric honeycomb ceramic tile for modern labs.'},
+ {id:'chalkboard_panel',name:'Slate Chalkboard Wall',price:15,min_level:1,previewHex:'#2F5246',desc:'Matte green-slate chalkboard finish with faint grid lines.'},
+ {id:'cedar_shiplap',name:'Cedar Shiplap Panel',price:14,min_level:1,previewHex:'#B9885E',desc:'Warm horizontal beveled cedar timber slats.'},
+ {id:'botanical_mural',name:'Botanical Hex Mural',price:18,min_level:2,previewHex:'#9CC3A6',desc:'Minimalist botanical leaf & chemistry hexagon accent wall.'}
+];
+export const SHOP_WALL_DESIGNS_BY_ID=new Map(SHOP_WALL_DESIGNS.map(d=>[d.id,d]));
+
+export const SHOP_COLOR_PACKS=[
+ {id:'pack_pastel',name:'Pastel Sorbet Palette',price:10,min_level:1,wallColor:'sakura',floorColor:'pearl_terrazzo',rugColor:'lilac_mist',swatches:['#EBD0DA','#CBE2DA','#DCE8F4','#EFE4BF'],desc:'Unlocks soft Sakura, Seafoam, Cloud Blue & Vanilla swatches.'},
+ {id:'pack_academy',name:'Royal Academy Palette',price:14,min_level:1,wallColor:'emerald',floorColor:'mahogany',rugColor:'gold_ochre',swatches:['#2B5B4E','#3B4268','#7C3F44','#593425'],desc:'Unlocks Emerald, Royal Indigo, Burgundy & Mahogany swatches.'},
+ {id:'pack_nordic',name:'Nordic Studio Palette',price:12,min_level:2,wallColor:'oat_linen',floorColor:'birch',rugColor:'mist_grey',swatches:['#E2DACB','#C8CDD3','#D6CBB8','#8B9BA8'],desc:'Unlocks Oat Linen, Mist Grey, Birch & Nordic Slate swatches.'}
+];
+export const SHOP_COLOR_PACKS_BY_ID=new Map(SHOP_COLOR_PACKS.map(p=>[p.id,p]));
+
 export const WALL_COLOR_CHOICES=[
  ['cream','Warm Cream','#D4C4AA'],
  ['sage','Sage Mist','#B6CBB7'],
@@ -197,7 +217,19 @@ export const WALL_COLOR_CHOICES=[
  ['slate','Slate','#99A7B6'],
  ['forest','Forest','#6A8B78'],
  ['navy','Navy','#28375E'],
- ['charcoal','Charcoal','#4B5563']
+ ['charcoal','Charcoal','#4B5563'],
+ // Pack: Pastel Sorbet
+ ['sakura','Sakura','#EBD0DA','pack_pastel'],
+ ['seafoam','Seafoam','#CBE2DA','pack_pastel'],
+ ['cloud_blue','Cloud Blue','#DCE8F4','pack_pastel'],
+ ['vanilla','Vanilla','#EFE4BF','pack_pastel'],
+ // Pack: Royal Academy
+ ['emerald','Emerald','#2B5B4E','pack_academy'],
+ ['royal_indigo','Royal Indigo','#3B4268','pack_academy'],
+ ['burgundy','Burgundy','#7C3F44','pack_academy'],
+ // Pack: Nordic Studio
+ ['oat_linen','Oat Linen','#E2DACB','pack_nordic'],
+ ['mist_grey','Mist Grey','#C8CDD3','pack_nordic']
 ];
 export const WALL_COLOR_HEX=Object.fromEntries(WALL_COLOR_CHOICES.map(([id,,hex])=>[id,hex]));
 
@@ -206,8 +238,18 @@ export const FLOOR_DESIGN_CHOICES=[
  ['checkered_tile','Checkered Tile'],
  ['honey_herringbone','Herringbone'],
  ['beige_stone','Stone Slab'],
- ['terrazzo','Terrazzo']
+ ['terrazzo','Terrazzo'],
+ ['epoxy_lab','Epoxy Lab'],
+ ['slate_mosaic','Slate Mosaic'],
+ ['chevron_parquet','Chevron Parquet']
 ];
+export const SHOP_FLOOR_DESIGNS=[
+ {id:'epoxy_lab',name:'Chemical Epoxy Floor',price:12,min_level:1,previewHex:'#8B9CA8',desc:'Smooth school-grade chemical-resistant epoxy floor.'},
+ {id:'slate_mosaic',name:'Slate Diamond Mosaic',price:16,min_level:1,previewHex:'#7F8C96',desc:'Refined stone mosaic grid with contrasting corner diamonds.'},
+ {id:'chevron_parquet',name:'Chevron Wood Parquet',price:18,min_level:2,previewHex:'#B58250',desc:'Warm angled chevron hardwood parquet flooring.'}
+];
+export const SHOP_FLOOR_DESIGNS_BY_ID=new Map(SHOP_FLOOR_DESIGNS.map(d=>[d.id,d]));
+
 export const FLOOR_COLOR_CHOICES=[
  ['warm_oak','Warm Oak','#9D683A'],
  ['honey_pine','Honey Pine','#C29158'],
@@ -220,7 +262,13 @@ export const FLOOR_COLOR_CHOICES=[
  ['sage_stone','Sage Stone','#9BB09E'],
  ['blush','Blush Terrazzo','#D8B8BC'],
  ['sky','Sky Tile','#96B7CE'],
- ['espresso','Espresso','#4C382B']
+ ['espresso','Espresso','#4C382B'],
+ // Pack: Pastel Sorbet
+ ['pearl_terrazzo','Pearl','#E7E3DC','pack_pastel'],
+ // Pack: Royal Academy
+ ['mahogany','Mahogany','#593425','pack_academy'],
+ // Pack: Nordic Studio
+ ['birch','Birch','#D6CBB8','pack_nordic']
 ];
 export const FLOOR_COLOR_HEX=Object.fromEntries(FLOOR_COLOR_CHOICES.map(([id,,hex])=>[id,hex]));
 
@@ -242,9 +290,39 @@ export const RUG_COLOR_CHOICES=[
  ['coral','Coral','#D97762'],
  ['indigo','Indigo','#5B6E9E'],
  ['olive','Olive','#899964'],
- ['berry','Berry','#9F5870']
+ ['berry','Berry','#9F5870'],
+ // Pack: Pastel Sorbet
+ ['lilac_mist','Lilac Mist','#C7B7DE','pack_pastel'],
+ // Pack: Royal Academy
+ ['gold_ochre','Gold Ochre','#C69B42','pack_academy'],
+ // Pack: Nordic Studio
+ ['mist_grey','Mist Grey','#8B9BA8','pack_nordic']
 ];
 export const RUG_COLOR_HEX=Object.fromEntries(RUG_COLOR_CHOICES.map(([id,,hex])=>[id,hex]));
+
+export const LIMITED_GIFT_ITEM_IDS=[
+ 'lim_gold_burner','lim_crystal_flask','lim_aurora_easel','lim_brass_scope','lim_laurel_crown'
+];
+export const LIMITED_GIFT_ITEM_SET=new Set(LIMITED_GIFT_ITEM_IDS);
+
+export const DAILY_GIFT_BOX_POOL={
+ limitedChancePct:10,
+ basic:[
+  {id:'gb_test_tube',kind:'item',itemId:'gift_test_tube',variantId:'gift_test_tube_1',title:'Test Tube Stand',subtitle:'Basic lab glassware collectible for your bench or shelf!'},
+  {id:'gb_stationery',kind:'item',itemId:'gift_stationery',variantId:'gift_stationery_1',title:'Lab Stationery Set',subtitle:'Handy reagent bottles, notebook & pen set for your lab!'},
+  {id:'gb_beaker',kind:'item',itemId:'f02',variantId:'f02_1',title:'Beaker & Cylinder Set',subtitle:'Clean starter beaker set added to your lab & apparatus cupboard!'},
+  {id:'gb_exp_5',kind:'exp',amount:5,title:'+5 Bonus EXP',subtitle:'Extra experience to help you level up faster!'},
+  {id:'gb_coins_5',kind:'coins',amount:5,title:'+5 CHEM Coins',subtitle:'Bonus coins to spend in the Lab Shop!'},
+  {id:'gb_reagents',kind:'materials',materials:{mat_distilled:2,mat_salt_mix:2},title:'Starter Reagent Pack',subtitle:'2× Distilled Water & 2× Metal Salt Samples!'}
+ ],
+ limited:[
+  {id:'lim_gold_burner',kind:'item',itemId:'lim_gold_burner',variantId:'lim_gold_burner_1',title:'24K Gold & Sapphire Burner',subtitle:'Special Limited Edition (10% Drop) — not sold in Shop!'},
+  {id:'lim_crystal_flask',kind:'item',itemId:'lim_crystal_flask',variantId:'lim_crystal_flask_1',title:'Starlight Prism Flask Set',subtitle:'Special Limited Edition (10% Drop) — not sold in Shop!'},
+  {id:'lim_aurora_easel',kind:'item',itemId:'lim_aurora_easel',variantId:'lim_aurora_easel_1',title:'Aurora Gold Periodic Easel',subtitle:'Special Limited Edition (10% Drop) — not sold in Shop!'},
+  {id:'lim_brass_scope',kind:'item',itemId:'lim_brass_scope',variantId:'lim_brass_scope_1',title:'Imperial Rose-Gold Microscope',subtitle:'Special Limited Edition (10% Drop) — not sold in Shop!'},
+  {id:'lim_laurel_crown',kind:'item',itemId:'lim_laurel_crown',variantId:'lim_laurel_crown_1',title:'Royal Alchemist Crown',subtitle:'Special Limited Edition Headwear (10% Drop) — not sold in Shop!'}
+ ]
+};
 
 export const WALL_STYLE_CHOICES=[
  ['cream_plaster','Cream Plaster','#E5D7BF'],

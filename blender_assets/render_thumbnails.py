@@ -208,6 +208,8 @@ def main():
 
         for variant in item.get('variants', []):
             out_file = OUT_DIR / f"{item['item_id']}_{variant['variant_id']}.png"
+            if os.environ.get('ONLY_MISSING') == '1' and out_file.exists() and out_file.stat().st_size > 500:
+                continue
             apply_variant_overrides(variant.get('variantMaterialOverrides', {}))
             bpy.context.scene.render.filepath = str(out_file)
             bpy.ops.render.render(write_still=True)

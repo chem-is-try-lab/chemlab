@@ -39,7 +39,7 @@ CREATE UNIQUE INDEX one_free_per_item ON inventory(student_id,item_id) WHERE sou
 CREATE TRIGGER grant_check BEFORE INSERT ON inventory BEGIN
  SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM catalog_items c WHERE c.item_id=NEW.item_id AND
  ((NEW.source='free' AND c.is_free=1) OR (NEW.source='seed' AND c.kind='starter') OR
- (NEW.source='buy' AND c.price>0) OR (NEW.source='gift' AND c.kind='skill')))
+ (NEW.source='buy' AND c.price>0) OR (NEW.source='gift' AND c.kind IN ('skill','furniture','wear'))))
  THEN RAISE(ABORT,'SOURCE') END;
  SELECT CASE WHEN NEW.source='free' AND (SELECT free_items_claimed FROM students WHERE id=NEW.student_id)>=2
  THEN RAISE(ABORT,'FREE_LIMIT') END;

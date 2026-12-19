@@ -70,21 +70,70 @@ export async function provisionClassroom(db, { now = Math.floor(Date.now() / 100
     for (const acc of hashed) {
       const stuRes = insertStudent.run(acc.username, acc.hash, acc.displayName, acc.role);
       const studentId = Number(stuRes.lastInsertRowid);
-      const invRes = insertSeedBench.run(studentId, now);
-      const invId = Number(invRes.lastInsertRowid);
-      const tapRes = insertSeedTap.run(studentId, now);
-      const tapInvId = Number(tapRes.lastInsertRowid);
-      const cupRes = insertSeedCupboard.run(studentId, now);
-      const cupInvId = Number(cupRes.lastInsertRowid);
-      const stoolRes = insertSeedStool.run(studentId, now);
-      const stoolInvId = Number(stoolRes.lastInsertRowid);
-      const initialPlacements = [
-        { id: invId, item_id: 'bench', variant_id: 'bench_1', x: 4, z: 3, rotation: 0, w: 2, d: 1 },
-        { id: stoolInvId, item_id: 'stool', variant_id: 'stool_1', x: 4.5, z: 4.1, rotation: 180, w: 1, d: 1 },
-        { id: tapInvId, item_id: 'tap', variant_id: 'tap_1', x: 7.2, z: 0.5, rotation: 0, w: 1, d: 1 },
-        { id: cupInvId, item_id: 'cupboard', variant_id: 'cupboard_1', x: 0.85, z: 0.3, rotation: 0, w: 2, d: 1 }
-      ];
-      insertLayout.run(studentId, JSON.stringify(initialPlacements), now);
+      if (acc.role === 'teacher') {
+        const invRes = insertSeedBench.run(studentId, now);
+        const invId = Number(invRes.lastInsertRowid);
+        const tapRes = insertSeedTap.run(studentId, now);
+        const tapInvId = Number(tapRes.lastInsertRowid);
+        const cupRes = insertSeedCupboard.run(studentId, now);
+        const cupInvId = Number(cupRes.lastInsertRowid);
+        const stoolRes = insertSeedStool.run(studentId, now);
+        const stoolInvId = Number(stoolRes.lastInsertRowid);
+        const grantGift = db.prepare(
+          "INSERT INTO inventory(student_id, item_id, variant_id, source, acquired_at) VALUES(?, ?, ?, 'gift', ?)"
+        );
+        const bench2Id = Number(grantGift.run(studentId, 'bench_extra', 'bench_extra_4', now).lastInsertRowid);
+        const hoodId = Number(grantGift.run(studentId, 'hood', 'hood_1', now).lastInsertRowid);
+        const easelId = Number(grantGift.run(studentId, 'f08', 'f08_3', now).lastInsertRowid);
+        const tubeId = Number(grantGift.run(studentId, 'f03', 'f03_1', now).lastInsertRowid);
+        const teacherPlacements = [
+          { id: invId, item_id: 'bench', variant_id: 'bench_1', x: 5.0, z: 2.3, rotation: 0, w: 2, d: 1 },
+          { id: stoolInvId, item_id: 'stool', variant_id: 'stool_1', x: 5.5, z: 3.45, rotation: 180, w: 1, d: 1 },
+          { id: bench2Id, item_id: 'bench_extra', variant_id: 'bench_extra_4', x: 4.9, z: 5.9, rotation: 0, w: 2, d: 1 },
+          { id: tapInvId, item_id: 'tap', variant_id: 'tap_1', x: 9.8, z: 0.55, rotation: 0, w: 1, d: 1 },
+          { id: cupInvId, item_id: 'cupboard', variant_id: 'cupboard_1', x: 0.55, z: 0.35, rotation: 0, w: 2, d: 1 },
+          { id: hoodId, item_id: 'hood', variant_id: 'hood_1', x: 0.45, z: 4.2, rotation: 90, w: 1, d: 3 },
+          { id: easelId, item_id: 'f08', variant_id: 'f08_3', x: 10.2, z: 4.4, rotation: 270, w: 1, d: 2 },
+          { id: tubeId, item_id: 'f03', variant_id: 'f03_1', x: 5.2, z: 2.3, rotation: 0, w: 1, d: 1, layer: 'surface', hostId: invId }
+        ];
+        const teacherShell = {
+          starterStyle: 'school_lab',
+          styleChosen: true,
+          wallStyle: 'school_tile',
+          wallColor: 'sage',
+          floorStyle: 'epoxy_lab',
+          floorColor: 'slate',
+          wallArt: 'periodic_classic',
+          rugStyle: 'none',
+          roomSize: 'expanded',
+          roomShape: 'square',
+          unlockedSizes: ['standard', 'expanded'],
+          unlockedShapes: ['square'],
+          unlockedWallDesigns: ['school_tile'],
+          unlockedFloorDesigns: ['epoxy_lab'],
+          unlockedColorPacks: []
+        };
+        db.prepare(
+          'INSERT INTO lab_layouts(student_id, revision, theme_id, placements, shell_style, updated_at) VALUES(?, 0, NULL, ?, ?, ?)'
+        ).run(studentId, JSON.stringify(teacherPlacements), JSON.stringify(teacherShell), now);
+        db.prepare('UPDATE students SET level = 5 WHERE id = ?').run(studentId);
+      } else {
+        const invRes = insertSeedBench.run(studentId, now);
+        const invId = Number(invRes.lastInsertRowid);
+        const tapRes = insertSeedTap.run(studentId, now);
+        const tapInvId = Number(tapRes.lastInsertRowid);
+        const cupRes = insertSeedCupboard.run(studentId, now);
+        const cupInvId = Number(cupRes.lastInsertRowid);
+        const stoolRes = insertSeedStool.run(studentId, now);
+        const stoolInvId = Number(stoolRes.lastInsertRowid);
+        const initialPlacements = [
+          { id: invId, item_id: 'bench', variant_id: 'bench_1', x: 4, z: 3, rotation: 0, w: 2, d: 1 },
+          { id: stoolInvId, item_id: 'stool', variant_id: 'stool_1', x: 4.5, z: 4.1, rotation: 180, w: 1, d: 1 },
+          { id: tapInvId, item_id: 'tap', variant_id: 'tap_1', x: 7.2, z: 0.5, rotation: 0, w: 1, d: 1 },
+          { id: cupInvId, item_id: 'cupboard', variant_id: 'cupboard_1', x: 0.85, z: 0.3, rotation: 0, w: 2, d: 1 }
+        ];
+        insertLayout.run(studentId, JSON.stringify(initialPlacements), now);
+      }
       for (const appId of STARTER_PACK.apparatus) {
         insertApparatus.run(studentId, appId);
       }

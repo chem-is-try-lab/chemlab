@@ -161,6 +161,27 @@ export function loadMcqBank({ mcqBankDir, nativeBankFile, figuresDir } = {}) {
     figuresDir: existsSync(figsDir) ? figsDir : null,
     size: byId.size,
     allIds: [...byId.keys()],
+    listAllForTeacher() {
+      return allPool.map((rec) => ({
+        qid: rec.qid,
+        id: rec.id,
+        kind: rec.kind,
+        verified: true,
+        paperLabel: rec.paperLabel,
+        sourceLabel: rec.sourceLabel,
+        source: rec.source,
+        stem: rec.stem,
+        context: rec.context,
+        table: rec.table,
+        statements: rec.statements,
+        assertionReason: rec.assertionReason,
+        choices: rec.choices,
+        figures: rec.figureUrls,
+        choiceFigures: rec.choiceFigureUrls,
+        answer: rec.answer,
+        hints: rec.hints
+      }));
+    },
     getById(id) {
       const cleanId = String(id || '').startsWith(MCQ_PREFIX)
         ? String(id).slice(MCQ_PREFIX.length)

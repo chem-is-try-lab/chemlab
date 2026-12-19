@@ -5,9 +5,13 @@ import {
   APPARATUS_IDS,
   EXTRA_BENCH_TIERS,
   FREE_CLAIM_LIMIT,
-  STYLE_PACKAGE_SWITCH_PRICE,
+  LIMITED_GIFT_ITEM_SET,
   ROOM_SIZE_BY_ID,
   ROOM_SHAPE_BY_ID,
+  SHOP_COLOR_PACKS_BY_ID,
+  SHOP_FLOOR_DESIGNS_BY_ID,
+  SHOP_WALL_DESIGNS_BY_ID,
+  STYLE_PACKAGE_SWITCH_PRICE,
   getRoomDimensions
 } from '../../config/gameConfig.js';
 import { STARTER_LABS_BY_ID } from '../../config/starterLabs.js';
@@ -47,6 +51,7 @@ export default async function labRoutes(fastify) {
         heightTier: i.height_tier,
         slot: i.slot,
         glbUrl: i.glb_url,
+        limitedOnly: LIMITED_GIFT_ITEM_SET.has(i.item_id),
         variants: byItem.get(i.item_id) || []
       }))
     };
@@ -168,6 +173,9 @@ export default async function labRoutes(fastify) {
         if (!cat || cat.price <= 0 || cat.kind === 'starter') {
           throw new ApiError(422, 'INVALID_CATALOG_ITEM');
         }
+        if (LIMITED_GIFT_ITEM_SET.has(cat.item_id)) {
+          throw new ApiError(403, 'LIMITED_GIFT_ONLY');
+        }
 
         const stu = db.prepare('SELECT level, tokens FROM students WHERE id = ?').get(auth.user.id);
         let requiredLevel = cat.min_level;
@@ -278,6 +286,9 @@ export default async function labRoutes(fastify) {
         const prevShell = JSON.parse(current.shell_style || '{}');
         const unlockedSizes = [...new Set(['standard', ...(prevShell.unlockedSizes || [])])];
         const unlockedShapes = [...new Set(['square', ...(prevShell.unlockedShapes || [])])];
+        const unlockedWallDesigns = [...new Set(prevShell.unlockedWallDesigns || [])];
+        const unlockedFloorDesigns = [...new Set(prevShell.unlockedFloorDesigns || [])];
+        const unlockedColorPacks = [...new Set(prevShell.unlockedColorPacks || [])];
 
         let mergedShell = prevShell;
         if (shell_style !== undefined) {
@@ -288,6 +299,9 @@ export default async function labRoutes(fastify) {
             cleanShell.starterStyle !== (prevShell.starterStyle || 'classic')
           ) {
             throw new ApiError(409, 'STYLE_SWITCH_REQUIRES_UPGRADE', { price: STYLE_PACKAGE_SWITCH_PRICE });
+          }
+          if (cleanShell.starterStyle === 'school_lab' && auth.user.role !== 'teacher') {
+            throw new ApiError(403, 'TEACHER_ONLY');
           }
           const reqSize = cleanShell.roomSize ?? prevShell.roomSize ?? 'standard';
           const reqShape = cleanShell.roomShape ?? prevShell.roomShape ?? 'square';
@@ -303,7 +317,10 @@ export default async function labRoutes(fastify) {
             roomSize: reqSize,
             roomShape: reqShape,
             unlockedSizes,
-            unlockedShapes
+            unlockedShapes,
+            unlockedWallDesigns,
+            unlockedFloorDesigns,
+            unlockedColorPacks
           };
         }
 
@@ -331,8 +348,8 @@ export default async function labRoutes(fastify) {
 
   fastify.post('/me/room-upgrade', async (req, reply) => {
     const auth = authenticate(fastify.db, req);
-    assertAllowedFields(req.body, ['type', 'value']);
-    const { type, value } = req.body;
+    assertAllowedFields(req.body, ['type', 'value', 'benchVariantId', 'cupboardVariantId']);
+    const { type, value, benchVariantId, cupboardVariantId } = req.body;
     if (typeof type !== 'string' || typeof value !== 'string') {
       throw new ApiError(400, 'INVALID_UPGRADE');
     }
@@ -399,14 +416,32 @@ export default async function labRoutes(fastify) {
         let nextShell = {
           ...prevShell,
           unlockedSizes: [...new Set(['standard', ...(prevShell.unlockedSizes || [])])],
-          unlockedShapes: [...new Set(['square', ...(prevShell.unlockedShapes || [])])]
+          unlockedShapes: [...new Set(['square', ...(prevShell.unlockedShapes || [])])],
+          unlockedWallDesigns: [...new Set(prevShell.unlockedWallDesigns || [])],
+          unlockedFloorDesigns: [...new Set(prevShell.unlockedFloorDesigns || [])],
+          unlockedColorPacks: [...new Set(prevShell.unlockedColorPacks || [])]
         };
         let nextPlacements = JSON.parse(layout.placements || '[]');
         let nextThemeId = layout.theme_id;
         let price = 0;
 
         if (type === 'style_package') {
-          const st = STARTER_LABS_BY_ID.get(value);
+          let st = STARTER_LABS_BY_ID.get(value);
+          if (value === 'school_lab') {
+            if (auth.user.role !== 'teacher') throw new ApiError(403, 'TEACHER_ONLY');
+            st = {
+              id: 'school_lab',
+              shell_style: {
+                starterStyle: 'school_lab',
+                wallStyle: 'school_tile',
+                wallColor: 'sage',
+                floorStyle: 'epoxy_lab',
+                floorColor: 'slate',
+                wallArt: 'periodic_classic',
+                rugStyle: 'none'
+              }
+            };
+          }
           if (!st) throw new ApiError(422, 'INVALID_SHELL_STYLE');
           const alreadyChosen = prevShell.styleChosen === true;
           const isSame = (prevShell.starterStyle || 'classic') === value;
@@ -417,11 +452,31 @@ export default async function labRoutes(fastify) {
             db.prepare('INSERT INTO ledger(student_id, event, dt, dx, created_at) VALUES(?, ?, ?, 0, ?)')
               .run(auth.user.id, `style_pkg:${value}:${now}:${key}`, -price, now);
           }
+
+          // Allow picking starter Bench & Cupboard variant styles at game start (or when switching packages)
+          const applyStarterVariant = (itemId, reqVarId) => {
+            if (!reqVarId || typeof reqVarId !== 'string') return;
+            const okVar = db.prepare('SELECT variant_id FROM item_variants WHERE item_id = ? AND variant_id = ?').get(itemId, reqVarId);
+            if (!okVar) return;
+            const seedInv = db.prepare("SELECT id FROM inventory WHERE student_id = ? AND item_id = ? ORDER BY id ASC LIMIT 1").get(auth.user.id, itemId);
+            if (seedInv) {
+              db.prepare('UPDATE inventory SET variant_id = ? WHERE id = ?').run(reqVarId, seedInv.id);
+              for (const p of nextPlacements) {
+                if (p.id === seedInv.id || (p.item_id === itemId && (!p.layer || p.layer === 'floor'))) {
+                  p.variant_id = reqVarId;
+                  break;
+                }
+              }
+            }
+          };
+          applyStarterVariant('bench', benchVariantId);
+          applyStarterVariant('cupboard', cupboardVariantId);
+
           nextShell = {
             ...nextShell,
             ...st.shell_style,
-            wallColor: null,
-            floorColor: null,
+            wallColor: value === 'school_lab' ? 'sage' : null,
+            floorColor: value === 'school_lab' ? 'slate' : null,
             rugColor: null,
             backdropPose: null,
             rugPose: null,
@@ -429,6 +484,50 @@ export default async function labRoutes(fastify) {
             starterStyle: value,
             styleChosen: true
           };
+          nextThemeId = null;
+        } else if (type === 'wall_design') {
+          const def = SHOP_WALL_DESIGNS_BY_ID.get(value);
+          if (!def) throw new ApiError(422, 'INVALID_SHELL_STYLE');
+          if (!nextShell.unlockedWallDesigns.includes(value)) {
+            if (stu.level < def.min_level) throw new ApiError(409, 'LEVEL_TOO_LOW', { min_level: def.min_level });
+            price = def.price;
+            const updTok = db.prepare('UPDATE students SET tokens = tokens - ? WHERE id = ? AND tokens >= ?').run(price, auth.user.id, price);
+            if (Number(updTok.changes) !== 1) throw new ApiError(409, 'INSUFFICIENT_TOKENS');
+            db.prepare('INSERT INTO ledger(student_id, event, dt, dx, created_at) VALUES(?, ?, ?, 0, ?)')
+              .run(auth.user.id, `wall_design:${value}`, -price, now);
+            nextShell.unlockedWallDesigns.push(value);
+          }
+          nextShell.wallStyle = value;
+          nextThemeId = null;
+        } else if (type === 'floor_design') {
+          const def = SHOP_FLOOR_DESIGNS_BY_ID.get(value);
+          if (!def) throw new ApiError(422, 'INVALID_SHELL_STYLE');
+          if (!nextShell.unlockedFloorDesigns.includes(value)) {
+            if (stu.level < def.min_level) throw new ApiError(409, 'LEVEL_TOO_LOW', { min_level: def.min_level });
+            price = def.price;
+            const updTok = db.prepare('UPDATE students SET tokens = tokens - ? WHERE id = ? AND tokens >= ?').run(price, auth.user.id, price);
+            if (Number(updTok.changes) !== 1) throw new ApiError(409, 'INSUFFICIENT_TOKENS');
+            db.prepare('INSERT INTO ledger(student_id, event, dt, dx, created_at) VALUES(?, ?, ?, 0, ?)')
+              .run(auth.user.id, `floor_design:${value}`, -price, now);
+            nextShell.unlockedFloorDesigns.push(value);
+          }
+          nextShell.floorStyle = value;
+          nextThemeId = null;
+        } else if (type === 'color_pack') {
+          const def = SHOP_COLOR_PACKS_BY_ID.get(value);
+          if (!def) throw new ApiError(422, 'INVALID_SHELL_STYLE');
+          if (!nextShell.unlockedColorPacks.includes(value)) {
+            if (stu.level < def.min_level) throw new ApiError(409, 'LEVEL_TOO_LOW', { min_level: def.min_level });
+            price = def.price;
+            const updTok = db.prepare('UPDATE students SET tokens = tokens - ? WHERE id = ? AND tokens >= ?').run(price, auth.user.id, price);
+            if (Number(updTok.changes) !== 1) throw new ApiError(409, 'INSUFFICIENT_TOKENS');
+            db.prepare('INSERT INTO ledger(student_id, event, dt, dx, created_at) VALUES(?, ?, ?, 0, ?)')
+              .run(auth.user.id, `color_pack:${value}`, -price, now);
+            nextShell.unlockedColorPacks.push(value);
+          }
+          nextShell.wallColor = def.wallColor;
+          nextShell.floorColor = def.floorColor;
+          nextShell.rugColor = def.rugColor;
           nextThemeId = null;
         } else if (type === 'room_size') {
           const tier = ROOM_SIZE_BY_ID.get(value);

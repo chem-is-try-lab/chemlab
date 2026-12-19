@@ -850,3 +850,175 @@ test('Starter bench stool, individual propPoses persistence, and X-Edge-Secret g
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('Teacher Q&A Bank, School Lab, Starter Bench/Cupboard Variants, Shop Textures & Colour Packs, and Daily Gift Box (90/10)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'chemlab-v12-'));
+  const dbPath = join(dir, 'class.sqlite');
+  const qPath = join(dir, 'questions.json');
+  writeFileSync(qPath, readFileSync('data/questions_sample.json', 'utf8'));
+  const nowSec = Math.floor(Date.UTC(2027, 2, 10, 4, 0, 0) / 1000);
+  const db = openDatabase(dbPath);
+  const accounts = await provisionClassroom(db, { now: nowSec, studentCount: 3 });
+  const teacherCred = accounts.find((a) => a.role === 'teacher');
+
+  let rollValue = 5;
+  const app = await buildApp({
+    db,
+    questionDbPath: qPath,
+    now: () => nowSec,
+    giftRollFn: () => rollValue,
+    quiet: true
+  });
+
+  try {
+    const teacher = await loginAndActivate(app, teacherCred.username, teacherCred.password, 'TeacherPass2027!');
+    const s1 = await loginAndActivate(app, 'student01', 'student01', 'StudentPass01!');
+    const s2 = await loginAndActivate(app, 'student02', 'student02', 'StudentPass02!');
+
+    // 1. Teacher Q&A Bank: 200 for teacher with 255 HKDSE + answers + hints + concepts; 403 for student
+    const tBankRes = await app.inject({
+      method: 'GET',
+      url: '/api/v1/teacher/question-bank',
+      headers: { cookie: teacher.cookie }
+    });
+    assert.equal(tBankRes.statusCode, 200, tBankRes.body);
+    const tBank = tBankRes.json();
+    assert.equal(tBank.summary.hkdseTotal, 255);
+    assert.ok(tBank.hkdse.every((q) => Boolean(q.answer) && Array.isArray(q.hints)));
+    assert.ok(tBank.concepts.length > 0);
+    assert.ok(tBank.concepts.every((q) => Boolean(q.answer)));
+
+    const sBankRes = await app.inject({
+      method: 'GET',
+      url: '/api/v1/teacher/question-bank',
+      headers: { cookie: s1.cookie }
+    });
+    assert.equal(sBankRes.statusCode, 403);
+    assert.equal(sBankRes.json().error.code, 'TEACHER_ONLY');
+
+    // 2. Teacher provisions with authentic school_lab (12x12 expanded) and movable furniture
+    const tLabRes = await app.inject({ method: 'GET', url: '/api/v1/me/lab', headers: { cookie: teacher.cookie } });
+    assert.equal(tLabRes.statusCode, 200);
+    const tLab = tLabRes.json();
+    assert.equal(tLab.shell_style.starterStyle, 'school_lab');
+    assert.equal(tLab.shell_style.roomSize, 'expanded');
+    for (const coreId of ['bench', 'cupboard', 'tap', 'stool']) {
+      assert.ok(tLab.placements.some((p) => p.item_id === coreId), `teacher school_lab should include movable ${coreId}`);
+    }
+    const movedPlacements = tLab.placements.map((p) =>
+      p.item_id === 'stool' ? { ...p, x: 5, z: 7 } : p
+    );
+    const tSave = await app.inject({
+      method: 'PUT',
+      url: '/api/v1/me/lab',
+      headers: teacher.headers(),
+      payload: {
+        revision: tLab.revision,
+        theme_id: tLab.theme_id ?? null,
+        placements: movedPlacements,
+        shell_style: tLab.shell_style
+      }
+    });
+    assert.equal(tSave.statusCode, 200, tSave.body);
+
+    // 3. Student chooses starter style package with custom Bench & Cupboard variants
+    const pkgRes = await app.inject({
+      method: 'POST',
+      url: '/api/v1/me/room-upgrade',
+      headers: s1.headers(),
+      payload: {
+        type: 'style_package',
+        value: 'greenhouse',
+        benchVariantId: 'bench_3',
+        cupboardVariantId: 'cupboard_4'
+      }
+    });
+    assert.equal(pkgRes.statusCode, 200, pkgRes.body);
+    const pkg = pkgRes.json();
+    assert.equal(pkg.shell_style.starterStyle, 'greenhouse');
+    assert.equal(pkg.placements.find((p) => p.item_id === 'bench')?.variant_id, 'bench_3');
+    assert.equal(pkg.placements.find((p) => p.item_id === 'cupboard')?.variant_id, 'cupboard_4');
+    const s1Inv = (await app.inject({ method: 'GET', url: '/api/v1/me/inventory', headers: { cookie: s1.cookie } })).json().items;
+    assert.equal(s1Inv.find((i) => i.item_id === 'bench')?.variant_id, 'bench_3');
+    assert.equal(s1Inv.find((i) => i.item_id === 'cupboard')?.variant_id, 'cupboard_4');
+
+    // Non-teacher cannot switch to school_lab
+    const forbidSchool = await app.inject({
+      method: 'POST',
+      url: '/api/v1/me/room-upgrade',
+      headers: s1.headers(),
+      payload: { type: 'style_package', value: 'school_lab' }
+    });
+    assert.equal(forbidSchool.statusCode, 403);
+
+    // 4. Shop decoration upgrades: wall_design, floor_design, color_pack
+    const s1Id = db.prepare('SELECT id FROM students WHERE username = ?').get('student01').id;
+    creditStudent(db, s1Id, 'test:decor_seed', 500, 1200, nowSec);
+
+    const wRes = await app.inject({
+      method: 'POST',
+      url: '/api/v1/me/room-upgrade',
+      headers: s1.headers(),
+      payload: { type: 'wall_design', value: 'hex_lab_tile' }
+    });
+    assert.equal(wRes.statusCode, 200, wRes.body);
+    assert.ok(wRes.json().shell_style.unlockedWallDesigns.includes('hex_lab_tile'));
+    assert.equal(wRes.json().shell_style.wallStyle, 'hex_lab_tile');
+
+    const fRes = await app.inject({
+      method: 'POST',
+      url: '/api/v1/me/room-upgrade',
+      headers: s1.headers(),
+      payload: { type: 'floor_design', value: 'epoxy_lab' }
+    });
+    assert.equal(fRes.statusCode, 200, fRes.body);
+    assert.ok(fRes.json().shell_style.unlockedFloorDesigns.includes('epoxy_lab'));
+    assert.equal(fRes.json().shell_style.floorStyle, 'epoxy_lab');
+
+    const pRes = await app.inject({
+      method: 'POST',
+      url: '/api/v1/me/room-upgrade',
+      headers: s1.headers(),
+      payload: { type: 'color_pack', value: 'pack_academy' }
+    });
+    assert.equal(pRes.statusCode, 200, pRes.body);
+    assert.ok(pRes.json().shell_style.unlockedColorPacks.includes('pack_academy'));
+
+    // 5. Daily Gift Box: 10% Limited-Edition drop vs 90% Basic drop, and Shop blocks buying Limited items
+    rollValue = 5;
+    const limCheckin = await app.inject({
+      method: 'POST',
+      url: '/api/v1/me/checkins',
+      headers: s1.headers(),
+      payload: {}
+    });
+    assert.equal(limCheckin.statusCode, 201, limCheckin.body);
+    const limGb = limCheckin.json().giftBox;
+    assert.equal(limGb.rarity, 'limited');
+    assert.ok(limGb.itemId);
+    const s1InvAfter = (await app.inject({ method: 'GET', url: '/api/v1/me/inventory', headers: { cookie: s1.cookie } })).json().items;
+    assert.ok(s1InvAfter.some((i) => i.item_id === limGb.itemId && i.source === 'gift'));
+
+    const buyLimited = await app.inject({
+      method: 'POST',
+      url: '/api/v1/me/purchases',
+      headers: s1.headers(),
+      payload: { item_id: 'lim_gold_burner', variant_id: 'lim_gold_burner_1' }
+    });
+    assert.equal(buyLimited.statusCode, 403);
+    assert.equal(buyLimited.json().error.code, 'LIMITED_GIFT_ONLY');
+
+    rollValue = 50;
+    const basicCheckin = await app.inject({
+      method: 'POST',
+      url: '/api/v1/me/checkins',
+      headers: s2.headers(),
+      payload: {}
+    });
+    assert.equal(basicCheckin.statusCode, 201, basicCheckin.body);
+    assert.equal(basicCheckin.json().giftBox.rarity, 'basic');
+  } finally {
+    await app.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
