@@ -128,3 +128,12 @@ git revert <commit-sha>
   - `node --test tests/gameplay.test.js tests/server.test.js tests/stage08.test.js`: **13/13 PASS** (includes `06:00 HKT` rollover, `f06` non-washable stay-clean + `Gravity Filtration` `dirtyCount = 2`, `1/day` non-repeating practice, `greet` `+10/+15 EXP`, and `challenge-owner` → `accept` → `answer` `+8 CHEM coins / +14 EXP`).
   - Live demo DB `/tmp/chemlab_demo/class.sqlite`: `user_version = 10`, `foreign_key_check = []`, `free_items = ['f02','filter_set']`, `dirty_non_wash = 0`, `lab_challenges_ok = true`.
   - Browser audit (`http://127.0.0.1:3100/`, `1440×900` & `1024×768`): `0` console errors, `0` failed requests/`CSRF_INVALID`, `0` broken images, `0` emojis; visually inspected `v10_1`–`v10_7` confirming hexagonal CHEM coin logo, zero `Videos`/`X-Ray`, non-overlapping `1440×900` & `1024×768` top stacks, 360° rear cutaway view, one-click bench relocation, Greet + Send Challenge to `Student 03`, `Free 1/2` apparatus shop, and clean 14-dot color swatches.
+- **v11 Free Default-Item Relocation, Separated Design & Colour, Minor Shadows & Non-Blocking 360° Camera** (2026-12-19):
+  - Removed `HIGH_ITEM_NOT_ON_WALL`, added movable `backdropPose` & `rugPose`, separated Design/Texture and Colour Dot pickers for Walls/Floor/Rug, and softened lighting/contact shadows.
+- **v12 Verified ASTRA 6.3 MCQ Assist Bank, Chemicals & Agents Shop Overhaul & Solid Cutaway Camera** (2026-12-20):
+  - `npm run build` (Vite production build): **PASS** (`181ms`, 0 errors).
+  - `npm test` (`tests/check.js`): **PASS**.
+  - `node --test tests/gameplay.test.js tests/server.test.js tests/stage08.test.js`: **15/15 PASS** (`0` failures), verifying:
+    - Zero item transparency/ghosting when walking; solid visibility skip only for hidden cutaway outer walls and dead-end camera-blocking furniture/backdrops.
+    - `"Chemicals and Agents"` category with 9 bespoke chemical SVG previews, anti-overlap grid/button CSS across desktop/iPad/mobile.
+    - `loadMcqBank()` strictly loading all **552 verified keyed questions** (`395` Paper 1A originals + `157` Paper 1B/2 adaptations, `0` drafts/unkeyed/withdrawn), whitelisted `/assets/mcq/*.jpg` figure serving (`200`), private `answers.json`/`hints.json` protection (`404`), Teacher lab prioritizing Paper 1B/2, progressive 2-step prepared hints on failed attempts, fullscreen 2-column MCQ layout with zoom lightbox & source badge, and Daily Practice / Challenge remaining on simple concept questions.

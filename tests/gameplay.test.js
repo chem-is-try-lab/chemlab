@@ -141,8 +141,10 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
       headers: s2.headers(),
       payload: { benchExpId: expId }
     })).json();
-    const qRow2 = db.prepare('SELECT payload FROM experiment_assists ea JOIN questions_sample q ON q.qid = ea.qid AND q.version = ea.version WHERE ea.id = ?').get(assist2.id);
-    const q2 = JSON.parse(qRow2.payload);
+    const aRow2 = db.prepare('SELECT qid, version FROM experiment_assists WHERE id = ?').get(assist2.id);
+    const q2 = aRow2.qid.startsWith('mcq:')
+      ? app.mcqBank.getById(aRow2.qid)
+      : JSON.parse(db.prepare('SELECT payload FROM questions_sample WHERE qid = ? AND version = ?').get(aRow2.qid, aRow2.version).payload);
     const wrongKey2 = Object.keys(q2.choices).find((k) => k !== q2.answer);
 
     const wRes = (await app.inject({
@@ -173,7 +175,11 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
       headers: s3.headers(),
       payload: { benchExpId: expId }
     })).json();
-    const q3 = JSON.parse(db.prepare('SELECT payload FROM experiment_assists ea JOIN questions_sample q ON q.qid = ea.qid AND q.version = ea.version WHERE ea.id = ?').get(assist3.id).payload);
+    const aRow3 = db.prepare('SELECT qid, version FROM experiment_assists WHERE id = ?').get(assist3.id);
+    const q3IsMcq = aRow3.qid.startsWith('mcq:');
+    const q3 = q3IsMcq
+      ? app.mcqBank.getById(aRow3.qid)
+      : JSON.parse(db.prepare('SELECT payload FROM questions_sample WHERE qid = ? AND version = ?').get(aRow3.qid, aRow3.version).payload);
     const firstOk = (await app.inject({
       method: 'POST',
       url: `/api/v1/visits/${visitS3.id}/assist/${assist3.id}/answer`,
@@ -183,15 +189,18 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
     assert.equal(firstOk.correct, true);
     assert.equal(firstOk.mol, 6);
     assert.equal(firstOk.exp, 12);
-    assert.equal(firstOk.phase, 'extension');
-
-    const extOk = (await app.inject({
-      method: 'POST',
-      url: `/api/v1/visits/${visitS3.id}/assist/${assist3.id}/extension`,
-      headers: s3.headers(),
-      payload: { rev: firstOk.rev, text: q3.extension.reference }
-    })).json();
-    assert.ok(extOk.mol >= 1);
+    if (!q3IsMcq) {
+      assert.equal(firstOk.phase, 'extension');
+      const extOk = (await app.inject({
+        method: 'POST',
+        url: `/api/v1/visits/${visitS3.id}/assist/${assist3.id}/extension`,
+        headers: s3.headers(),
+        payload: { rev: firstOk.rev, text: q3.extension.reference }
+      })).json();
+      assert.ok(extOk.mol >= 1);
+    } else {
+      assert.equal(firstOk.phase, 'done');
+    }
 
     // 6. Verify Host Visitor & Assist summary on s1!
     const vLog = (await app.inject({ method: 'GET', url: '/api/v1/me/visitors', headers: { cookie: s1.cookie } })).json();
@@ -278,12 +287,15 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
       payload: { benchExpId: tVisit.lab.experiments[0].id }
     })).json();
     assert.equal(tAssist.isTeacherHost, true);
-    const tq = JSON.parse(db.prepare('SELECT payload FROM experiment_assists ea JOIN questions_sample q ON q.qid = ea.qid AND q.version = ea.version WHERE ea.id = ?').get(tAssist.id).payload);
+    const tAssistRow = db.prepare('SELECT qid, version FROM experiment_assists WHERE id = ?').get(tAssist.id);
+    const tAnswer = tAssistRow.qid.startsWith('mcq:')
+      ? app.mcqBank.getById(tAssistRow.qid).answer
+      : JSON.parse(db.prepare('SELECT payload FROM questions_sample WHERE qid = ? AND version = ?').get(tAssistRow.qid, tAssistRow.version).payload).answer;
     const tAns = (await app.inject({
       method: 'POST',
       url: `/api/v1/visits/${tVisit.id}/assist/${tAssist.id}/answer`,
       headers: s1.headers(),
-      payload: { rev: 0, choice: tq.answer }
+      payload: { rev: 0, choice: tAnswer }
     })).json();
     assert.equal(tAns.mol, 12);
     assert.equal(tAns.exp, 22);
@@ -307,8 +319,11 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
     for (const uname of ['student02', 'student03', 'student04']) {
       const v = (await app.inject({ method: 'POST', url: '/api/v1/visits', headers: s1.headers(), payload: { hostId: ids[uname] } })).json();
       const a = (await app.inject({ method: 'POST', url: `/api/v1/visits/${v.id}/assist`, headers: s1.headers(), payload: { benchExpId: benchIds[uname] } })).json();
-      const q = JSON.parse(db.prepare('SELECT payload FROM experiment_assists ea JOIN questions_sample q ON q.qid = ea.qid AND q.version = ea.version WHERE ea.id = ?').get(a.id).payload);
-      const ans = await app.inject({ method: 'POST', url: `/api/v1/visits/${v.id}/assist/${a.id}/answer`, headers: s1.headers(), payload: { rev: 0, choice: q.answer } });
+      const aRow = db.prepare('SELECT qid, version FROM experiment_assists WHERE id = ?').get(a.id);
+      const aAnswer = aRow.qid.startsWith('mcq:')
+        ? app.mcqBank.getById(aRow.qid).answer
+        : JSON.parse(db.prepare('SELECT payload FROM questions_sample WHERE qid = ? AND version = ?').get(aRow.qid, aRow.version).payload).answer;
+      const ans = await app.inject({ method: 'POST', url: `/api/v1/visits/${v.id}/assist/${a.id}/answer`, headers: s1.headers(), payload: { rev: 0, choice: aAnswer } });
       assert.equal(ans.statusCode, 200);
     }
     // 4th distinct classmate blocked
@@ -512,6 +527,177 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
     });
     assert.equal(switchFree.statusCode, 200);
     assert.equal(switchFree.json().price, 0);
+  } finally {
+    await app.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('free placement of cupboard in room center, separated design+color, and movable backdrop/rug poses', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'chemlab-freeplace-'));
+  const dbPath = join(dir, 'class.sqlite');
+  const qPath = join(dir, 'questions.json');
+  writeFileSync(qPath, readFileSync('data/questions_sample.json', 'utf8'));
+  const nowSec = Math.floor(Date.UTC(2027, 2, 1, 2, 0, 0) / 1000);
+  const db = openDatabase(dbPath);
+  await provisionClassroom(db, { now: nowSec, studentCount: 2 });
+  const app = await buildApp({ db, questionDbPath: qPath, now: () => nowSec, quiet: true });
+  try {
+    const s1 = await loginAndActivate(app, 'student01', 'student01', 'SafeStudent01!Pass');
+    const labRes = await app.inject({ method: 'GET', url: '/api/v1/me/lab', headers: s1.headers() });
+    assert.equal(labRes.statusCode, 200);
+    const lab = labRes.json();
+
+    // Place cupboard (heightTier 'H') right in the middle of the room (4.5, 4.5) and push others clear
+    const nextPlacements = lab.placements.map((p) => {
+      if (p.item_id === 'cupboard') return { ...p, x: 4.5, z: 4.5, rotation: 0 };
+      if (p.item_id === 'bench') return { ...p, x: 1.0, z: 1.0, rotation: 0 };
+      return p;
+    });
+
+    const saveRes = await app.inject({
+      method: 'PUT',
+      url: '/api/v1/me/lab',
+      headers: s1.headers(),
+      payload: {
+        revision: lab.revision,
+        theme_id: lab.theme_id ?? null,
+        placements: nextPlacements,
+        shell_style: {
+          ...lab.shell_style,
+          wallStyle: 'vintage_brick',
+          wallColor: 'sage',
+          floorStyle: 'checkered_tile',
+          floorColor: 'sky',
+          rugStyle: 'sky_cloud',
+          rugColor: 'rose',
+          backdropPose: { x: 5.5, z: 4.0, rotation: 45 },
+          rugPose: { x: 3.5, z: 6.5, rotation: 15 }
+        }
+      }
+    });
+    assert.equal(saveRes.statusCode, 200, saveRes.body);
+
+    const afterRes = await app.inject({ method: 'GET', url: '/api/v1/me/lab', headers: s1.headers() });
+    assert.equal(afterRes.statusCode, 200);
+    const after = afterRes.json();
+    const cup = after.placements.find((p) => p.item_id === 'cupboard');
+    assert.equal(cup.x, 4.5);
+    assert.equal(cup.z, 4.5);
+    assert.equal(after.shell_style.wallStyle, 'vintage_brick');
+    assert.equal(after.shell_style.wallColor, 'sage');
+    assert.equal(after.shell_style.floorStyle, 'checkered_tile');
+    assert.equal(after.shell_style.floorColor, 'sky');
+    assert.equal(after.shell_style.rugStyle, 'sky_cloud');
+    assert.equal(after.shell_style.rugColor, 'rose');
+    assert.deepEqual(after.shell_style.backdropPose, { x: 5.5, z: 4.0, rotation: 45 });
+    assert.deepEqual(after.shell_style.rugPose, { x: 3.5, z: 6.5, rotation: 15 });
+
+    // Switching full style package clears custom overrides & backdrop/rug poses
+    const pkgRes = await app.inject({
+      method: 'POST',
+      url: '/api/v1/me/room-upgrade',
+      headers: s1.headers(),
+      payload: { type: 'style_package', value: 'greenhouse' }
+    });
+    assert.equal(pkgRes.statusCode, 200, pkgRes.body);
+    const pkgShell = pkgRes.json().shell_style;
+    assert.equal(pkgShell.wallColor, null);
+    assert.equal(pkgShell.floorColor, null);
+    assert.equal(pkgShell.rugColor, null);
+    assert.equal(pkgShell.backdropPose, null);
+    assert.equal(pkgShell.rugPose, null);
+  } finally {
+    await app.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('Verified ASTRA 6.3 Chemistry MCQ bank powers Assist in Lab with figures, sources, progressive hints, and safe static images', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'chemlab-mcq-'));
+  const dbPath = join(dir, 'class.sqlite');
+  const qPath = join(dir, 'questions.json');
+  writeFileSync(qPath, readFileSync('data/questions_sample.json', 'utf8'));
+  const nowSec = Math.floor(Date.UTC(2027, 2, 1, 2, 0, 0) / 1000);
+  const db = openDatabase(dbPath);
+  await provisionClassroom(db, { now: nowSec, studentCount: 2 });
+  const app = await buildApp({ db, questionDbPath: qPath, now: () => nowSec, quiet: true });
+  try {
+    // 1. Only verified keyed questions loaded (552 — zero drafts/unkeyed/withdrawn)
+    assert.equal(app.mcqBank.size, 552);
+
+    const s1 = await loginAndActivate(app, 'student01', 'student01', 'SafeStudent01!Pass');
+    const teacherId = (await app.inject({ method: 'GET', url: '/api/v1/bootstrap', headers: { cookie: s1.cookie } })).json().teacherId;
+    const tVisit = (await app.inject({ method: 'POST', url: '/api/v1/visits', headers: s1.headers(), payload: { hostId: teacherId } })).json();
+    const assistRes = await app.inject({
+      method: 'POST',
+      url: `/api/v1/visits/${tVisit.id}/assist`,
+      headers: s1.headers(),
+      payload: { benchExpId: tVisit.lab.experiments[0].id }
+    });
+    assert.equal(assistRes.statusCode, 201, assistRes.body);
+    const assist = assistRes.json();
+    assert.ok(assist.qid.startsWith('mcq:'));
+    assert.equal(assist.verified, true);
+    assert.ok(assist.sourceLabel.includes('HKDSE'));
+    assert.ok(Array.isArray(assist.images) && assist.images.length >= 1);
+    assert.ok(assist.images[0].startsWith('/assets/mcq/'));
+    assert.equal(assist.answer, undefined, 'Answer key must never leak to client');
+    assert.equal(assist.totalHints, 2);
+
+    // 2. Teacher lab picks Paper 1B or Paper 2 only
+    assert.ok(assist.source.paper === '1B' || assist.source.paper === '2', `Unexpected teacher paper: ${assist.source.paper}`);
+
+    // 3. Whitelisted image serves 200; private answers.json is strictly blocked (404)
+    const imgRes = await app.inject({ method: 'GET', url: assist.images[0] });
+    assert.equal(imgRes.statusCode, 200);
+    assert.match(imgRes.headers['content-type'] || '', /image\/jpeg/i);
+    const leakRes = await app.inject({ method: 'GET', url: '/assets/mcq/../private/answers.json' });
+    assert.equal(leakRes.statusCode, 404);
+    const leakRes2 = await app.inject({ method: 'GET', url: '/assets/mcq/answers.json' });
+    assert.equal(leakRes2.statusCode, 404);
+
+    // 4. Progressive prepared hints on failed attempts 1 & 2, then correct on attempt 3
+    const rec = app.mcqBank.getById(assist.qid);
+    const wrongChoices = Object.keys(assist.choices).filter((k) => k !== rec.answer);
+    const fail1 = (await app.inject({
+      method: 'POST',
+      url: `/api/v1/visits/${tVisit.id}/assist/${assist.id}/answer`,
+      headers: s1.headers(),
+      payload: { rev: 0, choice: wrongChoices[0] }
+    })).json();
+    assert.equal(fail1.correct, false);
+    assert.equal(fail1.hints.length, 1);
+    assert.equal(fail1.hints[0], rec.hints[0]);
+
+    const fail2 = (await app.inject({
+      method: 'POST',
+      url: `/api/v1/visits/${tVisit.id}/assist/${assist.id}/answer`,
+      headers: s1.headers(),
+      payload: { rev: 1, choice: wrongChoices[1] }
+    })).json();
+    assert.equal(fail2.correct, false);
+    assert.equal(fail2.hints.length, 2);
+    assert.equal(fail2.hints[1], rec.hints[1]);
+
+    const pass3 = (await app.inject({
+      method: 'POST',
+      url: `/api/v1/visits/${tVisit.id}/assist/${assist.id}/answer`,
+      headers: s1.headers(),
+      payload: { rev: 2, choice: rec.answer }
+    })).json();
+    assert.equal(pass3.correct, true);
+    assert.equal(pass3.trials, 3);
+    assert.ok(pass3.mol > 0 && pass3.exp > 0);
+    assert.equal(pass3.sourceLabel, rec.sourceLabel);
+
+    // 5. Daily Basic Practice & Owner Challenge continue using simple concept questions (not mcq:)
+    const basicRes = (await app.inject({ method: 'POST', url: '/api/v1/practice/basic', headers: s1.headers(), payload: {} })).json();
+    assert.ok(!String(basicRes.qid || '').startsWith('mcq:'));
+    const chalSend = await app.inject({ method: 'POST', url: `/api/v1/visits/${tVisit.id}/challenge-owner`, headers: s1.headers(), payload: {} });
+    assert.equal(chalSend.statusCode, 201);
+    const chalRow = db.prepare('SELECT qid FROM lab_challenges WHERE id = ?').get(chalSend.json().id);
+    assert.ok(!chalRow.qid.startsWith('mcq:'));
   } finally {
     await app.close();
     rmSync(dir, { recursive: true, force: true });

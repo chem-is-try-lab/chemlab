@@ -104,6 +104,23 @@ export class RoomInput {
             return;
           }
         }
+        if (this.callbacks.onEditShellObjectClick && this.room.getMovableShellTargets) {
+          const { backdropMeshes, rugMesh } = this.room.getMovableShellTargets();
+          if (backdropMeshes.length > 0) {
+            const bHits = this.raycaster.intersectObjects(backdropMeshes, false);
+            if (bHits.length > 0) {
+              this.callbacks.onEditShellObjectClick('backdrop');
+              return;
+            }
+          }
+          if (rugMesh) {
+            const rHits = this.raycaster.intersectObject(rugMesh, false);
+            if (rHits.length > 0) {
+              this.callbacks.onEditShellObjectClick('rug');
+              return;
+            }
+          }
+        }
       }
       const pt = this._hitFloorPoint(e);
       if (pt) {

@@ -486,23 +486,71 @@ html, body, #app {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
 .card .row {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
   min-width: 0;
+  gap: 6px;
 }
 
 .card .row strong {
   font-size: 13.5px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  line-height: 1.3;
 }
 
 .card .row .badge {
   flex-shrink: 0;
+}
+
+.chem-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  height: 100%;
+}
+
+.chem-card-title {
+  font-size: 13.5px;
+  line-height: 1.3;
+  color: var(--ink);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.chem-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.chem-desc {
+  font-size: 11.8px;
+  line-height: 1.38;
+  overflow-wrap: anywhere;
+}
+
+.chem-buy-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  margin-top: auto;
+  width: 100%;
+}
+
+.chem-buy-row .btn {
+  min-height: 38px;
+  padding: 6px 10px;
+  font-size: 12px;
+  white-space: nowrap;
 }
 
 .card.selected {
@@ -1272,20 +1320,19 @@ html, body, #app {
 }
 
 .grid-cards.materials-grid {
-  grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
 }
 .grid-cards.materials-grid .card {
   min-width: 0;
 }
-.grid-cards.materials-grid .row {
-  gap: 6px;
-  flex-wrap: nowrap;
-  align-items: flex-start;
-}
-.grid-cards.materials-grid .icon-label {
-  min-width: 0;
-  white-space: normal;
-  line-height: 1.25;
+@media (max-width: 480px) {
+  .grid-cards.materials-grid {
+    grid-template-columns: 1fr;
+  }
+  .rich-preview-box {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 
 /* ---- Full-Screen Focus Mode for Questions & Quizzes ---- */
@@ -1641,5 +1688,258 @@ html, body, #app {
 @media (max-width: 720px) {
   .setup-reqs-split {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ---- Verified HKDSE Chemistry MCQ Assist Layout & Lightbox ---- */
+.mcq-assist-shell {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.mcq-meta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.mcq-source-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #134e4a;
+  color: #f0fdfa;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+.mcq-verified-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.mcq-split-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.mcq-split-grid.no-figure {
+  grid-template-columns: minmax(0, 780px);
+  justify-content: center;
+}
+
+.mcq-figure-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 12px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  min-width: 0;
+}
+
+.mcq-figure-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mcq-page-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mcq-figure-frame {
+  position: relative;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  overflow: hidden;
+  cursor: zoom-in;
+}
+
+.mcq-figure-img {
+  display: block;
+  width: 100%;
+  max-height: 62vh;
+  object-fit: contain;
+  background: #ffffff;
+}
+
+.mcq-question-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.mcq-stem-card {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mcq-stem-card strong {
+  font-size: 17px;
+  line-height: 1.48;
+  overflow-wrap: anywhere;
+}
+
+.mcq-choice-grid-2x2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mcq-choice-grid-2x2 .choice-btn {
+  justify-content: center !important;
+  text-align: center !important;
+  font-size: 18px !important;
+  font-weight: 800;
+  min-height: 62px !important;
+  letter-spacing: 0.02em;
+}
+
+.choice-btn.wrong-tried {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  color: #991b1b;
+  opacity: 0.72;
+  text-decoration: line-through;
+}
+
+.mcq-hints-card {
+  background: #fff7ed;
+  border: 1px solid #fdba74;
+  border-radius: 14px;
+  padding: 12px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mcq-hint-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #9a3412;
+  font-weight: 800;
+  font-size: 13px;
+}
+
+.mcq-hint-item {
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #7c2d12;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(154, 52, 18, 0.25);
+  overflow-wrap: anywhere;
+}
+
+.mcq-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(15, 23, 42, 0.90);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  gap: 12px;
+}
+
+.mcq-lightbox-bar {
+  width: min(1100px, 100%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: #f8fafc;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.mcq-lightbox-scroll {
+  width: min(1100px, 100%);
+  max-height: calc(100vh - 96px);
+  overflow: auto;
+  border-radius: 12px;
+  background: #ffffff;
+  padding: 6px;
+}
+
+.mcq-lightbox-scroll img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+@media (max-width: 860px) {
+  .mcq-split-grid {
+    grid-template-columns: 1fr;
+  }
+  .mcq-figure-img {
+    max-height: 46vh;
+  }
+  .mcq-stem-card strong {
+    font-size: 15.5px;
+  }
+}
+
+@media (max-width: 520px) {
+  .drawer-head {
+    gap: 8px;
+    flex-wrap: nowrap;
+  }
+  .drawer-title {
+    font-size: 14.5px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+  }
+  .hud-pill {
+    flex-wrap: wrap;
+    row-gap: 4px;
+    padding: 6px 10px;
+  }
+  .hint-strip-action {
+    white-space: normal;
+    line-height: 1.25;
+    text-align: left;
+  }
+  .mcq-choice-grid-2x2 .choice-btn {
+    min-height: 54px !important;
+    font-size: 16px !important;
   }
 }

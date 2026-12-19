@@ -176,10 +176,81 @@ export const COAT_COLOR_CHOICES=[
 ];
 export const COAT_COLOR_BY_ID=new Map(COAT_COLOR_CHOICES.map(c=>[c.id,c]));
 
+export const WALL_DESIGN_CHOICES=[
+ ['cream_plaster','Smooth Plaster'],
+ ['mint_tile','Ceramic Tile'],
+ ['vintage_brick','Brick'],
+ ['wainscot_panel','Wainscot'],
+ ['starry_navy','Starry']
+];
+export const WALL_COLOR_CHOICES=[
+ ['cream','Warm Cream','#D4C4AA'],
+ ['sage','Sage Mist','#B6CBB7'],
+ ['mint','Mint','#A4CEBC'],
+ ['rose','Dusty Rose','#DFBAC0'],
+ ['powder_blue','Powder Blue','#B8CFE2'],
+ ['butter','Buttercream','#ECDDA6'],
+ ['terracotta','Terracotta','#CA9474'],
+ ['brick','Brick Clay','#B07050'],
+ ['lavender','Lavender','#C6BAD8'],
+ ['peach','Peach','#E2B9A1'],
+ ['slate','Slate','#99A7B6'],
+ ['forest','Forest','#6A8B78'],
+ ['navy','Navy','#28375E'],
+ ['charcoal','Charcoal','#4B5563']
+];
+export const WALL_COLOR_HEX=Object.fromEntries(WALL_COLOR_CHOICES.map(([id,,hex])=>[id,hex]));
+
+export const FLOOR_DESIGN_CHOICES=[
+ ['warm_oak','Wood Plank'],
+ ['checkered_tile','Checkered Tile'],
+ ['honey_herringbone','Herringbone'],
+ ['beige_stone','Stone Slab'],
+ ['terrazzo','Terrazzo']
+];
+export const FLOOR_COLOR_CHOICES=[
+ ['warm_oak','Warm Oak','#9D683A'],
+ ['honey_pine','Honey Pine','#C29158'],
+ ['walnut','Walnut','#6C4B33'],
+ ['ash_wood','Ash Wood','#C6B69B'],
+ ['mint_tile','Mint Tile','#96C0B0'],
+ ['cream_marble','Cream Marble','#E2DACB'],
+ ['terracotta','Terracotta Tile','#B87454'],
+ ['slate','Slate Tile','#7A8B9C'],
+ ['sage_stone','Sage Stone','#9BB09E'],
+ ['blush','Blush Terrazzo','#D8B8BC'],
+ ['sky','Sky Tile','#96B7CE'],
+ ['espresso','Espresso','#4C382B']
+];
+export const FLOOR_COLOR_HEX=Object.fromEntries(FLOOR_COLOR_CHOICES.map(([id,,hex])=>[id,hex]));
+
+export const RUG_DESIGN_CHOICES=[
+ ['sage_oval','Woven Oval'],
+ ['rose_braid','Braided Ring'],
+ ['sky_cloud','Cloud Scallop'],
+ ['none','No Rug']
+];
+export const RUG_COLOR_CHOICES=[
+ ['sage','Sage','#68A18D'],
+ ['peach','Peach','#DC997B'],
+ ['sky','Sky','#7DAECA'],
+ ['lavender','Lavender','#A693C4'],
+ ['butter','Butter','#DFBE6E'],
+ ['rose','Rose','#C98492'],
+ ['cream','Cream','#DDD2BE'],
+ ['teal','Teal','#4E9599'],
+ ['coral','Coral','#D97762'],
+ ['indigo','Indigo','#5B6E9E'],
+ ['olive','Olive','#899964'],
+ ['berry','Berry','#9F5870']
+];
+export const RUG_COLOR_HEX=Object.fromEntries(RUG_COLOR_CHOICES.map(([id,,hex])=>[id,hex]));
+
 export const WALL_STYLE_CHOICES=[
  ['cream_plaster','Cream Plaster','#E5D7BF'],
  ['mint_tile','Mint Tile','#B2DBD0'],
  ['vintage_brick','Vintage Brick','#B87758'],
+ ['wainscot_panel','Wainscot','#D4C4AA'],
  ['starry_navy','Starry Navy','#253257'],
  ['sage_mist','Sage Mist','#B7CBB8'],
  ['dusty_rose','Dusty Rose','#DFBCC1'],
@@ -207,6 +278,62 @@ export const RUG_STYLE_CHOICES=[
  ['rose_braid','Rose Braid','#C98492'],
  ['none','No Rug','#D5C9B6']
 ];
+
+const LEGACY_WALL_MAP={
+ cream_plaster:{design:'cream_plaster',colorId:'cream'},
+ mint_tile:{design:'mint_tile',colorId:'mint'},
+ vintage_brick:{design:'vintage_brick',colorId:'brick'},
+ wainscot_panel:{design:'wainscot_panel',colorId:'cream'},
+ starry_navy:{design:'starry_navy',colorId:'navy'},
+ sage_mist:{design:'cream_plaster',colorId:'sage'},
+ dusty_rose:{design:'cream_plaster',colorId:'rose'},
+ powder_blue:{design:'cream_plaster',colorId:'powder_blue'},
+ buttercream:{design:'cream_plaster',colorId:'butter'},
+ warm_terracotta:{design:'cream_plaster',colorId:'terracotta'},
+ slate_studio:{design:'cream_plaster',colorId:'slate'}
+};
+const LEGACY_FLOOR_MAP={
+ warm_oak:{design:'warm_oak',colorId:'warm_oak'},
+ checkered_tile:{design:'checkered_tile',colorId:'mint_tile'},
+ beige_stone:{design:'beige_stone',colorId:'ash_wood'},
+ terrazzo:{design:'terrazzo',colorId:'cream_marble'},
+ honey_herringbone:{design:'honey_herringbone',colorId:'honey_pine'},
+ walnut_parquet:{design:'honey_herringbone',colorId:'walnut'},
+ cream_marble:{design:'beige_stone',colorId:'cream_marble'},
+ mint_terrazzo:{design:'terrazzo',colorId:'mint_tile'}
+};
+const LEGACY_RUG_MAP={
+ sage_oval:{design:'sage_oval',colorId:'sage'},
+ peach_woven:{design:'sage_oval',colorId:'peach'},
+ sky_cloud:{design:'sky_cloud',colorId:'sky'},
+ lavender_petal:{design:'sky_cloud',colorId:'lavender'},
+ butter_tuft:{design:'rose_braid',colorId:'butter'},
+ rose_braid:{design:'rose_braid',colorId:'rose'},
+ none:{design:'none',colorId:'cream'}
+};
+
+export function resolveWallFinish(shell={}){
+ const rawStyle=shell?.wallStyle||'cream_plaster';
+ const mapped=LEGACY_WALL_MAP[rawStyle]||LEGACY_WALL_MAP.cream_plaster;
+ const design=WALL_DESIGN_CHOICES.some(([id])=>id===rawStyle)?rawStyle:mapped.design;
+ const colorId=shell?.wallColor&&WALL_COLOR_HEX[shell.wallColor]?shell.wallColor:mapped.colorId;
+ return {design,colorId,hex:WALL_COLOR_HEX[colorId]||'#D4C4AA'};
+}
+export function resolveFloorFinish(shell={}){
+ const rawStyle=shell?.floorStyle||'warm_oak';
+ const mapped=LEGACY_FLOOR_MAP[rawStyle]||LEGACY_FLOOR_MAP.warm_oak;
+ const design=FLOOR_DESIGN_CHOICES.some(([id])=>id===rawStyle)?rawStyle:mapped.design;
+ const colorId=shell?.floorColor&&FLOOR_COLOR_HEX[shell.floorColor]?shell.floorColor:mapped.colorId;
+ return {design,colorId,hex:FLOOR_COLOR_HEX[colorId]||'#9D683A'};
+}
+export function resolveRugFinish(shell={}){
+ const rawStyle=shell?.rugStyle||'sage_oval';
+ if(rawStyle==='none')return {design:'none',colorId:shell?.rugColor&&RUG_COLOR_HEX[shell.rugColor]?shell.rugColor:'sage',hex:RUG_COLOR_HEX[shell?.rugColor]||'#68A18D'};
+ const mapped=LEGACY_RUG_MAP[rawStyle]||LEGACY_RUG_MAP.sage_oval;
+ const design=RUG_DESIGN_CHOICES.some(([id])=>id===rawStyle)?rawStyle:mapped.design;
+ const colorId=shell?.rugColor&&RUG_COLOR_HEX[shell.rugColor]?shell.rugColor:mapped.colorId;
+ return {design,colorId,hex:RUG_COLOR_HEX[colorId]||'#68A18D'};
+}
 
 export const FUTURE_APPARATUS_IDS=['scope','f10'];
 export const FUTURE_APPARATUS_NOTES={

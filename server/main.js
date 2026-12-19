@@ -8,6 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { examDate as DEFAULT_EXAM_DATE, QUESTION_DB_PATH as DEFAULT_QUESTION_PATH } from '../config/gameConfig.js';
 import { openDatabase } from './db.js';
 import { assertProductionPaths, importQuestionsFromFile } from './services/import.js';
+import { loadMcqBank } from './services/mcqBank.js';
 import { ApiError } from './services/transactions.js';
 import authRoutes from './routes/auth.js';
 import classroomRoutes from './routes/classroom.js';
@@ -42,6 +43,7 @@ export async function buildApp(opts = {}) {
   if (questionDbPath && !opts.skipQuestionImport) {
     importQuestionsFromFile(db, questionDbPath);
   }
+  const mcqBank = loadMcqBank({ mcqBankDir: opts.mcqBankDir });
 
   const fastify = Fastify({
     logger: false,
@@ -55,6 +57,7 @@ export async function buildApp(opts = {}) {
   }
 
   fastify.decorate('db', db);
+  fastify.decorate('mcqBank', mcqBank);
   fastify.decorate('now', opts.now ?? (() => Math.floor(Date.now() / 1000)));
   fastify.decorate('examDate', examDate);
 
@@ -147,6 +150,16 @@ export async function buildApp(opts = {}) {
       prefix: '/assets/videos/',
       decorateReply: false,
       allowedPath: (pathName) => pathName.endsWith('.mp4') || pathName.endsWith('.webm')
+    });
+  }
+  // Serve ONLY whitelisted question figure/diagram images from Chemistry MCQ/assets/
+  // NEVER exposes private/, answers.json, hints.json, or questions.json.
+  if (mcqBank.assetsDir && existsSync(mcqBank.assetsDir)) {
+    await fastify.register(fastifyStatic, {
+      root: mcqBank.assetsDir,
+      prefix: '/assets/mcq/',
+      decorateReply: false,
+      allowedPath: (pathName) => /^\/?[A-Za-z0-9._-]+\.(jpg|jpeg|png|webp)$/i.test(pathName)
     });
   }
 

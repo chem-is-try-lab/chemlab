@@ -4,12 +4,18 @@ import { getPlacementObb, obbBounds, obbIntersects, pointInsideObb } from '../..
 import {
   COAT_COLOR_CHOICES,
   COAT_STYLE_CHOICES,
+  FLOOR_COLOR_CHOICES,
+  FLOOR_DESIGN_CHOICES,
   FLOOR_STYLE_CHOICES,
   HAIR_COLOR_CHOICES,
   HAIR_STYLE_CHOICES,
   ROOM_SHAPE_BY_ID,
   ROOM_SIZE_BY_ID,
+  RUG_COLOR_CHOICES,
+  RUG_DESIGN_CHOICES,
   RUG_STYLE_CHOICES,
+  WALL_COLOR_CHOICES,
+  WALL_DESIGN_CHOICES,
   WALL_STYLE_CHOICES,
   getMaxBenchesForLevel,
   getRoomDimensions
@@ -25,10 +31,32 @@ const VALID_COAT_STYLES = new Set(COAT_STYLE_CHOICES.map(([id]) => id));
 const VALID_COAT_COLORS = new Set(COAT_COLOR_CHOICES.map((c) => c.id));
 
 export const VALID_STARTER_STYLES = new Set(['classic', 'greenhouse', 'cleanroom', 'apothecary', 'observatory', 'marine']);
-export const VALID_WALL_STYLES = new Set(WALL_STYLE_CHOICES.map(([id]) => id));
-export const VALID_FLOOR_STYLES = new Set(FLOOR_STYLE_CHOICES.map(([id]) => id));
+export const VALID_WALL_STYLES = new Set([...WALL_STYLE_CHOICES.map(([id]) => id), ...WALL_DESIGN_CHOICES.map(([id]) => id)]);
+export const VALID_WALL_COLORS = new Set(WALL_COLOR_CHOICES.map(([id]) => id));
+export const VALID_FLOOR_STYLES = new Set([...FLOOR_STYLE_CHOICES.map(([id]) => id), ...FLOOR_DESIGN_CHOICES.map(([id]) => id)]);
+export const VALID_FLOOR_COLORS = new Set(FLOOR_COLOR_CHOICES.map(([id]) => id));
 export const VALID_WALL_ARTS = new Set(['periodic_classic', 'neon_molecules', 'botanical_lab', 'dse_formulas']);
-export const VALID_RUG_STYLES = new Set(RUG_STYLE_CHOICES.map(([id]) => id));
+export const VALID_RUG_STYLES = new Set([...RUG_STYLE_CHOICES.map(([id]) => id), ...RUG_DESIGN_CHOICES.map(([id]) => id)]);
+export const VALID_RUG_COLORS = new Set(RUG_COLOR_CHOICES.map(([id]) => id));
+
+function validatePose(pose) {
+  if (pose === null) return null;
+  if (!pose || typeof pose !== 'object' || Array.isArray(pose)) {
+    throw new ApiError(422, 'INVALID_SHELL_STYLE');
+  }
+  assertAllowedFields(pose, ['x', 'z', 'rotation']);
+  if (typeof pose.x !== 'number' || typeof pose.z !== 'number' || !Number.isFinite(pose.x) || !Number.isFinite(pose.z)) {
+    throw new ApiError(422, 'INVALID_SHELL_STYLE');
+  }
+  if (pose.x < 0 || pose.x > 18 || pose.z < 0 || pose.z > 18) {
+    throw new ApiError(422, 'INVALID_SHELL_STYLE');
+  }
+  const rot = pose.rotation === undefined ? 0 : pose.rotation;
+  if (!Number.isInteger(rot) || rot < 0 || rot >= 360) {
+    throw new ApiError(422, 'INVALID_SHELL_STYLE');
+  }
+  return { x: round2(pose.x), z: round2(pose.z), rotation: rot };
+}
 
 const SURFACE_HOST_ITEMS = new Set(['bench', 'bench_extra', 'titrate', 'f09', 'shelf', 'cabinet', 'sink']);
 const VALID_WALL_SLOTS = new Set(['back_left', 'back_right', 'left_front']);
@@ -44,7 +72,12 @@ export function validateShellStyle(style) {
     throw new ApiError(422, 'INVALID_SHELL_STYLE');
   }
   assertAllowedFields(style, [
-    'starterStyle', 'styleChosen', 'wallStyle', 'floorStyle', 'wallArt', 'rugStyle',
+    'starterStyle', 'styleChosen',
+    'wallStyle', 'wallColor',
+    'floorStyle', 'floorColor',
+    'wallArt',
+    'rugStyle', 'rugColor',
+    'backdropPose', 'rugPose',
     'roomSize', 'roomShape', 'unlockedSizes', 'unlockedShapes'
   ]);
   const out = {};
@@ -60,9 +93,17 @@ export function validateShellStyle(style) {
     if (!VALID_WALL_STYLES.has(style.wallStyle)) throw new ApiError(422, 'INVALID_SHELL_STYLE');
     out.wallStyle = style.wallStyle;
   }
+  if (style.wallColor !== undefined) {
+    if (style.wallColor !== null && !VALID_WALL_COLORS.has(style.wallColor)) throw new ApiError(422, 'INVALID_SHELL_STYLE');
+    out.wallColor = style.wallColor;
+  }
   if (style.floorStyle !== undefined) {
     if (!VALID_FLOOR_STYLES.has(style.floorStyle)) throw new ApiError(422, 'INVALID_SHELL_STYLE');
     out.floorStyle = style.floorStyle;
+  }
+  if (style.floorColor !== undefined) {
+    if (style.floorColor !== null && !VALID_FLOOR_COLORS.has(style.floorColor)) throw new ApiError(422, 'INVALID_SHELL_STYLE');
+    out.floorColor = style.floorColor;
   }
   if (style.wallArt !== undefined) {
     if (!VALID_WALL_ARTS.has(style.wallArt)) throw new ApiError(422, 'INVALID_SHELL_STYLE');
@@ -71,6 +112,16 @@ export function validateShellStyle(style) {
   if (style.rugStyle !== undefined) {
     if (!VALID_RUG_STYLES.has(style.rugStyle)) throw new ApiError(422, 'INVALID_SHELL_STYLE');
     out.rugStyle = style.rugStyle;
+  }
+  if (style.rugColor !== undefined) {
+    if (style.rugColor !== null && !VALID_RUG_COLORS.has(style.rugColor)) throw new ApiError(422, 'INVALID_SHELL_STYLE');
+    out.rugColor = style.rugColor;
+  }
+  if (style.backdropPose !== undefined) {
+    out.backdropPose = validatePose(style.backdropPose);
+  }
+  if (style.rugPose !== undefined) {
+    out.rugPose = validatePose(style.rugPose);
   }
   if (style.roomSize !== undefined) {
     if (!ROOM_SIZE_BY_ID.has(style.roomSize)) throw new ApiError(422, 'INVALID_SHELL_STYLE');
@@ -211,9 +262,6 @@ export function validateLabPlacements(db, studentId, { theme_id, placements, she
     const bounds = obbBounds(obb);
     if (bounds.minX < 0 || bounds.maxX > gridW || bounds.minZ < 0 || bounds.maxZ > gridD) {
       throw new ApiError(422, 'OUT_OF_BOUNDS');
-    }
-    if (inv.height_tier === 'H' && bounds.minX > 0.45 && bounds.minZ > 0.45 && bounds.maxX < gridW - 0.45) {
-      throw new ApiError(422, 'HIGH_ITEM_NOT_ON_WALL');
     }
     if (obbIntersects(obb, entranceObb)) {
       throw new ApiError(422, 'ENTRANCE_BLOCKED');

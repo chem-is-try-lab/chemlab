@@ -9,7 +9,12 @@ import { model, setGlassQuality } from '../models.js';
 import { CinematicLabController } from './cinematic.js';
 import { BenchSimulationManager } from './benchSim.js';
 import { CupboardDisplayManager } from './cupboardDisplay.js';
-import { getRoomDimensions } from '../../config/gameRules.js';
+import {
+  getRoomDimensions,
+  resolveFloorFinish,
+  resolveRugFinish,
+  resolveWallFinish
+} from '../../config/gameRules.js';
 
 const THEMES = {
   default: { wall: '#FFFFFF', floor: '#FFFFFF', trim: '#9E683B', plinth: '#522E1A', wood: '#B07744' },
@@ -77,7 +82,34 @@ function disposeInstanceMaterials(root) {
   });
 }
 
-function createWoodFloorTextures(size = 2048, anisotropy = 4) {
+function hexToRgb(hex) {
+  const clean = String(hex || '#D4C4AA').replace('#', '').trim();
+  const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean.padEnd(6, '0').slice(0, 6);
+  const num = parseInt(full, 16) || 0;
+  return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+}
+
+function rgbToHex(r, g, b) {
+  const cl = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+  return `#${cl(r)}${cl(g)}${cl(b)}`;
+}
+
+function mixHex(a, b, t) {
+  const [ar, ag, ab] = hexToRgb(a);
+  const [br, bg, bb] = hexToRgb(b);
+  return rgbToHex(ar + (br - ar) * t, ag + (bg - ag) * t, ab + (bb - ab) * t);
+}
+
+function adjustHex(hex, factor) {
+  const [r, g, b] = hexToRgb(hex);
+  if (factor >= 0) {
+    return rgbToHex(r + (255 - r) * factor, g + (255 - g) * factor, b + (255 - b) * factor);
+  }
+  const f = 1 + factor;
+  return rgbToHex(r * f, g * f, b * f);
+}
+
+function createWoodFloorTextures(baseHex = '#9D683A', size = 2048, anisotropy = 4) {
   const albedoCanvas = document.createElement('canvas');
   albedoCanvas.width = size;
   albedoCanvas.height = size;
@@ -93,7 +125,7 @@ function createWoodFloorTextures(size = 2048, anisotropy = 4) {
   roughCanvas.height = size;
   const rCtx = roughCanvas.getContext('2d');
 
-  ctx.fillStyle = '#996234';
+  ctx.fillStyle = baseHex;
   ctx.fillRect(0, 0, size, size);
   bCtx.fillStyle = '#dcdcdc';
   bCtx.fillRect(0, 0, size, size);
@@ -102,7 +134,15 @@ function createWoodFloorTextures(size = 2048, anisotropy = 4) {
 
   const rows = 24;
   const plankH = size / rows;
-  const tones = ['#9E683A', '#8F5A2E', '#A87041', '#855228', '#996234'];
+  const tones = [
+    adjustHex(baseHex, 0.04),
+    adjustHex(baseHex, -0.06),
+    adjustHex(baseHex, 0.10),
+    adjustHex(baseHex, -0.12),
+    baseHex
+  ];
+  const seamRgb = hexToRgb(adjustHex(baseHex, -0.45));
+  const darkStreakRgb = hexToRgb(adjustHex(baseHex, -0.28));
   let seed = 4219;
   const rand = () => {
     seed = (seed * 1664525 + 1013904223) >>> 0;
@@ -124,19 +164,21 @@ function createWoodFloorTextures(size = 2048, anisotropy = 4) {
       rCtx.fillStyle = `rgb(${rShade},${rShade},${rShade})`;
       rCtx.fillRect(x0, y0, w, plankH);
 
-      // Clean lengthwise oak grain streaks without noisy speckle
+      // Clean lengthwise wood grain streaks without noisy speckle
       for (let g = 0; g < 6; g++) {
         const gy = y0 + (g + 0.5) * (plankH / 6);
         const gh = Math.max(1, (size / 1024) * 1.1);
-        const alpha = 0.018 + rand() * 0.014;
-        ctx.fillStyle = rand() > 0.45 ? `rgba(116, 70, 34, ${alpha})` : `rgba(255, 240, 212, ${alpha})`;
+        const alpha = 0.022 + rand() * 0.016;
+        ctx.fillStyle = rand() > 0.45
+          ? `rgba(${darkStreakRgb[0]}, ${darkStreakRgb[1]}, ${darkStreakRgb[2]}, ${alpha})`
+          : `rgba(255, 244, 224, ${alpha})`;
         ctx.fillRect(x0, gy, w, gh);
         bCtx.fillStyle = `rgba(182, 182, 182, ${alpha * 1.25})`;
         bCtx.fillRect(x0, gy, w, gh);
       }
 
       const seamW = Math.max(2, size / 680);
-      ctx.fillStyle = 'rgba(92, 56, 28, 0.34)';
+      ctx.fillStyle = `rgba(${seamRgb[0]}, ${seamRgb[1]}, ${seamRgb[2]}, 0.30)`;
       ctx.fillRect(x0, y0, seamW, plankH);
       bCtx.fillStyle = '#707070';
       bCtx.fillRect(x0, y0, seamW, plankH);
@@ -145,7 +187,7 @@ function createWoodFloorTextures(size = 2048, anisotropy = 4) {
     }
 
     const hSeam = Math.max(2, size / 560);
-    ctx.fillStyle = 'rgba(92, 56, 28, 0.38)';
+    ctx.fillStyle = `rgba(${seamRgb[0]}, ${seamRgb[1]}, ${seamRgb[2]}, 0.34)`;
     ctx.fillRect(0, y0, size, hSeam);
     bCtx.fillStyle = '#686868';
     bCtx.fillRect(0, y0, size, hSeam);
@@ -168,20 +210,21 @@ function createWoodFloorTextures(size = 2048, anisotropy = 4) {
   return { map, bumpMap, roughnessMap };
 }
 
-function createWallStyleTexture(style = 'cream_plaster', size = 1024) {
+function createWallStyleTexture(design = 'cream_plaster', colorHex = '#D4C4AA', size = 1024) {
   const c = document.createElement('canvas');
   c.width = size;
   c.height = size;
   const ctx = c.getContext('2d');
 
-  if (style === 'mint_tile') {
-    ctx.fillStyle = '#A6CEBB';
+  if (design === 'mint_tile') {
+    const grout = adjustHex(colorHex, -0.22);
+    ctx.fillStyle = grout;
     ctx.fillRect(0, 0, size, size);
     const cols = 12;
     const rows = 12;
     const tw = size / cols;
     const th = size / rows;
-    const tones = ['#A6CEBB', '#9CC6B2', '#B1D6C4', '#A0C9B5'];
+    const tones = [colorHex, adjustHex(colorHex, -0.05), adjustHex(colorHex, 0.08), adjustHex(colorHex, -0.02)];
     for (let r = 0; r < rows; r++) {
       const off = (r % 2) * (tw * 0.5);
       for (let col = -1; col <= cols; col++) {
@@ -189,22 +232,29 @@ function createWallStyleTexture(style = 'cream_plaster', size = 1024) {
         ctx.fillRect(col * tw + off + 3, r * th + 3, tw - 6, th - 6);
       }
     }
-    ctx.strokeStyle = 'rgba(98, 145, 124, 0.42)';
-    ctx.lineWidth = 4;
+    const lineRgb = hexToRgb(adjustHex(colorHex, -0.30));
+    ctx.strokeStyle = `rgba(${lineRgb[0]}, ${lineRgb[1]}, ${lineRgb[2]}, 0.35)`;
+    ctx.lineWidth = 3;
     for (let r = 0; r <= rows; r++) {
       ctx.beginPath();
       ctx.moveTo(0, r * th);
       ctx.lineTo(size, r * th);
       ctx.stroke();
     }
-  } else if (style === 'vintage_brick') {
-    ctx.fillStyle = '#B88968';
+  } else if (design === 'vintage_brick') {
+    const mortar = mixHex(colorHex, '#DED6C6', 0.48);
+    ctx.fillStyle = mortar;
     ctx.fillRect(0, 0, size, size);
     const cols = 8;
     const rows = 16;
     const bw = size / cols;
     const bh = size / rows;
-    const tones = ['#A86D4B', '#B57956', '#9A603E', '#AE7350'];
+    const tones = [
+      colorHex,
+      adjustHex(colorHex, 0.09),
+      adjustHex(colorHex, -0.10),
+      adjustHex(colorHex, 0.04)
+    ];
     for (let r = 0; r < rows; r++) {
       const off = (r % 2) * (bw * 0.5);
       for (let col = -1; col <= cols; col++) {
@@ -212,10 +262,44 @@ function createWallStyleTexture(style = 'cream_plaster', size = 1024) {
         ctx.fillRect(col * bw + off + 4, r * bh + 4, bw - 8, bh - 8);
       }
     }
-  } else if (style === 'starry_navy') {
+  } else if (design === 'wainscot_panel') {
+    const upperTop = adjustHex(colorHex, 0.08);
+    const upperBot = colorHex;
+    const g = ctx.createLinearGradient(0, 0, 0, size * 0.62);
+    g.addColorStop(0.0, upperTop);
+    g.addColorStop(1.0, upperBot);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size * 0.62);
+
+    const railY = size * 0.60;
+    const railH = size * 0.032;
+    const lowerBase = mixHex(colorHex, '#E8DFCF', 0.34);
+    ctx.fillStyle = lowerBase;
+    ctx.fillRect(0, railY + railH, size, size - (railY + railH));
+
+    // Recessed vertical wainscoting panels
+    const panelCount = 8;
+    const pw = size / panelCount;
+    const padX = pw * 0.14;
+    const pTop = railY + railH + size * 0.04;
+    const pH = size - pTop - size * 0.05;
+    for (let i = 0; i < panelCount; i++) {
+      const x = i * pw + padX;
+      ctx.fillStyle = adjustHex(lowerBase, -0.07);
+      ctx.fillRect(x, pTop, pw - padX * 2, pH);
+      ctx.strokeStyle = adjustHex(lowerBase, 0.18);
+      ctx.lineWidth = 4;
+      ctx.strokeRect(x + 6, pTop + 6, pw - padX * 2 - 12, pH - 12);
+    }
+    // Dado rail molding band
+    ctx.fillStyle = adjustHex(colorHex, -0.20);
+    ctx.fillRect(0, railY, size, railH);
+    ctx.fillStyle = adjustHex(colorHex, 0.20);
+    ctx.fillRect(0, railY + 2, size, 6);
+  } else if (design === 'starry_navy') {
     const g = ctx.createLinearGradient(0, 0, 0, size);
-    g.addColorStop(0.0, '#1B2748');
-    g.addColorStop(1.0, '#2B3A66');
+    g.addColorStop(0.0, adjustHex(colorHex, -0.18));
+    g.addColorStop(1.0, adjustHex(colorHex, 0.08));
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, size, size);
     let seed = 9183;
@@ -233,19 +317,9 @@ function createWallStyleTexture(style = 'cream_plaster', size = 1024) {
       ctx.fill();
     }
   } else {
-    const plasterPalettes = {
-      sage_mist: ['#C1D4C2', '#ACC1AD'],
-      dusty_rose: ['#E4C2C7', '#D3ABB1'],
-      powder_blue: ['#C4D8E8', '#ACC3D8'],
-      buttercream: ['#F1E4B4', '#E2D098'],
-      warm_terracotta: ['#D6AA8D', '#C29172'],
-      slate_studio: ['#AEB9C6', '#94A2B2'],
-      cream_plaster: ['#D2C2A8', '#C2AE90']
-    };
-    const [topC, botC] = plasterPalettes[style] || plasterPalettes.cream_plaster;
     const g = ctx.createLinearGradient(0, 0, 0, size);
-    g.addColorStop(0.0, topC);
-    g.addColorStop(1.0, botC);
+    g.addColorStop(0.0, adjustHex(colorHex, 0.08));
+    g.addColorStop(1.0, adjustHex(colorHex, -0.06));
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, size, size);
   }
@@ -306,8 +380,8 @@ function createContactShadowTexture(size = 128) {
   c.height = size;
   const ctx = c.getContext('2d');
   const g = ctx.createRadialGradient(size / 2, size / 2, size * 0.14, size / 2, size / 2, size * 0.5);
-  g.addColorStop(0.0, 'rgba(38, 28, 20, 0.34)');
-  g.addColorStop(0.62, 'rgba(38, 28, 20, 0.15)');
+  g.addColorStop(0.0, 'rgba(38, 28, 20, 0.12)');
+  g.addColorStop(0.62, 'rgba(38, 28, 20, 0.05)');
   g.addColorStop(1.0, 'rgba(38, 28, 20, 0.0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, size, size);
@@ -316,9 +390,9 @@ function createContactShadowTexture(size = 128) {
   return tex;
 }
 
-function createFloorStyleTextures(style = 'warm_oak', size = 2048, anisotropy = 4) {
-  if (style === 'warm_oak') {
-    return createWoodFloorTextures(size, anisotropy);
+function createFloorStyleTextures(design = 'warm_oak', colorHex = '#9D683A', size = 2048, anisotropy = 4) {
+  if (design === 'warm_oak') {
+    return createWoodFloorTextures(colorHex, size, anisotropy);
   }
   const c = document.createElement('canvas');
   c.width = size;
@@ -335,14 +409,16 @@ function createFloorStyleTextures(style = 'warm_oak', size = 2048, anisotropy = 
   r.height = size;
   const rCtx = r.getContext('2d');
 
-  if (style === 'checkered_tile') {
+  if (design === 'checkered_tile') {
+    const mate = mixHex(colorHex, '#EAE4D8', 0.68);
+    const groutRgb = hexToRgb(adjustHex(colorHex, -0.35));
     const cells = 10;
     const step = size / cells;
     for (let row = 0; row < cells; row++) {
       for (let col = 0; col < cells; col++) {
-        ctx.fillStyle = (row + col) % 2 === 0 ? '#DDD3BE' : '#96C0B0';
+        ctx.fillStyle = (row + col) % 2 === 0 ? mate : colorHex;
         ctx.fillRect(col * step, row * step, step, step);
-        ctx.strokeStyle = 'rgba(72, 92, 84, 0.28)';
+        ctx.strokeStyle = `rgba(${groutRgb[0]}, ${groutRgb[1]}, ${groutRgb[2]}, 0.24)`;
         ctx.lineWidth = Math.max(2, size / 400);
         ctx.strokeRect(col * step, row * step, step, step);
       }
@@ -351,69 +427,35 @@ function createFloorStyleTextures(style = 'warm_oak', size = 2048, anisotropy = 
     bCtx.fillRect(0, 0, size, size);
     rCtx.fillStyle = '#a8a8a8';
     rCtx.fillRect(0, 0, size, size);
-  } else if (style === 'honey_herringbone' || style === 'walnut_parquet') {
-    const tones = style === 'walnut_parquet'
-      ? ['#6A4932', '#5A3D28', '#77533A', '#62422D']
-      : ['#C19159', '#B3824A', '#CC9D66', '#A97843'];
+  } else if (design === 'honey_herringbone' || design === 'walnut_parquet') {
+    const tones = [
+      colorHex,
+      adjustHex(colorHex, -0.09),
+      adjustHex(colorHex, 0.11),
+      adjustHex(colorHex, -0.15)
+    ];
     const pw = size / 8;
     const ph = size / 16;
+    ctx.fillStyle = adjustHex(colorHex, -0.28);
+    ctx.fillRect(0, 0, size, size);
     for (let rIdx = 0; rIdx < 16; rIdx++) {
       for (let cIdx = 0; cIdx < 8; cIdx++) {
         ctx.fillStyle = tones[(rIdx * 3 + cIdx * 5) % tones.length];
-        ctx.fillRect(cIdx * pw, rIdx * ph, pw - 2, ph - 2);
+        ctx.fillRect(cIdx * pw, rIdx * ph, pw - 3, ph - 3);
       }
     }
     bCtx.fillStyle = '#d8d8d8';
     bCtx.fillRect(0, 0, size, size);
     rCtx.fillStyle = '#aeaeae';
     rCtx.fillRect(0, 0, size, size);
-  } else if (style === 'cream_marble') {
-    ctx.fillStyle = '#E6DFD2';
-    ctx.fillRect(0, 0, size, size);
-    const cells = 4;
-    const step = size / cells;
-    for (let rIdx = 0; rIdx < cells; rIdx++) {
-      for (let cIdx = 0; cIdx < cells; cIdx++) {
-        ctx.fillStyle = (rIdx + cIdx) % 2 === 0 ? '#EAE3D6' : '#DFD7C8';
-        ctx.fillRect(cIdx * step, rIdx * step, step - 3, step - 3);
-      }
-    }
-    ctx.strokeStyle = 'rgba(155, 145, 130, 0.25)';
-    ctx.lineWidth = 4;
-    for (let i = 0; i < 14; i++) {
-      ctx.beginPath();
-      ctx.moveTo(0, (i * 157) % size);
-      ctx.bezierCurveTo(size * 0.35, (i * 211) % size, size * 0.7, (i * 97) % size, size, (i * 271) % size);
-      ctx.stroke();
-    }
-    bCtx.fillStyle = '#dcdcdc';
-    bCtx.fillRect(0, 0, size, size);
-    rCtx.fillStyle = '#888888';
-    rCtx.fillRect(0, 0, size, size);
-  } else if (style === 'mint_terrazzo') {
-    ctx.fillStyle = '#CBE1D9';
-    ctx.fillRect(0, 0, size, size);
-    const chips = ['#76B39D', '#EDE6D8', '#E5A184', '#5C8D82', '#FFFFFF'];
-    let s = 31337;
-    const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-    for (let i = 0; i < 420; i++) {
-      ctx.fillStyle = chips[i % chips.length];
-      ctx.beginPath();
-      ctx.arc(rnd() * size, rnd() * size, 4 + rnd() * 14, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    bCtx.fillStyle = '#dcdcdc';
-    bCtx.fillRect(0, 0, size, size);
-    rCtx.fillStyle = '#b4b4b4';
-    rCtx.fillRect(0, 0, size, size);
-  } else if (style === 'beige_stone') {
-    ctx.fillStyle = '#C9BDA4';
+  } else if (design === 'beige_stone' || design === 'cream_marble') {
+    ctx.fillStyle = adjustHex(colorHex, -0.18);
     ctx.fillRect(0, 0, size, size);
     const cols = 5;
     const rows = 5;
     const sw = size / cols;
     const sh = size / rows;
-    const tones = ['#C9BDA4', '#C0B297', '#D3C7B0', '#B9AA8E'];
+    const tones = [colorHex, adjustHex(colorHex, -0.06), adjustHex(colorHex, 0.08), adjustHex(colorHex, -0.10)];
     for (let row = 0; row < rows; row++) {
       const off = (row % 2) * (sw * 0.5);
       for (let col = -1; col <= cols; col++) {
@@ -426,16 +468,23 @@ function createFloorStyleTextures(style = 'warm_oak', size = 2048, anisotropy = 
     rCtx.fillStyle = '#cccccc';
     rCtx.fillRect(0, 0, size, size);
   } else {
-    // terrazzo (clearer mid-tone stone with vivid mineral flecks)
-    ctx.fillStyle = '#DCD3C3';
+    // terrazzo tinted with chosen colorHex + harmonious mineral chips
+    const base = mixHex(colorHex, '#EAE3D6', 0.42);
+    ctx.fillStyle = base;
     ctx.fillRect(0, 0, size, size);
     let seed = 3117;
     const rand = () => {
       seed = (seed * 1664525 + 1013904223) >>> 0;
       return seed / 4294967296;
     };
-    const chips = ['#4D9E83', '#C97F3A', '#4D88B8', '#C9655E', '#A8977D'];
-    for (let i = 0; i < 900; i++) {
+    const chips = [
+      adjustHex(colorHex, -0.25),
+      adjustHex(colorHex, 0.25),
+      '#D97F52',
+      '#5894B2',
+      adjustHex(colorHex, -0.12)
+    ];
+    for (let i = 0; i < 820; i++) {
       ctx.save();
       ctx.translate(rand() * size, rand() * size);
       ctx.rotate(rand() * Math.PI * 2);
@@ -685,7 +734,7 @@ function createWallArtTexture(art = 'periodic_classic') {
   return tex;
 }
 
-function createRugTexture(style = 'sage_oval', size = 512) {
+function createRugTexture(design = 'sage_oval', colorHex = '#68A18D', size = 512) {
   const c = document.createElement('canvas');
   c.width = size;
   c.height = size;
@@ -694,15 +743,12 @@ function createRugTexture(style = 'sage_oval', size = 512) {
   const cy = size / 2;
   const R = size * 0.48;
 
-  const palettes = {
-    sage_oval: ['#5B9F87', '#82BBA6', '#EDE1C9', '#AED4C3', 'rgba(72, 130, 109, 0.82)'],
-    peach_woven: ['#D47E66', '#E5A184', '#F2E3CE', '#ECC2AB', 'rgba(170, 92, 68, 0.82)'],
-    sky_cloud: ['#64A4CE', '#91C4E8', '#E7F1F8', '#BFE0F5', 'rgba(72, 126, 170, 0.82)'],
-    lavender_petal: ['#8D79B3', '#B4A4D4', '#F0ECF8', '#D3C7E8', 'rgba(104, 86, 146, 0.82)'],
-    butter_tuft: ['#CFA84F', '#E2C579', '#F8F0D8', '#EFDB9E', 'rgba(156, 120, 42, 0.82)'],
-    rose_braid: ['#BA6F82', '#D89AA8', '#F8EAEE', '#EAC2CC', 'rgba(146, 72, 92, 0.82)']
-  };
-  const [c1, c2, c3, c4, dash] = palettes[style] || palettes.sage_oval;
+  const c1 = adjustHex(colorHex, -0.10);
+  const c2 = colorHex;
+  const c3 = mixHex(colorHex, '#F2EBDC', 0.72);
+  const c4 = adjustHex(colorHex, 0.22);
+  const dashRgb = hexToRgb(adjustHex(colorHex, -0.30));
+  const dash = `rgba(${dashRgb[0]}, ${dashRgb[1]}, ${dashRgb[2]}, 0.78)`;
 
   ctx.fillStyle = c1;
   ctx.fillRect(0, 0, size, size);
@@ -713,18 +759,55 @@ function createRugTexture(style = 'sage_oval', size = 512) {
     ctx.arc(cx, cy, rad, 0, Math.PI * 2);
     ctx.fill();
   };
-  ring(R * 0.99, c1);
-  ring(R * 0.89, c2);
-  ring(R * 0.80, c3);
-  ring(R * 0.72, c4);
 
-  ctx.strokeStyle = dash;
-  ctx.lineWidth = 3.5;
-  ctx.setLineDash([12, 9]);
-  ctx.beginPath();
-  ctx.arc(cx, cy, R * 0.845, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.setLineDash([]);
+  if (design === 'rose_braid') {
+    ring(R * 0.99, c1);
+    ring(R * 0.90, c3);
+    ring(R * 0.82, c2);
+    ring(R * 0.70, c4);
+    ring(R * 0.54, c3);
+    ring(R * 0.42, c2);
+    ctx.strokeStyle = dash;
+    ctx.lineWidth = 6;
+    ctx.setLineDash([14, 8]);
+    for (const rr of [0.86, 0.62, 0.48]) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, R * rr, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+  } else if (design === 'sky_cloud') {
+    ring(R * 0.99, c1);
+    const petals = 16;
+    ctx.fillStyle = c3;
+    for (let i = 0; i < petals; i++) {
+      const a = (i / petals) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(a) * R * 0.74, cy + Math.sin(a) * R * 0.74, R * 0.16, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ring(R * 0.76, c2);
+    ring(R * 0.62, c4);
+    ctx.strokeStyle = dash;
+    ctx.lineWidth = 3;
+    ctx.setLineDash([8, 8]);
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 0.69, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  } else {
+    ring(R * 0.99, c1);
+    ring(R * 0.89, c2);
+    ring(R * 0.80, c3);
+    ring(R * 0.72, c4);
+    ctx.strokeStyle = dash;
+    ctx.lineWidth = 3.5;
+    ctx.setLineDash([12, 9]);
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 0.845, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
 
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
   ctx.lineWidth = 1.5;
@@ -964,12 +1047,12 @@ export class LabRoom {
       wallArt: 'periodic_classic',
       rugStyle: 'sage_oval'
     };
-    this.woodFloorTex = createFloorStyleTextures('warm_oak', this.floorTexSize, maxAniso);
-    this.styleTexCache.floor.set('warm_oak', this.woodFloorTex);
-    this.wallPlasterTex = createWallStyleTexture('cream_plaster', 1024);
-    this.styleTexCache.wall.set('cream_plaster', this.wallPlasterTex);
-    this.rugTex = createRugTexture('sage_oval', 512);
-    this.styleTexCache.rug.set('sage_oval', this.rugTex);
+    this.woodFloorTex = createFloorStyleTextures('warm_oak', '#9D683A', this.floorTexSize, maxAniso);
+    this.styleTexCache.floor.set('warm_oak::#9D683A', this.woodFloorTex);
+    this.wallPlasterTex = createWallStyleTexture('cream_plaster', '#D4C4AA', 1024);
+    this.styleTexCache.wall.set('cream_plaster::#D4C4AA', this.wallPlasterTex);
+    this.rugTex = createRugTexture('sage_oval', '#68A18D', 512);
+    this.styleTexCache.rug.set('sage_oval::#68A18D', this.rugTex);
     this.loungeMatTex = createLoungeMatTexture(512);
     this.contactShadowGeo = new T.PlaneGeometry(1, 1);
     this.contactShadowMat = new T.MeshBasicMaterial({
@@ -983,12 +1066,12 @@ export class LabRoom {
     this.obsChartTex = createObsChartTexture();
     this.aquariumTex = createAquariumTexture();
 
-    // 2-Layer Crisp Key + Cozy Fill Lighting Rig
-    this.hemi = new T.HemisphereLight('#D8ECFF', '#EED6BA', 0.72);
+    // Soft balanced lighting rig (minor, gentle shadows only)
+    this.hemi = new T.HemisphereLight('#D8ECFF', '#DFC3A2', 0.92);
     this.scene.add(this.hemi);
 
     const shadowRes = this.qualityMode === 'eco' ? 1024 : 2048;
-    this.dir = new T.DirectionalLight('#FFF0D6', 2.05);
+    this.dir = new T.DirectionalLight('#FFF0D6', 1.10);
     this.dir.position.set(-10.2, 11.2, 2.4);
     this.dir.target.position.set(0.4, 0.2, 0.2);
     this.scene.add(this.dir.target);
@@ -1000,12 +1083,12 @@ export class LabRoom {
     this.dir.shadow.camera.right = 7.0;
     this.dir.shadow.camera.top = 7.0;
     this.dir.shadow.camera.bottom = -7.0;
-    this.dir.shadow.bias = -0.0004;
-    this.dir.shadow.normalBias = 0.02;
-    this.dir.shadow.radius = 1.8;
+    this.dir.shadow.bias = -0.0005;
+    this.dir.shadow.normalBias = 0.025;
+    this.dir.shadow.radius = 4.5;
     this.scene.add(this.dir);
 
-    this.rim = new T.DirectionalLight('#FFE4BD', 0.18);
+    this.rim = new T.DirectionalLight('#FFE4BD', 0.34);
     this.rim.position.set(7.5, 6.5, 6.0);
     this.scene.add(this.rim);
 
@@ -1050,6 +1133,8 @@ export class LabRoom {
     this.scene.add(this.burstMesh);
 
     this.styleAccentGroups = new Map();
+    this.backdropClusters = new Map();
+    this.rugDefaultPos = null;
     this.previewGroup = new T.Group();
     this.scene.add(this.previewGroup);
 
@@ -1384,14 +1469,19 @@ export class LabRoom {
   _registerShellMaterials(root) {
     this.shellMaterials = { wall: [], floor: [], trim: [], plinth: [], wood: [], sky: [], led: [], pt: [], cork: [], rug: [] };
     this.styleAccentGroups = new Map();
+    this.backdropClusters = new Map();
     this.wallGroups = { front: [], back: [], left: [], right: [], ceiling: [] };
     this.rugMesh = null;
+    this.rugDefaultPos = null;
     this.loungeMesh = null;
     const shadowCastNames = new Set([
       'LeftWall', 'WindowSill', 'WindowHead', 'WindowTransom',
       'CeilingBeamMain', 'CeilingFrieze', 'HangingPlantBeam',
       'SillPot', 'SillPotRim', 'SillFlask1', 'SillFlask2', 'FallbackWallX'
     ]);
+
+    root.updateMatrixWorld(true);
+    const seenMats = new Set();
 
     root.traverse((o) => {
       if (o.name?.startsWith('StyleAccents_')) {
@@ -1407,7 +1497,10 @@ export class LabRoom {
       else if (n === 'LeftWall' || n === 'LeftCrownTrim' || n === 'LeftBaseboard' || n === 'FallbackWallX' || n.startsWith('Window')) this.wallGroups.left.push(o);
       else if (n === 'RightWall' || n === 'RightCrownTrim' || n === 'RightBaseboard' || n.startsWith('Door') || n === 'ExitBeacon' || n === 'ExitThreshold') this.wallGroups.right.push(o);
       else if (n === 'LabCeiling') this.wallGroups.ceiling.push(o);
-      if (o.name === 'CozyRug') this.rugMesh = o;
+      if (o.name === 'CozyRug') {
+        this.rugMesh = o;
+        this.rugDefaultPos = { x: o.position.x, y: o.position.y, z: o.position.z };
+      }
       if (o.name === 'LoungeMat') { this.loungeMesh = o; o.visible = false; }
       o.receiveShadow = true;
       o.castShadow =
@@ -1418,6 +1511,8 @@ export class LabRoom {
         o.name.startsWith('CoastalLouver');
 
       for (const mat of [o.material].flat()) {
+        if (seenMats.has(mat)) continue;
+        seenMats.add(mat);
         if (o.name === 'LoungeMat') {
           mat.map = this.loungeMatTex;
           mat.color.set('#ffffff');
@@ -1429,7 +1524,7 @@ export class LabRoom {
         if (mat.name === 'mat_wall') {
           this.shellMaterials.wall.push(mat);
           mat.map = this.wallPlasterTex;
-          if (mat.aoMap) mat.aoMapIntensity = 0.88;
+          if (mat.aoMap) mat.aoMapIntensity = 0.36;
           mat.roughness = 0.90;
           mat.metalness = 0.0;
           mat.envMapIntensity = 0.18;
@@ -1442,7 +1537,7 @@ export class LabRoom {
           mat.roughnessMap = this.woodFloorTex.roughnessMap;
           mat.roughness = 0.62;
           mat.envMapIntensity = 0.38;
-          if (mat.aoMap) mat.aoMapIntensity = 0.88;
+          if (mat.aoMap) mat.aoMapIntensity = 0.36;
           mat.needsUpdate = true;
         } else if (mat.name === 'mat_rug') {
           this.shellMaterials.rug.push(mat);
@@ -1450,7 +1545,7 @@ export class LabRoom {
           mat.color.set('#ffffff');
           mat.roughness = 0.94;
           mat.envMapIntensity = 0.20;
-          if (mat.aoMap) mat.aoMapIntensity = 0.40;
+          if (mat.aoMap) mat.aoMapIntensity = 0.28;
           mat.needsUpdate = true;
         } else if (mat.name === 'mat_pt_board') {
           this.shellMaterials.pt.push(mat);
@@ -1458,7 +1553,7 @@ export class LabRoom {
           mat.color.set('#ffffff');
           mat.roughness = 0.72;
           mat.envMapIntensity = 0.28;
-          if (mat.aoMap) mat.aoMapIntensity = 0.45;
+          if (mat.aoMap) mat.aoMapIntensity = 0.30;
           mat.needsUpdate = true;
         } else if (mat.name === 'mat_cork_board') {
           this.shellMaterials.cork.push(mat);
@@ -1466,29 +1561,29 @@ export class LabRoom {
           mat.color.set('#ffffff');
           mat.roughness = 0.86;
           mat.envMapIntensity = 0.25;
-          if (mat.aoMap) mat.aoMapIntensity = 0.45;
+          if (mat.aoMap) mat.aoMapIntensity = 0.30;
           mat.needsUpdate = true;
         } else if (mat.name === 'mat_trim') {
           this.shellMaterials.trim.push(mat);
           mat.roughness = 0.58;
           mat.envMapIntensity = 0.42;
-          if (mat.aoMap) mat.aoMapIntensity = 0.88;
+          if (mat.aoMap) mat.aoMapIntensity = 0.36;
         } else if (mat.name === 'mat_plinth') {
           this.shellMaterials.plinth.push(mat);
           mat.roughness = 0.64;
           mat.envMapIntensity = 0.35;
-          if (mat.aoMap) mat.aoMapIntensity = 0.88;
+          if (mat.aoMap) mat.aoMapIntensity = 0.36;
         } else if (mat.name === 'mat_wood') {
           this.shellMaterials.wood.push(mat);
           mat.roughness = 0.58;
           mat.envMapIntensity = 0.42;
-          if (mat.aoMap) mat.aoMapIntensity = 0.82;
+          if (mat.aoMap) mat.aoMapIntensity = 0.36;
         } else if (mat.name === 'mat_ceiling') {
           this.shellMaterials.wall.push(mat);
           mat.roughness = 0.92;
           mat.metalness = 0.0;
           mat.envMapIntensity = 0.16;
-          if (mat.aoMap) mat.aoMapIntensity = 0.85;
+          if (mat.aoMap) mat.aoMapIntensity = 0.32;
         } else if (mat.name === 'mat_brass') {
           mat.metalness = 0.85;
           mat.roughness = 0.28;
@@ -1531,6 +1626,100 @@ export class LabRoom {
         }
       }
     });
+
+    // Build movable backdrop pivot group for each StyleAccents_* group (split ceiling beams away)
+    const ceilingNameRe = /(Ceiling|Beam|Hepa|Duct|DomeRib|Louver)/i;
+    for (const [key, grp] of this.styleAccentGroups) {
+      const movableChildren = [];
+      const combinedBox = new T.Box3();
+      const childBox = new T.Box3();
+      const childCenter = new T.Vector3();
+
+      for (const ch of [...grp.children]) {
+        childBox.setFromObject(ch);
+        if (childBox.isEmpty()) continue;
+        childBox.getCenter(childCenter);
+        const isCeiling = childBox.min.y > 2.35 || (ceilingNameRe.test(ch.name || '') && childCenter.y > 2.2);
+        if (isCeiling) {
+          this.wallGroups.ceiling.push(ch);
+          ch.visible = false;
+        } else {
+          movableChildren.push(ch);
+          combinedBox.union(childBox);
+        }
+      }
+
+      if (movableChildren.length === 0) continue;
+      const center = new T.Vector3();
+      const size = new T.Vector3();
+      combinedBox.getCenter(center);
+      combinedBox.getSize(size);
+      // Convert center into grp local coordinates (accounting for root world offset if any)
+      const localCenter = grp.worldToLocal(center.clone());
+      const cx = localCenter.x;
+      const cz = localCenter.z;
+
+      const pivot = new T.Group();
+      pivot.name = `BackdropPivot_${key}`;
+      pivot.position.set(cx, 0, cz);
+      const meshes = [];
+      const clonedMatMap = new Map();
+
+      for (const ch of movableChildren) {
+        grp.remove(ch);
+        ch.position.x -= cx;
+        ch.position.z -= cz;
+        pivot.add(ch);
+        ch.traverse((m) => {
+          if (!m.isMesh) return;
+          const origMats = [m.material].flat();
+          const newMats = origMats.map((mat) => {
+            if (!mat) return mat;
+            // Clone so fading this backdrop never affects room walls/floor/trim
+            if (!clonedMatMap.has(mat)) {
+              const cl = mat.clone();
+              cl.name = mat.name;
+              clonedMatMap.set(mat, cl);
+              if (mat.name === 'mat_trim') this.shellMaterials.trim.push(cl);
+              else if (mat.name === 'mat_wood') this.shellMaterials.wood.push(cl);
+              else if (mat.name === 'mat_plinth') this.shellMaterials.plinth.push(cl);
+              else if (mat.name === 'mat_wall') this.shellMaterials.wall.push(cl);
+              else if (mat.name === 'mat_pt_board') this.shellMaterials.pt.push(cl);
+              else if (mat.name === 'mat_cork_board') this.shellMaterials.cork.push(cl);
+              else if (mat.name === 'mat_led') this.shellMaterials.led.push(cl);
+            }
+            return clonedMatMap.get(mat);
+          });
+          m.material = Array.isArray(m.material) ? newMats : newMats[0];
+          for (const mat of newMats) {
+            if (!mat) continue;
+            meshes.push({
+              mesh: m,
+              mat,
+              origOpacity: mat.opacity ?? 1,
+              origTransparent: Boolean(mat.transparent),
+              origDepthWrite: mat.depthWrite !== false
+            });
+          }
+        });
+      }
+      grp.add(pivot);
+
+      const defaultWallSide = cz < -2.0 ? 'back' : cx < -2.0 ? 'left' : cx > 2.0 ? 'right' : 'center';
+      this.backdropClusters.set(key, {
+        key,
+        pivot,
+        defaultPos: { x: cx, z: cz },
+        meshes,
+        fade: 0,
+        radius: Math.max(0.9, Math.min(4.2, Math.hypot(size.x, size.z) * 0.35)),
+        height: Math.max(1.4, size.y),
+        defaultWallSide,
+        isCustomPos: false,
+        isOccluded: false
+      });
+    }
+
     setGlassQuality(root, this.qualityMode === 'high');
     this.setShellStyle(this.currentShellStyle);
   }
@@ -1581,12 +1770,20 @@ export class LabRoom {
 
   setShellStyle(shellStyle = {}) {
     const dims = getRoomDimensions(shellStyle);
+    const wallFin = resolveWallFinish(shellStyle);
+    const floorFin = resolveFloorFinish(shellStyle);
+    const rugFin = resolveRugFinish(shellStyle);
     const next = {
       starterStyle: STARTER_STYLE_IDS.includes(shellStyle?.starterStyle) ? shellStyle.starterStyle : 'classic',
       wallStyle: shellStyle?.wallStyle || 'cream_plaster',
+      wallColor: shellStyle?.wallColor ?? null,
       floorStyle: shellStyle?.floorStyle || 'warm_oak',
+      floorColor: shellStyle?.floorColor ?? null,
       wallArt: shellStyle?.wallArt || 'periodic_classic',
       rugStyle: shellStyle?.rugStyle || 'sage_oval',
+      rugColor: shellStyle?.rugColor ?? null,
+      backdropPose: shellStyle?.backdropPose || null,
+      rugPose: shellStyle?.rugPose || null,
       roomSize: dims.sizeId,
       roomShape: dims.shapeId
     };
@@ -1614,21 +1811,38 @@ export class LabRoom {
       grp.visible = key === next.starterStyle;
     }
 
-    let wallTex = this.styleTexCache.wall.get(next.wallStyle);
+    // Apply movable backdrop pose (or restore default position)
+    for (const [key, cluster] of this.backdropClusters || []) {
+      if (key === next.starterStyle && next.backdropPose && Number.isFinite(next.backdropPose.x) && Number.isFinite(next.backdropPose.z)) {
+        const lx = (next.backdropPose.x / this.gridW - 0.5) * 10;
+        const lz = (next.backdropPose.z / this.gridD - 0.5) * 10;
+        cluster.pivot.position.set(lx, 0, lz);
+        cluster.pivot.rotation.y = (-(next.backdropPose.rotation || 0) * Math.PI) / 180;
+        cluster.isCustomPos = true;
+      } else {
+        cluster.pivot.position.set(cluster.defaultPos.x, 0, cluster.defaultPos.z);
+        cluster.pivot.rotation.y = 0;
+        cluster.isCustomPos = false;
+      }
+    }
+
+    const wallKey = `${wallFin.design}::${wallFin.hex}`;
+    let wallTex = this.styleTexCache.wall.get(wallKey);
     if (!wallTex) {
-      wallTex = createWallStyleTexture(next.wallStyle, 1024);
-      this.styleTexCache.wall.set(next.wallStyle, wallTex);
+      wallTex = createWallStyleTexture(wallFin.design, wallFin.hex, 1024);
+      this.styleTexCache.wall.set(wallKey, wallTex);
     }
     for (const m of this.shellMaterials.wall) {
       m.map = wallTex;
-      if (next.wallStyle !== 'cream_plaster') m.color.set('#ffffff');
+      if (!this.currentTheme || this.currentTheme === 'default') m.color.set('#ffffff');
       m.needsUpdate = true;
     }
 
-    let floorTex = this.styleTexCache.floor.get(next.floorStyle);
+    const floorKey = `${floorFin.design}::${floorFin.hex}`;
+    let floorTex = this.styleTexCache.floor.get(floorKey);
     if (!floorTex) {
-      floorTex = createFloorStyleTextures(next.floorStyle, this.floorTexSize, this.maxAniso);
-      this.styleTexCache.floor.set(next.floorStyle, floorTex);
+      floorTex = createFloorStyleTextures(floorFin.design, floorFin.hex, this.floorTexSize, this.maxAniso);
+      this.styleTexCache.floor.set(floorKey, floorTex);
     }
     for (const m of this.shellMaterials.floor) {
       m.map = floorTex.map;
@@ -1639,7 +1853,7 @@ export class LabRoom {
         floorTex.bumpMap?.repeat?.set(this.gridW / 10, this.gridD / 10);
         floorTex.roughnessMap?.repeat?.set(this.gridW / 10, this.gridD / 10);
       }
-      if (next.floorStyle !== 'warm_oak') m.color.set('#ffffff');
+      if (!this.currentTheme || this.currentTheme === 'default') m.color.set('#ffffff');
       m.needsUpdate = true;
     }
 
@@ -1654,14 +1868,24 @@ export class LabRoom {
     }
 
     if (this.rugMesh) {
-      if (next.rugStyle === 'none') {
+      if (rugFin.design === 'none') {
         this.rugMesh.visible = false;
       } else {
         this.rugMesh.visible = true;
-        let rTex = this.styleTexCache.rug.get(next.rugStyle);
+        if (next.rugPose && Number.isFinite(next.rugPose.x) && Number.isFinite(next.rugPose.z)) {
+          const rx = (next.rugPose.x / this.gridW - 0.5) * 10;
+          const rz = (next.rugPose.z / this.gridD - 0.5) * 10;
+          this.rugMesh.position.set(rx, this.rugDefaultPos?.y ?? this.rugMesh.position.y, rz);
+          this.rugMesh.rotation.y = (-(next.rugPose.rotation || 0) * Math.PI) / 180;
+        } else if (this.rugDefaultPos) {
+          this.rugMesh.position.set(this.rugDefaultPos.x, this.rugDefaultPos.y, this.rugDefaultPos.z);
+          this.rugMesh.rotation.y = 0;
+        }
+        const rugKey = `${rugFin.design}::${rugFin.hex}`;
+        let rTex = this.styleTexCache.rug.get(rugKey);
         if (!rTex) {
-          rTex = createRugTexture(next.rugStyle, 512);
-          this.styleTexCache.rug.set(next.rugStyle, rTex);
+          rTex = createRugTexture(rugFin.design, rugFin.hex, 512);
+          this.styleTexCache.rug.set(rugKey, rTex);
         }
         for (const m of this.shellMaterials.rug) {
           m.map = rTex;
@@ -1678,13 +1902,53 @@ export class LabRoom {
     }
   }
 
+  getActiveBackdropCluster() {
+    const key = this.currentShellStyle?.starterStyle || 'classic';
+    return this.backdropClusters?.get(key) || null;
+  }
+
+  getMovableShellTargets() {
+    const cluster = this.getActiveBackdropCluster();
+    const backdropMeshes = cluster && cluster.pivot.visible ? cluster.meshes.map((m) => m.mesh) : [];
+    const rugMesh = this.rugMesh && this.rugMesh.visible ? this.rugMesh : null;
+    return { backdropMeshes, rugMesh };
+  }
+
+  showShellPreview(kind, x, z, rotation = 0) {
+    this.clearPreview();
+    const wx = x - this.gridW / 2;
+    const wz = z - this.gridD / 2;
+    const grp = new T.Group();
+    grp.position.set(wx, 0.03, wz);
+    grp.rotation.y = (-rotation * Math.PI) / 180;
+    if (kind === 'rug') {
+      const disc = new T.Mesh(
+        new T.CircleGeometry(1.45, 32),
+        new T.MeshBasicMaterial({ color: '#2c8a72', transparent: true, opacity: 0.36, depthWrite: false })
+      );
+      disc.rotation.x = -Math.PI / 2;
+      grp.add(disc);
+    } else {
+      const pad = new T.Mesh(
+        new T.PlaneGeometry(2.6, 1.2),
+        new T.MeshBasicMaterial({ color: '#2c8a72', transparent: true, opacity: 0.36, depthWrite: false })
+      );
+      pad.rotation.x = -Math.PI / 2;
+      const box = new T.Mesh(
+        new T.BoxGeometry(2.4, 1.5, 0.9),
+        new T.MeshBasicMaterial({ color: '#2c8a72', wireframe: true, transparent: true, opacity: 0.55 })
+      );
+      box.position.y = 0.75;
+      grp.add(pad, box);
+    }
+    this.previewGroup.add(grp);
+  }
+
   setTheme(themeVariant) {
     this.currentTheme = themeVariant || 'default';
     const pal = THEMES[this.currentTheme] || THEMES.default;
-    const isCustomWall = this.currentShellStyle?.wallStyle && this.currentShellStyle.wallStyle !== 'cream_plaster';
-    const isCustomFloor = this.currentShellStyle?.floorStyle && this.currentShellStyle.floorStyle !== 'warm_oak';
-    for (const m of this.shellMaterials.wall) m.color.set(isCustomWall && this.currentTheme === 'default' ? '#ffffff' : pal.wall);
-    for (const m of this.shellMaterials.floor) m.color.set(isCustomFloor && this.currentTheme === 'default' ? '#ffffff' : pal.floor);
+    for (const m of this.shellMaterials.wall) m.color.set(this.currentTheme === 'default' ? '#ffffff' : pal.wall);
+    for (const m of this.shellMaterials.floor) m.color.set(this.currentTheme === 'default' ? '#ffffff' : pal.floor);
     const sp = STYLE_TRIM_PALETTES[this.currentShellStyle?.starterStyle] || STYLE_TRIM_PALETTES.classic;
     for (const m of this.shellMaterials.trim) m.color.set(this.currentTheme === 'default' ? sp.trim : pal.trim);
     for (const m of this.shellMaterials.plinth) m.color.set(this.currentTheme === 'default' ? sp.plinth : pal.plinth);
@@ -1693,13 +1957,13 @@ export class LabRoom {
 
   applyLightingMode(mode = 'morning', instant = true) {
     this.lightMode = 'morning';
-    const sky = '#C8E0F8';
-    const ground = '#D4AD84';
-    const hemiInt = 0.50;
-    const keyColor = '#FFEBD0';
-    const keyInt = 1.95;
+    const sky = '#D8ECFF';
+    const ground = '#DFC3A2';
+    const hemiInt = 0.92;
+    const keyColor = '#FFF0D6';
+    const keyInt = 1.10;
     const localColor = '#FFD79E';
-    const exposure = 0.90;
+    const exposure = 0.92;
     const bgHexes = STUDIO_GRADIENTS.morning;
     const winHexes = WINDOW_SKY_PALETTES.morning;
     const ledColor = new T.Color(LED_COVE_COLORS.morning);
@@ -1718,6 +1982,9 @@ export class LabRoom {
     this.hemi.intensity = hemiInt;
     this.dir.color.set(keyColor);
     this.dir.intensity = keyInt;
+    this.dir.shadow.radius = 4.5;
+    this.dir.shadow.bias = -0.0005;
+    if (this.rim) this.rim.intensity = 0.34;
     this.localLight.color.set(localColor);
     this.renderer.toneMappingExposure = exposure;
     if (this.sunbeamMat) {
@@ -2044,14 +2311,48 @@ export class LabRoom {
     const dx = this.camera.position.x - this.controls.target.x;
     const dz = this.camera.position.z - this.controls.target.z;
     const hideFront = dz > 0.3;
-    const hideBack = dz < -this.gridD * 0.36;
-    const hideLeft = dx < -this.gridW * 0.36;
-    const hideRight = dx > this.gridW * 0.36;
+    const hideBack = dz < -this.gridD * 0.30;
+    const hideLeft = dx < -this.gridW * 0.30;
+    const hideRight = dx > this.gridW * 0.30;
+    this.cutawayState = { hideFront, hideBack, hideLeft, hideRight };
     for (const o of this.wallGroups.front) o.visible = !hideFront;
     for (const o of this.wallGroups.back) o.visible = !hideBack;
     for (const o of this.wallGroups.left) o.visible = !hideLeft;
     for (const o of this.wallGroups.right) o.visible = !hideRight;
     for (const o of this.wallGroups.ceiling) o.visible = false;
+
+    if (this.bayArchitectureGroup?.userData?.cornerGroups && this.bayArchitectureGroup.visible) {
+      for (const c of this.bayArchitectureGroup.userData.cornerGroups) {
+        const { sx, sz } = c.userData;
+        const hidden =
+          (sx < 0 && hideLeft) ||
+          (sx > 0 && hideRight) ||
+          (sz < 0 && hideBack) ||
+          (sz > 0 && hideFront);
+        c.visible = !hidden;
+      }
+    }
+
+    const activeCluster = this.getActiveBackdropCluster();
+    if (activeCluster) {
+      const wp = new T.Vector3();
+      activeCluster.pivot.getWorldPosition(wp);
+      const halfW = this.gridW / 2;
+      const halfD = this.gridD / 2;
+      const onBack = wp.z < -halfD + 1.6;
+      const onFront = wp.z > halfD - 1.6;
+      const onLeft = wp.x < -halfW + 1.6;
+      const onRight = wp.x > halfW - 1.6;
+      const cutByWall =
+        (onBack && hideBack) ||
+        (onFront && hideFront) ||
+        (onLeft && hideLeft) ||
+        (onRight && hideRight);
+      activeCluster.cutByWall = cutByWall;
+      if (cutByWall) {
+        activeCluster.pivot.visible = false;
+      }
+    }
   }
 
   update(dt) {
@@ -2211,63 +2512,90 @@ export class LabRoom {
     }
   }
 
-  _updateOcclusionFading(dt) {
-    this.camera.getWorldDirection(this.camForward);
-    const occluded = new Set();
-    if (!this.showAll && this.placedEntries.length > 0) {
-      const targets = [];
-      for (const actor of this.actors) {
-        const p = actor.group.position;
-        targets.push(
-          new T.Vector3(p.x, 1.0, p.z),
-          new T.Vector3(p.x, 0.55, p.z),
-          new T.Vector3(p.x, 0.15, p.z)
-        );
-      }
-      if (this.selectedTile) {
-        const { x, z } = this.selectedTile;
-        const cx = x - 4.5;
-        const cz = z - 4.5;
-        targets.push(
-          new T.Vector3(cx - 0.35, 0.1, cz - 0.35),
-          new T.Vector3(cx + 0.35, 0.1, cz - 0.35),
-          new T.Vector3(cx - 0.35, 0.1, cz + 0.35),
-          new T.Vector3(cx + 0.35, 0.1, cz + 0.35)
-        );
+  _updateOcclusionFading() {
+    // Zero transparency/ghosting when walking near items.
+    // Simply skip (hide) wall-side or dead-end items that block the current camera orbit angle.
+    const camPos = this.camera.position;
+    const targetPos = this.controls?.target || DEFAULT_TARGET;
+    const camToTarget = targetPos.clone().sub(camPos);
+    const distToTarget = Math.max(0.5, camToTarget.length());
+    const rayDir = camToTarget.clone().divideScalar(distToTarget);
+    const { hideFront = false, hideBack = false, hideLeft = false, hideRight = false } = this.cutawayState || {};
+    const halfW = this.gridW / 2;
+    const halfD = this.gridD / 2;
+
+    const toObj = new T.Vector3();
+    for (const entry of this.placedEntries) {
+      let skip = false;
+      if (!this.showAll) {
+        const p = entry.placement || {};
+        if (p.layer === 'wall') {
+          const slot = p.wallSlot || 'back_left';
+          if ((slot === 'back_left' || slot === 'back_right') && hideBack) skip = true;
+          else if (slot === 'left_front' && hideLeft) skip = true;
+        } else {
+          const w = p.w || 1;
+          const d = p.d || 1;
+          const h = entry.item?.heightTier === 'H' ? 1.75 : entry.item?.heightTier === 'M' ? 1.05 : 0.65;
+          const rad = Math.max(0.45, Math.hypot(w, d) * 0.45);
+          const wx = entry.root.position.x;
+          const wz = entry.root.position.z;
+          toObj.set(wx, entry.root.position.y + h * 0.5, wz).sub(camPos);
+          const camDist = toObj.length();
+          const proj = toObj.dot(rayDir);
+
+          const onCutWall =
+            (wx < -halfW + 1.25 && hideLeft) ||
+            (wx > halfW - 1.25 && hideRight) ||
+            (wz < -halfD + 1.25 && hideBack) ||
+            (wz > halfD - 1.25 && hideFront);
+
+          if (onCutWall && proj < distToTarget - 0.4) {
+            skip = true;
+          } else if (camDist < rad + 1.55 && proj > -0.25 && proj < distToTarget * 0.45) {
+            skip = true;
+          }
+        }
       }
 
-      const furnitureMeshes = this.placedEntries.flatMap((e) => e.meshes.map((m) => m.mesh));
-      for (const target of targets) {
-        const rayOrigin = target.clone().sub(this.camForward.clone().multiplyScalar(25));
-        this.raycaster.set(rayOrigin, this.camForward);
-        this.raycaster.far = 24.85;
-        const hits = this.raycaster.intersectObjects(furnitureMeshes, false);
-        for (const h of hits) {
-          const entry = this.placedEntries.find((e) => e.root === h.object || e.meshes.some((m) => m.mesh === h.object));
-          if (entry) occluded.add(entry);
-        }
+      entry.root.visible = !skip;
+      entry.isOccluded = skip;
+      entry.fade = 0;
+
+      // Always keep placed item materials at their original crisp solid opacity
+      for (const m of entry.meshes) {
+        if (m.mat.opacity !== m.origOpacity) m.mat.opacity = m.origOpacity;
+        if (m.mat.transparent !== m.origTransparent) m.mat.transparent = m.origTransparent;
+        if (m.mat.depthWrite !== m.origDepthWrite) m.mat.depthWrite = m.origDepthWrite;
       }
     }
 
-    for (const entry of this.placedEntries) {
-      const isOcc = occluded.has(entry);
-      const speed = isOcc ? 1 / 0.12 : 1 / 0.22;
-      entry.fade = isOcc
-        ? Math.min(1, entry.fade + dt * speed)
-        : Math.max(0, entry.fade - dt * speed);
-      entry.isOccluded = entry.fade > 0.35;
-
-      for (const m of entry.meshes) {
-        if (entry.fade > 0.001) {
-          const targetOpacity = m.origOpacity * 0.15;
-          m.mat.opacity = m.origOpacity + (targetOpacity - m.origOpacity) * entry.fade;
-          m.mat.transparent = true;
-          m.mat.depthWrite = false;
+    // Apply the same clean solid skip (zero ghost transparency) to active movable backdrop
+    const cluster = this.getActiveBackdropCluster();
+    if (cluster) {
+      let skipB = false;
+      if (!this.showAll) {
+        if (cluster.cutByWall) {
+          skipB = true;
         } else {
-          m.mat.opacity = m.origOpacity;
-          m.mat.transparent = m.origTransparent;
-          m.mat.depthWrite = m.origDepthWrite;
+          const wp = new T.Vector3();
+          cluster.pivot.getWorldPosition(wp);
+          wp.y += cluster.height * 0.45;
+          toObj.copy(wp).sub(camPos);
+          const camDist = toObj.length();
+          const proj = toObj.dot(rayDir);
+          if (camDist < cluster.radius + 1.55 && proj > -0.25 && proj < distToTarget * 0.45) {
+            skipB = true;
+          }
         }
+      }
+      cluster.pivot.visible = !skipB;
+      cluster.isOccluded = skipB;
+      cluster.fade = 0;
+      for (const m of cluster.meshes) {
+        if (m.mat.opacity !== m.origOpacity) m.mat.opacity = m.origOpacity;
+        if (m.mat.transparent !== m.origTransparent) m.mat.transparent = m.origTransparent;
+        if (m.mat.depthWrite !== m.origDepthWrite) m.mat.depthWrite = m.origDepthWrite;
       }
     }
   }

@@ -25,6 +25,8 @@ import {
   EXPERIMENTS,
   EXPERIMENTS_BY_ID,
   EXTRA_BENCH_TIERS,
+  FLOOR_COLOR_CHOICES,
+  FLOOR_DESIGN_CHOICES,
   FLOOR_STYLE_CHOICES,
   FREE_CLAIM_LIMIT,
   FUTURE_APPARATUS_IDS,
@@ -36,15 +38,22 @@ import {
   RAW_MATERIALS_BY_ID,
   ROOM_SHAPE_OPTIONS,
   ROOM_SIZE_TIERS,
+  RUG_COLOR_CHOICES,
+  RUG_DESIGN_CHOICES,
   RUG_STYLE_CHOICES,
   SHOP_APPARATUS_IDS,
   SHOP_BENCH_TAP_IDS,
   STYLE_PACKAGE_SWITCH_PRICE,
   TAP_WASH_SPECS,
+  WALL_COLOR_CHOICES,
+  WALL_DESIGN_CHOICES,
   WALL_STYLE_CHOICES,
   getMaxBenchesForLevel,
   getRoomDimensions,
-  isWashableApparatus
+  isWashableApparatus,
+  resolveFloorFinish,
+  resolveRugFinish,
+  resolveWallFinish
 } from '../../config/gameRules.js';
 
 const appEl = document.getElementById('app');
@@ -79,6 +88,7 @@ const state = {
   selectedInvToPlace: null,
   placeRotation: 0,
   selectedPlacedId: null,
+  selectedShellObject: null, // 'backdrop' | 'rug' | null
   showAll: false,
   qualityPref: 'auto',
   qualityMode: 'high',
@@ -104,8 +114,95 @@ const SHOP_APPARATUS_SET = new Set(SHOP_APPARATUS_IDS);
 const SHOP_BENCH_TAP_SET = new Set(SHOP_BENCH_TAP_IDS);
 const FUTURE_APPARATUS_SET = new Set(FUTURE_APPARATUS_IDS);
 
+function makeChemicalPreviewSvg(mat = {}) {
+  const id = typeof mat === 'string' ? '' : (mat?.id || '');
+  const colorHex = (typeof mat === 'string' ? mat : mat?.color) || '#67E8F9';
+  let art = '';
+  if (id === 'mat_distilled') {
+    art = `<path d="M56 26 Q72 22 76 12 Q82 14 78 24 Q72 32 56 32 Z" fill="#94A3B8"/>
+      <rect x="38" y="18" width="24" height="14" rx="3" fill="#0284C7"/>
+      <path d="M30 34 Q30 30 38 30 L62 30 Q70 30 70 34 L70 84 Q70 90 62 90 L38 90 Q30 90 30 84 Z" fill="#E0F2FE" stroke="#0284C7" stroke-width="2.5"/>
+      <path d="M32 54 Q44 49 52 54 T68 54 L68 83 Q68 88 62 88 L38 88 Q32 88 32 83 Z" fill="#38BDF8"/>
+      <text x="50" y="76" text-anchor="middle" font-size="13" font-weight="800" fill="#082F49" font-family="system-ui">H₂O</text>
+      <circle cx="80" cy="36" r="3" fill="#38BDF8"/><circle cx="85" cy="46" r="2.2" fill="#7DD3FC"/>`;
+  } else if (id === 'mat_indicator') {
+    art = `<rect x="20" y="20" width="12" height="68" rx="3" fill="url(#phGrad)" stroke="#475569" stroke-width="1.8"/>
+      <defs><linearGradient id="phGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#EF4444"/><stop offset="28%" stop-color="#F59E0B"/><stop offset="52%" stop-color="#10B981"/><stop offset="76%" stop-color="#3B82F6"/><stop offset="100%" stop-color="#7C3AED"/></linearGradient></defs>
+      <rect x="54" y="12" width="16" height="14" rx="4" fill="#334155"/>
+      <rect x="58" y="26" width="8" height="10" fill="#CBD5E1"/>
+      <path d="M44 44 Q44 36 54 36 L70 36 Q80 36 80 44 L80 82 Q80 88 72 88 L52 88 Q44 88 44 82 Z" fill="#F5F3FF" stroke="#6D28D9" stroke-width="2.4"/>
+      <path d="M47 58 L77 58 L77 81 Q77 86 72 86 L52 86 Q47 86 47 81 Z" fill="#A78BFA"/>
+      <circle cx="62" cy="70" r="6" fill="#7C3AED" opacity="0.5"/>`;
+  } else if (id === 'mat_salt_mix') {
+    art = `<rect x="12" y="42" width="24" height="44" rx="5" fill="#FEF3C7" stroke="#B45309" stroke-width="2"/>
+      <rect x="15" y="34" width="18" height="9" rx="2" fill="#78350F"/>
+      <polygon points="16,70 24,58 32,70 32,84 16,84" fill="#FBBF24"/>
+      <rect x="38" y="32" width="26" height="54" rx="5" fill="#E0F2FE" stroke="#0369A1" stroke-width="2.2"/>
+      <rect x="42" y="24" width="18" height="9" rx="2" fill="#0C4A6E"/>
+      <polygon points="42,66 51,50 60,66 60,83 42,83" fill="#0EA5E9"/>
+      <rect x="66" y="44" width="22" height="42" rx="5" fill="#F3E8FF" stroke="#7E22CE" stroke-width="2"/>
+      <rect x="69" y="36" width="16" height="9" rx="2" fill="#581C87"/>
+      <polygon points="70,71 77,60 84,71 84,84 70,84" fill="#C084FC"/>
+      <path d="M51 10 L53 16 L59 18 L53 20 L51 26 L49 20 L43 18 L49 16 Z" fill="#F59E0B"/>`;
+  } else if (id === 'mat_carbonate') {
+    art = `<rect x="26" y="16" width="48" height="14" rx="4" fill="#64748B"/>
+      <rect x="22" y="28" width="56" height="60" rx="10" fill="#F8FAFC" stroke="#475569" stroke-width="2.4"/>
+      <polygon points="30,82 36,68 48,70 46,84" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1.5"/>
+      <polygon points="46,83 54,66 68,72 64,84" fill="#CBD5E1" stroke="#64748B" stroke-width="1.5"/>
+      <polygon points="36,66 44,54 56,58 52,69" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.5"/>
+      <path d="M58 46 Q68 38 66 50 Q64 58 72 52" fill="none" stroke="#475569" stroke-width="3.5" stroke-linecap="round"/>
+      <circle cx="42" cy="40" r="3" fill="#94A3B8"/><circle cx="52" cy="44" r="2" fill="#94A3B8"/>`;
+  } else if (id === 'mat_acid_base') {
+    art = `<rect x="19" y="18" width="16" height="12" rx="2" fill="#BE123C"/>
+      <path d="M12 42 Q12 32 22 32 L32 32 Q42 32 42 42 L42 82 Q42 88 35 88 L19 88 Q12 88 12 82 Z" fill="#FFF1F2" stroke="#BE123C" stroke-width="2.2"/>
+      <rect x="14" y="54" width="26" height="31" rx="4" fill="#FB7185"/>
+      <text x="27" y="74" text-anchor="middle" font-size="10.5" font-weight="800" fill="#fff" font-family="system-ui">HCl</text>
+      <rect x="65" y="18" width="16" height="12" rx="2" fill="#1D4ED8"/>
+      <path d="M58 42 Q58 32 68 32 L78 32 Q88 32 88 42 L88 82 Q88 88 81 88 L65 88 Q58 88 58 82 Z" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2.2"/>
+      <rect x="60" y="54" width="26" height="31" rx="4" fill="#60A5FA"/>
+      <text x="73" y="74" text-anchor="middle" font-size="8.5" font-weight="800" fill="#fff" font-family="system-ui">NaOH</text>`;
+  } else if (id === 'mat_precipitate') {
+    art = `<rect x="18" y="16" width="16" height="10" rx="2" fill="#78350F"/>
+      <path d="M12 36 Q12 28 22 28 L30 28 Q40 28 40 36 L40 82 Q40 88 34 88 L18 88 Q12 88 12 82 Z" fill="#D97706" stroke="#78350F" stroke-width="2.2"/>
+      <rect x="16" y="46" width="20" height="22" rx="2" fill="#FEF3C7"/>
+      <text x="26" y="61" text-anchor="middle" font-size="8" font-weight="800" fill="#78350F" font-family="system-ui">Ag⁺</text>
+      <path d="M50 38 H86 L82 82 Q81 88 75 88 H61 Q55 88 54 82 Z" fill="#F0F9FF" stroke="#475569" stroke-width="2.2"/>
+      <rect x="54" y="54" width="28" height="31" rx="3" fill="#BAE6FD" opacity="0.65"/>
+      <ellipse cx="68" cy="78" rx="11" ry="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1"/>
+      <circle cx="62" cy="68" r="3" fill="#fff"/><circle cx="72" cy="64" r="2.5" fill="#fff"/><circle cx="66" cy="60" r="2" fill="#fff"/>`;
+  } else if (id === 'mat_oxidizer') {
+    art = `<path d="M36 18 H48 L48 34 L62 78 Q64 86 55 86 H29 Q20 86 22 78 L36 34 Z" fill="#FAF5FF" stroke="#6B21A8" stroke-width="2.4"/>
+      <path d="M30 56 H54 L59 78 Q60 84 53 84 H31 Q24 84 25 78 Z" fill="#9333EA"/>
+      <circle cx="40" cy="68" r="3" fill="#E9D5FF"/><circle cx="48" cy="76" r="2.2" fill="#E9D5FF"/>
+      <rect x="68" y="34" width="18" height="52" rx="4" fill="#ECFDF5" stroke="#047857" stroke-width="2"/>
+      <rect x="70" y="26" width="14" height="9" rx="2" fill="#065F46"/>
+      <rect x="70" y="56" width="14" height="28" rx="2" fill="#34D399"/>`;
+  } else if (id === 'mat_organic') {
+    art = `<rect x="38" y="12" width="24" height="12" rx="3" fill="#9A3412"/>
+      <path d="M24 38 Q24 28 36 28 L64 28 Q76 28 76 38 L76 82 Q76 88 68 88 L32 88 Q24 88 24 82 Z" fill="#FDBA74" stroke="#9A3412" stroke-width="2.4"/>
+      <rect x="28" y="50" width="44" height="32" rx="4" fill="#EA580C" opacity="0.65"/>
+      <polygon points="50,36 66,54 50,72 34,54" fill="#FEF3C7" stroke="#DC2626" stroke-width="2.2"/>
+      <path d="M50 43 Q56 50 53 58 Q50 61 47 58 Q44 51 50 43 Z" fill="#EF4444"/>`;
+  } else if (id === 'mat_catalyst') {
+    art = `<path d="M40 10 H60 L62 24 H38 Z" fill="#7F1D1D"/>
+      <path d="M26 36 Q26 26 38 26 L62 26 Q74 26 74 36 L74 82 Q74 88 66 88 L34 88 Q26 88 26 82 Z" fill="#FEE2E2" stroke="#991B1B" stroke-width="2.5"/>
+      <rect x="29" y="52" width="42" height="33" rx="4" fill="#EF4444"/>
+      <polygon points="50,38 66,54 50,70 34,54" fill="#FFFFFF" stroke="#991B1B" stroke-width="2"/>
+      <text x="50" y="59" text-anchor="middle" font-size="14" font-weight="900" fill="#991B1B" font-family="system-ui">!</text>
+      <path d="M42 18 Q36 10 42 4" fill="none" stroke="#94A3B8" stroke-width="2" stroke-linecap="round"/>
+      <path d="M58 18 Q64 10 58 4" fill="none" stroke="#94A3B8" stroke-width="2" stroke-linecap="round"/>`;
+  } else {
+    art = `<rect x="38" y="10" width="24" height="10" rx="3" fill="#5A3A29"/>
+      <rect x="40" y="20" width="20" height="14" fill="#E8F4FA" stroke="#8FB0C4" stroke-width="2"/>
+      <path d="M26 42 Q26 32 40 32 L60 32 Q74 32 74 42 L74 82 Q74 90 66 90 L34 90 Q26 90 26 82 Z" fill="#F2FAFE" stroke="#8FB0C4" stroke-width="2.5"/>
+      <path d="M30 56 L70 56 L70 81 Q70 86 64 86 L36 86 Q30 86 30 81 Z" fill="${colorHex}"/>
+      <rect x="36" y="42" width="6" height="36" rx="3" fill="rgba(255,255,255,0.55)"/>`;
+  }
+  return `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${art}</svg>`)}`;
+}
+
 function makeReagentBottleSvg(colorHex = '#67E8F9') {
-  return `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="38" y="10" width="24" height="10" rx="3" fill="#5A3A29"/><rect x="40" y="20" width="20" height="14" fill="#E8F4FA" stroke="#8FB0C4" stroke-width="2"/><path d="M26 42 Q26 32 40 32 L60 32 Q74 32 74 42 L74 82 Q74 90 66 90 L34 90 Q26 90 26 82 Z" fill="#F2FAFE" stroke="#8FB0C4" stroke-width="2.5"/><path d="M30 56 L70 56 L70 81 Q70 86 64 86 L36 86 Q30 86 30 81 Z" fill="${colorHex}"/><rect x="36" y="42" width="6" height="36" rx="3" fill="rgba(255,255,255,0.55)"/></svg>`)}`;
+  return makeChemicalPreviewSvg({ color: colorHex });
 }
 
 function makeFloorplanSvg(gridW, gridD, shapeId = 'square') {
@@ -267,7 +364,6 @@ function validateDraftPlacement(draftPlacements, candidate) {
   const candObb = getPlacementObb(candidate);
   const bounds = obbBounds(candObb);
   if (bounds.minX < 0 || bounds.maxX > gridW || bounds.minZ < 0 || bounds.maxZ > gridD) return false;
-  if (item.heightTier === 'H' && bounds.minX > 0.45 && bounds.minZ > 0.45 && bounds.maxX < gridW - 0.45) return false;
   if (obbIntersects(candObb, entranceObb)) return false;
 
   const placedObbs = [candObb];
@@ -340,11 +436,12 @@ function buildPlacementCandidate(inv, item, x, z, rotation, draftPlacements) {
       }
     }
   }
+  const { gridW, gridD } = getRoomDimensions(state.editDraft?.shell_style || state.lab?.shell_style || {});
   const rotated90 = rotation === 90 || rotation === 270;
   const w = rotated90 ? item.footprint[1] : item.footprint[0];
   const d = rotated90 ? item.footprint[0] : item.footprint[1];
-  const cx = Math.max(0, Math.min(10 - w, roundStep(x - w / 2)));
-  const cz = Math.max(0, Math.min(10 - d, roundStep(z - d / 2)));
+  const cx = Math.max(0, Math.min(gridW - w, roundStep(x - w / 2)));
+  const cz = Math.max(0, Math.min(gridD - d, roundStep(z - d / 2)));
   return {
     candidate: {
       id: inv.id,
@@ -775,9 +872,11 @@ function updateHud() {
         el('button', {
           class: 'btn',
           text: `Rotate`,
-          onClick: () => {
+          onClick: async () => {
             state.placeRotation = (state.placeRotation + 15) % 360;
-            if (state.selectedPlacedId) {
+            if (state.selectedShellObject) {
+              await rotateSelectedShellObject();
+            } else if (state.selectedPlacedId) {
               rotateSelectedPlaced();
             }
             updateHud();
@@ -809,6 +908,7 @@ function updateHud() {
             state.editDraft = null;
             state.selectedInvToPlace = null;
             state.selectedPlacedId = null;
+            state.selectedShellObject = null;
             state.room.setEditMode(false);
             state.room.setSelectedTile(null);
             updateHud();
@@ -1112,6 +1212,91 @@ function computeNextStepHints() {
   return hints;
 }
 
+function renderSurfaceFinishControls({ body, curShell, onPatch }) {
+  const wallFin = resolveWallFinish(curShell);
+  const floorFin = resolveFloorFinish(curShell);
+  const rugFin = resolveRugFinish(curShell);
+
+  body.appendChild(el('strong', { text: 'Walls · Design' }));
+  body.appendChild(
+    el('div', { class: 'style-chip-grid' }, WALL_DESIGN_CHOICES.map(([id, label]) =>
+      el('button', {
+        class: `style-chip ${wallFin.design === id ? 'active' : ''}`,
+        text: label,
+        onClick: () => onPatch({ wallStyle: id, wallColor: wallFin.colorId }, `Wall: ${label}`)
+      })
+    ))
+  );
+  body.appendChild(
+    el('div', { class: 'color-dot-grid' }, WALL_COLOR_CHOICES.map(([id, label, hex]) =>
+      el('button', {
+        class: `color-dot-btn ${wallFin.colorId === id ? 'active' : ''}`,
+        style: `background:${hex};`,
+        title: label,
+        'aria-label': label,
+        onClick: () => onPatch({ wallStyle: wallFin.design, wallColor: id }, 'Updated wall color')
+      })
+    ))
+  );
+
+  body.appendChild(el('strong', { text: 'Flooring · Design' }));
+  body.appendChild(
+    el('div', { class: 'style-chip-grid' }, FLOOR_DESIGN_CHOICES.map(([id, label]) =>
+      el('button', {
+        class: `style-chip ${floorFin.design === id ? 'active' : ''}`,
+        text: label,
+        onClick: () => onPatch({ floorStyle: id, floorColor: floorFin.colorId }, `Floor: ${label}`)
+      })
+    ))
+  );
+  body.appendChild(
+    el('div', { class: 'color-dot-grid' }, FLOOR_COLOR_CHOICES.map(([id, label, hex]) =>
+      el('button', {
+        class: `color-dot-btn ${floorFin.colorId === id ? 'active' : ''}`,
+        style: `background:${hex};`,
+        title: label,
+        'aria-label': label,
+        onClick: () => onPatch({ floorStyle: floorFin.design, floorColor: id }, 'Updated floor color')
+      })
+    ))
+  );
+
+  body.appendChild(el('strong', { text: 'Area Rug · Design' }));
+  body.appendChild(
+    el('div', { class: 'style-chip-grid' }, RUG_DESIGN_CHOICES.map(([id, label]) =>
+      el('button', {
+        class: `style-chip ${rugFin.design === id ? 'active' : ''}`,
+        text: label,
+        onClick: () => onPatch({ rugStyle: id, rugColor: id === 'none' ? null : rugFin.colorId }, id === 'none' ? 'Removed rug' : `Rug: ${label}`)
+      })
+    ))
+  );
+  if (rugFin.design !== 'none') {
+    body.appendChild(
+      el('div', { class: 'color-dot-grid' }, RUG_COLOR_CHOICES.map(([id, label, hex]) =>
+        el('button', {
+          class: `color-dot-btn ${rugFin.colorId === id ? 'active' : ''}`,
+          style: `background:${hex};`,
+          title: label,
+          'aria-label': label,
+          onClick: () => onPatch({ rugStyle: rugFin.design, rugColor: id }, 'Updated rug color')
+        })
+      ))
+    );
+  }
+
+  body.appendChild(el('strong', { text: 'Wall Poster' }));
+  body.appendChild(
+    el('div', { class: 'style-chip-grid' }, WALL_ART_CHOICES.map(([id, label]) =>
+      el('button', {
+        class: `style-chip ${curShell.wallArt === id ? 'active' : ''}`,
+        text: label,
+        onClick: () => onPatch({ wallArt: id }, `Poster: ${label}`)
+      })
+    ))
+  );
+}
+
 function renderWardrobeEditor({ body, render, onStageReady }) {
   const draftAvatar = { ...state.lab.avatar };
   const saveDraftAvatar = async (msg) => {
@@ -1243,7 +1428,7 @@ function openShopDrawer(initialTab = 'apparatus') {
     apparatus: [
       ['exp_apparatus', 'Experiment Apparatus'],
       ['benches_taps', 'Benches & Taps'],
-      ['materials', 'Raw Materials'],
+      ['materials', 'Chemicals and Agents'],
       ['skills', 'Skill Cards']
     ],
     decoration: [
@@ -1379,7 +1564,7 @@ function openShopDrawer(initialTab = 'apparatus') {
           ))
         );
 
-        // ----- Sub-view: Raw Materials -----
+        // ----- Sub-view: Chemicals and Agents -----
         if (subTab === 'materials') {
           const mats = state.labState?.materials || {};
           const pMat = RAW_MATERIALS_BY_ID.get(previewMatId) || RAW_MATERIALS[0];
@@ -1390,7 +1575,7 @@ function openShopDrawer(initialTab = 'apparatus') {
           body.appendChild(
             el('div', { class: 'rich-preview-box' }, [
               el('div', { class: 'rich-preview-visual' }, [
-                el('img', { src: makeReagentBottleSvg(pMat.color), alt: pMat.name, style: 'width:76px;height:76px;' })
+                el('img', { src: makeChemicalPreviewSvg(pMat), alt: pMat.name, style: 'width:80px;height:80px;object-fit:contain;' })
               ]),
               el('div', { class: 'rich-preview-info' }, [
                 el('strong', { text: `${pMat.name} (${pMat.formula})` }),
@@ -1407,24 +1592,25 @@ function openShopDrawer(initialTab = 'apparatus') {
             const locked = me.level < mat.min_level;
             mGrid.appendChild(
               el('div', {
-                class: `card ${pMat.id === mat.id ? 'selected' : ''}`,
+                class: `card chem-card ${pMat.id === mat.id ? 'selected' : ''}`,
                 style: 'cursor:pointer;',
                 onClick: () => { previewMatId = mat.id; render(); }
               }, [
-                el('div', { class: 'row' }, [
-                  el('span', { class: 'icon-label' }, [
-                    el('span', { class: 'mat-dot', style: `background:${mat.color};` }),
-                    el('strong', { text: mat.name })
-                  ]),
-                  el('span', { class: 'badge', text: `Lv.${mat.min_level}` })
+                el('div', { class: 'item-thumb-wrap' }, [
+                  el('img', { class: 'item-thumb', src: makeChemicalPreviewSvg(mat), alt: mat.name }),
+                  el('span', { class: 'thumb-lv-badge', text: `Lv.${mat.min_level}` })
                 ]),
-                el('span', { class: 'muted', text: `${mat.formula} · In stock: ×${have}` }),
-                el('span', { class: 'muted', style: 'font-size:11.5px;', text: mat.desc }),
-                el('div', { class: 'row', style: 'gap:6px;margin-top:4px;' }, [
+                el('strong', { class: 'chem-card-title', text: mat.name }),
+                el('div', { class: 'chem-meta-row' }, [
+                  el('span', { class: 'badge', text: mat.formula }),
+                  el('span', { class: `badge ${have > 0 ? '' : 'amber'}`, text: `Stock ×${have}` })
+                ]),
+                el('span', { class: 'muted chem-desc', text: mat.desc }),
+                el('div', { class: 'chem-buy-row' }, [
                   el('button', {
                     class: 'btn amber',
                     disabled: locked || me.tokens < mat.price,
-                    text: locked ? `Lv.${mat.min_level}` : `Buy ×1 (${mat.price} CHEM)`,
+                    text: locked ? `Lv.${mat.min_level}` : `Buy ×1 (${mat.price})`,
                     onClick: async (e) => {
                       e.stopPropagation();
                       try {
@@ -1440,7 +1626,7 @@ function openShopDrawer(initialTab = 'apparatus') {
                   el('button', {
                     class: 'btn',
                     disabled: locked || me.tokens < mat.price * 5,
-                    text: `×5 (${mat.price * 5} CHEM)`,
+                    text: `×5 (${mat.price * 5})`,
                     onClick: async (e) => {
                       e.stopPropagation();
                       try {
@@ -1599,54 +1785,11 @@ function openShopDrawer(initialTab = 'apparatus') {
             wallArt: 'periodic_classic',
             rugStyle: 'sage_oval'
           };
-          body.appendChild(el('strong', { text: `Walls (${WALL_STYLE_CHOICES.length})` }));
-          body.appendChild(
-            el('div', { class: 'color-dot-grid' }, WALL_STYLE_CHOICES.map(([id, label, hex]) =>
-              el('button', {
-                class: `color-dot-btn ${curShell.wallStyle === id ? 'active' : ''}`,
-                style: `background:${hex};`,
-                title: label,
-                'aria-label': label,
-                onClick: () => saveShellChangeInstant({ ...curShell, wallStyle: id }, 'Updated wall finish')
-              })
-            ))
-          );
-          body.appendChild(el('strong', { text: `Flooring (${FLOOR_STYLE_CHOICES.length})` }));
-          body.appendChild(
-            el('div', { class: 'color-dot-grid' }, FLOOR_STYLE_CHOICES.map(([id, label, hex]) =>
-              el('button', {
-                class: `color-dot-btn ${curShell.floorStyle === id ? 'active' : ''}`,
-                style: `background:${hex};`,
-                title: label,
-                'aria-label': label,
-                onClick: () => saveShellChangeInstant({ ...curShell, floorStyle: id }, 'Updated floor finish')
-              })
-            ))
-          );
-          body.appendChild(el('strong', { text: 'Wall Poster' }));
-          body.appendChild(
-            el('div', { class: 'style-chip-grid' }, WALL_ART_CHOICES.map(([id, label]) =>
-              el('button', {
-                class: `style-chip ${curShell.wallArt === id ? 'active' : ''}`,
-                text: label,
-                onClick: () => saveShellChangeInstant({ ...curShell, wallArt: id }, `Poster: ${label}`)
-              })
-            ))
-          );
-          body.appendChild(el('strong', { text: `Area Rug (${RUG_STYLE_CHOICES.length})` }));
-          body.appendChild(
-            el('div', { class: 'color-dot-grid' }, RUG_STYLE_CHOICES.map(([id, label, hex]) =>
-              el('button', {
-                class: `color-dot-btn ${curShell.rugStyle === id ? 'active' : ''}`,
-                style: id === 'none'
-                  ? 'background:repeating-linear-gradient(45deg,#eee,#eee 5px,#ccc 5px,#ccc 10px);'
-                  : `background:${hex};`,
-                title: label,
-                'aria-label': label,
-                onClick: () => saveShellChangeInstant({ ...curShell, rugStyle: id }, id === 'none' ? 'Removed rug' : 'Updated rug')
-              })
-            ))
-          );
+          renderSurfaceFinishControls({
+            body,
+            curShell,
+            onPatch: (patch, msg) => saveShellChangeInstant({ ...curShell, ...patch }, msg)
+          });
           body.appendChild(el('strong', { text: 'Color Theme Packs' }));
         }
 
@@ -1928,6 +2071,7 @@ async function enterEditMode() {
   state.editUndoStack = [];
   state.selectedInvToPlace = null;
   state.selectedPlacedId = null;
+  state.selectedShellObject = null;
   state.room.setEditMode(true);
   updateHud();
   await refreshScene();
@@ -1998,6 +2142,36 @@ async function undoEdit() {
   updateHud();
   await refreshScene();
   await autoSaveEditDraft('Undid last change');
+}
+
+async function rotateSelectedShellObject() {
+  const kind = state.selectedShellObject;
+  if (!kind || !state.editDraft) return;
+  const curShell = state.editDraft.shell_style || {};
+  const { gridW, gridD } = getRoomDimensions(curShell);
+  const key = kind === 'rug' ? 'rugPose' : 'backdropPose';
+  const prevPose = curShell[key];
+  let defX = gridW / 2;
+  let defZ = kind === 'rug' ? gridD * 0.52 : gridD * 0.14;
+  if (kind === 'backdrop') {
+    const cl = state.room?.getActiveBackdropCluster?.();
+    if (cl) {
+      defX = (cl.defaultPos.x / 10 + 0.5) * gridW;
+      defZ = (cl.defaultPos.z / 10 + 0.5) * gridD;
+    }
+  } else if (state.room?.rugDefaultPos) {
+    defX = (state.room.rugDefaultPos.x / 10 + 0.5) * gridW;
+    defZ = (state.room.rugDefaultPos.z / 10 + 0.5) * gridD;
+  }
+  const nextPose = {
+    x: roundStep(Math.max(0.6, Math.min(gridW - 0.6, prevPose?.x ?? defX))),
+    z: roundStep(Math.max(0.6, Math.min(gridD - 0.6, prevPose?.z ?? defZ))),
+    rotation: state.placeRotation
+  };
+  pushUndo();
+  state.editDraft.shell_style = { ...curShell, [key]: nextPose };
+  await refreshScene();
+  await autoSaveEditDraft(`Rotated ${kind === 'rug' ? 'Area Rug' : 'Lab Backdrop'} to ${state.placeRotation}°`);
 }
 
 async function rotateSelectedPlaced() {
@@ -2345,6 +2519,100 @@ function openLayoutDrawer(initialTab = 'place') {
           });
         }
         const grid = el('div', { class: 'grid-cards' });
+        const curShellPlaced = state.editDraft.shell_style || {};
+        const activeStyleMeta = STARTER_LABS_BY_ID.get(curShellPlaced.starterStyle || 'classic');
+        grid.appendChild(
+          el('div', { class: `card ${state.selectedShellObject === 'backdrop' ? 'selected' : ''}` }, [
+            el('div', { class: 'item-thumb-wrap' }, [
+              el('img', {
+                class: 'item-thumb',
+                src: activeStyleMeta?.previewUrl || '/assets/previews/lab_classic.png',
+                alt: 'Lab Backdrop',
+                style: 'object-fit:cover;border-radius:10px;'
+              })
+            ]),
+            el('strong', { text: 'Lab Backdrop' }),
+            el('span', { class: 'muted', text: activeStyleMeta?.name || 'Room architecture' }),
+            el('div', { class: 'row', style: 'gap:6px;width:100%;' }, [
+              el('button', {
+                class: 'btn primary',
+                style: 'flex:1;',
+                text: 'Select & Move',
+                onClick: (e) => {
+                  e.stopPropagation();
+                  state.selectedShellObject = 'backdrop';
+                  state.selectedPlacedId = null;
+                  state.selectedInvToPlace = null;
+                  state.placeRotation = curShellPlaced.backdropPose?.rotation || 0;
+                  state.room.setSelectedTile(null);
+                  drawer.close();
+                  updateHud();
+                  showToast('Selected Lab Backdrop — tap anywhere on the floor to move, or Rotate!');
+                }
+              }),
+              curShellPlaced.backdropPose
+                ? el('button', {
+                    class: 'btn',
+                    text: 'Reset',
+                    onClick: async (e) => {
+                      e.stopPropagation();
+                      pushUndo();
+                      state.editDraft.shell_style = { ...curShellPlaced, backdropPose: null };
+                      state.selectedShellObject = null;
+                      await refreshScene();
+                      await autoSaveEditDraft('Reset Lab Backdrop');
+                      render();
+                    }
+                  })
+                : null
+            ])
+          ])
+        );
+        if ((curShellPlaced.rugStyle || 'sage_oval') !== 'none') {
+          const rugFin = resolveRugFinish(curShellPlaced);
+          grid.appendChild(
+            el('div', { class: `card ${state.selectedShellObject === 'rug' ? 'selected' : ''}` }, [
+              el('div', { class: 'item-thumb-wrap', style: `background:radial-gradient(circle, ${rugFin.hex} 0%, #eae3d5 72%);border-radius:12px;` }, [
+                svgIcon('decor', 26)
+              ]),
+              el('strong', { text: 'Area Rug' }),
+              el('span', { class: 'muted', text: 'Movable floor rug' }),
+              el('div', { class: 'row', style: 'gap:6px;width:100%;' }, [
+                el('button', {
+                  class: 'btn primary',
+                  style: 'flex:1;',
+                  text: 'Select & Move',
+                  onClick: (e) => {
+                    e.stopPropagation();
+                    state.selectedShellObject = 'rug';
+                    state.selectedPlacedId = null;
+                    state.selectedInvToPlace = null;
+                    state.placeRotation = curShellPlaced.rugPose?.rotation || 0;
+                    state.room.setSelectedTile(null);
+                    drawer.close();
+                    updateHud();
+                    showToast('Selected Area Rug — tap anywhere on the floor to move, or Rotate!');
+                  }
+                }),
+                curShellPlaced.rugPose
+                  ? el('button', {
+                      class: 'btn',
+                      text: 'Reset',
+                      onClick: async (e) => {
+                        e.stopPropagation();
+                        pushUndo();
+                        state.editDraft.shell_style = { ...curShellPlaced, rugPose: null };
+                        state.selectedShellObject = null;
+                        await refreshScene();
+                        await autoSaveEditDraft('Reset Area Rug');
+                        render();
+                      }
+                    })
+                  : null
+              ])
+            ])
+          );
+        }
         for (const p of state.editDraft.placements) {
           const item = state.catalogById.get(p.item_id);
           const locText = p.layer === 'wall' ? 'Wall-mounted' : p.layer === 'surface' ? 'Tabletop' : '';
@@ -2440,57 +2708,18 @@ function openLayoutDrawer(initialTab = 'place') {
           ))
         );
 
-        body.appendChild(el('strong', { text: `Walls (${WALL_STYLE_CHOICES.length})` }));
-        body.appendChild(
-          el('div', { class: 'color-dot-grid' }, WALL_STYLE_CHOICES.map(([id, label, hex]) =>
-            el('button', {
-              class: `color-dot-btn ${curShell.wallStyle === id ? 'active' : ''}`,
-              style: `background:${hex};`,
-              title: label,
-              'aria-label': label,
-              onClick: () => setShellField('wallStyle', id)
-            })
-          ))
-        );
-
-        body.appendChild(el('strong', { text: `Flooring (${FLOOR_STYLE_CHOICES.length})` }));
-        body.appendChild(
-          el('div', { class: 'color-dot-grid' }, FLOOR_STYLE_CHOICES.map(([id, label, hex]) =>
-            el('button', {
-              class: `color-dot-btn ${curShell.floorStyle === id ? 'active' : ''}`,
-              style: `background:${hex};`,
-              title: label,
-              'aria-label': label,
-              onClick: () => setShellField('floorStyle', id)
-            })
-          ))
-        );
-
-        body.appendChild(el('strong', { text: 'Wall Poster' }));
-        body.appendChild(
-          el('div', { class: 'style-chip-grid' }, WALL_ART_CHOICES.map(([id, label]) =>
-            el('button', {
-              class: `style-chip ${curShell.wallArt === id ? 'active' : ''}`,
-              text: label,
-              onClick: () => setShellField('wallArt', id)
-            })
-          ))
-        );
-
-        body.appendChild(el('strong', { text: `Area Rug (${RUG_STYLE_CHOICES.length})` }));
-        body.appendChild(
-          el('div', { class: 'color-dot-grid' }, RUG_STYLE_CHOICES.map(([id, label, hex]) =>
-            el('button', {
-              class: `color-dot-btn ${curShell.rugStyle === id ? 'active' : ''}`,
-              style: id === 'none'
-                ? 'background:repeating-linear-gradient(45deg,#eee,#eee 5px,#ccc 5px,#ccc 10px);'
-                : `background:${hex};`,
-              title: label,
-              'aria-label': label,
-              onClick: () => setShellField('rugStyle', id)
-            })
-          ))
-        );
+        renderSurfaceFinishControls({
+          body,
+          curShell,
+          onPatch: async (patch, msg) => {
+            pushUndo();
+            state.editDraft.shell_style = { ...curShell, ...patch };
+            state.editDraft.theme_id = null;
+            await refreshScene();
+            await autoSaveEditDraft(msg || 'Updated lab finish');
+            render();
+          }
+        });
 
         const themes = state.inventory.filter((inv) => state.catalogById.get(inv.item_id)?.kind === 'theme');
         if (themes.length > 0) {
@@ -2715,7 +2944,7 @@ function openCupboardDrawer({ readOnlyHost = null } = {}) {
             }),
             el('button', {
               class: `tab-btn ${tab === 'reagents' ? 'active' : ''}`,
-              text: 'Chemical Reagents',
+              text: 'Chemicals and Agents',
               onClick: () => { tab = 'reagents'; render(); }
             })
           ])
@@ -2770,19 +2999,19 @@ function openCupboardDrawer({ readOnlyHost = null } = {}) {
             );
           }
         } else {
-          const grid = el('div', { class: 'grid-cards' });
+          const grid = el('div', { class: 'grid-cards materials-grid' });
           for (const mat of RAW_MATERIALS) {
             const qty = materialsMap[mat.id] ?? 0;
             grid.appendChild(
-              el('div', { class: 'card' }, [
-                el('div', { class: 'row' }, [
-                  el('span', { class: 'icon-label' }, [
-                    el('span', { class: 'mat-dot', style: `background:${mat.color};` }),
-                    el('strong', { text: mat.name })
-                  ]),
-                  el('span', { class: `badge ${qty > 0 ? '' : 'amber'}`, text: `×${qty}` })
+              el('div', { class: 'card chem-card' }, [
+                el('div', { class: 'item-thumb-wrap' }, [
+                  el('img', { class: 'item-thumb', src: makeChemicalPreviewSvg(mat), alt: mat.name })
                 ]),
-                el('span', { class: 'muted', text: mat.formula })
+                el('strong', { class: 'chem-card-title', text: mat.name }),
+                el('div', { class: 'chem-meta-row' }, [
+                  el('span', { class: 'badge', text: mat.formula }),
+                  el('span', { class: `badge ${qty > 0 ? '' : 'amber'}`, text: `Stock ×${qty}` })
+                ])
               ])
             );
           }
@@ -2792,7 +3021,7 @@ function openCupboardDrawer({ readOnlyHost = null } = {}) {
               el('button', {
                 class: 'btn amber',
                 style: 'margin-top:8px;',
-                text: 'Buy Raw Materials in Shop',
+                text: 'Buy Chemicals and Agents',
                 onClick: () => openShopDrawer('materials')
               })
             );
@@ -3118,14 +3347,14 @@ function openBenchExperimentDrawer(benchInvId) {
             if (!ok) allMatOk = false;
             matCards.appendChild(
               el('div', { class: `setup-req-card ${ok ? 'ok' : 'missing'}` }, [
-                el('img', { src: makeReagentBottleSvg(matDef?.color || '#67E8F9'), alt: matDef?.name || matId }),
+                el('img', { src: makeChemicalPreviewSvg(matDef || { color: '#67E8F9' }), alt: matDef?.name || matId }),
                 el('strong', { style: 'font-size:12px;', text: matDef?.name || matId }),
                 el('span', { class: 'badge', text: `${matDef?.formula || ''} · ${have}/${need}` }),
                 !ok
                   ? el('button', {
                       class: 'tab-btn',
                       style: 'font-size:11px;min-height:26px;padding:2px 8px;',
-                      text: 'Buy Reagent',
+                      text: 'Buy Chemical',
                       onClick: () => openShopDrawer('materials')
                     })
                   : null
@@ -3140,7 +3369,7 @@ function openBenchExperimentDrawer(benchInvId) {
                 appCards
               ]),
               el('div', { class: 'setup-reqs-col' }, [
-                el('strong', { style: 'font-size:13px;', text: 'Raw Materials (consumable)' }),
+                el('strong', { style: 'font-size:13px;', text: 'Chemicals and Agents (consumable)' }),
                 matCards
               ])
             ])
@@ -3157,7 +3386,7 @@ function openBenchExperimentDrawer(benchInvId) {
                   ? `Requires Lv.${selectedExp.min_level}`
                   : canStart
                     ? `Start 12h Setup · ${selectedExp.name}`
-                    : 'Get Missing Apparatus / Materials',
+                    : 'Get Missing Apparatus / Chemicals',
                 onClick: async () => {
                   try {
                     await api.startExperiment(benchInvId, selectedExp.id);
@@ -4313,12 +4542,13 @@ async function initSession() {
           state.playerAvatar?.say(on ? 'Glow ON' : 'Glow OFF');
         }
       },
-      hasActiveSelection: () => Boolean(state.selectedInvToPlace || state.selectedPlacedId),
+      hasActiveSelection: () => Boolean(state.selectedInvToPlace || state.selectedPlacedId || state.selectedShellObject),
       onEditFurnitureClick: (entry) => {
         if (!state.editMode || !entry?.placement) return;
         const p = entry.placement;
         state.selectedPlacedId = p.id;
         state.selectedInvToPlace = null;
+        state.selectedShellObject = null;
         state.placeRotation = p.rotation || 0;
         if (!p.layer || p.layer === 'floor') {
           state.room.setSelectedTile(p.x, p.z);
@@ -4326,8 +4556,24 @@ async function initSession() {
         updateHud();
         showToast(`Selected ${entry.item?.name || p.item_id} — click floor to move, or Rotate!`);
       },
+      onEditShellObjectClick: (kind) => {
+        if (!state.editMode || !kind) return;
+        const curShell = state.editDraft?.shell_style || {};
+        state.selectedShellObject = kind;
+        state.selectedPlacedId = null;
+        state.selectedInvToPlace = null;
+        state.placeRotation = (kind === 'rug' ? curShell.rugPose?.rotation : curShell.backdropPose?.rotation) || 0;
+        state.room.setSelectedTile(null);
+        updateHud();
+        showToast(`Selected ${kind === 'rug' ? 'Area Rug' : 'Lab Backdrop'} — tap floor to move, or Rotate!`);
+      },
       onGridHover: async ({ x, z }) => {
         if (!state.editMode) return;
+        if (state.selectedShellObject) {
+          state.room.setSelectedTile(x, z);
+          state.room.showShellPreview(state.selectedShellObject, x, z, state.placeRotation);
+          return;
+        }
         const inv = state.selectedInvToPlace ||
           state.inventory.find((i) => i.id === state.selectedPlacedId);
         if (!inv) return;
@@ -4349,13 +4595,40 @@ async function initSession() {
       },
       onGridTap: async ({ x, z }) => {
         if (!state.editMode) return;
+        if (state.selectedShellObject) {
+          const kind = state.selectedShellObject;
+          const curShell = state.editDraft.shell_style || {};
+          const { gridW, gridD } = getRoomDimensions(curShell);
+          const poseKey = kind === 'rug' ? 'rugPose' : 'backdropPose';
+          const nextPose = {
+            x: roundStep(Math.max(0.6, Math.min(gridW - 0.6, x))),
+            z: roundStep(Math.max(0.6, Math.min(gridD - 0.6, z))),
+            rotation: state.placeRotation
+          };
+          pushUndo();
+          state.editDraft.shell_style = { ...curShell, [poseKey]: nextPose };
+          state.selectedShellObject = null;
+          state.room.clearPreview();
+          updateHud();
+          await refreshScene();
+          await autoSaveEditDraft(`Moved & saved ${kind === 'rug' ? 'Area Rug' : 'Lab Backdrop'}`);
+          state.editMode = false;
+          state.editDraft = null;
+          state.selectedInvToPlace = null;
+          state.selectedPlacedId = null;
+          state.room.setEditMode(false);
+          state.room.setSelectedTile(null);
+          updateHud();
+          await refreshScene();
+          return;
+        }
         if (state.selectedInvToPlace || state.selectedPlacedId) {
           const inv = state.selectedInvToPlace ||
             state.inventory.find((i) => i.id === state.selectedPlacedId);
           const item = state.catalogById.get(inv.item_id);
           const { candidate, host } = buildPlacementCandidate(inv, item, x, z, state.placeRotation, state.editDraft.placements);
           if (!validateDraftPlacement(state.editDraft.placements, candidate)) {
-            showToast(item.heightTier === 'H' ? 'Tall furniture must sit near a room wall' : 'Cannot place here — overlaps another item or boundary');
+            showToast('Cannot place here — overlaps another item or boundary');
             return;
           }
           pushUndo();

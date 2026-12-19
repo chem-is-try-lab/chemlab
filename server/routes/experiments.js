@@ -1,6 +1,7 @@
 import { assertAllowedFields, authenticate, getDuplicateDisplayNames, publicDisplayName } from '../http.js';
 import { hkDay } from '../services/clock.js';
 import { gradeExtension } from '../services/grading.js';
+import { MCQ_PREFIX } from '../services/mcqBank.js';
 import { ApiError, creditStudent, runIdempotentTx } from '../services/transactions.js';
 import {
   ASSIST_RULES,
@@ -12,6 +13,28 @@ import {
   getMaxBenchesForLevel,
   isWashableApparatus
 } from '../../config/gameConfig.js';
+
+function resolveAssistQuestion(db, mcqBank, assistRow) {
+  if (!assistRow) return null;
+  if (typeof assistRow.qid === 'string' && assistRow.qid.startsWith(MCQ_PREFIX)) {
+    const rec = mcqBank?.getById(assistRow.qid);
+    if (!rec) return null;
+    return { isMcq: true, rec, answer: rec.answer, hints: rec.hints, sourceLabel: rec.sourceLabel, extension: null };
+  }
+  const row = db
+    .prepare('SELECT payload FROM questions_sample WHERE qid = ? AND version = ?')
+    .get(assistRow.qid, assistRow.version);
+  if (!row) return null;
+  const q = JSON.parse(row.payload);
+  return {
+    isMcq: false,
+    q,
+    answer: q.answer,
+    hints: q.hint || q.concept?.hint ? [q.hint || q.concept?.hint] : [],
+    sourceLabel: q.source || null,
+    extension: q.extension || null
+  };
+}
 
 export function completeDueWashes(db, studentId, now) {
   db.prepare(
@@ -697,18 +720,14 @@ export default async function experimentRoutes(fastify) {
         if (!benchExp) throw new ApiError(404, 'EXPERIMENT_NOT_FOUND');
 
         const existing = db
-          .prepare(
-            `SELECT ea.*, q.payload
-             FROM experiment_assists ea
-             JOIN questions_sample q ON q.qid = ea.qid AND q.version = ea.version
-             WHERE ea.bench_exp_id = ? AND ea.visitor_id = ?`
-          )
+          .prepare('SELECT * FROM experiment_assists WHERE bench_exp_id = ? AND visitor_id = ?')
           .get(benchExpId, auth.user.id);
 
         if (existing) {
           if (existing.phase === 'done') throw new ApiError(409, 'ALREADY_ASSISTED_SETUP');
-          const q = JSON.parse(existing.payload);
-          if (existing.phase === 'extension') {
+          const resolved = resolveAssistQuestion(db, fastify.mcqBank, existing);
+          if (!resolved) throw new ApiError(404, 'QUESTION_NOT_FOUND');
+          if (existing.phase === 'extension' && resolved.extension) {
             return {
               status: 200,
               body: {
@@ -716,11 +735,26 @@ export default async function experimentRoutes(fastify) {
                 rev: existing.rev,
                 phase: 'extension',
                 isTeacherHost,
-                unit: q.unit,
-                stem: q.extension.stem
+                unit: resolved.q.unit,
+                stem: resolved.extension.stem
               }
             };
           }
+          if (resolved.isMcq) {
+            const revealedHints = resolved.hints.slice(0, Math.min(existing.trials, resolved.hints.length));
+            return {
+              status: 200,
+              body: {
+                id: existing.id,
+                rev: existing.rev,
+                phase: 'main',
+                trials: existing.trials,
+                isTeacherHost,
+                ...fastify.mcqBank.toClientPayload(resolved.rec, { revealedHints })
+              }
+            };
+          }
+          const q = resolved.q;
           return {
             status: 200,
             body: {
@@ -756,6 +790,35 @@ export default async function experimentRoutes(fastify) {
             .get(auth.user.id, `assist_day:${today}:${visit.host_id}`);
           if (!alreadyAssistedHostToday && daily.classmate_visits >= ASSIST_RULES.maxClassmateVisitsPerDay) {
             throw new ApiError(409, 'DAILY_CLASSMATE_VISIT_LIMIT');
+          }
+        }
+
+        // Prefer verified ASTRA 6.3 Chemistry MCQ bank (552 keyed items, zero drafts)
+        if (fastify.mcqBank?.size > 0) {
+          const seenRows = db
+            .prepare("SELECT qid FROM experiment_assists WHERE visitor_id = ? AND qid LIKE 'mcq:%'")
+            .all(auth.user.id);
+          const excludeIds = new Set(seenRows.map((r) => r.qid));
+          const rec = fastify.mcqBank.pickForAssist({ isTeacherHost, excludeIds });
+          if (rec) {
+            const ins = db
+              .prepare(
+                `INSERT INTO experiment_assists(bench_exp_id, host_id, visitor_id, visit_id, qid, version, is_teacher_host, phase, trials, rev, started_at)
+                 VALUES(?, ?, ?, ?, ?, 1, ?, 'main', 0, 0, ?)`
+              )
+              .run(benchExpId, visit.host_id, auth.user.id, visitId, rec.qid, isTeacherHost ? 1 : 0, now);
+
+            return {
+              status: 201,
+              body: {
+                id: Number(ins.lastInsertRowid),
+                rev: 0,
+                phase: 'main',
+                trials: 0,
+                isTeacherHost,
+                ...fastify.mcqBank.toClientPayload(rec)
+              }
+            };
           }
         }
 
@@ -822,25 +885,26 @@ export default async function experimentRoutes(fastify) {
       { studentId: auth.user.id, key, method: req.method, path: req.url, body: req.body },
       (db) => {
         const assist = db
-          .prepare(
-            `SELECT ea.*, q.payload
-             FROM experiment_assists ea
-             JOIN questions_sample q ON q.qid = ea.qid AND q.version = ea.version
-             WHERE ea.id = ? AND ea.visitor_id = ? AND ea.visit_id = ?`
-          )
+          .prepare('SELECT * FROM experiment_assists WHERE id = ? AND visitor_id = ? AND visit_id = ?')
           .get(assistId, auth.user.id, visitId);
         if (!assist) throw new ApiError(404, 'ASSIST_NOT_FOUND');
         if (assist.rev !== rev) throw new ApiError(409, 'STALE_REV', { rev: assist.rev, phase: assist.phase });
         if (assist.phase !== 'main') throw new ApiError(422, 'INVALID_STAGE');
 
-        const q = JSON.parse(assist.payload);
-        if (!Object.prototype.hasOwnProperty.call(q.choices, choice)) throw new ApiError(422, 'INVALID_CHOICE');
+        const resolved = resolveAssistQuestion(db, fastify.mcqBank, assist);
+        if (!resolved) throw new ApiError(404, 'QUESTION_NOT_FOUND');
+        const choicesObj = resolved.isMcq ? resolved.rec.choices : resolved.q.choices;
+        if (!Object.prototype.hasOwnProperty.call(choicesObj, choice)) throw new ApiError(422, 'INVALID_CHOICE');
 
         const nextTrials = assist.trials + 1;
         const nextRev = assist.rev + 1;
 
-        if (choice !== q.answer) {
+        if (choice !== resolved.answer) {
           db.prepare('UPDATE experiment_assists SET trials = ?, rev = ? WHERE id = ?').run(nextTrials, nextRev, assistId);
+          const allHints = resolved.hints.length > 0
+            ? resolved.hints
+            : ['Think about the reaction principle and try a second time!'];
+          const revealedHints = allHints.slice(0, Math.min(nextTrials, allHints.length));
           return {
             status: 200,
             body: {
@@ -848,7 +912,9 @@ export default async function experimentRoutes(fastify) {
               phase: 'main',
               rev: nextRev,
               trials: nextTrials,
-              hint: q.hint || q.concept?.hint || 'Think about the reaction principle and try a second time!'
+              hint: revealedHints[revealedHints.length - 1],
+              hints: revealedHints,
+              totalHints: allHints.length
             }
           };
         }
@@ -876,7 +942,7 @@ export default async function experimentRoutes(fastify) {
         db.prepare('UPDATE bench_experiments SET assist_count = assist_count + 1 WHERE id = ?').run(assist.bench_exp_id);
         db.prepare('UPDATE visit_logs SET challenge_done = 1 WHERE id = ?').run(visitId);
 
-        const hasExtension = nextTrials === 1 && Boolean(q.extension);
+        const hasExtension = nextTrials === 1 && Boolean(resolved.extension);
         const nextPhase = hasExtension ? 'extension' : 'done';
         db.prepare(
           'UPDATE experiment_assists SET trials = ?, rev = ?, phase = ?, visitor_mol = ?, visitor_exp = ?, solved_at = ? WHERE id = ?'
@@ -891,8 +957,9 @@ export default async function experimentRoutes(fastify) {
             trials: nextTrials,
             mol: molGain,
             exp: expGain,
+            sourceLabel: resolved.sourceLabel || null,
             balance,
-            ...(hasExtension ? { stem: q.extension.stem } : {})
+            ...(hasExtension ? { stem: resolved.extension.stem } : {})
           }
         };
       }

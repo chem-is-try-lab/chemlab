@@ -420,6 +420,11 @@ export default async function labRoutes(fastify) {
           nextShell = {
             ...nextShell,
             ...st.shell_style,
+            wallColor: null,
+            floorColor: null,
+            rugColor: null,
+            backdropPose: null,
+            rugPose: null,
             starterStyle: value,
             styleChosen: true
           };
@@ -441,6 +446,20 @@ export default async function labRoutes(fastify) {
           nextShell.roomSize = value;
           const { gridW, gridD } = getRoomDimensions(nextShell);
           nextPlacements = clampPlacementsToRoom(nextPlacements, gridW, gridD);
+          if (nextShell.backdropPose) {
+            nextShell.backdropPose = {
+              ...nextShell.backdropPose,
+              x: Math.round(Math.max(0.5, Math.min(gridW - 0.5, nextShell.backdropPose.x)) * 100) / 100,
+              z: Math.round(Math.max(0.5, Math.min(gridD - 0.5, nextShell.backdropPose.z)) * 100) / 100
+            };
+          }
+          if (nextShell.rugPose) {
+            nextShell.rugPose = {
+              ...nextShell.rugPose,
+              x: Math.round(Math.max(0.5, Math.min(gridW - 0.5, nextShell.rugPose.x)) * 100) / 100,
+              z: Math.round(Math.max(0.5, Math.min(gridD - 0.5, nextShell.rugPose.z)) * 100) / 100
+            };
+          }
         } else if (type === 'room_shape') {
           const opt = ROOM_SHAPE_BY_ID.get(value);
           if (!opt) throw new ApiError(422, 'INVALID_SHELL_STYLE');
@@ -458,6 +477,20 @@ export default async function labRoutes(fastify) {
           nextShell.roomShape = value;
           const { gridW, gridD } = getRoomDimensions(nextShell);
           nextPlacements = clampPlacementsToRoom(nextPlacements, gridW, gridD);
+          if (nextShell.backdropPose) {
+            nextShell.backdropPose = {
+              ...nextShell.backdropPose,
+              x: Math.round(Math.max(0.5, Math.min(gridW - 0.5, nextShell.backdropPose.x)) * 100) / 100,
+              z: Math.round(Math.max(0.5, Math.min(gridD - 0.5, nextShell.backdropPose.z)) * 100) / 100
+            };
+          }
+          if (nextShell.rugPose) {
+            nextShell.rugPose = {
+              ...nextShell.rugPose,
+              x: Math.round(Math.max(0.5, Math.min(gridW - 0.5, nextShell.rugPose.x)) * 100) / 100,
+              z: Math.round(Math.max(0.5, Math.min(gridD - 0.5, nextShell.rugPose.z)) * 100) / 100
+            };
+          }
         } else {
           throw new ApiError(400, 'INVALID_UPGRADE_TYPE');
         }

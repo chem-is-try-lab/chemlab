@@ -657,9 +657,39 @@ export async function openBasicPracticeDrawer({ drawer, state, refreshUser, show
 
 /**
  * Bench Assist Pedagogy Loop when visiting a Classmate's or Teacher's active experiment bench.
- * Direct 1st-try correct earns full mol+EXP + elaborated thought-sequence extension bonus.
- * Wrong answer shows a guided hint for retry with progressively lower reward.
+ * Powered by verified ASTRA 6.3 HKDSE Chemistry MCQ Bank (552 keyed questions, figures, source labels, progressive hints).
  */
+function openMcqLightbox(imgUrl, sourceLabel) {
+  const overlay = el('div', { class: 'mcq-lightbox' });
+  const close = () => {
+    window.removeEventListener('keydown', onKey);
+    overlay.remove();
+  };
+  const onKey = (e) => {
+    if (e.key === 'Escape') close();
+  };
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) close();
+  });
+  window.addEventListener('keydown', onKey);
+
+  overlay.append(
+    el('div', { class: 'mcq-lightbox-bar' }, [
+      el('span', { text: sourceLabel || 'Exam Figure Zoom' }),
+      el('button', {
+        class: 'btn',
+        style: 'min-height:36px;padding:4px 14px;font-size:13px;',
+        text: 'Close',
+        onClick: close
+      })
+    ]),
+    el('div', { class: 'mcq-lightbox-scroll' }, [
+      el('img', { src: imgUrl, alt: sourceLabel || 'Enlarged question figure' })
+    ])
+  );
+  document.body.appendChild(overlay);
+}
+
 export async function openBenchAssistDrawer({
   drawer,
   visitId,
@@ -676,7 +706,7 @@ export async function openBenchAssistDrawer({
   const benchEntry = state?.room?.placedEntries?.find((e) => e.placement?.id === benchExp.bench_inv_id) || null;
   if (benchEntry) cinematic?.dollyToBench(benchEntry);
 
-  const title = isTeacherHost ? `Teacher Challenge · ${benchExp.name}` : `Assist ${hostName} · ${benchExp.name}`;
+  const title = isTeacherHost ? `Teacher Lab Assist · ${benchExp.name}` : `Assist ${hostName} · ${benchExp.name}`;
   const drawerOpts = {
     fullscreen: true,
     onExit: () => {
@@ -686,51 +716,128 @@ export async function openBenchAssistDrawer({
   };
 
   drawer.open('bench_assist', title, (body) => {
-    body.appendChild(el('p', { class: 'muted', text: 'Preparing assist question…' }));
+    body.appendChild(el('p', { class: 'muted', text: 'Preparing verified HKDSE Chemistry question…' }));
   }, null, drawerOpts);
 
-  let hintText = null;
+  let revealedHints = [];
+  const wrongChoices = new Set();
+  let activePageIdx = 0;
+
   const renderAssist = (cur) => {
+    if (Array.isArray(cur.hints) && cur.hints.length > revealedHints.length) {
+      revealedHints = [...cur.hints];
+    }
+    const images = Array.isArray(cur.images) ? cur.images : [];
+    if (activePageIdx >= images.length) activePageIdx = 0;
+    const isLetterOnly =
+      cur.kind === 'original' ||
+      Object.entries(cur.choices || {}).every(([k, v]) => String(v).trim() === k);
+    const totalHints = cur.totalHints ?? Math.max(revealedHints.length, 2);
+
     drawer.open('bench_assist', title, (body) => {
-      const aWrap = el('div', { class: 'study-fullscreen-wrap' });
-      body.appendChild(aWrap);
-      aWrap.appendChild(
-        el('div', { class: 'row' }, [
-          el('span', { class: 'badge', text: cur.unit || (isTeacherHost ? 'Teacher Challenge' : 'Bench Assist') }),
+      const shell = el('div', { class: 'mcq-assist-shell' });
+      body.appendChild(shell);
+
+      // Prominent source & verification metadata bar
+      shell.appendChild(
+        el('div', { class: 'mcq-meta-bar' }, [
+          cur.sourceLabel
+            ? el('span', { class: 'mcq-source-pill' }, [svgIcon('flask', 14), `Source: ${cur.sourceLabel}`])
+            : el('span', { class: 'mcq-source-pill', text: cur.unit || (isTeacherHost ? 'Teacher Lab' : 'Bench Assist') }),
+          cur.verified
+            ? el('span', { class: 'mcq-verified-pill' }, [svgIcon('check', 13), 'Verified HKDSE Bank'])
+            : null,
           el('span', {
             class: 'badge amber',
             text: isTeacherHost
-              ? 'Harder Question · Higher CHEM coins & EXP'
-              : `Attempt #${(cur.trials || 0) + 1} · Host gets +20% bonus!`
+              ? 'Paper 1B / 2 · Higher CHEM Coins & EXP'
+              : `Attempt #${(cur.trials || 0) + 1} · Host gets +20% bonus`
           })
         ])
       );
 
       if (cur.phase === 'main') {
-        aWrap.appendChild(el('div', { class: 'card' }, [el('strong', { text: cur.stem })]));
-        if (hintText) {
-          aWrap.appendChild(
-            el('div', { class: 'card', style: 'background:#fdecd8;' }, [
-              el('strong', { text: 'Hint for second thought: ' }),
-              el('span', { text: hintText })
-            ])
-          );
-        }
-        const wrap = el('div', { style: 'display:flex;flex-direction:column;gap:10px;' });
-        for (const [key, text] of Object.entries(cur.choices || {})) {
-          wrap.appendChild(
+        const split = el('div', { class: `mcq-split-grid ${images.length === 0 ? 'no-figure' : ''}` });
+        shell.appendChild(split);
+
+        // Left pane: high-resolution diagram/graph/exam scan with multi-page tabs & zoom lightbox
+        if (images.length > 0) {
+          const figPane = el('div', { class: 'mcq-figure-pane' });
+          const curImgUrl = images[activePageIdx];
+          const toolbar = el('div', { class: 'mcq-figure-toolbar' }, [
+            images.length > 1
+              ? el('div', { class: 'mcq-page-tabs' }, images.map((_u, idx) =>
+                  el('button', {
+                    class: `tab-btn ${idx === activePageIdx ? 'active' : ''}`,
+                    style: 'min-height:30px;padding:3px 10px;font-size:12px;',
+                    text: `Page ${idx + 1}`,
+                    onClick: () => {
+                      activePageIdx = idx;
+                      renderAssist(cur);
+                    }
+                  })
+                ))
+              : el('span', { class: 'muted', style: 'font-size:12px;font-weight:700;', text: 'Diagram / Exam Question Sheet' }),
             el('button', {
-              class: 'btn choice-btn',
-              text: `${key}. ${text}`,
+              class: 'btn',
+              style: 'min-height:32px;padding:4px 11px;font-size:12px;',
+              text: 'Zoom Diagram',
+              onClick: () => openMcqLightbox(curImgUrl, cur.sourceLabel)
+            })
+          ]);
+          const frame = el('div', {
+            class: 'mcq-figure-frame',
+            title: 'Tap to enlarge diagram',
+            onClick: () => openMcqLightbox(curImgUrl, cur.sourceLabel)
+          }, [
+            el('img', {
+              class: 'mcq-figure-img',
+              src: curImgUrl,
+              alt: cur.sourceLabel || 'Chemistry question figure'
+            })
+          ]);
+          figPane.append(toolbar, frame);
+          split.appendChild(figPane);
+        }
+
+        // Right pane: Question stem, choices (never shuffled), progressive hints
+        const qPane = el('div', { class: 'mcq-question-pane' });
+        const stemCard = el('div', { class: 'mcq-stem-card' }, [
+          el('strong', { text: cur.stem }),
+          isLetterOnly
+            ? el('span', {
+                class: 'muted',
+                style: 'font-size:12.5px;',
+                text: 'Read the question, diagram, and printed options on the exam page, then select A, B, C, or D.'
+              })
+            : null
+        ]);
+        qPane.appendChild(stemCard);
+
+        const choiceContainer = el('div', {
+          class: isLetterOnly ? 'mcq-choice-grid-2x2' : '',
+          style: isLetterOnly ? '' : 'display:flex;flex-direction:column;gap:10px;'
+        });
+        for (const [key, text] of Object.entries(cur.choices || {})) {
+          const isWrong = wrongChoices.has(key);
+          choiceContainer.appendChild(
+            el('button', {
+              class: `btn choice-btn ${isWrong ? 'wrong-tried' : ''}`,
+              text: isLetterOnly ? `Option ${key}` : `${key}. ${text}`,
               onClick: async () => {
                 try {
                   const res = await api.answerBenchAssist(visitId, cur.id, cur.rev, key);
                   if (!res.correct) {
+                    wrongChoices.add(key);
                     sound.playWrong();
                     cinematic?.playCurious({ benchEntry, avatar: state?.playerAvatar });
-                    hintText = res.hint;
-                    showToast('Not quite — read the hint and try again!');
-                    renderAssist({ ...cur, rev: res.rev, trials: res.trials });
+                    if (Array.isArray(res.hints) && res.hints.length > 0) {
+                      revealedHints = res.hints;
+                    } else if (res.hint && !revealedHints.includes(res.hint)) {
+                      revealedHints = [...revealedHints, res.hint];
+                    }
+                    showToast('Not quite — check the prepared hint and try again!');
+                    renderAssist({ ...cur, rev: res.rev, trials: res.trials, hints: revealedHints, totalHints: res.totalHints ?? totalHints });
                     return;
                   }
                   sound.playCorrect(res.trials === 1 ? 2 : 1);
@@ -744,8 +851,15 @@ export async function openBenchAssistDrawer({
                     renderAssist({ ...cur, rev: res.rev, phase: 'extension', stem: res.stem, lastMol: res.mol, lastExp: res.exp });
                   } else {
                     drawer.open('bench_assist', title, (doneBody) => {
-                      doneBody.appendChild(
-                        el('div', { class: 'card' }, [
+                      const dw = el('div', { class: 'study-fullscreen-wrap' });
+                      dw.appendChild(
+                        el('div', { class: 'card', style: 'gap:10px;' }, [
+                          el('div', { class: 'mcq-meta-bar' }, [
+                            (res.sourceLabel || cur.sourceLabel)
+                              ? el('span', { class: 'mcq-source-pill', text: `Source: ${res.sourceLabel || cur.sourceLabel}` })
+                              : null,
+                            el('span', { class: 'mcq-verified-pill' }, [svgIcon('check', 13), 'Solved'])
+                          ]),
                           el('strong', { text: 'Bench Assist Complete!' }),
                           el('p', {
                             text: `Earned +${res.mol} CHEM coins and +${res.exp} EXP (Attempt #${res.trials}).`
@@ -753,11 +867,12 @@ export async function openBenchAssistDrawer({
                           el('p', {
                             class: 'muted',
                             text: isTeacherHost
-                              ? 'Great job conquering the Teacher’s advanced DSE question!'
+                              ? 'Great job solving the Teacher Lab’s verified HKDSE question!'
                               : `${hostName} now receives +20% extra reward on this experiment setup!`
                           })
                         ])
                       );
+                      doneBody.appendChild(dw);
                     }, null, drawerOpts);
                   }
                 } catch (err) {
@@ -767,22 +882,41 @@ export async function openBenchAssistDrawer({
             })
           );
         }
-        aWrap.appendChild(wrap);
+        qPane.appendChild(choiceContainer);
+
+        // Progressive prepared hint panel (only shown after failed attempt)
+        if (revealedHints.length > 0) {
+          const hCard = el('div', { class: 'mcq-hints-card' }, [
+            el('div', { class: 'mcq-hint-head' }, [
+              el('span', { text: 'Prepared Hint' }),
+              el('span', { class: 'badge amber', text: `Hint ${revealedHints.length} of ${Math.max(revealedHints.length, totalHints)}` })
+            ]),
+            ...revealedHints.map((hText, idx) =>
+              el('div', { class: 'mcq-hint-item' }, [
+                el('strong', { text: `Hint ${idx + 1}: ` }),
+                el('span', { text: hText })
+              ])
+            )
+          ]);
+          qPane.appendChild(hCard);
+        }
+
+        split.appendChild(qPane);
       } else if (cur.phase === 'extension') {
-        aWrap.appendChild(
+        shell.appendChild(
           el('div', { class: 'card', style: 'background:#ecfdf5;' }, [
             el('strong', { text: 'Direct 1st-Try Bonus Unlocked!' }),
             el('p', { class: 'muted', text: `Already earned +${cur.lastMol || 0} CHEM coins · +${cur.lastExp || 0} EXP. Complete this thought-sequence question for extra CHEM coins!` })
           ])
         );
-        aWrap.appendChild(el('div', { class: 'card' }, [el('strong', { text: cur.stem })]));
+        shell.appendChild(el('div', { class: 'card' }, [el('strong', { text: cur.stem })]));
         const ta = el('textarea', {
           class: 'textarea',
           maxlength: '600',
           placeholder: 'Explain the reasoning sequence clearly to earn bonus CHEM coins…'
         });
-        aWrap.appendChild(ta);
-        aWrap.appendChild(
+        shell.appendChild(ta);
+        shell.appendChild(
           el('div', { class: 'row' }, [
             el('span', { class: 'muted', text: isTeacherHost ? 'Up to +8 bonus CHEM coins' : 'Up to +4 bonus CHEM coins' }),
             el('button', {
@@ -823,6 +957,7 @@ export async function openBenchAssistDrawer({
 
   try {
     const assist = await api.startBenchAssist(visitId, benchExp.id);
+    if (Array.isArray(assist.hints)) revealedHints = [...assist.hints];
     renderAssist(assist);
   } catch (err) {
     drawer.open('bench_assist', title, (body) => {
