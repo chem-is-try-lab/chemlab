@@ -27,7 +27,7 @@ export function openDatabase(dbPath) {
   if (!hasStudents) {
     db.exec(readFileSync(SCHEMA_PATH, 'utf8'));
     seed(db);
-    db.exec('PRAGMA user_version = 4;');
+    db.exec('PRAGMA user_version = 5;');
   } else {
     migrate(db);
   }
@@ -89,5 +89,26 @@ export function migrate(db) {
       throw err;
     }
     version = 4;
+  }
+  if (version < 5) {
+    const updItem = db.prepare('UPDATE catalog_items SET name = ? WHERE item_id = ?');
+    db.exec(`
+      BEGIN IMMEDIATE;
+      DROP TRIGGER IF EXISTS grant_check;
+      CREATE TRIGGER grant_check BEFORE INSERT ON inventory BEGIN
+        SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM catalog_items c WHERE c.item_id=NEW.item_id AND
+        ((NEW.source='free' AND c.is_free=1) OR (NEW.source='seed' AND c.kind='starter') OR
+        (NEW.source='buy' AND c.price>0) OR (NEW.source='gift' AND c.kind='skill')))
+        THEN RAISE(ABORT,'SOURCE') END;
+        SELECT CASE WHEN NEW.source='free' AND (SELECT free_items_claimed FROM students WHERE id=NEW.student_id)>=4
+        THEN RAISE(ABORT,'FREE_LIMIT') END;
+      END;
+    `);
+    for (const it of catalogItems) {
+      updItem.run(it.name, it.item_id);
+    }
+    db.exec('PRAGMA user_version = 5;');
+    db.exec('COMMIT;');
+    version = 5;
   }
 }

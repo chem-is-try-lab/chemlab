@@ -7,7 +7,7 @@ CREATE TABLE students(
  must_change INTEGER NOT NULL DEFAULT 1 CHECK(must_change IN(0,1)),
  display_name TEXT NOT NULL CHECK(length(display_name) BETWEEN 1 AND 24),
  role TEXT NOT NULL DEFAULT 'student' CHECK(role IN('student','teacher')),
- free_items_claimed INTEGER NOT NULL DEFAULT 0 CHECK(free_items_claimed BETWEEN 0 AND 10),
+ free_items_claimed INTEGER NOT NULL DEFAULT 0 CHECK(free_items_claimed BETWEEN 0 AND 4),
  level INTEGER NOT NULL DEFAULT 1 CHECK(level BETWEEN 1 AND 10),
  exp INTEGER NOT NULL DEFAULT 0 CHECK(exp>=0),tokens INTEGER NOT NULL DEFAULT 0 CHECK(tokens>=0),
  avatar TEXT NOT NULL DEFAULT '{}' CHECK(json_type(avatar)='object'), avatar_rev INTEGER NOT NULL DEFAULT 0
@@ -40,7 +40,7 @@ CREATE TRIGGER grant_check BEFORE INSERT ON inventory BEGIN
  ((NEW.source='free' AND c.is_free=1) OR (NEW.source='seed' AND c.kind='starter') OR
  (NEW.source='buy' AND c.price>0) OR (NEW.source='gift' AND c.kind='skill')))
  THEN RAISE(ABORT,'SOURCE') END;
- SELECT CASE WHEN NEW.source='free' AND (SELECT free_items_claimed FROM students WHERE id=NEW.student_id)>=10
+ SELECT CASE WHEN NEW.source='free' AND (SELECT free_items_claimed FROM students WHERE id=NEW.student_id)>=4
  THEN RAISE(ABORT,'FREE_LIMIT') END;
 END;
 CREATE TRIGGER free_count AFTER INSERT ON inventory WHEN NEW.source='free' BEGIN

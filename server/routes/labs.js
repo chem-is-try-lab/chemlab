@@ -68,7 +68,7 @@ export default async function labRoutes(fastify) {
       { studentId: auth.user.id, key, method: req.method, path: req.url, body: req.body },
       (db) => {
         const stu = db.prepare('SELECT level, free_items_claimed FROM students WHERE id = ?').get(auth.user.id);
-        if (stu.free_items_claimed >= 10) {
+        if (stu.free_items_claimed >= 4) {
           throw new ApiError(409, 'FREE_LIMIT', { claimed: stu.free_items_claimed });
         }
 
@@ -95,7 +95,7 @@ export default async function labRoutes(fastify) {
             .run(auth.user.id, item_id, variant_id, now);
         } catch (err) {
           if (String(err.message).includes('FREE_LIMIT')) {
-            throw new ApiError(409, 'FREE_LIMIT', { claimed: 10 });
+            throw new ApiError(409, 'FREE_LIMIT', { claimed: 4 });
           }
           throw err;
         }

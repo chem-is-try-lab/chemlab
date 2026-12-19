@@ -1,14 +1,15 @@
 import { assertAllowedFields } from '../http.js';
 import { ApiError } from './transactions.js';
+import { getPlacementObb, obbBounds, obbIntersects, pointInsideObb } from '../../client/src/pathing.js';
 
 export const GRID_SIZE = 10;
 export const ENTRANCE_CELL = [9, 9];
 
-const VALID_ROTATIONS = new Set([0, 90, 180, 270]);
 const VALID_AVATAR_SLOTS = new Set(['Head', 'Face', 'Body', 'Back']);
 const VALID_HAIR_STYLES = new Set(['bob', 'spiky', 'bun', 'wavy']);
 const VALID_HAIR_COLORS = new Set(['chestnut', 'espresso', 'honey', 'matcha', 'berry', 'slate']);
 
+export const VALID_STARTER_STYLES = new Set(['classic', 'greenhouse', 'cleanroom', 'apothecary', 'observatory', 'marine']);
 export const VALID_WALL_STYLES = new Set(['cream_plaster', 'mint_tile', 'vintage_brick', 'starry_navy']);
 export const VALID_FLOOR_STYLES = new Set(['warm_oak', 'checkered_tile', 'beige_stone', 'terrazzo']);
 export const VALID_WALL_ARTS = new Set(['periodic_classic', 'neon_molecules', 'botanical_lab', 'dse_formulas']);
@@ -17,15 +18,26 @@ export const VALID_RUG_STYLES = new Set(['sage_oval', 'peach_woven', 'sky_cloud'
 const SURFACE_HOST_ITEMS = new Set(['bench', 'titrate', 'f09', 'shelf', 'cabinet', 'sink']);
 const VALID_WALL_SLOTS = new Set(['back_left', 'back_right', 'left_front']);
 
+const ENTRANCE_OBB = getPlacementObb({ x: 9, z: 9, w: 1, d: 1, rotation: 0 });
+const round2 = (v) => Math.round(v * 100) / 100;
+
 /**
- * Validate custom room shell style selections (walls, floor, wall art, rug).
+ * Validate custom room shell style selections (starter style, walls, floor, wall art, rug).
  */
 export function validateShellStyle(style) {
   if (!style || typeof style !== 'object' || Array.isArray(style)) {
     throw new ApiError(422, 'INVALID_SHELL_STYLE');
   }
-  assertAllowedFields(style, ['wallStyle', 'floorStyle', 'wallArt', 'rugStyle']);
+  assertAllowedFields(style, ['starterStyle', 'styleChosen', 'wallStyle', 'floorStyle', 'wallArt', 'rugStyle']);
   const out = {};
+  if (style.starterStyle !== undefined) {
+    if (!VALID_STARTER_STYLES.has(style.starterStyle)) throw new ApiError(422, 'INVALID_SHELL_STYLE');
+    out.starterStyle = style.starterStyle;
+  }
+  if (style.styleChosen !== undefined) {
+    if (typeof style.styleChosen !== 'boolean') throw new ApiError(422, 'INVALID_SHELL_STYLE');
+    out.styleChosen = style.styleChosen;
+  }
   if (style.wallStyle !== undefined) {
     if (!VALID_WALL_STYLES.has(style.wallStyle)) throw new ApiError(422, 'INVALID_SHELL_STYLE');
     out.wallStyle = style.wallStyle;
@@ -125,52 +137,60 @@ export function validateLabPlacements(db, studentId, { theme_id, placements }) {
     parsedItems.push({ p, inv, layer });
   }
 
-  let occupiedMask = 0n;
+  const placedObbs = [];
   const floorById = new Map();
   const surfaceCounts = new Map();
   const usedWallSlots = new Set();
   const normalized = [];
 
-  // Pass 1: Validate all floor placements on the 10x10 grid
+  // Pass 1: Validate all continuous freeform floor placements with exact 2D OBB non-overlap
   for (const { p, inv, layer } of parsedItems) {
     if (layer !== 'floor') continue;
-    if (!Number.isInteger(p.x) || !Number.isInteger(p.z) || p.x < 0 || p.x >= GRID_SIZE || p.z < 0 || p.z >= GRID_SIZE) {
+    if (typeof p.x !== 'number' || typeof p.z !== 'number' || !Number.isFinite(p.x) || !Number.isFinite(p.z)) {
       throw new ApiError(422, 'INVALID_COORDINATES');
     }
-    if (!VALID_ROTATIONS.has(p.rotation)) {
+    if (!Number.isInteger(p.rotation) || p.rotation < 0 || p.rotation >= 360) {
       throw new ApiError(422, 'INVALID_ROTATION');
     }
 
-    const rotated = p.rotation === 90 || p.rotation === 270;
-    const w = rotated ? inv.d : inv.w;
-    const d = rotated ? inv.w : inv.d;
+    const rotated90 = p.rotation === 90 || p.rotation === 270;
+    const w = rotated90 ? inv.d : inv.w;
+    const d = rotated90 ? inv.w : inv.d;
 
     if ((p.w !== undefined && p.w !== w) || (p.d !== undefined && p.d !== d)) {
       throw new ApiError(422, 'INVALID_FOOTPRINT');
     }
-    if (p.x + w > GRID_SIZE || p.z + d > GRID_SIZE) {
+
+    const px = round2(p.x);
+    const pz = round2(p.z);
+    if (px < -0.5 || px > GRID_SIZE + 0.5 || pz < -0.5 || pz > GRID_SIZE + 0.5) {
       throw new ApiError(422, 'OUT_OF_BOUNDS');
     }
-    if (inv.height_tier === 'H' && p.x !== 0 && p.z !== 0) {
+
+    const obb = getPlacementObb({ x: px, z: pz, w, d, rotation: p.rotation });
+    const bounds = obbBounds(obb);
+    if (bounds.minX < 0 || bounds.maxX > GRID_SIZE || bounds.minZ < 0 || bounds.maxZ > GRID_SIZE) {
+      throw new ApiError(422, 'OUT_OF_BOUNDS');
+    }
+    if (inv.height_tier === 'H' && bounds.minX > 0.45 && bounds.minZ > 0.45 && bounds.maxX < GRID_SIZE - 0.45) {
       throw new ApiError(422, 'HIGH_ITEM_NOT_ON_WALL');
     }
-
-    for (let dz = 0; dz < d; dz++) {
-      for (let dx = 0; dx < w; dx++) {
-        const bit = 1n << BigInt((p.z + dz) * GRID_SIZE + (p.x + dx));
-        if ((occupiedMask & bit) !== 0n) {
-          throw new ApiError(422, 'TILE_COLLISION');
-        }
-        occupiedMask |= bit;
+    if (obbIntersects(obb, ENTRANCE_OBB)) {
+      throw new ApiError(422, 'ENTRANCE_BLOCKED');
+    }
+    for (const existing of placedObbs) {
+      if (obbIntersects(obb, existing)) {
+        throw new ApiError(422, 'TILE_COLLISION');
       }
     }
+    placedObbs.push(obb);
 
     const entry = {
       id: inv.id,
       item_id: inv.item_id,
       variant_id: inv.variant_id,
-      x: p.x,
-      z: p.z,
+      x: px,
+      z: pz,
       rotation: p.rotation,
       w,
       d
@@ -201,7 +221,7 @@ export function validateLabPlacements(db, studentId, { theme_id, placements }) {
         variant_id: inv.variant_id,
         x: host.x,
         z: host.z,
-        rotation: VALID_ROTATIONS.has(p.rotation) ? p.rotation : 0,
+        rotation: Number.isInteger(p.rotation) && p.rotation >= 0 && p.rotation < 360 ? p.rotation : 0,
         w: 1,
         d: 1,
         layer: 'surface',
@@ -227,6 +247,19 @@ export function validateLabPlacements(db, studentId, { theme_id, placements }) {
     }
   }
 
+  let occupiedMask = 0n;
+  for (let gz = 0; gz < GRID_SIZE; gz++) {
+    for (let gx = 0; gx < GRID_SIZE; gx++) {
+      const cx = gx + 0.5;
+      const cz = gz + 0.5;
+      for (const obb of placedObbs) {
+        if (pointInsideObb(cx, cz, obb, 0.02)) {
+          occupiedMask |= 1n << BigInt(gz * GRID_SIZE + gx);
+          break;
+        }
+      }
+    }
+  }
   const entranceBit = 1n << BigInt(GRID_SIZE * GRID_SIZE - 1);
   if ((occupiedMask & entranceBit) !== 0n) {
     throw new ApiError(422, 'ENTRANCE_BLOCKED');

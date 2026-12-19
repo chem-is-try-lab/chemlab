@@ -323,7 +323,7 @@
   },
   {
     "item_id": "f04",
-    "name": "Cork Coaster",
+    "name": "Tea & Coaster Set",
     "kind": "furniture",
     "min_level": 1,
     "price": 0,
@@ -988,7 +988,7 @@
   },
   {
     "item_id": "f11",
-    "name": "Felt Mat",
+    "name": "Woven Rug & Pouf",
     "kind": "furniture",
     "min_level": 1,
     "price": 0,

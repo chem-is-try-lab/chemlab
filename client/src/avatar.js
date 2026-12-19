@@ -1,6 +1,13 @@
 import * as T from 'three';
 import { model } from '../models.js';
-import { bfsAllReachable, buildWalkableGrid, shortestPath } from './pathing.js';
+import {
+  bfsAllReachable,
+  buildWalkableGrid,
+  getPlacementObb,
+  pointInsideObb,
+  resolveContinuousCollision,
+  shortestPath
+} from './pathing.js';
 import { sound } from './sound.js';
 
 const INNER_BOUND = 4.58; // 5.0 half-floor minus 0.42m capsule + baseboard clearance
@@ -274,7 +281,11 @@ export class LabAvatar {
     }
 
     let target = clampInterior(preferred[0], preferred[1]);
-    if (isInsideBoxes(target[0], target[1], this.radius, this.boxes)) {
+    const floorObbs = (this.placements || [])
+      .filter((p) => p.layer !== 'surface' && p.layer !== 'wall')
+      .map(getPlacementObb);
+    const hitsAnyObb = floorObbs.some((o) => pointInsideObb(target[0] + 5, target[1] + 5, o, this.radius));
+    if (hitsAnyObb || isInsideBoxes(target[0], target[1], this.radius, this.boxes)) {
       const interior = this.reachable.filter(([cx, cz]) => cx >= 1 && cx <= 8 && cz >= 1 && cz <= 8);
       const pool = interior.length > 0 ? interior : this.reachable;
       let best = pool[0] || [5, 6];
@@ -290,12 +301,13 @@ export class LabAvatar {
       }
       target = [best[0] - 4.5, best[1] - 4.5];
     }
-    const [sx, sz] = resolveCircleVsBoxes(target[0], target[1], this.radius, this.boxes);
+    const [sx, sz] = resolveContinuousCollision(target[0], target[1], this.placements, this.radius);
     this.group.position.set(sx, 0, sz);
   }
 
   updatePlacements(placements) {
-    this.boxes = placements
+    this.placements = placements || [];
+    this.boxes = this.placements
       .filter((p) => p.layer !== 'surface' && p.layer !== 'wall')
       .map((p) => ({
         minX: p.x - 5 + 0.04,
@@ -303,7 +315,7 @@ export class LabAvatar {
         minZ: p.z - 5 + 0.04,
         maxZ: p.z + p.d - 5 - 0.04
       }));
-    this.blocked = buildWalkableGrid(placements, 10);
+    this.blocked = buildWalkableGrid(this.placements, 10);
     const { cells } = bfsAllReachable(this.blocked, [9, 9]);
     this.reachable = cells.length > 0 ? cells : [[9, 9]];
 
@@ -418,7 +430,7 @@ export class LabAvatar {
       const nextX = this.group.position.x + wx * speed * dt;
       const nextZ = this.group.position.z + wz * speed * dt;
 
-      const [rx, rz] = resolveCircleVsBoxes(nextX, nextZ, this.radius, this.boxes);
+      const [rx, rz] = resolveContinuousCollision(nextX, nextZ, this.placements, this.radius);
       this.group.position.x = rx;
       this.group.position.z = rz;
 

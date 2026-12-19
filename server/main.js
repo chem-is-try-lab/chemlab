@@ -20,6 +20,7 @@ const PROJECT_ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DIST_DIR = join(PROJECT_ROOT, 'dist');
 const MODELS_DIR = join(PROJECT_ROOT, 'assets', 'models');
 const THUMBNAILS_DIR = join(PROJECT_ROOT, 'assets', 'thumbnails');
+const PREVIEWS_DIR = join(PROJECT_ROOT, 'assets', 'previews');
 const VIDEOS_DIR = join(PROJECT_ROOT, 'assets', 'videos');
 
 export async function buildApp(opts = {}) {
@@ -126,6 +127,14 @@ export async function buildApp(opts = {}) {
     await fastify.register(fastifyStatic, {
       root: THUMBNAILS_DIR,
       prefix: '/assets/thumbnails/',
+      decorateReply: false,
+      allowedPath: (pathName) => pathName.endsWith('.png')
+    });
+  }
+  if (existsSync(PREVIEWS_DIR)) {
+    await fastify.register(fastifyStatic, {
+      root: PREVIEWS_DIR,
+      prefix: '/assets/previews/',
       decorateReply: false,
       allowedPath: (pathName) => pathName.endsWith('.png')
     });

@@ -12,9 +12,9 @@ db.exec("INSERT INTO students(username,password_hash,display_name) VALUES('class
 const grant=db.prepare("INSERT INTO inventory(student_id,item_id,variant_id,source,acquired_at) VALUES(1,?,?,?,0)");
 grant.run('bench','bench_1','seed');
 assert.throws(()=>grant.run('f01','f02_1','free'),/FOREIGN/);
-for(let i=0;i<10;i++)grant.run('f01','f01_1','free');
+for(let i=0;i<4;i++)grant.run('f01','f01_1','free');
 assert.throws(()=>grant.run('f01','f01_1','free'),/FREE_LIMIT/);
-assert.equal(db.prepare('SELECT free_items_claimed n FROM students').get().n,10);
+assert.equal(db.prepare('SELECT free_items_claimed n FROM students').get().n,4);
 assert.deepEqual([1,2,3,4,5].map(reward).map(x=>x[0]),[4,3,2,1,1]);
 assert.deepEqual([49,50,79,80].map(x=>bonus(x,100)),[0,1,1,2]);
 const {scene}=await new GLTFLoader().parseAsync(Uint8Array.from(readFileSync('assets/models/beakers.glb')).buffer,'');

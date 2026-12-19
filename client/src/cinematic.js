@@ -148,15 +148,19 @@ export class CinematicLabController {
     this.room.camera.getWorldDirection(camFwd);
     camRight.crossVectors(camFwd, camUp).normalize();
 
-    const offsetTarget = rootPos.clone().add(new T.Vector3(0, 0.72, 0));
+    const offsetTarget = rootPos.clone().add(new T.Vector3(0, 0.78, 0));
     if (aspect >= 0.85) {
-      offsetTarget.addScaledVector(camRight, 0.82);
+      offsetTarget.addScaledVector(camRight, 0.72);
     } else {
-      offsetTarget.y -= 0.42;
+      offsetTarget.y -= 0.32;
     }
 
-    const toPos = rootPos.clone().add(new T.Vector3(7.4, 7.6, 8.2));
-    const toZoom = aspect >= 0.85 ? 1.88 : 1.55;
+    const toPos = new T.Vector3(
+      Math.max(-4.30, Math.min(4.30, rootPos.x + 0.65)),
+      Math.max(1.30, Math.min(4.05, rootPos.y + 1.92)),
+      Math.max(-3.60, Math.min(7.35, rootPos.z + (aspect >= 0.85 ? 2.65 : 3.15)))
+    );
+    const toZoom = 1.0;
 
     this.targetFocusDim = 1;
     this.focusLight.position.set(rootPos.x, 2.25, rootPos.z + 0.3);
@@ -196,8 +200,8 @@ export class CinematicLabController {
     this.activeBench = null;
     if (!this.isDollying && !this.dollyAnim) return;
 
-    const restPos = new T.Vector3(14.4, 15.8, 14.4);
-    const restTarget = new T.Vector3(0, 0.36, 0);
+    const restPos = new T.Vector3(0.0, 4.10, 7.25);
+    const restTarget = new T.Vector3(0.0, 0.92, -1.15);
 
     if (this.skipMotion || this.room.reducedMotion) {
       this.isDollying = false;

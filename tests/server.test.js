@@ -473,7 +473,7 @@ test('04-07 Shop concurrency, layout validation, visits, checkins, sims, quests,
     const s2 = await loginAs(app, s2Cred.username, s2Cred.password, { newPassword: 'StudentTwoPass123!' });
     const teacher = await loginAs(app, tCred.username, tCred.password, { newPassword: 'TeacherPass2027!' });
 
-    // 20 concurrent free claims -> exactly 10 succeed
+    // 20 concurrent free claims -> exactly 4 succeed
     const freeResults = await Promise.all(
       Array.from({ length: 20 }, () =>
         app.inject({
@@ -486,8 +486,8 @@ test('04-07 Shop concurrency, layout validation, visits, checkins, sims, quests,
     );
     const okCount = freeResults.filter((r) => r.statusCode === 201).length;
     const limitCount = freeResults.filter((r) => r.statusCode === 409).length;
-    assert.equal(okCount, 10);
-    assert.equal(limitCount, 10);
+    assert.equal(okCount, 4);
+    assert.equal(limitCount, 16);
 
     // Check-in + sim across HK midnight (23:59 -> 00:01 still cooldown!)
     const chk1 = await app.inject({ method: 'POST', url: '/api/v1/me/checkins', headers: s1.headers(), payload: {} });
@@ -553,6 +553,52 @@ test('04-07 Shop concurrency, layout validation, visits, checkins, sims, quests,
     assert.equal(labAfter.statusCode, 200);
     assert.equal(labAfter.json().shell_style.wallStyle, 'mint_tile');
     assert.equal(labAfter.json().placements.find((p) => p.id === propInvId)?.layer, 'surface');
+
+    // Freeform continuous non-grid coordinates + 15-degree rotation + starterStyle persistence
+    const freeformSave = await app.inject({
+      method: 'PUT',
+      url: '/api/v1/me/lab',
+      headers: s1.headers(),
+      payload: {
+        revision: 2,
+        theme_id: null,
+        shell_style: {
+          starterStyle: 'apothecary',
+          styleChosen: true,
+          wallStyle: 'vintage_brick',
+          floorStyle: 'warm_oak',
+          wallArt: 'periodic_classic',
+          rugStyle: 'peach_woven'
+        },
+        placements: [
+          { id: benchInvId, item_id: 'bench', variant_id: 'bench_1', x: 2.64, z: 2.38, rotation: 15, w: 2, d: 1 },
+          { id: propInvId, item_id: 'f01', variant_id: 'f01_1', x: 5.15, z: 2.45, rotation: 30, w: 1, d: 1 }
+        ]
+      }
+    });
+    assert.equal(freeformSave.statusCode, 200);
+    const freeLab = (await app.inject({ method: 'GET', url: '/api/v1/me/lab', headers: { cookie: s1.cookie } })).json();
+    assert.equal(freeLab.shell_style.starterStyle, 'apothecary');
+    assert.equal(freeLab.shell_style.styleChosen, true);
+    assert.equal(freeLab.placements[0].x, 2.64);
+    assert.equal(freeLab.placements[0].rotation, 15);
+
+    // Overlapping freeform OBBs must reject with 422 TILE_COLLISION
+    const overlapBad = await app.inject({
+      method: 'PUT',
+      url: '/api/v1/me/lab',
+      headers: s1.headers(),
+      payload: {
+        revision: 3,
+        theme_id: null,
+        placements: [
+          { id: benchInvId, item_id: 'bench', variant_id: 'bench_1', x: 2.64, z: 2.38, rotation: 15, w: 2, d: 1 },
+          { id: propInvId, item_id: 'f01', variant_id: 'f01_1', x: 3.10, z: 2.40, rotation: 0, w: 1, d: 1 }
+        ]
+      }
+    });
+    assert.equal(overlapBad.statusCode, 422);
+    assert.equal(overlapBad.json().error.code, 'TILE_COLLISION');
 
     // Simulation at 23:59 HKT
     const simStart = await app.inject({
@@ -680,7 +726,8 @@ test('04-07 Shop concurrency, layout validation, visits, checkins, sims, quests,
     assert.equal(visit.host.avatar.Face, 'a1_1');
     assert.equal(visit.host.avatar.hairStyle, 'bun');
     assert.equal(visit.host.avatar.hairColor, 'matcha');
-    assert.equal(visit.lab.shell_style.wallStyle, 'mint_tile');
+    assert.equal(visit.lab.shell_style.wallStyle, 'vintage_brick');
+    assert.equal(visit.lab.shell_style.starterStyle, 'apothecary');
 
     const likeRes = await app.inject({
       method: 'PUT',

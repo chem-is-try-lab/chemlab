@@ -1,5 +1,7 @@
 import * as T from 'three';
 
+const roundStep = (v) => Math.round(v * 50) / 50;
+
 export class RoomInput {
   constructor(room, callbacks) {
     this.room = room;
@@ -22,30 +24,30 @@ export class RoomInput {
     this.raycaster.setFromCamera(this.ndc, this.room.camera);
   }
 
-  _hitTile(e) {
+  _hitFloorPoint(e) {
     this._setNdc(e);
     const pt = new T.Vector3();
     if (!this.raycaster.ray.intersectPlane(this.room.floorHitPlane, pt)) return null;
-    const gx = Math.floor(pt.x + 5);
-    const gz = Math.floor(pt.z + 5);
-    if (gx < 0 || gx > 9 || gz < 0 || gz > 9) return null;
-    return { x: gx, z: gz };
+    const gx = Math.max(0, Math.min(10, pt.x + 5));
+    const gz = Math.max(0, Math.min(10, pt.z + 5));
+    if (pt.x < -5.15 || pt.x > 5.15 || pt.z < -5.15 || pt.z > 5.15) return null;
+    return { x: roundStep(gx), z: roundStep(gz) };
   }
 
   _onDown(e) {
     this.dragging = true;
     this.downPos = { x: e.clientX, y: e.clientY };
     if (this.callbacks.isEditMode()) {
-      const tile = this._hitTile(e);
-      if (tile) this.callbacks.onGridHover?.(tile);
+      const pt = this._hitFloorPoint(e);
+      if (pt) this.callbacks.onGridHover?.(pt);
     }
   }
 
   _onMove(e) {
     if (!this.callbacks.isEditMode()) return;
     if (!this.dragging && e.pointerType === 'touch') return;
-    const tile = this._hitTile(e);
-    if (tile) this.callbacks.onGridHover?.(tile);
+    const pt = this._hitFloorPoint(e);
+    if (pt) this.callbacks.onGridHover?.(pt);
   }
 
   _onUp(e) {
@@ -84,9 +86,9 @@ export class RoomInput {
         }
       }
     } else {
-      const tile = this._hitTile(e);
-      if (tile) {
-        this.callbacks.onGridTap?.(tile);
+      const pt = this._hitFloorPoint(e);
+      if (pt) {
+        this.callbacks.onGridTap?.(pt);
       }
     }
   }

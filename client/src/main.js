@@ -10,6 +10,8 @@ import { openStudyDrawer, openVisitChallengeDrawer } from './study.js';
 import { ShopPreviewStage } from './preview.js';
 import { sound } from './sound.js';
 import { openVideoTheater } from './videos.js';
+import { getPlacementObb, obbBounds, obbIntersects, pointInsideObb } from './pathing.js';
+import { STARTER_LABS, STARTER_LABS_BY_ID } from '../../config/starterLabs.js';
 
 const appEl = document.getElementById('app');
 appEl.innerHTML = `
@@ -201,7 +203,10 @@ function getItemThumbUrl(item, variantId) {
   return `/assets/thumbnails/${encodeURIComponent(item.item_id)}_${encodeURIComponent(vid)}.png`;
 }
 
-// Client-side layout validator matching server rules for instant placement feedback
+const ENTRANCE_OBB = getPlacementObb({ x: 9, z: 9, w: 1, d: 1, rotation: 0 });
+const roundStep = (v) => Math.round(v * 50) / 50;
+
+// Client-side continuous 2D OBB validator matching server rules for instant non-grid feedback
 function validateDraftPlacement(draftPlacements, candidate) {
   const item = state.catalogById.get(candidate.item_id);
   if (!item) return false;
@@ -226,24 +231,34 @@ function validateDraftPlacement(draftPlacements, candidate) {
     );
   }
 
-  const grid = new Set();
+  const candObb = getPlacementObb(candidate);
+  const bounds = obbBounds(candObb);
+  if (bounds.minX < 0 || bounds.maxX > 10 || bounds.minZ < 0 || bounds.maxZ > 10) return false;
+  if (item.heightTier === 'H' && bounds.minX > 0.45 && bounds.minZ > 0.45 && bounds.maxX < 9.55) return false;
+  if (obbIntersects(candObb, ENTRANCE_OBB)) return false;
+
+  const placedObbs = [candObb];
   for (const p of draftPlacements) {
     if (p.id === candidate.id || (p.layer && p.layer !== 'floor')) continue;
-    for (let dz = 0; dz < p.d; dz++) {
-      for (let dx = 0; dx < p.w; dx++) {
-        grid.add(`${p.x + dx},${p.z + dz}`);
+    const obb = getPlacementObb(p);
+    if (obbIntersects(candObb, obb)) return false;
+    placedObbs.push(obb);
+  }
+
+  const blockedCells = new Set();
+  for (let gz = 0; gz < 10; gz++) {
+    for (let gx = 0; gx < 10; gx++) {
+      const cx = gx + 0.5;
+      const cz = gz + 0.5;
+      for (const obb of placedObbs) {
+        if (pointInsideObb(cx, cz, obb, 0.02)) {
+          blockedCells.add(`${gx},${gz}`);
+          break;
+        }
       }
     }
   }
-  if (candidate.x < 0 || candidate.z < 0 || candidate.x + candidate.w > 10 || candidate.z + candidate.d > 10) return false;
-  if (item.heightTier === 'H' && candidate.x !== 0 && candidate.z !== 0) return false;
-  for (let dz = 0; dz < candidate.d; dz++) {
-    for (let dx = 0; dx < candidate.w; dx++) {
-      const k = `${candidate.x + dx},${candidate.z + dz}`;
-      if (k === '9,9' || grid.has(k)) return false;
-      grid.add(k);
-    }
-  }
+  if (blockedCells.has('9,9')) return false;
   const visited = new Set(['9,9']);
   const q = [[9, 9]];
   while (q.length > 0) {
@@ -251,7 +266,7 @@ function validateDraftPlacement(draftPlacements, candidate) {
     for (const [nx, nz] of [[cx + 1, cz], [cx - 1, cz], [cx, cz + 1], [cx, cz - 1]]) {
       if (nx < 0 || nx > 9 || nz < 0 || nz > 9) continue;
       const k = `${nx},${nz}`;
-      if (grid.has(k) || visited.has(k)) continue;
+      if (blockedCells.has(k) || visited.has(k)) continue;
       visited.add(k);
       q.push([nx, nz]);
     }
@@ -266,10 +281,7 @@ function buildPlacementCandidate(inv, item, x, z, rotation, draftPlacements) {
         p.id !== inv.id &&
         (p.layer || 'floor') === 'floor' &&
         SURFACE_HOST_ITEMS.has(p.item_id) &&
-        x >= p.x &&
-        x < p.x + p.w &&
-        z >= p.z &&
-        z < p.z + p.d
+        pointInsideObb(x, z, getPlacementObb(p), 0.12)
     );
     if (host) {
       const count = draftPlacements.filter(
@@ -294,16 +306,18 @@ function buildPlacementCandidate(inv, item, x, z, rotation, draftPlacements) {
       }
     }
   }
-  const rotated = rotation === 90 || rotation === 270;
-  const w = rotated ? item.footprint[1] : item.footprint[0];
-  const d = rotated ? item.footprint[0] : item.footprint[1];
+  const rotated90 = rotation === 90 || rotation === 270;
+  const w = rotated90 ? item.footprint[1] : item.footprint[0];
+  const d = rotated90 ? item.footprint[0] : item.footprint[1];
+  const cx = Math.max(0, Math.min(10 - w, roundStep(x - w / 2)));
+  const cz = Math.max(0, Math.min(10 - d, roundStep(z - d / 2)));
   return {
     candidate: {
       id: inv.id,
       item_id: inv.item_id,
       variant_id: inv.variant_id,
-      x,
-      z,
+      x: cx,
+      z: cz,
       rotation,
       w,
       d,
@@ -563,7 +577,7 @@ function updateHud() {
           class: 'btn',
           text: `Rotate ${state.placeRotation}°`,
           onClick: () => {
-            state.placeRotation = (state.placeRotation + 90) % 360;
+            state.placeRotation = (state.placeRotation + 15) % 360;
             if (state.selectedPlacedId) {
               rotateSelectedPlaced();
             }
@@ -827,7 +841,7 @@ function openShopDrawer() {
       el('span', { class: 'icon-label' }, [svgIcon('shop', 18), `Lab Shop · ${me.tokens} Coins`]),
       (body) => {
         const tabs = [
-          ['free', `Free (${me.free_items_claimed}/10)`],
+          ['free', `Free (${me.free_items_claimed}/4)`],
           ['furniture', 'Furniture'],
           ['wear', 'Wearables'],
           ['theme', 'Themes'],
@@ -890,7 +904,7 @@ function openShopDrawer() {
             (item.kind === 'wear' && state.inventory.some((x) => x.item_id === item.item_id && x.variant_id === curVar.variant_id)) ||
             (item.kind === 'theme' && state.inventory.some((x) => x.item_id === item.item_id));
           const cantAfford = !item.is_free && me.tokens < item.price;
-          const freeExhausted = item.is_free && me.free_items_claimed >= 10;
+          const freeExhausted = item.is_free && me.free_items_claimed >= 4;
 
           const swatchRow = el('div', { class: 'swatches' });
           if (item.variants.length > 1) {
@@ -951,7 +965,7 @@ function openShopDrawer() {
                     ? 'Owned'
                     : item.is_free
                       ? freeExhausted
-                        ? 'Limit 10/10'
+                        ? 'Limit 4/4'
                         : 'Claim Free'
                       : `Buy (${item.price} Coins)`,
                 onClick: async (e) => {
@@ -1034,13 +1048,13 @@ async function rotateSelectedPlaced() {
   const p = state.editDraft?.placements.find((x) => x.id === state.selectedPlacedId);
   if (!p) return;
   const item = state.catalogById.get(p.item_id);
-  const nextRot = (p.rotation + 90) % 360;
-  const rotated = nextRot === 90 || nextRot === 270;
-  const w = rotated ? item.footprint[1] : item.footprint[0];
-  const d = rotated ? item.footprint[0] : item.footprint[1];
+  const nextRot = (p.rotation + 15) % 360;
+  const rotated90 = nextRot === 90 || nextRot === 270;
+  const w = rotated90 ? item.footprint[1] : item.footprint[0];
+  const d = rotated90 ? item.footprint[0] : item.footprint[1];
   const candidate = { ...p, rotation: nextRot, w, d };
   if (!validateDraftPlacement(state.editDraft.placements, candidate)) {
-    showToast('Cannot rotate here — would collide or go out of bounds');
+    showToast('Cannot rotate here — would overlap or go out of bounds');
     return;
   }
   pushUndo();
@@ -1089,6 +1103,126 @@ async function saveLabLayout() {
   }
 }
 
+function buildBenchRepositionedPlacements(basePlacements, styleObj) {
+  const next = structuredClone(basePlacements || []);
+  const bench = next.find((p) => p.item_id === 'bench' && (!p.layer || p.layer === 'floor'));
+  if (!bench || !styleObj?.benchPose) return next;
+
+  const rot = styleObj.benchPose.rotation || 0;
+  const rot90 = rot === 90 || rot === 270;
+  const candidate = {
+    ...bench,
+    x: styleObj.benchPose.x,
+    z: styleObj.benchPose.z,
+    rotation: rot,
+    w: rot90 ? 1 : 2,
+    d: rot90 ? 2 : 1
+  };
+  if (validateDraftPlacement(next, candidate)) {
+    Object.assign(bench, candidate);
+    for (const surf of next) {
+      if (surf.layer === 'surface' && surf.hostId === bench.id) {
+        surf.x = candidate.x;
+        surf.z = candidate.z;
+      }
+    }
+  }
+  return next;
+}
+
+function openStarterStyleModal({ firstTime = false, onApplied = null } = {}) {
+  const curId = (state.editMode ? state.editDraft?.shell_style?.starterStyle : state.lab?.shell_style?.starterStyle) || 'classic';
+  let selectedId = curId;
+
+  const applyChoice = async (styleObj) => {
+    const nextShellStyle = {
+      ...styleObj.shell_style,
+      starterStyle: styleObj.id,
+      styleChosen: true
+    };
+    if (state.editMode && state.editDraft) {
+      pushUndo();
+      state.editDraft.shell_style = nextShellStyle;
+      state.editDraft.theme_id = null;
+      state.editDraft.placements = buildBenchRepositionedPlacements(state.editDraft.placements, styleObj);
+      await refreshScene({ respawn: true });
+      drawer.close();
+      onApplied?.();
+      showToast(`Applied ${styleObj.name} architecture`);
+      return;
+    }
+    try {
+      const nextPlacements = buildBenchRepositionedPlacements(state.lab?.placements || [], styleObj);
+      const res = await api.saveLab({
+        revision: state.lab.revision,
+        theme_id: null,
+        placements: nextPlacements,
+        shell_style: nextShellStyle
+      });
+      state.lab.revision = res.revision;
+      state.lab.theme_id = null;
+      state.lab.placements = nextPlacements;
+      state.lab.shell_style = nextShellStyle;
+      state.needsRespawn = true;
+      drawer.close();
+      await refreshScene({ respawn: true });
+      updateHud();
+      showToast(`Welcome to your ${styleObj.name}!`);
+    } catch (err) {
+      showToast(err.message);
+    }
+  };
+
+  const renderModal = () => {
+    drawer.open(
+      'starter_styles',
+      el('span', { class: 'icon-label' }, [
+        svgIcon('sparkles', 18),
+        firstTime ? ' Choose Your Starting Chemistry Lab' : ' 6 Full Lab Architectural Styles'
+      ]),
+      (body) => {
+        body.appendChild(
+          el('p', {
+            class: 'muted',
+            text: 'Each starter lab features its own architecture, ceiling fixtures, built-in wall facilities, and initial bench setup. You can move or customize anything freely afterward.'
+          })
+        );
+        const grid = el('div', { class: 'starter-style-grid' });
+        for (const st of STARTER_LABS) {
+          const isSelected = selectedId === st.id;
+          grid.appendChild(
+            el('div', {
+              class: `starter-card ${isSelected ? 'selected' : ''}`,
+              onClick: () => {
+                selectedId = st.id;
+                renderModal();
+              }
+            }, [
+              el('div', { class: 'starter-preview-wrap' }, [
+                el('img', { class: 'starter-preview-img', src: st.previewUrl, alt: st.name }),
+                isSelected ? el('span', { class: 'starter-selected-pill' }, [svgIcon('check', 12), ' Selected']) : null
+              ]),
+              el('strong', { class: 'starter-title', text: st.name }),
+              el('span', { class: 'muted', text: st.tagline }),
+              el('div', { class: 'starter-highlights' }, st.highlights.map((h) => el('span', { class: 'badge', text: h }))),
+              el('button', {
+                class: `btn ${isSelected ? 'primary' : ''}`,
+                text: firstTime ? (isSelected ? 'Enter This Lab' : 'Select Style') : 'Switch Architecture',
+                onClick: (e) => {
+                  e.stopPropagation();
+                  applyChoice(st);
+                }
+              })
+            ])
+          );
+        }
+        body.appendChild(grid);
+      }
+    );
+  };
+  renderModal();
+}
+
 function openLayoutDrawer() {
   let tab = 'place';
   const render = () => {
@@ -1118,7 +1252,7 @@ function openLayoutDrawer() {
           body.appendChild(
             el('p', {
               class: 'muted',
-              text: 'Select an item, then tap a floor tile (or drop 1×1 props onto a bench/shelf to snap on top!).'
+              text: 'Place items freely anywhere on the floor without overlapping — rotate in 15° steps or snap 1×1 props onto benches & shelves.'
             })
           );
           const grid = el('div', { class: 'grid-cards' });
@@ -1194,7 +1328,7 @@ function openLayoutDrawer() {
               ? `Wall (${p.wallSlot})`
               : p.layer === 'surface'
                 ? `Tabletop · Host #${p.hostId}`
-                : `Tile (${p.x}, ${p.z}) · ${p.w}×${p.d} · ${p.rotation}°`;
+                : `Pos (${p.x.toFixed(1)}, ${p.z.toFixed(1)}) · ${p.w}×${p.d} · ${p.rotation}°`;
           grid.appendChild(
             el('div', { class: `card ${state.selectedPlacedId === p.id ? 'selected' : ''}` }, [
               el('div', { class: 'item-thumb-wrap' }, [
@@ -1240,7 +1374,26 @@ function openLayoutDrawer() {
           render();
         };
 
-        body.appendChild(el('strong', { text: '1-Click Starter Room Presets' }));
+        body.appendChild(
+          el('div', { class: 'card', style: 'background:rgba(210,239,228,0.34);' }, [
+            el('div', { class: 'row' }, [
+              el('div', {}, [
+                el('strong', { text: 'Starter Lab Architecture (6 Full Styles)' }),
+                el('div', {
+                  class: 'muted',
+                  text: `Active: ${STARTER_LABS_BY_ID.get(curShell.starterStyle || 'classic')?.name || 'Classic HKDSE School Lab'}`
+                })
+              ]),
+              el('button', {
+                class: 'btn primary',
+                text: 'Browse 6 Styles',
+                onClick: () => openStarterStyleModal({ firstTime: false, onApplied: () => openLayoutDrawer() })
+              })
+            ])
+          ])
+        );
+
+        body.appendChild(el('strong', { text: '1-Click Quick Palette Presets' }));
         body.appendChild(
           el('div', { class: 'preset-row' }, ROOM_PRESETS.map((preset) =>
             el('button', {
@@ -2231,7 +2384,7 @@ async function initSession() {
           const item = state.catalogById.get(inv.item_id);
           const { candidate, host } = buildPlacementCandidate(inv, item, x, z, state.placeRotation, state.editDraft.placements);
           if (!validateDraftPlacement(state.editDraft.placements, candidate)) {
-            showToast(item.heightTier === 'H' && x !== 0 && z !== 0 ? 'Tall furniture must touch a back wall (x=0 or z=0)' : 'Cannot place item on those tiles');
+            showToast(item.heightTier === 'H' ? 'Tall furniture must sit near a room wall' : 'Cannot place here — overlaps another item or boundary');
             return;
           }
           pushUndo();
@@ -2247,7 +2400,7 @@ async function initSession() {
           return;
         }
         const hit = state.editDraft.placements.find(
-          (p) => (!p.layer || p.layer === 'floor') && x >= p.x && x < p.x + p.w && z >= p.z && z < p.z + p.d
+          (p) => (!p.layer || p.layer === 'floor') && pointInsideObb(x, z, getPlacementObb(p), 0.1)
         );
         if (hit) {
           state.selectedPlacedId = hit.id;
@@ -2283,6 +2436,9 @@ async function initSession() {
 
   updateHud();
   await refreshScene({ respawn: state.needsRespawn });
+  if (!state.lab?.shell_style?.styleChosen && !state.visiting && !state.editMode && !drawer.currentName) {
+    openStarterStyleModal({ firstTime: true });
+  }
 }
 
 // Refresh exam countdown & daily state on visibility return and HK midnight

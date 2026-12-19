@@ -33,8 +33,10 @@ const LED_COVE_COLORS = {
   night: '#FFE2A4'
 };
 
-const DEFAULT_CAM_POS = new T.Vector3(12.8, 14.0, 12.8);
-const DEFAULT_TARGET = new T.Vector3(0, 0.35, 0);
+const DEFAULT_CAM_POS = new T.Vector3(0.0, 4.10, 7.25);
+const DEFAULT_TARGET = new T.Vector3(0.0, 0.92, -1.15);
+const DEFAULT_CAM_DIST = DEFAULT_CAM_POS.distanceTo(DEFAULT_TARGET);
+const STARTER_STYLE_IDS = ['classic', 'greenhouse', 'cleanroom', 'apothecary', 'observatory', 'marine'];
 const ZERO_MAT = new T.Matrix4().makeScale(0, 0, 0);
 const tmpObj = new T.Object3D();
 const tmpCol = new T.Color();
@@ -723,7 +725,9 @@ export class LabRoom {
     this.qualityPref = ['auto', 'high', 'eco'].includes(savedPref) ? savedPref : 'auto';
     this.qualityMode = this._resolveQuality(this.qualityPref);
 
-    this.camera = new T.OrthographicCamera(-6, 6, 6, -6, 0.1, 80);
+    const initW = canvas.clientWidth || window.innerWidth || 1280;
+    const initH = Math.max(1, canvas.clientHeight || window.innerHeight || 800);
+    this.camera = new T.PerspectiveCamera(40, initW / initH, 0.15, 45);
     this.camera.position.copy(DEFAULT_CAM_POS);
     this.camera.lookAt(DEFAULT_TARGET);
 
@@ -847,33 +851,30 @@ export class LabRoom {
     this.burstMesh = this._makeInstancedPool(new T.SphereGeometry(0.044, 8, 6), 48, 0.94);
     this.scene.add(this.burstMesh);
 
+    this.styleAccentGroups = new Map();
     this.previewGroup = new T.Group();
     this.scene.add(this.previewGroup);
 
-    this.gridOverlay = this._buildGridLines();
-    this.gridOverlay.visible = false;
-    this.scene.add(this.gridOverlay);
-
-    // Tightly bounded OrbitControls around the 10x10 diorama plinth (zero out-of-bounds view)
+    // Enclosed interior PerspectiveCamera OrbitControls (zero outbound area visible)
     this.controls = new OrbitControls(this.camera, this.canvas);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
     this.controls.target.copy(DEFAULT_TARGET);
-    this.controls.minZoom = 1.0;
-    this.controls.maxZoom = 2.3;
-    this.controls.minPolarAngle = Math.PI * 0.25;
-    this.controls.maxPolarAngle = Math.PI * 0.34;
-    this.controls.minAzimuthAngle = Math.PI * 0.18;
-    this.controls.maxAzimuthAngle = Math.PI * 0.32;
-    this.controls.enablePan = false;
-    this.controls.screenSpacePanning = true;
+    this.controls.minDistance = 3.2;
+    this.controls.maxDistance = 9.2;
+    this.controls.minPolarAngle = Math.PI * 0.33;
+    this.controls.maxPolarAngle = Math.PI * 0.44;
+    this.controls.minAzimuthAngle = -0.34;
+    this.controls.maxAzimuthAngle = 0.34;
+    this.controls.enablePan = true;
+    this.controls.screenSpacePanning = false;
     this.controls.update();
 
     this.zoom = 1;
     this.controls.addEventListener('change', () => {
       this._clampTarget();
-      this.zoom = this.camera.zoom;
-      this.controls.enablePan = this.zoom > 1.12;
+      const dist = this.camera.position.distanceTo(this.controls.target);
+      this.zoom = Number((DEFAULT_CAM_DIST / Math.max(0.5, dist)).toFixed(2));
       this.onViewChanged?.(this.isViewModified());
     });
 
@@ -967,20 +968,20 @@ export class LabRoom {
 
   _clampTarget() {
     if (!this.controls || this.cinematic?.isDollying) return;
-    const zoom = this.camera?.zoom || 1;
-    this.controls.enablePan = zoom > 1.12;
-    const frac = zoom <= 1.12 ? 0 : Math.min(1, (zoom - 1.12) / 0.88);
-    const maxPan = 0.05 + frac * 1.45;
     const t = this.controls.target;
-    t.x = Math.max(-maxPan, Math.min(maxPan, t.x));
-    t.y = Math.max(0.18, Math.min(0.85, t.y));
-    t.z = Math.max(-maxPan, Math.min(maxPan, t.z));
+    t.x = Math.max(-2.4, Math.min(2.4, t.x));
+    t.y = Math.max(0.45, Math.min(1.80, t.y));
+    t.z = Math.max(-3.2, Math.min(2.2, t.z));
+    // Clamp camera strictly inside enclosed lab interior walls & ceiling
+    this.camera.position.x = Math.max(-4.35, Math.min(4.35, this.camera.position.x));
+    this.camera.position.y = Math.max(1.15, Math.min(4.22, this.camera.position.y));
+    this.camera.position.z = Math.max(-3.8, Math.min(7.45, this.camera.position.z));
   }
 
   isViewModified() {
     if (!this.controls || this.cinematic?.isDollying) return false;
-    const zoomDiff = Math.abs(this.camera.zoom - 1) > 0.04;
-    const targetDiff = this.controls.target.distanceTo(DEFAULT_TARGET) > 0.06;
+    const zoomDiff = Math.abs(this.zoom - 1) > 0.05;
+    const targetDiff = this.controls.target.distanceTo(DEFAULT_TARGET) > 0.12;
     const angleDiff = this.camera.position.distanceTo(DEFAULT_CAM_POS) > 0.35;
     return zoomDiff || targetDiff || angleDiff;
   }
@@ -1151,19 +1152,32 @@ export class LabRoom {
 
   _registerShellMaterials(root) {
     this.shellMaterials = { wall: [], floor: [], trim: [], plinth: [], wood: [], sky: [], led: [], pt: [], cork: [], rug: [] };
+    this.styleAccentGroups = new Map();
     this.rugMesh = null;
     this.loungeMesh = null;
     const shadowCastNames = new Set([
       'LeftWall', 'WindowSill', 'WindowHead', 'WindowTransom',
-      'CeilingBeamMain', 'CeilingFrieze', 'SillPot', 'SillPotRim', 'SillFlask1', 'SillFlask2', 'FallbackWallX'
+      'CeilingBeamMain', 'CeilingFrieze', 'HangingPlantBeam',
+      'SillPot', 'SillPotRim', 'SillFlask1', 'SillFlask2', 'FallbackWallX'
     ]);
 
     root.traverse((o) => {
+      if (o.name?.startsWith('StyleAccents_')) {
+        const key = o.name.slice('StyleAccents_'.length);
+        if (STARTER_STYLE_IDS.includes(key)) {
+          this.styleAccentGroups.set(key, o);
+        }
+      }
       if (!o.isMesh) return;
       if (o.name === 'CozyRug') this.rugMesh = o;
-      if (o.name === 'LoungeMat') this.loungeMesh = o;
+      if (o.name === 'LoungeMat') { this.loungeMesh = o; o.visible = false; }
       o.receiveShadow = true;
-      o.castShadow = shadowCastNames.has(o.name) || o.name.startsWith('WindowMullion') || o.name.startsWith('BeamRafter');
+      o.castShadow =
+        shadowCastNames.has(o.name) ||
+        o.name.startsWith('WindowMullion') ||
+        o.name.startsWith('BeamRafter') ||
+        o.name.startsWith('ClassicBeam') ||
+        o.name.startsWith('CoastalLouver');
 
       for (const mat of [o.material].flat()) {
         if (o.name === 'LoungeMat') {
@@ -1231,6 +1245,20 @@ export class LabRoom {
           mat.roughness = 0.58;
           mat.envMapIntensity = 0.42;
           if (mat.aoMap) mat.aoMapIntensity = 0.82;
+        } else if (mat.name === 'mat_ceiling') {
+          this.shellMaterials.wall.push(mat);
+          mat.roughness = 0.92;
+          mat.metalness = 0.0;
+          mat.envMapIntensity = 0.16;
+          if (mat.aoMap) mat.aoMapIntensity = 0.85;
+        } else if (mat.name === 'mat_brass') {
+          mat.metalness = 0.85;
+          mat.roughness = 0.28;
+          mat.envMapIntensity = 1.25;
+        } else if (mat.name === 'mat_steel') {
+          mat.metalness = 0.80;
+          mat.roughness = 0.30;
+          mat.envMapIntensity = 1.15;
         } else if (mat.name === 'mat_window_sky') {
           this.shellMaterials.sky.push(mat);
           mat.map = this.winSkyTex;
@@ -1238,6 +1266,8 @@ export class LabRoom {
           mat.needsUpdate = true;
         } else if (mat.name === 'mat_led') {
           this.shellMaterials.led.push(mat);
+          mat.emissiveIntensity = 0.65;
+          mat.needsUpdate = true;
         } else if (mat.name === 'mat_exit') {
           mat.metalness = 0.82;
           mat.roughness = 0.30;
@@ -1295,24 +1325,19 @@ export class LabRoom {
     }
   }
 
-  _buildGridLines() {
-    const pts = [];
-    for (let i = -5; i <= 5; i++) {
-      pts.push(new T.Vector3(i, 0.018, -5), new T.Vector3(i, 0.018, 5));
-      pts.push(new T.Vector3(-5, 0.018, i), new T.Vector3(5, 0.018, i));
-    }
-    const geo = new T.BufferGeometry().setFromPoints(pts);
-    return new T.LineSegments(geo, new T.LineBasicMaterial({ color: '#2c8a72', transparent: true, opacity: 0.45 }));
-  }
-
   setShellStyle(shellStyle = {}) {
     const next = {
+      starterStyle: STARTER_STYLE_IDS.includes(shellStyle?.starterStyle) ? shellStyle.starterStyle : 'classic',
       wallStyle: shellStyle?.wallStyle || 'cream_plaster',
       floorStyle: shellStyle?.floorStyle || 'warm_oak',
       wallArt: shellStyle?.wallArt || 'periodic_classic',
       rugStyle: shellStyle?.rugStyle || 'sage_oval'
     };
     this.currentShellStyle = next;
+
+    for (const [key, grp] of this.styleAccentGroups || []) {
+      grp.visible = key === next.starterStyle;
+    }
 
     let wallTex = this.styleTexCache.wall.get(next.wallStyle);
     if (!wallTex) {
@@ -1425,7 +1450,7 @@ export class LabRoom {
 
   resize() {
     const w = this.canvas.clientWidth || window.innerWidth;
-    const h = this.canvas.clientHeight || window.innerHeight;
+    const h = Math.max(1, this.canvas.clientHeight || window.innerHeight);
     this.pixelRatio = Math.min(window.devicePixelRatio || 1, this.qualityMode === 'eco' ? 1.5 : 2);
     this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.setSize(w, h, false);
@@ -1433,57 +1458,24 @@ export class LabRoom {
     this.composer?.setSize(w, h);
     this.bloomPass?.setSize(w, h);
 
-    // Frame the 10x10 diorama tightly (~75% viewport fill) with balanced breathing room
-    const corners = [];
-    for (const x of [-5.35, 5.35]) {
-      for (const y of [-0.62, 3.25]) {
-        for (const z of [-5.35, 5.35]) {
-          corners.push(new T.Vector3(x, y, z));
-        }
-      }
-    }
-    this.camera.updateMatrixWorld();
-    const invCam = this.camera.matrixWorldInverse;
-    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-    for (const c of corners) {
-      const p = c.clone().applyMatrix4(invCam);
-      if (p.x < minX) minX = p.x;
-      if (p.x > maxX) maxX = p.x;
-      if (p.y < minY) minY = p.y;
-      if (p.y > maxY) maxY = p.y;
-    }
-    const aspect = w / Math.max(1, h);
-    const pad = aspect < 0.75 ? 1.15 : 1.14;
-    const spanX = (maxX - minX) * pad;
-    const spanY = (maxY - minY) * pad;
-    let halfW, halfH;
-    if (spanX / spanY > aspect) {
-      halfW = spanX / 2;
-      halfH = halfW / aspect;
-    } else {
-      halfH = spanY / 2;
-      halfW = halfH * aspect;
-    }
-    const cx = (minX + maxX) / 2;
-    const cy = (minY + maxY) / 2;
-    this.camera.left = cx - halfW;
-    this.camera.right = cx + halfW;
-    this.camera.top = cy + halfH;
-    this.camera.bottom = cy - halfH;
-    this.camera.zoom = this.zoom;
+    const aspect = w / h;
+    this.camera.aspect = aspect;
+    this.camera.fov = aspect < 0.85 ? 48 : aspect < 1.35 ? 42 : 39;
     this.camera.updateProjectionMatrix();
     this.controls?.update();
   }
 
   setZoom(nextZoom) {
-    this.zoom = Math.max(1.0, Math.min(2.3, nextZoom));
-    this.camera.zoom = this.zoom;
+    this.zoom = Math.max(0.95, Math.min(2.6, nextZoom));
+    const tgt = this.controls?.target || DEFAULT_TARGET;
+    const dir = this.camera.position.clone().sub(tgt);
+    if (dir.lengthSq() < 1e-4) dir.copy(DEFAULT_CAM_POS).sub(DEFAULT_TARGET);
+    dir.normalize();
+    const targetDist = Math.max(3.2, Math.min(9.2, DEFAULT_CAM_DIST / this.zoom));
+    this.camera.position.copy(tgt).addScaledVector(dir, targetDist);
+    this._clampTarget();
     this.camera.updateProjectionMatrix();
-    if (this.controls) {
-      this.controls.enablePan = this.zoom > 1.12;
-      this._clampTarget();
-      this.controls.update();
-    }
+    this.controls?.update();
     this.onViewChanged?.(this.isViewModified());
     return this.zoom;
   }
@@ -1491,10 +1483,8 @@ export class LabRoom {
   resetView() {
     this.zoom = 1;
     this.camera.position.copy(DEFAULT_CAM_POS);
-    this.camera.zoom = 1;
     this.camera.updateProjectionMatrix();
     if (this.controls) {
-      this.controls.enablePan = false;
       this.controls.target.copy(DEFAULT_TARGET);
       this.controls.update();
     }
@@ -1573,10 +1563,10 @@ export class LabRoom {
           const shadowPlane = new T.Mesh(this.contactShadowGeo, this.contactShadowMat);
           shadowPlane.userData.isContactShadow = true;
           shadowPlane.rotation.x = -Math.PI / 2;
-          const sw = p.w * 0.94;
-          const sd = p.d * 0.94;
-          const rotated = p.rotation === 90 || p.rotation === 270;
-          shadowPlane.scale.set(rotated ? sd : sw, rotated ? sw : sd, 1);
+          const isSwapped = p.rotation === 90 || p.rotation === 270;
+          const baseW = isSwapped ? p.d : p.w;
+          const baseD = isSwapped ? p.w : p.d;
+          shadowPlane.scale.set(baseW * 0.94, baseD * 0.94, 1);
           shadowPlane.position.set(0, 0.009, 0);
           obj.add(shadowPlane);
         }
@@ -1679,7 +1669,6 @@ export class LabRoom {
   }
 
   setEditMode(enabled) {
-    this.gridOverlay.visible = enabled;
     if (!enabled) this.clearPreview();
     if (this.controls) {
       this.controls.enableRotate = !enabled;
@@ -1706,18 +1695,22 @@ export class LabRoom {
       if (!o.isMesh) return;
       for (const mat of [o.material].flat()) {
         mat.transparent = true;
-        mat.opacity = 0.65;
+        mat.opacity = 0.68;
         mat.depthWrite = false;
         if (!valid && mat.color) mat.color.set('#d94b3d');
       }
     });
+    const isSwapped = rotation === 90 || rotation === 270;
+    const baseW = isSwapped ? d : w;
+    const baseD = isSwapped ? w : d;
     const pad = new T.Mesh(
-      new T.PlaneGeometry(w - 0.06, d - 0.06),
-      new T.MeshBasicMaterial({ color: valid ? '#2c8a72' : '#d94b3d', transparent: true, opacity: 0.35 })
+      new T.PlaneGeometry(Math.max(0.3, baseW - 0.06), Math.max(0.3, baseD - 0.06)),
+      new T.MeshBasicMaterial({ color: valid ? '#2c8a72' : '#d94b3d', transparent: true, opacity: 0.36, depthWrite: false })
     );
     pad.rotation.x = -Math.PI / 2;
-    pad.position.set(x + w / 2 - 5, extra?.layer === 'surface' ? py + 0.01 : 0.025, z + d / 2 - 5);
-    this.previewGroup.add(pad, obj);
+    pad.position.set(0, 0.008, 0);
+    obj.add(pad);
+    this.previewGroup.add(obj);
   }
 
   setShowAll(showAll) {
