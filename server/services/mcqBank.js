@@ -3,7 +3,7 @@ import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const PROJECT_ROOT = fileURLToPath(new URL('../..', import.meta.url));
-const SAFE_IMG_RE = /^[A-Za-z0-9._-]+\.(jpg|jpeg|png|webp)$/i;
+const SAFE_IMG_RE = /^[A-Za-z0-9._()~-]+\.(png|jpg|jpeg|webp)$/i;
 
 export const MCQ_PREFIX = 'mcq:';
 
@@ -28,6 +28,7 @@ function createEmptyBank(dir = null) {
   return {
     dir,
     assetsDir: null,
+    figuresDir: null,
     size: 0,
     allIds: [],
     getById: () => null,
@@ -37,50 +38,88 @@ function createEmptyBank(dir = null) {
 }
 
 /**
- * Load ONLY verified keyed questions from Chemistry MCQ/game/questions.json,
- * pairing server-side keys from private/answers.json and progressive hints from private/hints.json.
- * Never loads draft/review/unkeyed/withdrawn records from questions.json.
+ * Load ONLY verified keyed questions from ChemLab/data/native_mcq_bank.json,
+ * cross-checked against Chemistry MCQ/game/questions.json and private/answers.json.
+ * Answers and progressive hints are loaded STRICTLY server-side from private/ files.
+ *
+ * Guarantees:
+ * - Zero draft/review/unkeyed/withdrawn records.
+ * - Zero full-page PDF exam scans (serves ONLY tightly cropped diagrams from /assets/mcq-figures/).
+ * - Every record presents native game stem + structured A/B/C/D options (or 4 cropped choice figures).
  */
-export function loadMcqBank({ mcqBankDir } = {}) {
+export function loadMcqBank({ mcqBankDir, nativeBankFile, figuresDir } = {}) {
   const dir = mcqBankDir ?? process.env.MCQ_BANK_DIR ?? join(PROJECT_ROOT, '..', 'Chemistry MCQ');
   const gameFile = join(dir, 'game', 'questions.json');
   const ansFile = join(dir, 'private', 'answers.json');
   const hintsFile = join(dir, 'private', 'hints.json');
-  const assetsDir = join(dir, 'assets');
+  const nativeFile = nativeBankFile ?? process.env.NATIVE_MCQ_BANK_FILE ?? join(PROJECT_ROOT, 'data', 'native_mcq_bank.json');
+  const figsDir = figuresDir ?? process.env.MCQ_FIGURES_DIR ?? join(PROJECT_ROOT, 'assets', 'mcq_figures');
 
-  if (!existsSync(gameFile) || !existsSync(ansFile) || !existsSync(hintsFile)) {
+  if (!existsSync(gameFile) || !existsSync(ansFile) || !existsSync(hintsFile) || !existsSync(nativeFile)) {
     return createEmptyBank(dir);
   }
 
-  const rawQuestions = JSON.parse(readFileSync(gameFile, 'utf8'));
+  const rawGameList = JSON.parse(readFileSync(gameFile, 'utf8'));
+  const verifiedIds = new Set(
+    rawGameList.filter((q) => q && typeof q.id === 'string' && q.id.trim()).map((q) => q.id)
+  );
   const rawAnswers = JSON.parse(readFileSync(ansFile, 'utf8'));
   const rawHints = JSON.parse(readFileSync(hintsFile, 'utf8'));
+  const nativeList = JSON.parse(readFileSync(nativeFile, 'utf8'));
 
   const byId = new Map();
   const teacherPool = [];
   const classmatePool = [];
   const allPool = [];
 
-  for (const item of rawQuestions) {
-    if (!item || typeof item.id !== 'string' || !item.id.trim()) continue;
+  for (const item of nativeList) {
+    if (!item || typeof item.id !== 'string' || !verifiedIds.has(item.id)) continue;
     const answer = rawAnswers[item.id];
     if (typeof answer !== 'string' || !item.choices || !Object.prototype.hasOwnProperty.call(item.choices, answer)) {
       continue;
     }
 
-    const imageUrls = [];
-    for (const im of Array.isArray(item.images) ? item.images : []) {
-      const bn = basename(String(im || ''));
-      if (SAFE_IMG_RE.test(bn) && existsSync(join(assetsDir, bn))) {
-        imageUrls.push(`/assets/mcq/${encodeURIComponent(bn)}`);
+    const figureUrls = [];
+    for (const fig of Array.isArray(item.figures) ? item.figures : []) {
+      const bn = basename(String(fig || ''));
+      if (SAFE_IMG_RE.test(bn) && existsSync(join(figsDir, bn))) {
+        figureUrls.push(`/assets/mcq-figures/${encodeURIComponent(bn)}`);
       }
     }
+
+    let choiceFigureUrls = null;
+    if (item.choiceFigures && typeof item.choiceFigures === 'object') {
+      const keys = ['A', 'B', 'C', 'D'];
+      const resolved = {};
+      let allOk = true;
+      for (const k of keys) {
+        const bn = basename(String(item.choiceFigures[k] || ''));
+        if (SAFE_IMG_RE.test(bn) && existsSync(join(figsDir, bn))) {
+          resolved[k] = `/assets/mcq-figures/${encodeURIComponent(bn)}`;
+        } else {
+          allOk = false;
+          break;
+        }
+      }
+      if (allOk) choiceFigureUrls = resolved;
+    }
+
+    // Never allow a placeholder "Choose the best answer to Question N in the image." item
+    if (!item.stem || /Choose the best answer to Question\s+\d+\s+in the image/i.test(item.stem)) {
+      continue;
+    }
+    // Require either 4 non-empty text choices OR 4 valid cropped choiceFigures
+    const hasTextChoices = ['A', 'B', 'C', 'D'].every(
+      (k) => typeof item.choices[k] === 'string' && item.choices[k].trim().length > 0 && item.choices[k].trim() !== k
+    );
+    if (!hasTextChoices && !choiceFigureUrls) continue;
 
     const src = item.source || {};
     const hintsList = Array.isArray(rawHints[item.id])
       ? rawHints[item.id].filter((h) => typeof h === 'string' && h.trim())
       : [];
     const paperLabel = src.paper ? `Paper ${src.paper}` : 'HKDSE Paper';
+
     const rec = {
       id: item.id,
       qid: `${MCQ_PREFIX}${item.id}`,
@@ -95,9 +134,14 @@ export function loadMcqBank({ mcqBankDir } = {}) {
       },
       paperLabel,
       sourceLabel: formatSourceLabel(src),
-      prompt: item.prompt || `Choose the best answer to Question ${src.question ?? ''} in the image.`,
+      stem: String(item.stem).trim(),
+      context: item.context || null,
+      table: item.table || null,
+      statements: Array.isArray(item.statements) ? item.statements : [],
+      assertionReason: item.assertionReason || null,
       choices: item.choices,
-      imageUrls,
+      figureUrls,
+      choiceFigureUrls,
       answer,
       hints: hintsList
     };
@@ -113,7 +157,8 @@ export function loadMcqBank({ mcqBankDir } = {}) {
 
   return {
     dir,
-    assetsDir: existsSync(assetsDir) ? assetsDir : null,
+    assetsDir: null,
+    figuresDir: existsSync(figsDir) ? figsDir : null,
     size: byId.size,
     allIds: [...byId.keys()],
     getById(id) {
@@ -131,9 +176,15 @@ export function loadMcqBank({ mcqBankDir } = {}) {
         unit: rec.paperLabel,
         sourceLabel: rec.sourceLabel,
         source: rec.source,
-        stem: rec.prompt,
+        stem: rec.stem,
+        context: rec.context,
+        table: rec.table,
+        statements: rec.statements,
+        assertionReason: rec.assertionReason,
         choices: rec.choices,
-        images: rec.imageUrls,
+        figures: rec.figureUrls,
+        choiceFigures: rec.choiceFigureUrls,
+        images: rec.figureUrls,
         hints: revealedHints,
         totalHints: rec.hints.length
       };

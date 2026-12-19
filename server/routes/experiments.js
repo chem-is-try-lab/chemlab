@@ -726,7 +726,31 @@ export default async function experimentRoutes(fastify) {
         if (existing) {
           if (existing.phase === 'done') throw new ApiError(409, 'ALREADY_ASSISTED_SETUP');
           const resolved = resolveAssistQuestion(db, fastify.mcqBank, existing);
-          if (!resolved) throw new ApiError(404, 'QUESTION_NOT_FOUND');
+          if (!resolved) {
+            if (existing.phase === 'main' && fastify.mcqBank?.size > 0) {
+              const seenRows = db
+                .prepare("SELECT qid FROM experiment_assists WHERE visitor_id = ? AND qid LIKE 'mcq:%'")
+                .all(auth.user.id);
+              const excludeIds = new Set(seenRows.map((r) => r.qid));
+              const rec = fastify.mcqBank.pickForAssist({ isTeacherHost, excludeIds });
+              if (rec) {
+                db.prepare('UPDATE experiment_assists SET qid = ?, version = 1, trials = 0, rev = 0 WHERE id = ?')
+                  .run(rec.qid, existing.id);
+                return {
+                  status: 200,
+                  body: {
+                    id: existing.id,
+                    rev: 0,
+                    phase: 'main',
+                    trials: 0,
+                    isTeacherHost,
+                    ...fastify.mcqBank.toClientPayload(rec)
+                  }
+                };
+              }
+            }
+            throw new ApiError(404, 'QUESTION_NOT_FOUND');
+          }
           if (existing.phase === 'extension' && resolved.extension) {
             return {
               status: 200,

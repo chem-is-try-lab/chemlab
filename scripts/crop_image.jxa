@@ -1,0 +1,238 @@
+#!/usr/bin/env osascript -l JavaScript
+ObjC.import('Foundation');
+ObjC.import('AppKit');
+ObjC.import('CoreGraphics');
+ObjC.import('ImageIO');
+
+function ensureDir(dirPath) {
+  const fm = $.NSFileManager.defaultManager;
+  fm.createDirectoryAtPathWithIntermediateDirectoriesAttributesError(dirPath, true, $(), null);
+}
+
+function loadBitmap(srcPath) {
+  const url = $.NSURL.fileURLWithPath(srcPath);
+  const src = $.CGImageSourceCreateWithURL(url, $.NSDictionary.dictionary);
+  if (!src) return null;
+  const cgImg = $.CGImageSourceCreateImageAtIndex(src, 0, $.NSDictionary.dictionary);
+  return cgImg || null;
+}
+
+function readGrayscale(cgImg, x, y, w, h) {
+  const bytesPerRow = w * 4;
+  const cs = $.CGColorSpaceCreateDeviceRGB();
+  const buf = $.NSMutableData.dataWithLength(bytesPerRow * h);
+  const ctx = $.CGBitmapContextCreate(
+    buf.mutableBytes,
+    w,
+    h,
+    8,
+    bytesPerRow,
+    cs,
+    $.kCGImageAlphaPremultipliedLast
+  );
+  $.CGContextSetRGBFillColor(ctx, 1, 1, 1, 1);
+  $.CGContextFillRect(ctx, $.CGRectMake(0, 0, w, h));
+  const fullW = $.CGImageGetWidth(cgImg);
+  const fullH = $.CGImageGetHeight(cgImg);
+  const srcRect = $.CGRectMake(x, y, w, h);
+  const cropped = $.CGImageCreateWithImageInRect(cgImg, srcRect);
+  if (!cropped) return { cropped: null, buf: null };
+  $.CGContextDrawImage(ctx, $.CGRectMake(0, 0, w, h), cropped);
+  return { cropped, ctx, buf, fullW, fullH };
+}
+
+function findTrimBounds(cgImg, x, y, w, h, threshold) {
+  // Sample RGBA pixels of the cropped region
+  const bytesPerRow = w * 4;
+  const cs = $.CGColorSpaceCreateDeviceRGB();
+  const data = $.NSMutableData.dataWithLength(bytesPerRow * h);
+  const ctx = $.CGBitmapContextCreate(
+    data.mutableBytes,
+    w,
+    h,
+    8,
+    bytesPerRow,
+    cs,
+    $.kCGImageAlphaPremultipliedLast
+  );
+  $.CGContextSetRGBFillColor(ctx, 1, 1, 1, 1);
+  $.CGContextFillRect(ctx, $.CGRectMake(0, 0, w, h));
+  const srcRect = $.CGRectMake(x, y, w, h);
+  const cropped = $.CGImageCreateWithImageInRect(cgImg, srcRect);
+  if (!cropped) return null;
+  $.CGContextDrawImage(ctx, $.CGRectMake(0, 0, w, h), cropped);
+
+  // Use NSBitmapImageRep for fast pixel access in JXA
+  const rep = $.NSBitmapImageRep.alloc.initWithCGImage(cropped);
+  const rw = rep.pixelsWide;
+  const rh = rep.pixelsHigh;
+  const ptr = rep.bitmapData;
+  const bpr = rep.bytesPerRow;
+  const spp = rep.samplesPerPixel;
+  if (!ptr || rw <= 0 || rh <= 0) return { x, y, w, h, ok: true };
+
+  // Scan from JS using Uint8Array? JXA cannot directly wrap C ptr safely in all versions,
+  // so use colorAtXY with a coarse step first, then refine edges to exact pixel.
+  const isInk = (px, py) => {
+    const c = rep.colorAtXY(px, py);
+    if (!c) return false;
+    const rgb = c.colorUsingColorSpaceName($.NSCalibratedRGBColorSpace);
+    if (!rgb || rgb.isNil()) return false;
+    const r = rgb.redComponent * 255;
+    const g = rgb.greenComponent * 255;
+    const b = rgb.blueComponent * 255;
+    return (r + g + b) / 3 < threshold;
+  };
+
+  let minX = rw, maxX = -1, minY = rh, maxY = -1;
+  const step = Math.max(2, Math.floor(Math.min(rw, rh) / 140));
+  for (let py = 0; py < rh; py += step) {
+    for (let px = 0; px < rw; px += step) {
+      if (isInk(px, py)) {
+        if (px < minX) minX = px;
+        if (px > maxX) maxX = px;
+        if (py < minY) minY = py;
+        if (py > maxY) maxY = py;
+      }
+    }
+  }
+  if (maxX < minX) {
+    return null; // blank region
+  }
+  // Refine bounds around coarse box
+  const rStep = 1;
+  const scanMinY = Math.max(0, minY - step);
+  const scanMaxY = Math.min(rh - 1, maxY + step);
+  const scanMinX = Math.max(0, minX - step);
+  const scanMaxX = Math.min(rw - 1, maxX + step);
+  // Top edge
+  let t = minY;
+  for (let py = scanMinY; py < minY; py += rStep) {
+    let hit = false;
+    for (let px = scanMinX; px <= scanMaxX; px += 2) { if (isInk(px, py)) { hit = true; break; } }
+    if (hit) { t = py; break; }
+  }
+  // Bottom edge
+  let b = maxY;
+  for (let py = scanMaxY; py > maxY; py -= rStep) {
+    let hit = false;
+    for (let px = scanMinX; px <= scanMaxX; px += 2) { if (isInk(px, py)) { hit = true; break; } }
+    if (hit) { b = py; break; }
+  }
+  // Left edge
+  let l = minX;
+  for (let px = scanMinX; px < minX; px += rStep) {
+    let hit = false;
+    for (let py = t; py <= b; py += 2) { if (isInk(px, py)) { hit = true; break; } }
+    if (hit) { l = px; break; }
+  }
+  // Right edge
+  let r = maxX;
+  for (let px = scanMaxX; px > maxX; px -= rStep) {
+    let hit = false;
+    for (let py = t; py <= b; py += 2) { if (isInk(px, py)) { hit = true; break; } }
+    if (hit) { r = px; break; }
+  }
+
+  return {
+    x: x + l,
+    y: y + t,
+    w: r - l + 1,
+    h: b - t + 1,
+    ok: true
+  };
+}
+
+function writePaddedPng(cgImg, x, y, w, h, padPx, dstPath, maxWidth) {
+  const fullW = $.CGImageGetWidth(cgImg);
+  const fullH = $.CGImageGetHeight(cgImg);
+  const cx = Math.max(0, Math.floor(x));
+  const cy = Math.max(0, Math.floor(y));
+  const cw = Math.max(1, Math.min(fullW - cx, Math.ceil(w)));
+  const ch = Math.max(1, Math.min(fullH - cy, Math.ceil(h)));
+
+  const cropped = $.CGImageCreateWithImageInRect(cgImg, $.CGRectMake(cx, cy, cw, ch));
+  if (!cropped) return null;
+
+  let outW = cw + padPx * 2;
+  let outH = ch + padPx * 2;
+  let scale = 1.0;
+  if (maxWidth && outW > maxWidth) {
+    scale = maxWidth / outW;
+    outW = Math.round(outW * scale);
+    outH = Math.round(outH * scale);
+  }
+  const scaledPad = Math.round(padPx * scale);
+  const drawW = outW - scaledPad * 2;
+  const drawH = outH - scaledPad * 2;
+
+  const rep = $.NSBitmapImageRep.alloc.initWithBitmapDataPlanesPixelsWidePixelsHighBitsPerSampleSamplesPerPixelHasAlphaIsPlanarColorSpaceNameBytesPerRowBitsPerPixel(
+    null, outW, outH, 8, 4, true, false, $.NSCalibratedRGBColorSpace, outW * 4, 32
+  );
+  const gfx = $.NSGraphicsContext.graphicsContextWithBitmapImageRep(rep);
+  const cgCtx = gfx.CGContext;
+  $.CGContextSaveGState(cgCtx);
+  $.CGContextSetInterpolationQuality(cgCtx, $.kCGInterpolationHigh);
+  $.CGContextSetRGBFillColor(cgCtx, 1, 1, 1, 1);
+  $.CGContextFillRect(cgCtx, $.CGRectMake(0, 0, outW, outH));
+  $.CGContextDrawImage(cgCtx, $.CGRectMake(scaledPad, scaledPad, drawW, drawH), cropped);
+  $.CGContextRestoreGState(cgCtx);
+
+  const pngData = rep.representationUsingTypeProperties($.NSBitmapImageFileTypePNG, $());
+  if (!pngData) return null;
+  const dir = $(dstPath).stringByDeletingLastPathComponent;
+  ensureDir(dir);
+  const ok = pngData.writeToFileAtomically(dstPath, true);
+  return ok ? { width: outW, height: outH, cropW: cw, cropH: ch } : null;
+}
+
+function run(argv) {
+  if (argv.length < 1) {
+    console.log('Usage: osascript -l JavaScript crop_image.jxa <specs.json>');
+    return 'ERR_ARGS';
+  }
+  const raw = $.NSString.stringWithContentsOfFileEncodingError(argv[0], $.NSUTF8StringEncoding, null);
+  const specs = JSON.parse(ObjC.unwrap(raw));
+  const imgCache = {};
+  const results = [];
+
+  for (const s of specs) {
+    let cgImg = imgCache[s.src];
+    if (!cgImg) {
+      cgImg = loadBitmap(s.src);
+      if (!cgImg) {
+        results.push({ dst: s.dst, ok: false, error: 'LOAD_FAIL' });
+        continue;
+      }
+      imgCache[s.src] = cgImg;
+    }
+    const fullW = $.CGImageGetWidth(cgImg);
+    const fullH = $.CGImageGetHeight(cgImg);
+    let x = Math.max(0, Math.round(s.x * fullW));
+    let y = Math.max(0, Math.round(s.y * fullH));
+    let w = Math.max(1, Math.min(fullW - x, Math.round(s.w * fullW)));
+    let h = Math.max(1, Math.min(fullH - y, Math.round(s.h * fullH)));
+
+    if (s.trimWhitespace !== false) {
+      const tb = findTrimBounds(cgImg, x, y, w, h, s.threshold || 242);
+      if (!tb) {
+        results.push({ dst: s.dst, ok: false, error: 'BLANK_REGION' });
+        continue;
+      }
+      x = tb.x;
+      y = tb.y;
+      w = tb.w;
+      h = tb.h;
+    }
+
+    const padPx = s.padPx != null ? s.padPx : 18;
+    const maxWidth = s.maxWidth || 1200;
+    const out = writePaddedPng(cgImg, x, y, w, h, padPx, s.dst, maxWidth);
+    if (!out) {
+      results.push({ dst: s.dst, ok: false, error: 'WRITE_FAIL' });
+    } else {
+      results.push({ dst: s.dst, ok: true, ...out, relBox: [x / fullW, y / fullH, w / fullW, h / fullH] });
+    }
+  }
+  return JSON.stringify(results);
+}

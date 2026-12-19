@@ -165,14 +165,14 @@ export async function buildApp(opts = {}) {
       allowedPath: (pathName) => pathName.endsWith('.mp4') || pathName.endsWith('.webm')
     });
   }
-  // Serve ONLY whitelisted question figure/diagram images from Chemistry MCQ/assets/
-  // NEVER exposes private/, answers.json, hints.json, or questions.json.
-  if (mcqBank.assetsDir && existsSync(mcqBank.assetsDir)) {
+  // Serve ONLY tightly cropped diagram-only PNG figures from ChemLab/assets/mcq_figures/.
+  // Raw full-page PDF scans (/assets/mcq/) and private/ files are NEVER exposed.
+  if (mcqBank.figuresDir && existsSync(mcqBank.figuresDir)) {
     await fastify.register(fastifyStatic, {
-      root: mcqBank.assetsDir,
-      prefix: '/assets/mcq/',
+      root: mcqBank.figuresDir,
+      prefix: '/assets/mcq-figures/',
       decorateReply: false,
-      allowedPath: (pathName) => /^\/?[A-Za-z0-9._-]+\.(jpg|jpeg|png|webp)$/i.test(pathName)
+      allowedPath: (pathName) => /^\/?[A-Za-z0-9._()~-]+\.(png|jpg|jpeg|webp)$/i.test(pathName)
     });
   }
 

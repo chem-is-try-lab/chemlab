@@ -1,0 +1,164 @@
+#!/usr/bin/env osascript -l JavaScript
+ObjC.import('Foundation');
+ObjC.import('AppKit');
+ObjC.import('Vision');
+ObjC.import('CoreGraphics');
+ObjC.import('ImageIO');
+
+function getInkBoxes(cgImg, textBoxes) {
+  // Fast downscaled ink-box detector: returns normalized [y0, y1, x0, x1] rows where non-text dark ink exists
+  const tw = 260;
+  const th = 368;
+  const rep = $.NSBitmapImageRep.alloc.initWithBitmapDataPlanesPixelsWidePixelsHighBitsPerSampleSamplesPerPixelHasAlphaIsPlanarColorSpaceNameBytesPerRowBitsPerPixel(
+    null, tw, th, 8, 4, true, false, $.NSCalibratedRGBColorSpace, tw * 4, 32
+  );
+  const gfx = $.NSGraphicsContext.graphicsContextWithBitmapImageRep(rep);
+  const cgCtx = gfx.CGContext;
+  $.CGContextSaveGState(cgCtx);
+  $.CGContextSetRGBFillColor(cgCtx, 1, 1, 1, 1);
+  $.CGContextFillRect(cgCtx, $.CGRectMake(0, 0, tw, th));
+  $.CGContextSetInterpolationQuality(cgCtx, $.kCGInterpolationMedium);
+  $.CGContextDrawImage(cgCtx, $.CGRectMake(0, 0, tw, th), cgImg);
+  // Mask out recognized text boxes with white so only non-text graphics remain
+  $.CGContextSetRGBFillColor(cgCtx, 1, 1, 1, 1);
+  for (const tb of textBoxes) {
+    // Only mask lines that look like real prose (skip very short graph tick labels / symbols like "100", "A.", "t")
+    if (tb.text.length >= 6 || /^[A-D]\.$/.test(tb.text.trim()) || /^\([1-3]\)$/.test(tb.text.trim())) {
+      const mx = Math.max(0, (tb.x0 - 0.004) * tw);
+      const mw = Math.min(tw - mx, (tb.x1 - tb.x0 + 0.008) * tw);
+      // Note: CGContext origin is bottom-left!
+      const my = Math.max(0, (1 - tb.bot - 0.003) * th);
+      const mh = Math.min(th - my, (tb.bot - tb.top + 0.006) * th);
+      $.CGContextFillRect(cgCtx, $.CGRectMake(mx, my, mw, mh));
+    }
+  }
+  $.CGContextRestoreGState(cgCtx);
+
+  // Compute per-row horizontal ink span (excluding margins)
+  const rowCounts = new Array(th).fill(0);
+  const rowMinX = new Array(th).fill(tw);
+  const rowMaxX = new Array(th).fill(-1);
+  const xStart = Math.floor(0.145 * tw);
+  const xEnd = Math.floor(0.92 * tw);
+
+  for (let py = Math.floor(0.06 * th); py < Math.floor(0.90 * th); py++) {
+    let cnt = 0;
+    let mn = tw, mx = -1;
+    for (let px = xStart; px < xEnd; px += 2) {
+      const c = rep.colorAtXY(px, py);
+      const lum = (c.redComponent + c.greenComponent + c.blueComponent) / 3;
+      if (lum < 0.84) {
+        cnt++;
+        if (px < mn) mn = px;
+        if (px > mx) mx = px;
+      }
+    }
+    rowCounts[py] = cnt;
+    rowMinX[py] = mn;
+    rowMaxX[py] = mx;
+  }
+
+  // Group contiguous rows with ink (allow small vertical gap of 5 rows ~ 1.4% of page)
+  const bands = [];
+  let inBand = false, bStart = 0, bEnd = 0, bMinX = tw, bMaxX = -1, gap = 0, totalInk = 0;
+  for (let py = 0; py < th; py++) {
+    if (rowCounts[py] >= 3) {
+      if (!inBand) {
+        inBand = true;
+        bStart = py;
+        bMinX = rowMinX[py];
+        bMaxX = rowMaxX[py];
+        totalInk = rowCounts[py];
+      } else {
+        if (rowMinX[py] < bMinX) bMinX = rowMinX[py];
+        if (rowMaxX[py] > bMaxX) bMaxX = rowMaxX[py];
+        totalInk += rowCounts[py];
+      }
+      bEnd = py;
+      gap = 0;
+    } else if (inBand) {
+      gap++;
+      if (gap > 5) {
+        if (bEnd - bStart >= 6 && totalInk >= 35) {
+          bands.push({
+            top: +(bStart / th).toFixed(4),
+            bot: +((bEnd + 1) / th).toFixed(4),
+            x0: +(bMinX / tw).toFixed(4),
+            x1: +((bMaxX + 2) / tw).toFixed(4),
+            ink: totalInk
+          });
+        }
+        inBand = false;
+      }
+    }
+  }
+  if (inBand && bEnd - bStart >= 6 && totalInk >= 35) {
+    bands.push({
+      top: +(bStart / th).toFixed(4),
+      bot: +((bEnd + 1) / th).toFixed(4),
+      x0: +(bMinX / tw).toFixed(4),
+      x1: +((bMaxX + 2) / tw).toFixed(4),
+      ink: totalInk
+    });
+  }
+  return bands;
+}
+
+function run(argv) {
+  if (argv.length < 2) {
+    return 'ERR_ARGS: usage ocr_paper1a.jxa <input_list.json> <output_cache.json>';
+  }
+  const inRaw = $.NSString.stringWithContentsOfFileEncodingError(argv[0], $.NSUTF8StringEncoding, null);
+  const paths = JSON.parse(ObjC.unwrap(inRaw));
+  const out = {};
+
+  for (let i = 0; i < paths.length; i++) {
+    const p = paths[i];
+    const url = $.NSURL.fileURLWithPath(p);
+    const src = $.CGImageSourceCreateWithURL(url, $.NSDictionary.dictionary);
+    const cgImg = src ? $.CGImageSourceCreateImageAtIndex(src, 0, $.NSDictionary.dictionary) : null;
+    if (!cgImg) {
+      out[p] = { ok: false, error: 'CG_FAIL' };
+      continue;
+    }
+    const req = $.VNRecognizeTextRequest.alloc.init;
+    req.recognitionLevel = $.VNRequestTextRecognitionLevelAccurate;
+    req.usesLanguageCorrection = false;
+    const handler = $.VNImageRequestHandler.alloc.initWithURLOptions(url, $.NSDictionary.dictionary);
+    const err = Ref();
+    const ok = handler.performRequestsError($([req]), err);
+    if (!ok) {
+      out[p] = { ok: false, error: 'VISION_FAIL' };
+      continue;
+    }
+    const obs = req.results;
+    const lines = [];
+    for (let j = 0; j < obs.count; j++) {
+      const o = obs.objectAtIndex(j);
+      const b = o.boundingBox;
+      const cand = o.topCandidates(1).objectAtIndex(0);
+      lines.push({
+        top: +(1 - (b.origin.y + b.size.height)).toFixed(4),
+        bot: +(1 - b.origin.y).toFixed(4),
+        x0: +b.origin.x.toFixed(4),
+        x1: +(b.origin.x + b.size.width).toFixed(4),
+        text: ObjC.unwrap(cand.string),
+        conf: +cand.confidence.toFixed(3)
+      });
+    }
+    lines.sort((a, b) => a.top - b.top || a.x0 - b.x0);
+    const inkBands = getInkBoxes(cgImg, lines);
+    const bn = p.split('/').pop();
+    out[bn] = {
+      ok: true,
+      w: $.CGImageGetWidth(cgImg),
+      h: $.CGImageGetHeight(cgImg),
+      lines,
+      inkBands
+    };
+  }
+
+  const nsStr = $.NSString.stringWithString(JSON.stringify(out));
+  nsStr.writeToFileAtomicallyEncodingError(argv[1], true, $.NSUTF8StringEncoding, null);
+  return 'OK ' + Object.keys(out).length;
+}

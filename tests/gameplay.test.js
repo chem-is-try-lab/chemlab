@@ -141,6 +141,28 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
       headers: s2.headers(),
       payload: { benchExpId: expId }
     })).json();
+    // Native MCQ bank quality guarantees: no full-page scan URLs, no placeholder wording
+    assert.ok(app.mcqBank.size >= 150, `Expected >= 150 verified native MCQs, got ${app.mcqBank.size}`);
+    assert.ok(!/Choose the best answer to Question\s+\d+\s+in the image/i.test(assist2.stem || ''), 'Must never serve PDF placeholder prompt');
+    assert.ok(!(assist2.images || []).some((u) => u.startsWith('/assets/mcq/')), 'Must never serve raw /assets/mcq/ full-page scans');
+    const rawScanCheck = await app.inject({ method: 'GET', url: '/assets/mcq/2013-1A-2.jpg' });
+    assert.equal(rawScanCheck.statusCode, 404, 'Raw full-page scan endpoint /assets/mcq/ must be removed');
+    const allAssistFigs = [
+      ...(assist2.figures || []),
+      ...(assist2.choiceFigures ? Object.values(assist2.choiceFigures) : [])
+    ];
+    for (const figUrl of allAssistFigs) {
+      assert.ok(figUrl.startsWith('/assets/mcq-figures/'), `Unexpected figure URL: ${figUrl}`);
+      const figRes = await app.inject({ method: 'GET', url: figUrl });
+      assert.equal(figRes.statusCode, 200, `Figure ${figUrl} must serve 200 OK`);
+    }
+    const has4TextChoices = ['A', 'B', 'C', 'D'].every((k) => {
+      const v = String(assist2.choices?.[k] || '').trim();
+      return v.length > 0 && v !== k;
+    });
+    const has4VisualChoices = assist2.choiceFigures && ['A', 'B', 'C', 'D'].every((k) => Boolean(assist2.choiceFigures[k]));
+    assert.ok(has4TextChoices || has4VisualChoices, 'Assist question must have 4 native text choices or 4 cropped visual choices');
+
     const aRow2 = db.prepare('SELECT qid, version FROM experiment_assists WHERE id = ?').get(assist2.id);
     const q2 = aRow2.qid.startsWith('mcq:')
       ? app.mcqBank.getById(aRow2.qid)
@@ -624,8 +646,9 @@ test('Verified ASTRA 6.3 Chemistry MCQ bank powers Assist in Lab with figures, s
   await provisionClassroom(db, { now: nowSec, studentCount: 2 });
   const app = await buildApp({ db, questionDbPath: qPath, now: () => nowSec, quiet: true });
   try {
-    // 1. Only verified keyed questions loaded (552 — zero drafts/unkeyed/withdrawn)
-    assert.equal(app.mcqBank.size, 552);
+    // 1. Only verified keyed native questions loaded (zero drafts/unkeyed/withdrawn/raw PDF page scans)
+    assert.ok(app.mcqBank.size >= 150, `Expected >= 150 native verified MCQs, got ${app.mcqBank.size}`);
+    assert.equal(app.mcqBank.size, 255);
 
     const s1 = await loginAndActivate(app, 'student01', 'student01', 'SafeStudent01!Pass');
     const teacherId = (await app.inject({ method: 'GET', url: '/api/v1/bootstrap', headers: { cookie: s1.cookie } })).json().teacherId;
@@ -641,21 +664,28 @@ test('Verified ASTRA 6.3 Chemistry MCQ bank powers Assist in Lab with figures, s
     assert.ok(assist.qid.startsWith('mcq:'));
     assert.equal(assist.verified, true);
     assert.ok(assist.sourceLabel.includes('HKDSE'));
-    assert.ok(Array.isArray(assist.images) && assist.images.length >= 1);
-    assert.ok(assist.images[0].startsWith('/assets/mcq/'));
+    assert.ok(!/Choose the best answer to Question\s+\d+\s+in the image/i.test(assist.stem || ''));
+    assert.ok(Array.isArray(assist.figures));
+    assert.ok(!(assist.images || []).some((u) => u.startsWith('/assets/mcq/')));
     assert.equal(assist.answer, undefined, 'Answer key must never leak to client');
     assert.equal(assist.totalHints, 2);
 
     // 2. Teacher lab picks Paper 1B or Paper 2 only
     assert.ok(assist.source.paper === '1B' || assist.source.paper === '2', `Unexpected teacher paper: ${assist.source.paper}`);
 
-    // 3. Whitelisted image serves 200; private answers.json is strictly blocked (404)
-    const imgRes = await app.inject({ method: 'GET', url: assist.images[0] });
-    assert.equal(imgRes.statusCode, 200);
-    assert.match(imgRes.headers['content-type'] || '', /image\/jpeg/i);
-    const leakRes = await app.inject({ method: 'GET', url: '/assets/mcq/../private/answers.json' });
+    // 3. Raw full-page scan route & private answers are strictly blocked (404); cropped figures serve 200 PNG
+    const rawPdfScanRes = await app.inject({ method: 'GET', url: '/assets/mcq/2013-1A-2.jpg' });
+    assert.equal(rawPdfScanRes.statusCode, 404);
+    const figRes = await app.inject({ method: 'GET', url: '/assets/mcq-figures/fig_2012_1b_02_monomer.png' });
+    assert.equal(figRes.statusCode, 200);
+    assert.match(figRes.headers['content-type'] || '', /image\/png/i);
+    for (const u of assist.figures) {
+      assert.ok(u.startsWith('/assets/mcq-figures/'));
+      assert.equal((await app.inject({ method: 'GET', url: u })).statusCode, 200);
+    }
+    const leakRes = await app.inject({ method: 'GET', url: '/assets/mcq-figures/../private/answers.json' });
     assert.equal(leakRes.statusCode, 404);
-    const leakRes2 = await app.inject({ method: 'GET', url: '/assets/mcq/answers.json' });
+    const leakRes2 = await app.inject({ method: 'GET', url: '/assets/mcq-figures/answers.json' });
     assert.equal(leakRes2.statusCode, 404);
 
     // 4. Progressive prepared hints on failed attempts 1 & 2, then correct on attempt 3
