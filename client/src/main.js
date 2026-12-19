@@ -1524,9 +1524,11 @@ function openShopDrawer(initialTab = 'apparatus') {
       previewStage = null;
     }
 
+    const priceChildren = (prefix, amount) => [prefix, chemCoinIcon(14), String(amount)];
+
     drawer.open(
       'shop',
-      el('span', { class: 'icon-label' }, [chemCoinIcon(18), `Lab Shop · ${me.tokens} CHEM coins · Free ${me.free_items_claimed}/${FREE_CLAIM_LIMIT}`]),
+      el('span', { class: 'icon-label' }, ['Lab Shop · ', chemCoinIcon(17), ` ${me.tokens} · Free ${me.free_items_claimed}/${FREE_CLAIM_LIMIT}`]),
       (body) => {
         // Primary 3-Pillar Tabs
         body.appendChild(
@@ -1610,7 +1612,6 @@ function openShopDrawer(initialTab = 'apparatus') {
                   el('button', {
                     class: 'btn amber',
                     disabled: locked || me.tokens < mat.price,
-                    text: locked ? `Lv.${mat.min_level}` : `Buy ×1 (${mat.price})`,
                     onClick: async (e) => {
                       e.stopPropagation();
                       try {
@@ -1622,11 +1623,10 @@ function openShopDrawer(initialTab = 'apparatus') {
                         showToast(err.message);
                       }
                     }
-                  }),
+                  }, locked ? `Lv.${mat.min_level}` : priceChildren('Buy ×1 · ', mat.price)),
                   el('button', {
                     class: 'btn',
                     disabled: locked || me.tokens < mat.price * 5,
-                    text: `×5 (${mat.price * 5})`,
                     onClick: async (e) => {
                       e.stopPropagation();
                       try {
@@ -1638,7 +1638,7 @@ function openShopDrawer(initialTab = 'apparatus') {
                         showToast(err.message);
                       }
                     }
-                  })
+                  }, priceChildren('×5 · ', mat.price * 5))
                 ])
               ])
             );
@@ -1685,13 +1685,8 @@ function openShopDrawer(initialTab = 'apparatus') {
                 el('button', {
                   class: `btn ${isCur ? '' : alreadyChosen ? 'amber' : 'primary'}`,
                   disabled: isCur || cantAfford,
-                  text: isCur
-                    ? 'Active Style'
-                    : alreadyChosen
-                      ? `Switch (${STYLE_PACKAGE_SWITCH_PRICE} CHEM)`
-                      : 'Choose Free',
                   onClick: () => performRoomUpgrade('style_package', st.id, st.name)
-                })
+                }, isCur ? 'Active Style' : alreadyChosen ? priceChildren('Switch · ', STYLE_PACKAGE_SWITCH_PRICE) : 'Choose Free')
               ])
             );
           }
@@ -1722,15 +1717,8 @@ function openShopDrawer(initialTab = 'apparatus') {
                 el('button', {
                   class: `btn ${isActive ? '' : unlocked ? 'primary' : 'amber'}`,
                   disabled: isActive || locked || cantAfford,
-                  text: isActive
-                    ? 'Active Size'
-                    : unlocked
-                      ? 'Apply Size (Free)'
-                      : locked
-                        ? `Needs Lv.${tier.min_level}`
-                        : `Expand (${tier.price} CHEM)`,
                   onClick: () => performRoomUpgrade('room_size', tier.id, tier.name)
-                })
+                }, isActive ? 'Active Size' : unlocked ? 'Apply Size (Free)' : locked ? `Needs Lv.${tier.min_level}` : priceChildren('Expand · ', tier.price))
               ])
             );
           }
@@ -1761,15 +1749,8 @@ function openShopDrawer(initialTab = 'apparatus') {
                 el('button', {
                   class: `btn ${isActive ? '' : unlocked ? 'primary' : 'amber'}`,
                   disabled: isActive || locked || cantAfford,
-                  text: isActive
-                    ? 'Active Shape'
-                    : unlocked
-                      ? 'Apply Shape (Free)'
-                      : locked
-                        ? `Needs Lv.${opt.min_level}`
-                        : `Unlock (${opt.price} CHEM)`,
                   onClick: () => performRoomUpgrade('room_shape', opt.id, opt.name)
-                })
+                }, isActive ? 'Active Shape' : unlocked ? 'Apply Shape (Free)' : locked ? `Needs Lv.${opt.min_level}` : priceChildren('Unlock · ', opt.price))
               ])
             );
           }
@@ -1843,7 +1824,7 @@ function openShopDrawer(initialTab = 'apparatus') {
                     ? 'Transforms room walls, flooring, trim, and warm studio atmosphere in one click.'
                     : 'Single-use chemistry boost card usable during main practice questions.'
                 }),
-                el('span', { class: 'badge amber', style: 'align-self:flex-start;', text: `Lv.${previewItem.min_level} · ${previewItem.price} CHEM coins` })
+                el('span', { class: 'badge amber', style: 'align-self:flex-start;' }, [`Lv.${previewItem.min_level} · `, chemCoinIcon(14), String(previewItem.price)])
               ])
             ])
           );
@@ -2002,15 +1983,6 @@ function openShopDrawer(initialTab = 'apparatus') {
                   : el('button', {
                       class: `btn ${canClaimFree ? 'primary' : 'amber'}`,
                       disabled: locked || alreadyOwnedSingle || cantAfford,
-                      text: benchMaxed
-                        ? 'Max 5/5 Benches'
-                        : locked
-                          ? `Needs Lv.${effectiveMinLevel}`
-                          : alreadyOwnedSingle
-                            ? 'Owned'
-                            : canClaimFree
-                              ? 'Claim Free'
-                              : `Buy (${effectivePrice} CHEM)`,
                       onClick: async (e) => {
                         e.stopPropagation();
                         try {
@@ -2032,7 +2004,15 @@ function openShopDrawer(initialTab = 'apparatus') {
                           showToast(err.message);
                         }
                       }
-                    })
+                    }, benchMaxed
+                      ? 'Max 5/5 Benches'
+                      : locked
+                        ? `Needs Lv.${effectiveMinLevel}`
+                        : alreadyOwnedSingle
+                          ? 'Owned'
+                          : canClaimFree
+                            ? 'Claim Free'
+                            : priceChildren('Buy · ', effectivePrice))
               ]
             )
           );
@@ -2368,17 +2348,16 @@ function openStarterStyleModal({ firstTime = false, onApplied = null } = {}) {
               el('div', { class: 'starter-highlights' }, st.highlights.map((h) => el('span', { class: 'badge', text: h }))),
               el('button', {
                 class: `btn ${isSelected ? 'primary' : 'amber'}`,
-                text: firstTime
-                  ? (isSelected ? 'Enter This Lab (Free)' : 'Select Style (Free)')
-                  : curId === st.id && alreadyChosen
-                    ? 'Active Style'
-                    : `Switch Style (${STYLE_PACKAGE_SWITCH_PRICE} CHEM)`,
                 disabled: curId === st.id && alreadyChosen,
                 onClick: (e) => {
                   e.stopPropagation();
                   applyChoice(st);
                 }
-              })
+              }, firstTime
+                ? (isSelected ? 'Enter This Lab (Free)' : 'Select Style (Free)')
+                : curId === st.id && alreadyChosen
+                  ? 'Active Style'
+                  : ['Switch Style · ', chemCoinIcon(14), String(STYLE_PACKAGE_SWITCH_PRICE)])
             ])
           );
         }
