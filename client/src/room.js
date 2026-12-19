@@ -1138,6 +1138,42 @@ export class LabRoom {
     this.previewGroup = new T.Group();
     this.scene.add(this.previewGroup);
 
+    // 3D selection pointer indicator (floating downward arrow + glowing floor ring)
+    this.selectionPointerGroup = new T.Group();
+    this.selectionPointerGroup.visible = false;
+    this.selectionPointerBaseY = 1.4;
+    const ptrArrowMat = new T.MeshStandardMaterial({
+      color: '#F59E0B',
+      emissive: '#D97706',
+      emissiveIntensity: 0.72,
+      roughness: 0.25,
+      metalness: 0.15,
+      depthTest: false,
+      transparent: true,
+      opacity: 0.96
+    });
+    const ptrRingMat = new T.MeshBasicMaterial({
+      color: '#14B8A6',
+      transparent: true,
+      opacity: 0.85,
+      side: T.DoubleSide,
+      depthWrite: false
+    });
+    this.selectionArrow = new T.Group();
+    const arrowCone = new T.Mesh(new T.ConeGeometry(0.18, 0.34, 16), ptrArrowMat);
+    arrowCone.rotation.x = Math.PI;
+    arrowCone.renderOrder = 20;
+    const arrowStem = new T.Mesh(new T.CylinderGeometry(0.065, 0.065, 0.26, 12), ptrArrowMat);
+    arrowStem.position.y = 0.27;
+    arrowStem.renderOrder = 20;
+    this.selectionArrow.add(arrowCone, arrowStem);
+    this.selectionRing = new T.Mesh(new T.RingGeometry(0.50, 0.64, 36), ptrRingMat);
+    this.selectionRing.rotation.x = -Math.PI / 2;
+    this.selectionRing.position.y = 0.032;
+    this.selectionRing.renderOrder = 19;
+    this.selectionPointerGroup.add(this.selectionArrow, this.selectionRing);
+    this.scene.add(this.selectionPointerGroup);
+
     // Free-drag enclosed interior PerspectiveCamera OrbitControls (zero outbound area visible)
     this.controls = new OrbitControls(this.camera, this.canvas);
     this.controls.enableDamping = true;
@@ -2287,11 +2323,52 @@ export class LabRoom {
   }
 
   setEditMode(enabled) {
-    if (!enabled) this.clearPreview();
+    if (!enabled) {
+      this.clearPreview();
+      this.setSelectionIndicator(null);
+    }
     if (this.controls) {
       this.controls.enableRotate = !enabled;
       this.controls.enablePan = !enabled;
     }
+  }
+
+  setSelectionIndicator(worldPos, height = 1.4, radius = 0.65) {
+    if (!this.selectionPointerGroup) return;
+    if (!worldPos) {
+      this.selectionPointerGroup.visible = false;
+      return;
+    }
+    const wx = worldPos.x ?? 0;
+    const wz = worldPos.z ?? 0;
+    this.selectionPointerGroup.visible = true;
+    this.selectionPointerGroup.position.set(wx, 0, wz);
+    this.selectionPointerBaseY = Math.max(0.75, height) + 0.55;
+    this.selectionArrow.position.set(0, this.selectionPointerBaseY, 0);
+    const scale = Math.max(0.7, Math.min(2.6, radius / 0.56));
+    this.selectionRing.scale.setScalar(scale);
+  }
+
+  showMoveTargetDot(x, z, valid = true) {
+    this.clearPreview();
+    const wx = x - this.gridW / 2;
+    const wz = z - this.gridD / 2;
+    const col = valid ? '#10B981' : '#EF4444';
+    const grp = new T.Group();
+    grp.position.set(wx, 0.036, wz);
+    const ring = new T.Mesh(
+      new T.RingGeometry(0.24, 0.34, 28),
+      new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9, side: T.DoubleSide, depthWrite: false })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    const dot = new T.Mesh(
+      new T.CircleGeometry(0.11, 20),
+      new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85, side: T.DoubleSide, depthWrite: false })
+    );
+    dot.rotation.x = -Math.PI / 2;
+    dot.position.y = 0.002;
+    grp.add(ring, dot);
+    this.previewGroup.add(grp);
   }
 
   clearPreview() {
@@ -2507,6 +2584,11 @@ export class LabRoom {
         this.previewGroup.children.forEach((child, idx) => {
           if (idx === 1) child.scale.setScalar(pulse);
         });
+      }
+
+      if (this.selectionPointerGroup?.visible && this.selectionArrow) {
+        this.selectionArrow.position.y = this.selectionPointerBaseY + Math.sin(this.animClock * 4.5) * 0.12;
+        this.selectionArrow.rotation.y += dt * 1.4;
       }
 
       for (let i = 0; i < this.placedEntries.length; i++) {

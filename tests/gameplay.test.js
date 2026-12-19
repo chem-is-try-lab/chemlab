@@ -692,7 +692,19 @@ test('Verified ASTRA 6.3 Chemistry MCQ bank powers Assist in Lab with figures, s
     assert.ok(pass3.mol > 0 && pass3.exp > 0);
     assert.equal(pass3.sourceLabel, rec.sourceLabel);
 
-    // 5. Daily Basic Practice & Owner Challenge continue using simple concept questions (not mcq:)
+    // 5. Unfinished legacy sample assist auto-upgrades to verified mcq:* on resume
+    db.prepare("UPDATE experiment_assists SET qid = 'visit_neut01', version = 1, phase = 'main', trials = 0, rev = 0 WHERE id = ?").run(assist.id);
+    const upgradedRes = await app.inject({
+      method: 'POST',
+      url: `/api/v1/visits/${tVisit.id}/assist`,
+      headers: s1.headers(),
+      payload: { benchExpId: tVisit.lab.experiments[0].id }
+    });
+    assert.equal(upgradedRes.statusCode, 200, upgradedRes.body);
+    assert.ok(upgradedRes.json().qid.startsWith('mcq:'), 'Legacy unfinished assist must auto-upgrade to verified mcq:*');
+    assert.equal(upgradedRes.json().verified, true);
+
+    // 6. Daily Basic Practice & Owner Challenge continue using simple concept questions (not mcq:)
     const basicRes = (await app.inject({ method: 'POST', url: '/api/v1/practice/basic', headers: s1.headers(), payload: {} })).json();
     assert.ok(!String(basicRes.qid || '').startsWith('mcq:'));
     const chalSend = await app.inject({ method: 'POST', url: `/api/v1/visits/${tVisit.id}/challenge-owner`, headers: s1.headers(), payload: {} });

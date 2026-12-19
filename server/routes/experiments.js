@@ -754,6 +754,29 @@ export default async function experimentRoutes(fastify) {
               }
             };
           }
+          // Auto-upgrade any unfinished legacy draft/sample assist to a verified ASTRA 6.3 HKDSE MCQ
+          if (existing.phase === 'main' && fastify.mcqBank?.size > 0) {
+            const seenRows = db
+              .prepare("SELECT qid FROM experiment_assists WHERE visitor_id = ? AND qid LIKE 'mcq:%'")
+              .all(auth.user.id);
+            const excludeIds = new Set(seenRows.map((r) => r.qid));
+            const rec = fastify.mcqBank.pickForAssist({ isTeacherHost, excludeIds });
+            if (rec) {
+              db.prepare('UPDATE experiment_assists SET qid = ?, version = 1, trials = 0, rev = 0 WHERE id = ?')
+                .run(rec.qid, existing.id);
+              return {
+                status: 200,
+                body: {
+                  id: existing.id,
+                  rev: 0,
+                  phase: 'main',
+                  trials: 0,
+                  isTeacherHost,
+                  ...fastify.mcqBank.toClientPayload(rec)
+                }
+              };
+            }
+          }
           const q = resolved.q;
           return {
             status: 200,

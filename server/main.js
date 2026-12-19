@@ -203,5 +203,5 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const port = Number(process.env.PORT || 3100);
   const app = await buildApp();
   await app.listen({ host, port });
-  console.log(`ChemLab server listening on http://${host}:${port}`);
+  console.log(`ChemLab server listening on http://${host}:${port} (Verified HKDSE MCQ bank: ${app.mcqBank?.size ?? 0} questions)`);
 }

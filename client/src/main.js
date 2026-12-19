@@ -555,6 +555,35 @@ async function refreshScene({ respawn = false } = {}) {
     }
     state.room.setActors([state.playerAvatar]);
   }
+  syncSelectionIndicator();
+}
+
+function syncSelectionIndicator() {
+  if (!state.room) return;
+  if (!state.editMode) {
+    state.room.setSelectionIndicator(null);
+    return;
+  }
+  if (state.selectedPlacedId) {
+    const entry = state.room.placedEntries.find((e) => e.placement?.id === state.selectedPlacedId);
+    if (entry) {
+      const p = entry.placement || {};
+      const h = entry.item?.heightTier === 'H' ? 2.0 : entry.item?.heightTier === 'M' ? 1.15 : 0.78;
+      const rad = Math.max(0.55, Math.hypot(p.w || 1, p.d || 1) * 0.45);
+      state.room.setSelectionIndicator(entry.root.position, h, rad);
+      return;
+    }
+  }
+  if (state.selectedShellObject) {
+    const prop = state.room.getMovableShellProp?.(state.selectedShellObject);
+    if (prop && prop.pivot) {
+      const wp = prop.pivot.position.clone();
+      if (prop.pivot.parent) prop.pivot.parent.localToWorld(wp);
+      state.room.setSelectionIndicator(wp, prop.height || 1.2, prop.radius || 0.9);
+      return;
+    }
+  }
+  state.room.setSelectionIndicator(null);
 }
 
 async function refreshUserData() {
@@ -763,12 +792,23 @@ function updateHud() {
     const v = state.visiting;
     const isTeacher = v.host.role === 'teacher';
     const greetExp = isTeacher ? GREET_REWARD.teacherExp : GREET_REWARD.classmateExp;
+    const assistExp = (v.lab?.experiments || []).find((e) => !e.assistedByMe) || null;
+    const anyExp = (v.lab?.experiments || [])[0] || null;
     hudRoot.appendChild(
       el('div', { class: 'visit-banner visit-hud-bar' }, [
         el('span', {
           style: 'font-weight:700;',
           text: `Visiting ${v.host.display_name}`
         }),
+        assistExp
+          ? el('button', {
+              class: 'btn primary',
+              style: 'min-height:34px;padding:4px 12px',
+              onClick: () => triggerVisitBenchAssist(assistExp)
+            }, [svgIcon('beaker', 15), ' Assist Experiment (HKDSE MCQ)'])
+          : anyExp
+            ? el('span', { class: 'badge', text: 'Assisted Today' })
+            : null,
         el('button', {
           class: `btn ${v.greetedToday ? '' : 'primary'}`,
           style: 'min-height:34px;padding:4px 10px',
@@ -862,6 +902,11 @@ function updateHud() {
   }
 
   if (state.editMode) {
+    const selEntry = state.selectedPlacedId
+      ? state.room?.placedEntries.find((e) => e.placement?.id === state.selectedPlacedId)
+      : null;
+    const selItemId = selEntry?.item?.item_id || '';
+    const isSeatSelected = ['stool', 'f01', 'sofa', 'decor_plush_chair'].includes(selItemId);
     hudRoot.appendChild(
       el('div', { class: 'edit-toolbar' }, [
         el('button', {
@@ -871,7 +916,8 @@ function updateHud() {
         }),
         el('button', {
           class: 'btn',
-          text: `Rotate`,
+          disabled: !state.selectedPlacedId && !state.selectedShellObject,
+          text: 'Rotate',
           onClick: async () => {
             state.placeRotation = (state.placeRotation + 15) % 360;
             if (state.selectedShellObject) {
@@ -882,10 +928,31 @@ function updateHud() {
             updateHud();
           }
         }),
+        isSeatSelected
+          ? el('button', {
+              class: 'btn primary',
+              text: 'Sit',
+              onClick: async () => {
+                const pos = selEntry.root.position.clone();
+                const rotY = selEntry.root.rotation.y;
+                state.editMode = false;
+                state.editDraft = null;
+                state.selectedInvToPlace = null;
+                state.selectedPlacedId = null;
+                state.selectedShellObject = null;
+                state.room.setEditMode(false);
+                state.room.setSelectedTile(null);
+                updateHud();
+                state.playerAvatar?.setSitting(true, [pos.x, pos.z], rotY, selItemId === 'sofa' ? 0.22 : 0.28);
+                state.playerAvatar?.say('Sitting at the bench!');
+                sound.playPop();
+              }
+            })
+          : null,
         el('button', {
           class: 'btn',
           disabled: !state.selectedPlacedId,
-          text: 'Store',
+          text: 'Withdraw',
           onClick: removeSelectedPlaced
         }),
         el('button', {
@@ -2063,9 +2130,11 @@ function pushUndo() {
   if (state.editUndoStack.length > 25) state.editUndoStack.shift();
 }
 
-function autoSaveEditDraft(toastMsg = null) {
-  if (!state.editDraft) return state.autoSaveQueue;
-  const snapshot = structuredClone(state.editDraft);
+function autoSaveEditDraft(toastMsg = null, explicitSnapshot = null) {
+  const snapshot = explicitSnapshot
+    ? structuredClone(explicitSnapshot)
+    : (state.editDraft ? structuredClone(state.editDraft) : null);
+  if (!snapshot) return state.autoSaveQueue;
   state.autoSaving = true;
   updateHud();
   state.autoSaveQueue = state.autoSaveQueue
@@ -2559,6 +2628,7 @@ function openLayoutDrawer(initialTab = 'place') {
                     state.placeRotation = savedPose?.rotation || 0;
                     state.room.setSelectedTile(null);
                     drawer.close();
+                    syncSelectionIndicator();
                     updateHud();
                     showToast(`Selected ${prop.label} — tap anywhere on the floor to move, or Rotate!`);
                   }
@@ -2614,13 +2684,15 @@ function openLayoutDrawer(initialTab = 'place') {
                   e.stopPropagation();
                   state.selectedPlacedId = p.id;
                   state.selectedInvToPlace = null;
+                  state.selectedShellObject = null;
                   state.placeRotation = p.rotation;
                   if (!p.layer || p.layer === 'floor') {
                     state.room.setSelectedTile(p.x, p.z);
                   }
                   drawer.close();
+                  syncSelectionIndicator();
                   updateHud();
-                  showToast(`Selected ${item?.name} — tap floor to move, or Rotate / Store`);
+                  showToast(`Selected ${item?.name} — tap floor to move, Rotate, or Withdraw`);
                 }
               })
             ])
@@ -4552,10 +4624,19 @@ async function initSession() {
           } else {
             openTapStation(entry);
           }
-        } else if (id === 'stool' || id === 'f01' || id === 'sofa' || id === 'decor_plush_chair') {
+        } else if (id === 'stool' || id === 'f01') {
+          if (state.visiting) {
+            const p = entry.root.position;
+            state.playerAvatar?.setSitting(true, [p.x, p.z], entry.root.rotation.y, 0.28);
+            state.playerAvatar?.say('Sitting at the bench!');
+            sound.playPop();
+          } else {
+            startDirectMovePlacement(entry.placement.id, entry.item?.name || 'Bench Stool');
+          }
+        } else if (id === 'sofa' || id === 'decor_plush_chair') {
           const p = entry.root.position;
           state.playerAvatar?.setSitting(true, [p.x, p.z], entry.root.rotation.y, id === 'sofa' ? 0.22 : 0.28);
-          state.playerAvatar?.say(id === 'stool' ? 'Sitting at the bench!' : 'Cozy break time!');
+          state.playerAvatar?.say('Cozy break time!');
           sound.playPop();
         } else if (id === 'lamp' || id === 'f03' || id === 'beakers' || id === 'prism') {
           const on = state.room?.toggleFurnitureLight(entry);
@@ -4574,8 +4655,9 @@ async function initSession() {
         if (!p.layer || p.layer === 'floor') {
           state.room.setSelectedTile(p.x, p.z);
         }
+        syncSelectionIndicator();
         updateHud();
-        showToast(`Selected ${entry.item?.name || p.item_id} — click floor to move, or Rotate!`);
+        showToast(`Selected ${entry.item?.name || p.item_id} — tap floor to move, Rotate, or Withdraw`);
       },
       onEditShellObjectClick: (propId, label) => {
         if (!state.editMode || !propId) return;
@@ -4586,18 +4668,29 @@ async function initSession() {
         state.selectedInvToPlace = null;
         state.placeRotation = prevPose?.rotation || 0;
         state.room.setSelectedTile(null);
+        syncSelectionIndicator();
         updateHud();
         showToast(`Selected ${label || propId} — tap floor to move, or Rotate!`);
       },
       onGridHover: async ({ x, z }) => {
         if (!state.editMode) return;
+        // Moving an already-placed item or default prop: show a lightweight target ring (no bulky ghost drag)
         if (state.selectedShellObject) {
           state.room.setSelectedTile(x, z);
-          state.room.showShellPreview(state.selectedShellObject, x, z, state.placeRotation);
+          state.room.showMoveTargetDot(x, z, true);
           return;
         }
-        const inv = state.selectedInvToPlace ||
-          state.inventory.find((i) => i.id === state.selectedPlacedId);
+        if (state.selectedPlacedId && !state.selectedInvToPlace) {
+          const inv = state.inventory.find((i) => i.id === state.selectedPlacedId);
+          if (!inv) return;
+          const item = state.catalogById.get(inv.item_id);
+          const { candidate } = buildPlacementCandidate(inv, item, x, z, state.placeRotation, state.editDraft.placements);
+          const valid = validateDraftPlacement(state.editDraft.placements, candidate);
+          state.room.setSelectedTile(x, z);
+          state.room.showMoveTargetDot(x, z, valid);
+          return;
+        }
+        const inv = state.selectedInvToPlace;
         if (!inv) return;
         const item = state.catalogById.get(inv.item_id);
         const { candidate, host } = buildPlacementCandidate(inv, item, x, z, state.placeRotation, state.editDraft.placements);
@@ -4635,26 +4728,25 @@ async function initSession() {
             propPoses: nextPoses,
             ...(propId === 'rug' ? { rugPose: nextPose } : {})
           };
-          state.selectedShellObject = null;
-          state.room.clearPreview();
-          updateHud();
-          await refreshScene();
-          await autoSaveEditDraft(`Moved & saved ${prop?.label || propId}`);
+          const snapshotToSave = structuredClone(state.editDraft);
+          state.lab.shell_style = structuredClone(snapshotToSave.shell_style);
           state.editMode = false;
           state.editDraft = null;
           state.selectedInvToPlace = null;
           state.selectedPlacedId = null;
+          state.selectedShellObject = null;
           state.room.setEditMode(false);
           state.room.setSelectedTile(null);
           updateHud();
           await refreshScene();
+          await autoSaveEditDraft(`Moved & saved ${prop?.label || propId}`, snapshotToSave);
           return;
         }
         if (state.selectedInvToPlace || state.selectedPlacedId) {
           const inv = state.selectedInvToPlace ||
             state.inventory.find((i) => i.id === state.selectedPlacedId);
           const item = state.catalogById.get(inv.item_id);
-          const { candidate, host } = buildPlacementCandidate(inv, item, x, z, state.placeRotation, state.editDraft.placements);
+          const { candidate } = buildPlacementCandidate(inv, item, x, z, state.placeRotation, state.editDraft.placements);
           if (!validateDraftPlacement(state.editDraft.placements, candidate)) {
             showToast('Cannot place here — overlaps another item or boundary');
             return;
@@ -4663,23 +4755,18 @@ async function initSession() {
           const idx = state.editDraft.placements.findIndex((p) => p.id === inv.id);
           if (idx >= 0) state.editDraft.placements[idx] = candidate;
           else state.editDraft.placements.push(candidate);
-          state.selectedInvToPlace = null;
-          state.selectedPlacedId = inv.id;
-          state.room.clearPreview();
-          updateHud();
-          await refreshScene();
-          const msg = host
-            ? `Moved & saved ${item.name}`
-            : `Moved & saved ${item.name}`;
-          await autoSaveEditDraft(msg);
+          const snapshotToSave = structuredClone(state.editDraft);
+          state.lab.placements = structuredClone(snapshotToSave.placements);
           state.editMode = false;
           state.editDraft = null;
           state.selectedInvToPlace = null;
           state.selectedPlacedId = null;
+          state.selectedShellObject = null;
           state.room.setEditMode(false);
           state.room.setSelectedTile(null);
           updateHud();
           await refreshScene();
+          await autoSaveEditDraft(`Moved & saved ${item.name}`, snapshotToSave);
           return;
         }
         const hit = state.editDraft.placements.find(
