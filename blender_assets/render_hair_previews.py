@@ -1,11 +1,12 @@
 """
-Headless Blender 4.3 renderer for 4 hairstyle bust portraits (assets/previews/hair_<id>.png).
-Uses host.glb with HairStyle_<id> visibility toggled, transparent background, 3-point soft portrait lighting.
+Headless Blender 4.3 renderer for:
+- 6 all-girl hairstyle bust portraits (assets/previews/hair_<id>.png)
+- 4 basic lab coat torso portraits (assets/previews/coat_<id>.png)
+Uses host.glb with HairStyle_<id> and CoatStyle_<id> visibility toggled, transparent background, 3-point soft portrait lighting.
 
 Run from project root:
   blender --background --factory-startup --python-exit-code 1 --python blender_assets/render_hair_previews.py
 """
-import math
 import bpy
 from mathutils import Vector
 from pathlib import Path
@@ -15,7 +16,8 @@ HOST_GLB = ROOT / 'assets' / 'models' / 'host.glb'
 OUT_DIR = ROOT / 'assets' / 'previews'
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-STYLES = ['bob', 'spiky', 'bun', 'wavy']
+HAIR_STYLES = ['bob', 'ponytail', 'bun', 'wavy', 'pigtails', 'braid']
+COAT_STYLES = ['classic', 'ribbon', 'cardigan', 'blazer']
 
 
 def setup_engine(scene):
@@ -65,6 +67,17 @@ def add_area(name, loc, target, energy, size, color=(1, 1, 1)):
     return ob
 
 
+def set_group_vis(all_objs, prefix, active_name):
+    for ob in all_objs:
+        if ob.name.startswith(prefix):
+            vis = ob.name == active_name
+            ob.hide_render = not vis
+            ob.hide_viewport = not vis
+            for ch in ob.children_recursive:
+                ch.hide_render = not vis
+                ch.hide_viewport = not vis
+
+
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
@@ -73,7 +86,6 @@ def main():
     bpy.ops.import_scene.gltf(filepath=str(HOST_GLB))
     all_objs = list(scene.objects)
 
-    # Tint hair to warm chestnut for portrait clarity
     for ob in all_objs:
         if ob.type != 'MESH':
             continue
@@ -84,29 +96,36 @@ def main():
                     bsdf.inputs['Base Color'].default_value = (0.16, 0.06, 0.03, 1.0)
                     bsdf.inputs['Roughness'].default_value = 0.52
 
-    target = Vector((0.0, 0.0, 1.05))
-    add_area('Key', (-1.4, -1.6, 1.85), target, 72.0, 1.8, (1.0, 0.94, 0.86))
-    add_area('Fill', (1.6, -1.2, 1.35), target, 36.0, 2.0, (0.84, 0.92, 1.0))
-    add_area('Rim', (0.3, 1.6, 1.90), target, 40.0, 1.6, (1.0, 0.96, 0.90))
+    target_head = Vector((0.0, 0.0, 1.04))
+    add_area('Key', (-1.4, -1.6, 1.85), target_head, 72.0, 1.8, (1.0, 0.94, 0.86))
+    add_area('Fill', (1.6, -1.2, 1.35), target_head, 36.0, 2.0, (0.84, 0.92, 1.0))
+    add_area('Rim', (0.3, 1.6, 1.90), target_head, 40.0, 1.6, (1.0, 0.96, 0.90))
 
     cam_d = bpy.data.cameras.new('PortraitCam')
-    cam_d.lens = 58
+    cam_d.lens = 56
     cam = bpy.data.objects.new('PortraitCam', cam_d)
     bpy.context.collection.objects.link(cam)
-    cam.location = (0.38, -2.05, 1.24)
-    cam.rotation_euler = (target - cam.location).to_track_quat('-Z', 'Y').to_euler()
     scene.camera = cam
 
-    for style in STYLES:
-        for ob in all_objs:
-            if ob.name.startswith('HairStyle_'):
-                vis = ob.name == f'HairStyle_{style}'
-                ob.hide_render = not vis
-                ob.hide_viewport = not vis
-                for ch in ob.children_recursive:
-                    ch.hide_render = not vis
-                    ch.hide_viewport = not vis
+    # 1. Render 6 all-girl hairstyle bust portraits (classic coat visible)
+    cam.location = (0.36, -2.10, 1.24)
+    cam.rotation_euler = (target_head - cam.location).to_track_quat('-Z', 'Y').to_euler()
+    set_group_vis(all_objs, 'CoatStyle_', 'CoatStyle_classic')
+    for style in HAIR_STYLES:
+        set_group_vis(all_objs, 'HairStyle_', f'HairStyle_{style}')
         out = OUT_DIR / f'hair_{style}.png'
+        scene.render.filepath = str(out)
+        bpy.ops.render.render(write_still=True)
+        print(f'Rendered {out}')
+
+    # 2. Render 4 basic lab coat torso portraits (bob hair visible, tighter torso framing)
+    target_coat = Vector((0.0, 0.0, 0.44))
+    cam.location = (0.28, -1.52, 0.62)
+    cam.rotation_euler = (target_coat - cam.location).to_track_quat('-Z', 'Y').to_euler()
+    set_group_vis(all_objs, 'HairStyle_', 'HairStyle_bob')
+    for coat in COAT_STYLES:
+        set_group_vis(all_objs, 'CoatStyle_', f'CoatStyle_{coat}')
+        out = OUT_DIR / f'coat_{coat}.png'
         scene.render.filepath = str(out)
         bpy.ops.render.render(write_still=True)
         print(f'Rendered {out}')

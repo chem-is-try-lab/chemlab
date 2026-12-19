@@ -105,3 +105,49 @@ export const BASIC_PRACTICE_RULES={
  dailyCap:5,
  expByTrial:trial=>Math.max(2,10-Math.max(1,trial)*2)
 };
+
+export const HAIR_STYLE_CHOICES=[
+ ['bob','Classic Bob'],
+ ['ponytail','High Ponytail'],
+ ['bun','Twin Buns'],
+ ['wavy','Wavy Long'],
+ ['pigtails','Twin Pigtails'],
+ ['braid','Side Braid']
+];
+
+export const HAIR_COLOR_CHOICES=[
+ ['chestnut','Chestnut','#6E422C'],
+ ['espresso','Espresso','#3B2820'],
+ ['honey','Honey Gold','#C79252'],
+ ['matcha','Matcha','#538A74'],
+ ['berry','Berry Rose','#A8586B'],
+ ['slate','Slate Blue','#5D6B82'],
+ ['sakura','Sakura Pink','#D98AA0'],
+ ['lavender','Lilac Mist','#9B86BD']
+];
+export const HAIR_COLOR_HEX=Object.fromEntries(HAIR_COLOR_CHOICES.map(([id,,hex])=>[id,hex]));
+
+export const COAT_STYLE_CHOICES=[
+ ['classic','Classic Lab Coat'],
+ ['ribbon','Ribbon Capelet'],
+ ['cardigan','Cardigan Coat'],
+ ['blazer','Academy Blazer']
+];
+
+export const COAT_COLOR_CHOICES=[
+ {id:'ivory_mint',name:'Ivory & Mint',coat:'#F5EFE4',sweater:'#4FA38E',tie:'#E47760',accent:'#4FA38E',skirt:'#5B4B44'},
+ {id:'blush_sakura',name:'Sakura Blush',coat:'#FBF0F3',sweater:'#E08DA6',tie:'#C85C7E',accent:'#D98AA0',skirt:'#6C4A58'},
+ {id:'lavender_mist',name:'Lavender Mist',coat:'#F4F0FA',sweater:'#9B86BD',tie:'#6D549B',accent:'#8E76B8',skirt:'#483C61'},
+ {id:'sky_sailor',name:'Sky Sailor',coat:'#F0F6FB',sweater:'#558DBC',tie:'#D95F5F',accent:'#4C84B5',skirt:'#2D4160'},
+ {id:'butter_honey',name:'Honey Cream',coat:'#FDF6E7',sweater:'#D8A24A',tie:'#B86843',accent:'#C8923E',skirt:'#6B5138'},
+ {id:'sage_botanic',name:'Botanical Sage',coat:'#EEF5EE',sweater:'#649675',tie:'#C96F56',accent:'#558766',skirt:'#3F5447'},
+ {id:'berry_velvet',name:'Berry Velvet',coat:'#F9EEF2',sweater:'#9E4B68',tie:'#E0B05B',accent:'#8B3B56',skirt:'#4D2C3A'},
+ {id:'navy_academy',name:'Navy Academy',coat:'#F4F1EA',sweater:'#34496E',tie:'#C85A5A',accent:'#2B3F66',skirt:'#25324C'}
+];
+export const COAT_COLOR_BY_ID=new Map(COAT_COLOR_CHOICES.map(c=>[c.id,c]));
+
+export const DECOR_ITEM_IDS=[
+ 'decor_arch_lamp','decor_terrarium','decor_neon_dna','decor_plush_chair',
+ 'decor_globe','decor_jelly_tank','decor_library','decor_tea_cart',
+ 'sofa','shelf','cabinet','trolley','observatory'
+];

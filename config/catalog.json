@@ -4764,5 +4764,941 @@
         }
       }
     ]
+  },
+  {
+    "item_id": "decor_arch_lamp",
+    "name": "Stained-Glass Arch Floor Lamp",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 24,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "slot": null,
+    "glbUrl": "/assets/models/decor_arch_lamp.glb",
+    "variants": [
+      {
+        "variant_id": "decor_arch_lamp_1",
+        "name": "Amber & Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#E6B87A",
+            "roughness": 0.48
+          },
+          "mat_accent": {
+            "color": "#D1A452",
+            "metalness": 0.88,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#FFD166",
+            "emissive": "#E59500",
+            "emissiveIntensity": 0.42
+          }
+        }
+      },
+      {
+        "variant_id": "decor_arch_lamp_2",
+        "name": "Rose Quartz & Gold",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#E8A7BA",
+            "roughness": 0.48
+          },
+          "mat_accent": {
+            "color": "#D8B064",
+            "metalness": 0.86,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#FF9BB8",
+            "emissive": "#E05780",
+            "emissiveIntensity": 0.42
+          }
+        }
+      },
+      {
+        "variant_id": "decor_arch_lamp_3",
+        "name": "Sage Botanical",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#7DA88A",
+            "roughness": 0.52
+          },
+          "mat_accent": {
+            "color": "#C89B4D",
+            "metalness": 0.86,
+            "roughness": 0.26
+          },
+          "mat_liquid": {
+            "color": "#9CF6B9",
+            "emissive": "#2EB872",
+            "emissiveIntensity": 0.42
+          }
+        }
+      },
+      {
+        "variant_id": "decor_arch_lamp_4",
+        "name": "Cobalt & Chrome",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#4A6FA5",
+            "roughness": 0.46
+          },
+          "mat_accent": {
+            "color": "#C4D4E4",
+            "metalness": 0.88,
+            "roughness": 0.22
+          },
+          "mat_liquid": {
+            "color": "#7CD4FF",
+            "emissive": "#2196F3",
+            "emissiveIntensity": 0.42
+          }
+        }
+      },
+      {
+        "variant_id": "decor_arch_lamp_5",
+        "name": "Lilac & Satin Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#9C88BA",
+            "roughness": 0.48
+          },
+          "mat_accent": {
+            "color": "#D1A452",
+            "metalness": 0.86,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#D8B4FE",
+            "emissive": "#9333EA",
+            "emissiveIntensity": 0.42
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "decor_terrarium",
+    "name": "Hanging Botanical Terrarium",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 28,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "slot": null,
+    "glbUrl": "/assets/models/decor_terrarium.glb",
+    "variants": [
+      {
+        "variant_id": "decor_terrarium_1",
+        "name": "Botanical Sage",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#638C6D",
+            "roughness": 0.58
+          },
+          "mat_accent": {
+            "color": "#C89B4D",
+            "metalness": 0.86,
+            "roughness": 0.26
+          },
+          "mat_liquid": {
+            "color": "#6EE7B7",
+            "emissive": "#10B981",
+            "emissiveIntensity": 0.42
+          }
+        }
+      },
+      {
+        "variant_id": "decor_terrarium_2",
+        "name": "Sakura & Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#E5A9B8",
+            "roughness": 0.56
+          },
+          "mat_accent": {
+            "color": "#D1A452",
+            "metalness": 0.86,
+            "roughness": 0.26
+          },
+          "mat_liquid": {
+            "color": "#FDA4AF",
+            "emissive": "#E11D48",
+            "emissiveIntensity": 0.42
+          }
+        }
+      },
+      {
+        "variant_id": "decor_terrarium_3",
+        "name": "Cream & Copper",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#EDE3CE",
+            "roughness": 0.62
+          },
+          "mat_accent": {
+            "color": "#C97B4D",
+            "metalness": 0.86,
+            "roughness": 0.26
+          },
+          "mat_liquid": {
+            "color": "#FDE68A",
+            "emissive": "#D97706",
+            "emissiveIntensity": 0.42
+          }
+        }
+      },
+      {
+        "variant_id": "decor_terrarium_4",
+        "name": "Dark Academia",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#3F4B3B",
+            "roughness": 0.6
+          },
+          "mat_accent": {
+            "color": "#B08946",
+            "metalness": 0.84,
+            "roughness": 0.28
+          },
+          "mat_liquid": {
+            "color": "#A3E635",
+            "emissive": "#4D7C0F",
+            "emissiveIntensity": 0.42
+          }
+        }
+      },
+      {
+        "variant_id": "decor_terrarium_5",
+        "name": "Mist Blue & Silver",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#6D92AB",
+            "roughness": 0.54
+          },
+          "mat_accent": {
+            "color": "#C4D4E4",
+            "metalness": 0.88,
+            "roughness": 0.22
+          },
+          "mat_liquid": {
+            "color": "#67E8F9",
+            "emissive": "#0891B2",
+            "emissiveIntensity": 0.42
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "decor_plush_chair",
+    "name": "Scalloped Velvet Shell Chair",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 30,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": null,
+    "glbUrl": "/assets/models/decor_plush_chair.glb",
+    "variants": [
+      {
+        "variant_id": "decor_plush_chair_1",
+        "name": "Sakura Pink & Gold",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#E595AD",
+            "roughness": 0.78
+          },
+          "mat_accent": {
+            "color": "#D4A85B",
+            "metalness": 0.86,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#FCE7F3",
+            "emissive": "#F472B6",
+            "emissiveIntensity": 0.42
+          }
+        }
+      },
+      {
+        "variant_id": "decor_plush_chair_2",
+        "name": "Lilac Velvet & Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#9B87BD",
+            "roughness": 0.78
+          },
+          "mat_accent": {
+            "color": "#D1A452",
+            "metalness": 0.86,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#EDE9FE",
+            "emissive": "#A78BFA",
+            "emissiveIntensity": 0.42
+          }
+        }
+      },
+      {
+        "variant_id": "decor_plush_chair_3",
+        "name": "Matcha & Oak",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#6D9B7E",
+            "roughness": 0.78
+          },
+          "mat_accent": {
+            "color": "#9E683B",
+            "metalness": 0.12,
+            "roughness": 0.56
+          },
+          "mat_liquid": {
+            "color": "#D1FAE5",
+            "emissive": "#34D399",
+            "emissiveIntensity": 0.42
+          }
+        }
+      },
+      {
+        "variant_id": "decor_plush_chair_4",
+        "name": "Coral Sunset & Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#DC7A5E",
+            "roughness": 0.78
+          },
+          "mat_accent": {
+            "color": "#D1A452",
+            "metalness": 0.86,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#FEF3C7",
+            "emissive": "#FBBF24",
+            "emissiveIntensity": 0.42
+          }
+        }
+      },
+      {
+        "variant_id": "decor_plush_chair_5",
+        "name": "Navy & Chrome",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#2E436E",
+            "roughness": 0.76
+          },
+          "mat_accent": {
+            "color": "#C4D4E4",
+            "metalness": 0.88,
+            "roughness": 0.22
+          },
+          "mat_liquid": {
+            "color": "#BAE6FD",
+            "emissive": "#38BDF8",
+            "emissiveIntensity": 0.42
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "decor_tea_cart",
+    "name": "Macaron Lab Tea Trolley",
+    "kind": "furniture",
+    "min_level": 2,
+    "price": 34,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": null,
+    "glbUrl": "/assets/models/decor_tea_cart.glb",
+    "variants": [
+      {
+        "variant_id": "decor_tea_cart_1",
+        "name": "Cream & Gold",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F2E7D3",
+            "roughness": 0.52
+          },
+          "mat_accent": {
+            "color": "#D4A85B",
+            "metalness": 0.88,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#F9A8D4",
+            "emissive": "#EC4899",
+            "emissiveIntensity": 0.42
+          }
+        }
+      },
+      {
+        "variant_id": "decor_tea_cart_2",
+        "name": "Mint Patisserie",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#94C9B8",
+            "roughness": 0.52
+          },
+          "mat_accent": {
+            "color": "#D1A452",
+            "metalness": 0.86,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#6EE7B7",
+            "emissive": "#10B981",
+            "emissiveIntensity": 0.42
+          }
+        }
+      },
+      {
+        "variant_id": "decor_tea_cart_3",
+        "name": "Rosewood & Copper",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#8A4F4F",
+            "roughness": 0.54
+          },
+          "mat_accent": {
+            "color": "#C97B4D",
+            "metalness": 0.86,
+            "roughness": 0.26
+          },
+          "mat_liquid": {
+            "color": "#FDBA74",
+            "emissive": "#EA580C",
+            "emissiveIntensity": 0.42
+          }
+        }
+      },
+      {
+        "variant_id": "decor_tea_cart_4",
+        "name": "Lavender Salon",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#B2A1CE",
+            "roughness": 0.52
+          },
+          "mat_accent": {
+            "color": "#D1A452",
+            "metalness": 0.86,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#DDD6FE",
+            "emissive": "#8B5CF6",
+            "emissiveIntensity": 0.42
+          }
+        }
+      },
+      {
+        "variant_id": "decor_tea_cart_5",
+        "name": "Charcoal Bistro",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#3B424D",
+            "roughness": 0.46
+          },
+          "mat_accent": {
+            "color": "#C4D4E4",
+            "metalness": 0.88,
+            "roughness": 0.22
+          },
+          "mat_liquid": {
+            "color": "#7DD3FC",
+            "emissive": "#0284C7",
+            "emissiveIntensity": 0.42
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "decor_neon_dna",
+    "name": "Neon DNA Helix Sculpture",
+    "kind": "furniture",
+    "min_level": 2,
+    "price": 38,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "slot": null,
+    "glbUrl": "/assets/models/decor_neon_dna.glb",
+    "variants": [
+      {
+        "variant_id": "decor_neon_dna_1",
+        "name": "Cyber Cyan & Indigo",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#2B3A66",
+            "roughness": 0.44
+          },
+          "mat_accent": {
+            "color": "#C4D4E4",
+            "metalness": 0.88,
+            "roughness": 0.22
+          },
+          "mat_liquid": {
+            "color": "#22D3EE",
+            "emissive": "#06B6D4",
+            "emissiveIntensity": 0.42
+          }
+        }
+      },
+      {
+        "variant_id": "decor_neon_dna_2",
+        "name": "Sakura Neon",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#4A314D",
+            "roughness": 0.46
+          },
+          "mat_accent": {
+            "color": "#D4A85B",
+            "metalness": 0.86,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#F472B6",
+            "emissive": "#DB2777",
+            "emissiveIntensity": 0.42
+          }
+        }
+      },
+      {
+        "variant_id": "decor_neon_dna_3",
+        "name": "Emerald Bio",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#234A42",
+            "roughness": 0.46
+          },
+          "mat_accent": {
+            "color": "#D1A452",
+            "metalness": 0.86,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#34D399",
+            "emissive": "#059669",
+            "emissiveIntensity": 0.42
+          }
+        }
+      },
+      {
+        "variant_id": "decor_neon_dna_4",
+        "name": "Solar Amber",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#45352E",
+            "roughness": 0.48
+          },
+          "mat_accent": {
+            "color": "#D1A452",
+            "metalness": 0.88,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#FBBF24",
+            "emissive": "#D97706",
+            "emissiveIntensity": 0.42
+          }
+        }
+      },
+      {
+        "variant_id": "decor_neon_dna_5",
+        "name": "Prism Violet",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#352A54",
+            "roughness": 0.44
+          },
+          "mat_accent": {
+            "color": "#BCCCE0",
+            "metalness": 0.88,
+            "roughness": 0.22
+          },
+          "mat_liquid": {
+            "color": "#C084FC",
+            "emissive": "#7C3AED",
+            "emissiveIntensity": 0.42
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "decor_globe",
+    "name": "Celestial Star Globe",
+    "kind": "furniture",
+    "min_level": 3,
+    "price": 42,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "slot": null,
+    "glbUrl": "/assets/models/decor_globe.glb",
+    "variants": [
+      {
+        "variant_id": "decor_globe_1",
+        "name": "Midnight Star & Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#253359",
+            "roughness": 0.46
+          },
+          "mat_accent": {
+            "color": "#D1A452",
+            "metalness": 0.88,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#FDE047",
+            "emissive": "#CA8A04",
+            "emissiveIntensity": 0.42
+          }
+        }
+      },
+      {
+        "variant_id": "decor_globe_2",
+        "name": "Antique Cream & Oak",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#E8DAC2",
+            "roughness": 0.54
+          },
+          "mat_accent": {
+            "color": "#8A5B36",
+            "metalness": 0.2,
+            "roughness": 0.52
+          },
+          "mat_liquid": {
+            "color": "#38BDF8",
+            "emissive": "#0284C7",
+            "emissiveIntensity": 0.42
+          }
+        }
+      },
+      {
+        "variant_id": "decor_globe_3",
+        "name": "Teal Ocean & Copper",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#2B616E",
+            "roughness": 0.48
+          },
+          "mat_accent": {
+            "color": "#C97B4D",
+            "metalness": 0.86,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#67E8F9",
+            "emissive": "#0891B2",
+            "emissiveIntensity": 0.42
+          }
+        }
+      },
+      {
+        "variant_id": "decor_globe_4",
+        "name": "Plum Nebula & Gold",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#4F3466",
+            "roughness": 0.46
+          },
+          "mat_accent": {
+            "color": "#D4A85B",
+            "metalness": 0.88,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#F0ABFC",
+            "emissive": "#C026D3",
+            "emissiveIntensity": 0.42
+          }
+        }
+      },
+      {
+        "variant_id": "decor_globe_5",
+        "name": "Forest Atlas & Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#2E5242",
+            "roughness": 0.5
+          },
+          "mat_accent": {
+            "color": "#D1A452",
+            "metalness": 0.86,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#86EFAC",
+            "emissive": "#16A34A",
+            "emissiveIntensity": 0.42
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "decor_jelly_tank",
+    "name": "Bioluminescent Jellyfish Tank",
+    "kind": "furniture",
+    "min_level": 4,
+    "price": 55,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "slot": null,
+    "glbUrl": "/assets/models/decor_jelly_tank.glb",
+    "variants": [
+      {
+        "variant_id": "decor_jelly_tank_1",
+        "name": "Ocean Blue & Chrome",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#2C4966",
+            "roughness": 0.44
+          },
+          "mat_accent": {
+            "color": "#C4D4E4",
+            "metalness": 0.88,
+            "roughness": 0.22
+          },
+          "mat_liquid": {
+            "color": "#38BDF8",
+            "emissive": "#0284C7",
+            "emissiveIntensity": 0.42
+          }
+        }
+      },
+      {
+        "variant_id": "decor_jelly_tank_2",
+        "name": "Pink Reef & Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#5E3852",
+            "roughness": 0.46
+          },
+          "mat_accent": {
+            "color": "#D1A452",
+            "metalness": 0.86,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#FB7185",
+            "emissive": "#E11D48",
+            "emissiveIntensity": 0.42
+          }
+        }
+      },
+      {
+        "variant_id": "decor_jelly_tank_3",
+        "name": "Lagoon Mint & Steel",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#26544F",
+            "roughness": 0.46
+          },
+          "mat_accent": {
+            "color": "#B8CCD9",
+            "metalness": 0.86,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#2DD4BF",
+            "emissive": "#0D9488",
+            "emissiveIntensity": 0.42
+          }
+        }
+      },
+      {
+        "variant_id": "decor_jelly_tank_4",
+        "name": "Violet Abyss & Gold",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#352C5C",
+            "roughness": 0.44
+          },
+          "mat_accent": {
+            "color": "#D4A85B",
+            "metalness": 0.88,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#A78BFA",
+            "emissive": "#6D28D9",
+            "emissiveIntensity": 0.42
+          }
+        }
+      },
+      {
+        "variant_id": "decor_jelly_tank_5",
+        "name": "Amber Pearl & Copper",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#593D2D",
+            "roughness": 0.48
+          },
+          "mat_accent": {
+            "color": "#C97B4D",
+            "metalness": 0.86,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#FBBF24",
+            "emissive": "#D97706",
+            "emissiveIntensity": 0.42
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "decor_library",
+    "name": "Arched Alchemy Library",
+    "kind": "furniture",
+    "min_level": 3,
+    "price": 64,
+    "is_free": false,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "H",
+    "slot": null,
+    "glbUrl": "/assets/models/decor_library.glb",
+    "variants": [
+      {
+        "variant_id": "decor_library_1",
+        "name": "Warm Oak Academia",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#9E683B",
+            "roughness": 0.58
+          },
+          "mat_accent": {
+            "color": "#5E3B26",
+            "metalness": 0.14,
+            "roughness": 0.52
+          },
+          "mat_liquid": {
+            "color": "#34D399",
+            "emissive": "#059669",
+            "emissiveIntensity": 0.42
+          }
+        }
+      },
+      {
+        "variant_id": "decor_library_2",
+        "name": "Walnut & Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#5B3A26",
+            "roughness": 0.56
+          },
+          "mat_accent": {
+            "color": "#D1A452",
+            "metalness": 0.86,
+            "roughness": 0.26
+          },
+          "mat_liquid": {
+            "color": "#FBBF24",
+            "emissive": "#B45309",
+            "emissiveIntensity": 0.42
+          }
+        }
+      },
+      {
+        "variant_id": "decor_library_3",
+        "name": "Pastel Cream & Rose",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#EADBC8",
+            "roughness": 0.58
+          },
+          "mat_accent": {
+            "color": "#D48A9E",
+            "metalness": 0.18,
+            "roughness": 0.5
+          },
+          "mat_liquid": {
+            "color": "#F9A8D4",
+            "emissive": "#DB2777",
+            "emissiveIntensity": 0.42
+          }
+        }
+      },
+      {
+        "variant_id": "decor_library_4",
+        "name": "Sage Manor",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#5C7E68",
+            "roughness": 0.6
+          },
+          "mat_accent": {
+            "color": "#3C5445",
+            "metalness": 0.14,
+            "roughness": 0.54
+          },
+          "mat_liquid": {
+            "color": "#6EE7B7",
+            "emissive": "#10B981",
+            "emissiveIntensity": 0.42
+          }
+        }
+      },
+      {
+        "variant_id": "decor_library_5",
+        "name": "Indigo Archive",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#2F3D63",
+            "roughness": 0.52
+          },
+          "mat_accent": {
+            "color": "#D1A452",
+            "metalness": 0.86,
+            "roughness": 0.26
+          },
+          "mat_liquid": {
+            "color": "#60A5FA",
+            "emissive": "#2563EB",
+            "emissiveIntensity": 0.42
+          }
+        }
+      }
+    ]
   }
 ]

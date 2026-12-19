@@ -9,16 +9,39 @@ import {
   shortestPath
 } from './pathing.js';
 import { sound } from './sound.js';
+import { COAT_COLOR_BY_ID, HAIR_COLOR_HEX } from '../../config/gameRules.js';
 
 const INNER_BOUND = 4.58; // 5.0 half-floor minus 0.42m capsule + baseboard clearance
-const HAIR_COLORS = {
-  chestnut: '#6E422C',
-  espresso: '#3B2820',
-  honey: '#C79252',
-  matcha: '#538A74',
-  berry: '#A8586B',
-  slate: '#5D6B82'
-};
+
+export function applyAvatarAppearance(root, avatarVariantMap = {}) {
+  const rawHair = avatarVariantMap?.hairStyle || 'bob';
+  const chosenHair = rawHair === 'spiky' ? 'ponytail' : rawHair;
+  const chosenCoat = avatarVariantMap?.coatStyle || 'classic';
+  const chosenHairHex = HAIR_COLOR_HEX[avatarVariantMap?.hairColor] || HAIR_COLOR_HEX.chestnut;
+  const coatPal = COAT_COLOR_BY_ID.get(avatarVariantMap?.coatColor) || COAT_COLOR_BY_ID.get('ivory_mint');
+
+  root.traverse((o) => {
+    if (o.name?.startsWith('HairStyle_')) {
+      o.visible = o.name === `HairStyle_${chosenHair}`;
+    }
+    if (o.name?.startsWith('CoatStyle_')) {
+      o.visible = o.name === `CoatStyle_${chosenCoat}`;
+    }
+    if (o.isMesh) {
+      for (const mat of [o.material].flat()) {
+        if (!mat?.color) continue;
+        if (mat.name === 'mat_hair') mat.color.set(chosenHairHex);
+        else if (coatPal) {
+          if (mat.name === 'mat_primary') mat.color.set(coatPal.coat);
+          else if (mat.name === 'mat_sweater') mat.color.set(coatPal.sweater);
+          else if (mat.name === 'mat_tie') mat.color.set(coatPal.tie);
+          else if (mat.name === 'mat_accent') mat.color.set(coatPal.accent);
+          else if (mat.name === 'mat_pants') mat.color.set(coatPal.skirt);
+        }
+      }
+    }
+  });
+}
 
 export function clampInterior(x, z, bound = INNER_BOUND) {
   return [
@@ -139,23 +162,10 @@ export class LabAvatar {
     this.root = await model({ actor: true, glbUrl: '/assets/models/host.glb' });
     this.group.add(this.root);
 
-    const chosenHair = avatarVariantMap?.hairStyle || 'bob';
-    const chosenColorHex = HAIR_COLORS[avatarVariantMap?.hairColor] || HAIR_COLORS.chestnut;
-    this.root.traverse((o) => {
-      if (o.name?.startsWith('HairStyle_')) {
-        o.visible = o.name === `HairStyle_${chosenHair}`;
-      }
-      if (o.isMesh) {
-        for (const mat of [o.material].flat()) {
-          if (mat?.name === 'mat_hair' && mat.color) {
-            mat.color.set(chosenColorHex);
-          }
-        }
-      }
-    });
+    applyAvatarAppearance(this.root, avatarVariantMap);
 
     for (const [slot, variantId] of Object.entries(avatarVariantMap || {})) {
-      if (!variantId || slot === 'hairStyle' || slot === 'hairColor') continue;
+      if (!variantId || slot === 'hairStyle' || slot === 'hairColor' || slot === 'coatStyle' || slot === 'coatColor') continue;
       const itemId = variantId.split('_')[0];
       const item = catalogById?.get(itemId);
       if (!item) continue;

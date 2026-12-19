@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { model } from '../models.js';
+import { applyAvatarAppearance } from './avatar.js';
 
 function disposeObjectMaterials(root) {
   root.traverse((o) => {
@@ -182,23 +183,10 @@ export class ShopPreviewStage {
       return;
     }
 
-    const chosenHair = avatarVariantMap?.hairStyle || 'bob';
-    const chosenColorHex = HAIR_COLORS[avatarVariantMap?.hairColor] || HAIR_COLORS.chestnut;
-    obj.traverse((o) => {
-      if (o.name?.startsWith('HairStyle_')) {
-        o.visible = o.name === `HairStyle_${chosenHair}`;
-      }
-      if (o.isMesh) {
-        for (const mat of [o.material].flat()) {
-          if (mat?.name === 'mat_hair' && mat.color) {
-            mat.color.set(chosenColorHex);
-          }
-        }
-      }
-    });
+    applyAvatarAppearance(obj, avatarVariantMap);
 
     for (const [slot, variantId] of Object.entries(avatarVariantMap || {})) {
-      if (!variantId || slot === 'hairStyle' || slot === 'hairColor') continue;
+      if (!variantId || slot === 'hairStyle' || slot === 'hairColor' || slot === 'coatStyle' || slot === 'coatColor') continue;
       const itemId = String(variantId).split('_')[0];
       const item = catalogById?.get(itemId);
       if (!item) continue;

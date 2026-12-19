@@ -18,9 +18,14 @@ import { openVideoTheater } from './videos.js';
 import { getPlacementObb, obbBounds, obbIntersects, pointInsideObb } from './pathing.js';
 import { STARTER_LABS, STARTER_LABS_BY_ID } from '../../config/starterLabs.js';
 import {
+  COAT_COLOR_CHOICES,
+  COAT_STYLE_CHOICES,
+  DECOR_ITEM_IDS,
   EXPERIMENTS,
   EXPERIMENTS_BY_ID,
   EXTRA_BENCH_TIERS,
+  HAIR_COLOR_CHOICES,
+  HAIR_STYLE_CHOICES,
   RAW_MATERIALS,
   RAW_MATERIALS_BY_ID,
   TAP_WASH_SPECS,
@@ -72,6 +77,7 @@ const state = {
   movement: null,
   activePrompt: null,
   lastPromptKey: '',
+  hintIndex: 0,
   needsRespawn: true,
   combo: 0
 };
@@ -150,20 +156,7 @@ const RUG_STYLE_CHOICES = [
   ['sky_cloud', 'Cloud Rug'],
   ['none', 'No Rug']
 ];
-const HAIR_STYLE_CHOICES = [
-  ['bob', 'Classic Bob'],
-  ['spiky', 'Spiky'],
-  ['bun', 'Twin Buns'],
-  ['wavy', 'Wavy Long']
-];
-const HAIR_COLOR_CHOICES = [
-  ['chestnut', 'Chestnut', '#6E4530'],
-  ['espresso', 'Espresso', '#3B2822'],
-  ['honey', 'Honey', '#D8A24A'],
-  ['matcha', 'Matcha', '#6B9C78'],
-  ['berry', 'Berry', '#B96488'],
-  ['slate', 'Slate Blue', '#5A6D94']
-];
+const DECOR_ITEM_SET = new Set(DECOR_ITEM_IDS);
 const ROOM_PRESETS = [
   {
     id: 'cozy_wood',
@@ -346,7 +339,7 @@ function buildPlacementCandidate(inv, item, x, z, rotation, draftPlacements) {
 function avatarIdsToVariantMap(avatarIdsObj) {
   const out = {};
   for (const [slot, val] of Object.entries(avatarIdsObj || {})) {
-    if (slot === 'hairStyle' || slot === 'hairColor') {
+    if (slot === 'hairStyle' || slot === 'hairColor' || slot === 'coatStyle' || slot === 'coatColor') {
       if (typeof val === 'string' && val) out[slot] = val;
       continue;
     }
@@ -611,6 +604,38 @@ function updateHud() {
     ])
   ]);
   hudRoot.appendChild(topBar);
+
+  // Contextual top-of-screen "Next Step" hint strip (own lab, unobstructed play mode)
+  if (!state.visiting && !state.editMode && !drawer.currentName && loginRoot.children.length === 0) {
+    const hints = computeNextStepHints();
+    if (hints.length > 0) {
+      const idx = Math.abs(state.hintIndex || 0) % hints.length;
+      const cur = hints[idx];
+      hudRoot.appendChild(
+        el('div', { class: 'hint-strip', role: 'status' }, [
+          el('span', { class: 'hint-strip-tag', text: 'Hint' }),
+          el('button', {
+            class: 'hint-strip-action',
+            onClick: () => {
+              sound.playClick();
+              cur.action?.();
+            }
+          }, [svgIcon(cur.icon || 'sparkles', 14), el('span', { text: cur.text })]),
+          hints.length > 1
+            ? el('button', {
+                class: 'hint-strip-next',
+                title: 'See next suggestion',
+                text: `Next (${idx + 1}/${hints.length})`,
+                onClick: () => {
+                  state.hintIndex = (idx + 1) % hints.length;
+                  updateHud();
+                }
+              })
+            : null
+        ])
+      );
+    }
+  }
 
   if (state.visiting) {
     const v = state.visiting;
@@ -898,17 +923,118 @@ const TAP_ITEM_IDS = new Set(['tap', 'tap_brass', 'tap_sensor', 'tap_copper', 't
 const isTapItem = (id) => TAP_ITEM_IDS.has(id);
 const isWashStationItem = (id) => TAP_ITEM_IDS.has(id) || id === 'sink';
 
+function computeNextStepHints() {
+  const hints = [];
+  const me = state.boot?.me;
+  const ls = state.labState;
+  if (!me) return hints;
+
+  const activeExps = ls?.experiments || [];
+  const readyExp = activeExps.find((e) => e.isReady);
+  if (readyExp) {
+    hints.push({
+      icon: 'sparkles',
+      text: `Collect ${readyExp.name} (+${readyExp.projected_mol} mol)!`,
+      action: () => openBenchExperimentDrawer(readyExp.bench_inv_id)
+    });
+  }
+  if (!me.checkedInToday) {
+    hints.push({
+      icon: 'gift',
+      text: 'Open your Daily Check-In Gift Box for free mol & reagents',
+      action: () => openQuestsDrawer('quests')
+    });
+  }
+  const dirtyCount = (ls?.apparatus || []).filter((a) => a.state === 'dirty').length;
+  if (dirtyCount > 0) {
+    hints.push({
+      icon: 'droplet',
+      text: `Wash ${dirtyCount} dirty apparatus at your Washing Tap`,
+      action: () => {
+        const tapEntry = state.room?.placedEntries.find((e) => isWashStationItem(e.item?.item_id));
+        if (tapEntry) openTapStation(tapEntry);
+      }
+    });
+  }
+  const placedBenches = (state.lab?.placements || []).filter(
+    (p) => (!p.layer || p.layer === 'floor') && (p.item_id === 'bench' || p.item_id === 'bench_extra')
+  );
+  const idleBench = placedBenches.find((b) => !activeExps.some((e) => e.bench_inv_id === b.id));
+  if (idleBench) {
+    hints.push({
+      icon: 'beaker',
+      text: 'Set up a 12h experiment on your clear bench to earn mol',
+      action: () => openBenchExperimentDrawer(idleBench.id)
+    });
+  }
+  const basicDone = ls?.basicPractice?.countToday ?? me.basicCountToday ?? 0;
+  if (basicDone < 5) {
+    hints.push({
+      icon: 'flask',
+      text: `Do the daily basic quiz (${basicDone}/5) for extra EXP`,
+      action: () =>
+        openBasicPracticeDrawer({
+          drawer,
+          state,
+          refreshUser: refreshUserData,
+          showToast,
+          onCelebration: triggerCelebration
+        })
+    });
+  }
+  const vq = ls?.visitQuota;
+  const cmDone = vq?.classmateToday ?? me.classmateVisitsToday ?? 0;
+  if (cmDone < 3) {
+    hints.push({
+      icon: 'users',
+      text: `Visit classmates (${cmDone}/3) & assist bench setups for mol`,
+      action: () => openVisitsDrawer('peers')
+    });
+  }
+  if (!(vq?.teacherVisitedToday ?? me.teacherVisitedToday)) {
+    hints.push({
+      icon: 'grad',
+      text: 'Visit Chem Teacher’s lab for a harder challenge (higher mol)',
+      action: () => openVisitsDrawer('peers')
+    });
+  }
+  if ((me.free_items_claimed ?? 0) < 4) {
+    hints.push({
+      icon: 'shop',
+      text: `Claim free lab items in the Shop (${me.free_items_claimed || 0}/4 claimed)`,
+      action: () => openShopDrawer('free')
+    });
+  } else if (me.tokens >= 8) {
+    hints.push({
+      icon: 'shop',
+      text: `Spend ${me.tokens} mol on new apparatus or stylized lab decor`,
+      action: () => openShopDrawer(me.tokens >= 24 ? 'decor' : 'furniture')
+    });
+  }
+  hints.push({
+    icon: 'sparkles',
+    text: 'Try a new girl hairstyle & lab coat design in Wardrobe',
+    action: async () => {
+      await enterEditMode();
+      openLayoutDrawer('wear');
+    }
+  });
+  return hints;
+}
+
 function openShopDrawer(initialTab = 'free') {
   let activeTab = initialTab || 'free';
   let previewStage = null;
   let previewItemId = null;
+  let previewMatId = RAW_MATERIALS[0]?.id || null;
   const selectedVariantByItem = new Map();
 
   const getTabItems = () =>
     state.catalog.filter((i) => {
       if (activeTab === 'free') return i.is_free;
       if (activeTab === 'taps') return isWashStationItem(i.item_id) && i.item_id !== 'tap';
-      if (activeTab === 'furniture') return i.kind === 'furniture' && !i.is_free && !isTapItem(i.item_id);
+      if (activeTab === 'decor') return i.kind === 'furniture' && !i.is_free && DECOR_ITEM_SET.has(i.item_id);
+      if (activeTab === 'furniture') return i.kind === 'furniture' && !i.is_free && !isTapItem(i.item_id) && !DECOR_ITEM_SET.has(i.item_id);
       return i.kind === activeTab;
     });
 
@@ -942,6 +1068,7 @@ function openShopDrawer(initialTab = 'free') {
           ['free', `Free (${me.free_items_claimed}/4)`],
           ['materials', 'Raw Materials'],
           ['furniture', 'Apparatus & Benches'],
+          ['decor', 'Lab Decor'],
           ['taps', 'Washing Taps'],
           ['wear', 'Wearables'],
           ['theme', 'Themes'],
@@ -963,18 +1090,36 @@ function openShopDrawer(initialTab = 'free') {
 
         if (activeTab === 'materials') {
           const mats = state.labState?.materials || {};
+          const pMat = RAW_MATERIALS_BY_ID.get(previewMatId) || RAW_MATERIALS[0];
+          const usedIn = (state.boot.experiments || EXPERIMENTS)
+            .filter((e) => e.materials && e.materials[pMat.id])
+            .slice(0, 4)
+            .map((e) => e.name);
+          const bottleSvg = `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="38" y="10" width="24" height="10" rx="3" fill="#5A3A29"/><rect x="40" y="20" width="20" height="14" fill="#E8F4FA" stroke="#8FB0C4" stroke-width="2"/><path d="M26 42 Q26 32 40 32 L60 32 Q74 32 74 42 L74 82 Q74 90 66 90 L34 90 Q26 90 26 82 Z" fill="#F2FAFE" stroke="#8FB0C4" stroke-width="2.5"/><path d="M30 56 L70 56 L70 81 Q70 86 64 86 L36 86 Q30 86 30 81 Z" fill="${pMat.color}"/><rect x="36" y="42" width="6" height="36" rx="3" fill="rgba(255,255,255,0.55)"/></svg>`)}`;
           body.appendChild(
-            el('p', {
-              class: 'muted',
-              text: 'Consumable raw materials are used up when starting 12h bench experiments. You also receive free reagent packs from the Daily Check-In Gift Box.'
-            })
+            el('div', { class: 'rich-preview-box' }, [
+              el('div', { class: 'rich-preview-visual' }, [
+                el('img', { src: bottleSvg, alt: pMat.name, style: 'width:76px;height:76px;' })
+              ]),
+              el('div', { class: 'rich-preview-info' }, [
+                el('strong', { text: `${pMat.name} (${pMat.formula})` }),
+                el('span', { class: 'muted', text: `${pMat.desc} In stock: ×${mats[pMat.id] ?? 0}` }),
+                usedIn.length > 0
+                  ? el('span', { class: 'badge', style: 'align-self:flex-start;', text: `Used in: ${usedIn.join(', ')}` })
+                  : null
+              ])
+            ])
           );
           const mGrid = el('div', { class: 'grid-cards materials-grid' });
           for (const mat of RAW_MATERIALS) {
             const have = mats[mat.id] ?? 0;
             const locked = me.level < mat.min_level;
             mGrid.appendChild(
-              el('div', { class: 'card' }, [
+              el('div', {
+                class: `card ${pMat.id === mat.id ? 'selected' : ''}`,
+                style: 'cursor:pointer;',
+                onClick: () => { previewMatId = mat.id; render(); }
+              }, [
                 el('div', { class: 'row' }, [
                   el('span', { class: 'icon-label' }, [
                     el('span', { class: 'mat-dot', style: `background:${mat.color};` }),
@@ -1045,14 +1190,24 @@ function openShopDrawer(initialTab = 'free') {
           });
         } else if (previewItem) {
           body.appendChild(
-            el('div', { class: 'card', style: 'background:rgba(210,239,228,0.3);' }, [
-              el('strong', { text: previewItem.name }),
-              el('span', {
-                class: 'muted',
-                text: previewItem.kind === 'theme'
-                  ? 'Changes room walls, flooring, and ambient lighting preset.'
-                  : 'Single-use boost card usable during main practice questions.'
-              })
+            el('div', { class: 'rich-preview-box' }, [
+              el('div', { class: 'rich-preview-visual' }, [
+                el('img', {
+                  src: getItemThumbUrl(previewItem, previewVar?.variant_id),
+                  alt: previewItem.name,
+                  style: 'width:76px;height:76px;border-radius:12px;'
+                })
+              ]),
+              el('div', { class: 'rich-preview-info' }, [
+                el('strong', { text: previewItem.name }),
+                el('span', {
+                  class: 'muted',
+                  text: previewItem.kind === 'theme'
+                    ? 'Transforms room walls, flooring, trim, and warm studio atmosphere in one click.'
+                    : 'Single-use chemistry boost card usable during main practice questions.'
+                }),
+                el('span', { class: 'badge amber', style: 'align-self:flex-start;', text: `Lv.${previewItem.min_level} · ${previewItem.price} mol` })
+              ])
             ])
           );
         }
@@ -1479,8 +1634,9 @@ function openStarterStyleModal({ firstTime = false, onApplied = null } = {}) {
   renderModal();
 }
 
-function openLayoutDrawer() {
-  let tab = 'place';
+function openLayoutDrawer(initialTab = 'place') {
+  let tab = initialTab || 'place';
+  let previewInvId = null;
   let avatarPreviewStage = null;
   const destroyAvatarPreview = () => {
     if (avatarPreviewStage) {
@@ -1490,11 +1646,11 @@ function openLayoutDrawer() {
   };
   const render = () => {
     destroyAvatarPreview();
-    drawer.open('layout', 'Lab Decor & Wardrobe', (body) => {
+    drawer.open('layout', 'Lab Decor & Girl Wardrobe', (body) => {
       body.appendChild(
         el('div', { class: 'tabs' }, [
-          el('button', { class: `tab-btn ${tab === 'place' ? 'active' : ''}`, text: 'Inventory', onClick: () => { tab = 'place'; render(); } }),
-          el('button', { class: `tab-btn ${tab === 'placed' ? 'active' : ''}`, text: 'Placed List', onClick: () => { tab = 'placed'; render(); } }),
+          el('button', { class: `tab-btn ${tab === 'place' ? 'active' : ''}`, text: 'Inventory', onClick: () => { tab = 'place'; previewInvId = null; render(); } }),
+          el('button', { class: `tab-btn ${tab === 'placed' ? 'active' : ''}`, text: 'Placed List', onClick: () => { tab = 'placed'; previewInvId = null; render(); } }),
           el('button', { class: `tab-btn ${tab === 'theme' ? 'active' : ''}`, text: 'Styles & Presets', onClick: () => { tab = 'theme'; render(); } }),
           el('button', { class: `tab-btn ${tab === 'wear' ? 'active' : ''}`, text: 'Wardrobe', onClick: () => { tab = 'wear'; render(); } })
         ])
@@ -1511,12 +1667,32 @@ function openLayoutDrawer() {
           return item && (item.kind === 'starter' || item.kind === 'furniture') && !placedSet.has(inv.id);
         });
         if (available.length === 0) {
-          body.appendChild(el('p', { class: 'muted', text: 'No unplaced furniture in storage. Visit the Shop to claim free items or buy new gear!' }));
+          body.appendChild(el('p', { class: 'muted', text: 'No unplaced furniture in storage. Visit the Shop to claim free items or buy new stylized decor!' }));
         } else {
+          const pvInv = available.find((x) => x.id === previewInvId) || available[0];
+          const pvItem = pvInv ? state.catalogById.get(pvInv.item_id) : null;
+          const pvVar = pvItem?.variants.find((x) => x.variant_id === pvInv?.variant_id) || pvItem?.variants[0];
+          if (pvItem && pvItem.glbUrl) {
+            const pvCanvas = el('canvas', { class: 'shop-preview-canvas' });
+            body.appendChild(
+              el('div', { class: 'shop-preview-box' }, [
+                pvCanvas,
+                el('div', { class: 'shop-preview-meta' }, [
+                  el('strong', { text: `${pvItem.name} — ${pvVar?.name || ''}` }),
+                  el('span', { class: 'badge', text: `${pvItem.footprint[0]}×${pvItem.footprint[1]} · Tier ${pvItem.heightTier} · Drag to rotate` })
+                ])
+              ])
+            );
+            requestAnimationFrame(() => {
+              if (!pvCanvas.isConnected) return;
+              avatarPreviewStage = new ShopPreviewStage(pvCanvas);
+              avatarPreviewStage.showItem(pvItem, pvVar);
+            });
+          }
           body.appendChild(
             el('p', {
               class: 'muted',
-              text: 'Place items freely anywhere on the floor without overlapping — rotate in 15° steps or snap 1×1 props onto benches & shelves.'
+              text: 'Tap any card to preview in 3D. Place items freely anywhere on the floor without overlapping — rotate in 15° steps or snap 1×1 props onto benches & shelves.'
             })
           );
           const grid = el('div', { class: 'grid-cards' });
@@ -1528,7 +1704,8 @@ function openLayoutDrawer() {
               el('button', {
                 class: 'btn primary',
                 text: 'Place on Floor / Table',
-                onClick: () => {
+                onClick: (e) => {
+                  e.stopPropagation();
                   state.selectedInvToPlace = inv;
                   state.selectedPlacedId = null;
                   drawer.close();
@@ -1541,7 +1718,8 @@ function openLayoutDrawer() {
                 el('button', {
                   class: 'btn',
                   text: `Hang on Wall`,
-                  onClick: async () => {
+                  onClick: async (e) => {
+                    e.stopPropagation();
                     const candidate = {
                       id: inv.id,
                       item_id: inv.item_id,
@@ -1567,7 +1745,11 @@ function openLayoutDrawer() {
               );
             }
             grid.appendChild(
-              el('div', { class: `card ${state.selectedInvToPlace?.id === inv.id ? 'selected' : ''}` }, [
+              el('div', {
+                class: `card ${pvInv?.id === inv.id ? 'selected' : ''}`,
+                style: 'cursor:pointer;',
+                onClick: () => { previewInvId = inv.id; render(); }
+              }, [
                 el('div', { class: 'item-thumb-wrap' }, [
                   el('img', {
                     class: 'item-thumb',
@@ -1584,6 +1766,26 @@ function openLayoutDrawer() {
           body.appendChild(grid);
         }
       } else if (tab === 'placed') {
+        const pvP = state.editDraft.placements.find((x) => x.id === previewInvId) || state.editDraft.placements[0];
+        const pvItem = pvP ? state.catalogById.get(pvP.item_id) : null;
+        const pvVar = pvItem?.variants.find((x) => x.variant_id === pvP?.variant_id) || pvItem?.variants[0];
+        if (pvItem && pvItem.glbUrl) {
+          const pvCanvas = el('canvas', { class: 'shop-preview-canvas' });
+          body.appendChild(
+            el('div', { class: 'shop-preview-box' }, [
+              pvCanvas,
+              el('div', { class: 'shop-preview-meta' }, [
+                el('strong', { text: `${pvItem.name} — ${pvVar?.name || ''}` }),
+                el('span', { class: 'badge', text: `Live 3D Preview · Drag to rotate` })
+              ])
+            ])
+          );
+          requestAnimationFrame(() => {
+            if (!pvCanvas.isConnected) return;
+            avatarPreviewStage = new ShopPreviewStage(pvCanvas);
+            avatarPreviewStage.showItem(pvItem, pvVar);
+          });
+        }
         const grid = el('div', { class: 'grid-cards' });
         for (const p of state.editDraft.placements) {
           const item = state.catalogById.get(p.item_id);
@@ -1594,7 +1796,11 @@ function openLayoutDrawer() {
                 ? `Tabletop · Host #${p.hostId}`
                 : `Pos (${p.x.toFixed(1)}, ${p.z.toFixed(1)}) · ${p.w}×${p.d} · ${p.rotation}°`;
           grid.appendChild(
-            el('div', { class: `card ${state.selectedPlacedId === p.id ? 'selected' : ''}` }, [
+            el('div', {
+              class: `card ${pvP?.id === p.id ? 'selected' : ''}`,
+              style: 'cursor:pointer;',
+              onClick: () => { previewInvId = p.id; render(); }
+            }, [
               el('div', { class: 'item-thumb-wrap' }, [
                 el('img', {
                   class: 'item-thumb',
@@ -1606,8 +1812,9 @@ function openLayoutDrawer() {
               el('span', { class: 'muted', text: locText }),
               el('button', {
                 class: 'btn',
-                text: 'Select',
-                onClick: () => {
+                text: 'Select & Move',
+                onClick: (e) => {
+                  e.stopPropagation();
                   state.selectedPlacedId = p.id;
                   state.selectedInvToPlace = null;
                   state.placeRotation = p.rotation;
@@ -1769,14 +1976,16 @@ function openLayoutDrawer() {
           }
         };
 
-        const curStyle = draftAvatar.hairStyle || 'bob';
+        const curStyle = draftAvatar.hairStyle === 'spiky' ? 'ponytail' : (draftAvatar.hairStyle || 'bob');
         const curColor = draftAvatar.hairColor || 'chestnut';
+        const curCoatStyle = draftAvatar.coatStyle || 'classic';
+        const curCoatColor = draftAvatar.coatColor || 'ivory_mint';
 
         const avCanvas = el('canvas');
         body.appendChild(
           el('div', { class: 'avatar-preview-box' }, [
             avCanvas,
-            el('span', { class: 'avatar-preview-caption', text: 'Live 3D Character Preview · Drag to rotate' })
+            el('span', { class: 'avatar-preview-caption', text: 'Live 3D Girl Chemist Preview · Drag to rotate' })
           ])
         );
         requestAnimationFrame(() => {
@@ -1785,9 +1994,9 @@ function openLayoutDrawer() {
           avatarPreviewStage.showAvatar(avatarIdsToVariantMap(draftAvatar), state.catalogById);
         });
 
-        body.appendChild(el('strong', { text: 'Hairstyle' }));
+        body.appendChild(el('strong', { text: 'Girl Hairstyles (6)' }));
         body.appendChild(
-          el('div', { class: 'hair-preview-grid' }, HAIR_STYLE_CHOICES.map(([id, label]) =>
+          el('div', { class: 'hair-preview-grid compact' }, HAIR_STYLE_CHOICES.map(([id, label]) =>
             el('button', {
               class: `hair-preview-card ${curStyle === id ? 'active' : ''}`,
               onClick: async () => {
@@ -1805,7 +2014,7 @@ function openLayoutDrawer() {
           ))
         );
 
-        body.appendChild(el('strong', { text: 'Hair Color' }));
+        body.appendChild(el('strong', { text: 'Hair Color (8)' }));
         body.appendChild(
           el('div', { class: 'style-chip-grid' }, HAIR_COLOR_CHOICES.map(([id, label, hex]) =>
             el('button', {
@@ -1817,6 +2026,45 @@ function openLayoutDrawer() {
             }, [
               el('span', { class: 'style-swatch-dot', style: `background:${hex};` }),
               el('span', { text: label })
+            ])
+          ))
+        );
+
+        body.appendChild(el('strong', { text: 'Basic Lab Coat Design (4)' }));
+        body.appendChild(
+          el('div', { class: 'hair-preview-grid compact' }, COAT_STYLE_CHOICES.map(([id, label]) =>
+            el('button', {
+              class: `hair-preview-card ${curCoatStyle === id ? 'active' : ''}`,
+              onClick: async () => {
+                draftAvatar.coatStyle = id;
+                await saveDraftAvatar(`Lab Coat: ${label}`);
+              }
+            }, [
+              el('img', {
+                class: 'hair-preview-img',
+                src: `/assets/previews/coat_${id}.png`,
+                alt: label
+              }),
+              el('span', { text: label })
+            ])
+          ))
+        );
+
+        body.appendChild(el('strong', { text: 'Lab Coat & Outfit Palette (8)' }));
+        body.appendChild(
+          el('div', { class: 'style-chip-grid' }, COAT_COLOR_CHOICES.map((pal) =>
+            el('button', {
+              class: `style-chip ${curCoatColor === pal.id ? 'active' : ''}`,
+              onClick: async () => {
+                draftAvatar.coatColor = pal.id;
+                await saveDraftAvatar(`Outfit Palette: ${pal.name}`);
+              }
+            }, [
+              el('span', {
+                class: 'coat-palette-dot',
+                style: `background:linear-gradient(135deg, ${pal.coat} 50%, ${pal.sweater} 50%);`
+              }),
+              el('span', { text: pal.name })
             ])
           ))
         );
@@ -3271,7 +3519,7 @@ async function initSession() {
           } else {
             openTapStation(entry);
           }
-        } else if (id === 'f01' || id === 'sofa') {
+        } else if (id === 'f01' || id === 'sofa' || id === 'decor_plush_chair') {
           const p = entry.root.position;
           state.playerAvatar?.setSitting(true, [p.x, p.z], entry.root.rotation.y, id === 'sofa' ? 0.22 : 0.26);
           state.playerAvatar?.say('Cozy break time!');

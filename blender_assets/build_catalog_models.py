@@ -10,7 +10,7 @@ Run from project root:
 import math
 import os
 import bpy
-from mathutils import Euler
+from mathutils import Euler, Vector
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -895,7 +895,175 @@ def build_wear_a6(m):  # 月桂冠 Head
     sphere(p, m['liquid'], 'Crest', 0, -0.32, 0.06, 0.05)
 
 
-def build_host(m):  # Hero 2.2-head-tall ACNH / blind-box designer-toy chibi researcher
+def build_decor_arch_lamp(m):  # Curving brass arch floor lamp w/ faceted stained-glass dome 1x1 M
+    p = add_empty('ArchFloorLamp')
+    cyl(p, m['primary'], 'MarblePlinth', 0, 0.14, 0.0, 0.24, 0.075, verts=24, bevel=0.016, segments=2)
+    cyl(p, m['accent'], 'BaseCollar', 0, 0.14, 0.075, 0.068, 0.055, verts=16, bevel=0.008)
+    # Graceful segmented brass arch curving forward over seating/desk space
+    pts = [
+        (0, 0.14, 0.13), (0, 0.18, 0.56), (0, 0.16, 1.02),
+        (0, 0.04, 1.38), (0, -0.14, 1.54), (0, -0.26, 1.46)
+    ]
+    for i in range(len(pts) - 1):
+        a, b = Vector(pts[i]), Vector(pts[i + 1])
+        mid = (a + b) * 0.5
+        dv = b - a
+        rot = dv.normalized().to_track_quat('Z', 'Y').to_euler()
+        cyl(p, m['accent'], f'ArchSeg_{i}', mid.x, mid.y, mid.z - dv.length * 0.5, 0.022, dv.length, verts=12, rot=rot, bevel=0)
+    # Faceted stained-glass bell shade + glowing bulb diffuser + brass finial
+    cyl(p, m['accent'], 'ShadeNeck', 0, -0.26, 1.35, 0.045, 0.08, verts=14, bevel=0.006)
+    cone(p, m['primary'], 'LampShadeOuter', 0, -0.26, 1.14, 0.23, 0.065, 0.22, verts=12)
+    torus(p, m['accent'], 'ShadeRim', 0, -0.26, 1.14, 0.232, 0.014)
+    sphere(p, m['liquid'], 'WarmDiffuser', 0, -0.26, 1.14, 0.115, segs=14, rings=8)
+    for i in range(6):
+        ang = (i / 6.0) * math.pi * 2.0
+        sphere(p, m['liquid'], f'StainedGem_{i}', math.cos(ang) * 0.155, -0.26 + math.sin(ang) * 0.155, 1.24, 0.036, segs=8, rings=6)
+
+
+def build_decor_terrarium(m):  # Arched botanical stand suspending glass orb terrarium 1x1 M
+    p = add_empty('HangingTerrarium')
+    cyl(p, m['primary'], 'StandFoot', 0, 0, 0.0, 0.25, 0.058, verts=22, bevel=0.014, segments=2)
+    torus(p, m['accent'], 'HoopFrame', 0, 0, 0.80, 0.36, 0.022, rot=(math.pi / 2, 0, 0))
+    box(p, m['accent'], 'StemLeft', -0.14, 0, 0.055, 0.038, 0.038, 0.42, bevel=0.008)
+    box(p, m['accent'], 'StemRight', 0.14, 0, 0.055, 0.038, 0.038, 0.42, bevel=0.008)
+    cyl(p, m['accent'], 'HangChain', 0, 0, 0.99, 0.009, 0.16, verts=8, bevel=0)
+    # Faceted botanical glass orb + layered moss/pebbles + mini succulent + glowing dewdrop
+    sphere(p, m['glass'], 'TerrariumOrb', 0, 0, 0.78, 0.225, segs=18, rings=12)
+    torus(p, m['accent'], 'OrbBand', 0, 0, 0.78, 0.228, 0.012)
+    cyl(p, m['terracotta'], 'SoilLayer', 0, 0, 0.62, 0.175, 0.068, verts=16)
+    sphere(p, m['plant'], 'SucculentBase', 0, 0, 0.72, 0.092, scale=(1.2, 1.2, 0.68), segs=12, rings=8)
+    for i in range(5):
+        ang = (i / 5.0) * math.pi * 2.0
+        sphere(p, m['plant'], f'Petal_{i}', math.cos(ang) * 0.075, math.sin(ang) * 0.075, 0.76, 0.055, scale=(1.2, 0.7, 0.45), segs=8, rings=6)
+    sphere(p, m['liquid'], 'GlowDewdrop', 0.06, -0.05, 0.85, 0.038, segs=10, rings=6)
+
+
+def build_decor_neon_dna(m):  # Pedestal w/ twin-strand spiraling glowing DNA double-helix 1x1 M
+    p = add_empty('NeonDnaSculpture')
+    box(p, m['primary'], 'PedestalBase', 0, 0, 0.0, 0.48, 0.48, 0.085, bevel=0.018, segments=2)
+    box(p, m['accent'], 'PedestalCol', 0, 0, 0.085, 0.34, 0.34, 0.32, bevel=0.018, segments=2)
+    box(p, m['primary'], 'PedestalCap', 0, 0, 0.405, 0.42, 0.42, 0.048, bevel=0.012, segments=2)
+    cyl(p, m['accent'], 'CenterAxis', 0, 0, 0.45, 0.014, 1.12, verts=10, bevel=0)
+    steps = 14
+    for i in range(steps):
+        t = i / (steps - 1)
+        z = 0.50 + t * 1.00
+        ang = t * math.pi * 2.6
+        dx, dy = math.cos(ang) * 0.145, math.sin(ang) * 0.145
+        sphere(p, m['accent'], f'StrandA_{i}', dx, dy, z, 0.032, segs=10, rings=6)
+        sphere(p, m['primary'], f'StrandB_{i}', -dx, -dy, z, 0.032, segs=10, rings=6)
+        cyl(p, m['liquid'] if i % 2 == 0 else m['liq_sky'], f'Rung_{i}', 0, 0, z, 0.014, 0.28, verts=8, bevel=0, rot=(math.pi / 2, 0, ang + math.pi / 2))
+    sphere(p, m['liquid'], 'TopOrb', 0, 0, 1.59, 0.046, segs=12, rings=8)
+
+
+def build_decor_plush_chair(m):  # Scalloped plush velvet shell lounge chair 1x1 L (sittable!)
+    p = add_empty('PlushShellChair')
+    for sx in (-0.23, 0.23):
+        for sy in (-0.22, 0.22):
+            cyl(p, m['accent'], f'BrassTip_{sx}_{sy}', sx, sy, 0.0, 0.032, 0.06, verts=12)
+            cyl(p, m['accent'], f'Leg_{sx}_{sy}', sx * 0.94, sy * 0.94, 0.06, 0.026, 0.30, verts=12, bevel=0.004)
+    cyl(p, m['primary'], 'SeatCushion', 0, -0.02, 0.34, 0.33, 0.115, verts=24, bevel=0.035, segments=3)
+    torus(p, m['accent'], 'SeatPiping', 0, -0.02, 0.45, 0.305, 0.016)
+    # Scalloped shell backrest ribs (5 plush vertical petals)
+    for i, ang in enumerate((-0.72, -0.36, 0.0, 0.36, 0.72)):
+        bx = math.sin(ang) * 0.265
+        by = math.cos(ang) * 0.24
+        h = 0.48 - abs(i - 2) * 0.055
+        sp = sphere(p, m['primary'], f'ShellPetal_{i}', bx, by, 0.46 + h * 0.35, 0.11, scale=(0.95, 0.56, h * 4.2), segs=12, rings=8)
+        sp.rotation_euler = Euler((0.14, 0, -ang))
+    # Round pastel accent throw pillow + small button tuft
+    pw = sphere(p, m['liquid'], 'ThrowPillow', -0.06, 0.05, 0.52, 0.125, scale=(1.05, 0.48, 0.92), segs=12, rings=8)
+    pw.rotation_euler = Euler((0.24, 0.18, 0.15))
+
+
+def build_decor_globe(m):  # Turned tripod stand w/ brass meridian ring & celestial star globe 1x1 M
+    p = add_empty('CelestialGlobe')
+    for i in range(3):
+        ang = (i / 3.0) * math.pi * 2.0 + 0.5
+        cyl(p, m['accent'], f'TripodLeg_{i}', math.cos(ang) * 0.16, math.sin(ang) * 0.16, 0.0, 0.026, 0.56, verts=10, rot=(-math.sin(ang) * 0.32, math.cos(ang) * 0.32, 0))
+    cyl(p, m['accent'], 'HubCollar', 0, 0, 0.48, 0.095, 0.10, verts=18, bevel=0.012)
+    cyl(p, m['accent'], 'StemPost', 0, 0, 0.58, 0.044, 0.24, verts=14, bevel=0.008)
+    torus(p, m['accent'], 'MeridianRing', 0, 0, 1.06, 0.295, 0.018, rot=(math.pi / 2, 0.35, 0))
+    torus(p, m['accent'], 'HorizonRing', 0, 0, 1.06, 0.335, 0.018)
+    sphere(p, m['primary'], 'StarGlobe', 0, 0, 1.06, 0.245, segs=22, rings=14)
+    # Glowing latitude/constellation bands + finial star
+    torus(p, m['liquid'], 'EclipticBand', 0, 0, 1.06, 0.248, 0.010, rot=(0.42, 0.18, 0))
+    torus(p, m['liquid'], 'OrbitBand', 0, 0, 1.06, 0.248, 0.008, rot=(-0.38, -0.25, 0))
+    sphere(p, m['liquid'], 'NorthStar', 0, 0, 1.385, 0.040, segs=10, rings=6)
+
+
+def build_decor_jelly_tank(m):  # Illuminated cylindrical marine tank w/ floating jellyfish 1x1 M
+    p = add_empty('JellyfishTank')
+    cyl(p, m['primary'], 'TankPedestal', 0, 0, 0.0, 0.33, 0.54, verts=24, bevel=0.02, segments=2)
+    torus(p, m['accent'], 'LowerTrimRing', 0, 0, 0.54, 0.335, 0.022)
+    cyl(p, m['glass'], 'CylinderGlass', 0, 0, 0.54, 0.30, 0.78, verts=24, open_ends=True)
+    cyl(p, m['liq_sky'], 'WaterColumn', 0, 0, 0.56, 0.265, 0.72, verts=22)
+    cyl(p, m['primary'], 'TankCanopy', 0, 0, 1.32, 0.33, 0.11, verts=24, bevel=0.02, segments=2)
+    cyl(p, m['liquid'], 'TopLampRing', 0, 0, 1.30, 0.22, 0.02, verts=20)
+    # 3 floating glowing jellyfish silhouettes inside tank
+    for jx, jy, jz, sc in ((-0.09, -0.04, 1.08, 1.0), (0.10, 0.06, 0.88, 0.82), (0.01, -0.10, 0.74, 0.65)):
+        sphere(p, m['liquid'], f'JellyDome_{jz:.2f}', jx, jy, jz, 0.072 * sc, scale=(1.0, 1.0, 0.68), segs=12, rings=8)
+        for tx in (-0.032, 0.0, 0.032):
+            cyl(p, m['marks'], f'Tentacle_{jz:.2f}_{tx}', jx + tx * sc, jy, jz - 0.13 * sc, 0.006 * sc, 0.12 * sc, verts=6, bevel=0)
+
+
+def build_decor_library(m):  # Arched chemistry library bookcase w/ angled books, scrolls & crystal 2x1 H
+    p = add_empty('AlchemyLibrary')
+    box(p, m['primary'], 'LibBase', 0, 0, 0.0, 1.88, 0.58, 0.12, bevel=0.02, segments=2)
+    box(p, m['accent'], 'BackWall', 0, 0.24, 0.12, 1.76, 0.06, 1.78, bevel=0.01)
+    for sx in (-0.88, 0.88):
+        box(p, m['primary'], 'SideStile', sx, 0, 0.12, 0.10, 0.54, 1.78, bevel=0.018, segments=2)
+    for sz in (0.58, 1.04, 1.50, 1.90):
+        box(p, m['primary'], f'Shelf_{sz:.2f}', 0, 0.0, sz, 1.76, 0.50, 0.055, bevel=0.012, segments=2)
+    torus(p, m['accent'], 'CrownArch', 0, -0.02, 1.94, 0.86, 0.055, rot=(math.pi / 2, 0, 0))
+    # Assorted hardcover books across shelves
+    mats_cycle = [m['accent'], m['liquid'], m['primary'], m['liq_coral'], m['liq_sky'], m['liq_mint']]
+    for r_idx, sz in enumerate((0.635, 1.095, 1.555)):
+        x_cur = -0.74
+        k = 0
+        while x_cur < 0.72:
+            if r_idx == 1 and -0.18 < x_cur < 0.16:
+                x_cur = 0.20
+                continue
+            bw = 0.075 + ((k + r_idx) % 3) * 0.018
+            bh = 0.25 + ((k * 2 + r_idx) % 4) * 0.036
+            tilt = 0.18 if (k == 4 or k == 9) else 0.0
+            box(p, mats_cycle[(k + r_idx) % len(mats_cycle)], f'Book_{r_idx}_{k}', x_cur + bw * 0.5, -0.02, sz, bw, 0.30, bh, bevel=0.008, rot=(0, tilt, 0))
+            x_cur += bw + 0.016
+            k += 1
+    # Center glowing specimen crystal display & top scrolls
+    cyl(p, m['accent'], 'CrystalBase', 0, -0.02, 1.095, 0.11, 0.045, verts=16)
+    cone(p, m['liquid'], 'HeroCrystal', 0, -0.02, 1.14, 0.078, 0.012, 0.26, verts=6)
+    for ox in (-0.32, 0.30):
+        cyl(p, m['marks'], f'Scroll_{ox:.2f}', ox, -0.04, 1.98, 0.042, 0.34, verts=12, rot=(0, math.pi / 2, 0.12))
+
+
+def build_decor_tea_cart(m):  # Two-tier wheeled brass tea trolley w/ teapot & macaron stand 1x1 L
+    p = add_empty('StudioTeaCart')
+    for sx in (-0.30, 0.30):
+        for sy in (-0.22, 0.22):
+            cyl(p, m['accent'], f'Wheel_{sx}_{sy}', sx, sy, 0.06, 0.062, 0.028, verts=16, rot=(0, math.pi / 2, 0))
+            cyl(p, m['accent'], f'Leg_{sx}_{sy}', sx, sy, 0.06, 0.022, 0.66, verts=10)
+    box(p, m['accent'], 'PushHandle', 0, 0.29, 0.72, 0.64, 0.028, 0.028, bevel=0.006)
+    for sz in (0.24, 0.62):
+        box(p, m['primary'], f'CartTray_{sz:.2f}', 0, 0, sz, 0.66, 0.48, 0.036, bevel=0.012, segments=2)
+        torus(p, m['accent'], f'TrayRail_{sz:.2f}', 0, 0, sz + 0.06, 0.28, 0.011)
+    # Porcelain teapot & twin teacups on upper tray
+    sphere(p, m['marks'], 'TeapotBody', -0.14, -0.04, 0.74, 0.095, segs=14, rings=10)
+    sphere(p, m['liquid'], 'TeapotLid', -0.14, -0.04, 0.84, 0.028, segs=10, rings=6)
+    cone(p, m['marks'], 'TeapotSpout', -0.24, -0.04, 0.73, 0.026, 0.012, 0.09, verts=10, rot=(0, -1.05, 0))
+    for cx, cy in ((0.06, 0.08), (0.20, 0.06)):
+        cyl(p, m['marks'], f'Cup_{cx:.2f}', cx, cy, 0.656, 0.042, 0.055, verts=12)
+        cyl(p, m['liquid'], f'Tea_{cx:.2f}', cx, cy, 0.70, 0.034, 0.010, verts=12)
+    # Tiered pastel macaron stand
+    cyl(p, m['accent'], 'StandRod', 0.14, -0.10, 0.656, 0.012, 0.22, verts=10)
+    cyl(p, m['marks'], 'PlateBot', 0.14, -0.10, 0.69, 0.105, 0.016, verts=16)
+    cyl(p, m['marks'], 'PlateTop', 0.14, -0.10, 0.80, 0.072, 0.016, verts=16)
+    for mx, mz, mm in ((0.09, 0.71, m['liq_coral']), (0.18, 0.71, m['liq_mint']), (0.14, 0.82, m['liq_sky'])):
+        sphere(p, mm, f'Macaron_{mx:.2f}', mx, -0.10, mz, 0.030, scale=(1.0, 1.0, 0.55), segs=10, rings=6)
+
+
+def build_host(m):  # Hero 2.2-head-tall ALL-GIRL ACNH / blind-box chibi chemist (6 hair + 4 basic coat designs)
     def bake_mods(ob):
         bpy.context.view_layer.objects.active = ob
         for mod in list(ob.modifiers):
@@ -908,86 +1076,143 @@ def build_host(m):  # Hero 2.2-head-tall ACNH / blind-box designer-toy chibi res
     root = add_empty('HostAvatar')
     body = add_empty('BodyRoot', parent=root, loc=(0, 0, 0.46))
 
-    # Tailored cream lab coat over knit cardigan + tie + pockets + 3 brass buttons
-    bake_mods(cone(body, m['primary'], 'TorsoCoat', 0, 0, -0.22, 0.23, 0.16, 0.42))
-    bake_mods(box(body, m['sweater'], 'KnitCardigan', 0, -0.145, -0.02, 0.14, 0.06, 0.26, bevel=0.014, segments=2))
-    bake_mods(box(body, m['tie'], 'CollarTie', 0, -0.172, 0.04, 0.046, 0.025, 0.12, bevel=0.006, segments=2))
-    for sx in (-1, 1):
-        bake_mods(box(body, m['primary'], f'Lapel_{sx}', sx * 0.084, -0.162, 0.06, 0.070, 0.036, 0.16, bevel=0.010, rot=(0, 0, -0.26 * sx), segments=2))
-        bake_mods(box(body, m['primary'], f'HipPocket_{sx}', sx * 0.125, -0.172, -0.15, 0.075, 0.035, 0.09, bevel=0.010, segments=2))
-    bake_mods(box(body, m['accent'], 'ChestPocket', 0.092, -0.178, 0.02, 0.076, 0.026, 0.082, bevel=0.008, segments=2))
-    bake_mods(cyl(body, m['liquid'], 'PocketPen', 0.092, -0.184, 0.06, 0.010, 0.075, verts=10))
-    for bz in (0.01, -0.065, -0.14):
-        bake_mods(sphere(body, m['brass'], f'CoatButton_{bz:.2f}', 0.0, -0.192, bz, 0.017, segs=12, rings=8))
+    # Shared pleated skirt hem peeking out cleanly below coat hem
+    bake_mods(cone(body, m['pants'], 'PleatedSkirt', 0, 0, -0.27, 0.255, 0.195, 0.16, verts=20))
 
-    # 2.2-head-tall head with sculpted ears, button nose, glossy dual-catchlight eyes, smile & blush
+    # 4 Toggleable Basic Lab Coat Styles (share mat_primary, mat_sweater, mat_tie, mat_accent, mat_brass)
+    c_classic = add_empty('CoatStyle_classic', parent=body)
+    bake_mods(cone(c_classic, m['primary'], 'ClassicTorso', 0, 0, -0.21, 0.228, 0.160, 0.41, verts=18))
+    bake_mods(box(c_classic, m['sweater'], 'ClassicInner', 0, -0.145, -0.02, 0.138, 0.058, 0.25, bevel=0.012, segments=2))
+    bake_mods(box(c_classic, m['tie'], 'ClassicRibbonL', -0.036, -0.178, 0.075, 0.058, 0.020, 0.036, bevel=0.006, rot=(0, 0, 0.28), segments=1))
+    bake_mods(box(c_classic, m['tie'], 'ClassicRibbonR', 0.036, -0.178, 0.075, 0.058, 0.020, 0.036, bevel=0.006, rot=(0, 0, -0.28), segments=1))
+    bake_mods(sphere(c_classic, m['tie'], 'ClassicBowKnot', 0, -0.184, 0.075, 0.022, segs=8, rings=6))
+    for sx in (-1, 1):
+        bake_mods(box(c_classic, m['primary'], f'ClassicLapel_{sx}', sx * 0.084, -0.162, 0.06, 0.068, 0.034, 0.155, bevel=0.009, rot=(0, 0, -0.26 * sx), segments=1))
+        bake_mods(box(c_classic, m['accent'], f'ClassicPocket_{sx}', sx * 0.122, -0.172, -0.14, 0.072, 0.030, 0.082, bevel=0.008, segments=1))
+    bake_mods(cyl(c_classic, m['liquid'], 'ClassicPen', 0.095, -0.184, 0.03, 0.010, 0.072, verts=8))
+    for bz in (0.005, -0.07, -0.14):
+        bake_mods(sphere(c_classic, m['brass'], f'ClassicBtn_{bz:.2f}', 0.0, -0.192, bz, 0.016, segs=10, rings=6))
+
+    c_ribbon = add_empty('CoatStyle_ribbon', parent=body)
+    bake_mods(cone(c_ribbon, m['primary'], 'RibbonTorso', 0, 0, -0.21, 0.242, 0.162, 0.41, verts=18))
+    bake_mods(cone(c_ribbon, m['accent'], 'RibbonCapelet', 0, 0, 0.03, 0.245, 0.145, 0.145, verts=18))
+    bake_mods(box(c_ribbon, m['sweater'], 'RibbonInner', 0, -0.148, -0.04, 0.122, 0.055, 0.22, bevel=0.012, segments=1))
+    for sx in (-1, 1):
+        bake_mods(sphere(c_ribbon, m['tie'], f'RibbonWing_{sx}', sx * 0.068, -0.196, 0.065, 0.048, scale=(1.2, 0.48, 0.72), segs=10, rings=6))
+        bake_mods(box(c_ribbon, m['tie'], f'RibbonTail_{sx}', sx * 0.036, -0.190, -0.025, 0.030, 0.018, 0.115, bevel=0.005, rot=(0, 0, 0.22 * sx), segments=1))
+    bake_mods(sphere(c_ribbon, m['brass'], 'RibbonBrooch', 0, -0.205, 0.065, 0.024, segs=10, rings=6))
+    for sx in (-1, 1):
+        bake_mods(sphere(c_ribbon, m['accent'], f'RibbonPocket_{sx}', sx * 0.128, -0.168, -0.135, 0.046, scale=(1.0, 0.45, 1.0), segs=10, rings=6))
+
+    c_cardigan = add_empty('CoatStyle_cardigan', parent=body)
+    bake_mods(cone(c_cardigan, m['primary'], 'CardiOuter', 0, 0, -0.21, 0.232, 0.164, 0.41, verts=18))
+    bake_mods(box(c_cardigan, m['sweater'], 'CardiKnitFront', 0, -0.152, -0.05, 0.165, 0.062, 0.30, bevel=0.014, segments=2))
+    bake_mods(box(c_cardigan, m['tie'], 'CardiScarf', 0, -0.165, 0.105, 0.21, 0.068, 0.055, bevel=0.014, segments=1))
+    for sx in (-1, 1):
+        bake_mods(box(c_cardigan, m['accent'], f'CardiTrim_{sx}', sx * 0.088, -0.172, -0.04, 0.026, 0.036, 0.30, bevel=0.006, segments=1))
+        bake_mods(box(c_cardigan, m['brass'], f'CardiToggle_{sx}', 0.0, -0.194, -0.02 + sx * 0.055, 0.062, 0.018, 0.020, bevel=0.004, segments=1))
+    bake_mods(box(c_cardigan, m['liquid'], 'CardiBadge', 0.11, -0.180, 0.02, 0.046, 0.018, 0.046, bevel=0.005, segments=1))
+
+    c_blazer = add_empty('CoatStyle_blazer', parent=body)
+    bake_mods(cone(c_blazer, m['primary'], 'BlazerTorso', 0, 0, -0.21, 0.222, 0.166, 0.41, verts=18))
+    bake_mods(box(c_blazer, m['sweater'], 'BlazerVest', 0, -0.145, -0.01, 0.132, 0.058, 0.26, bevel=0.012, segments=1))
+    bake_mods(box(c_blazer, m['tie'], 'BlazerTie', 0, -0.176, 0.02, 0.042, 0.024, 0.15, bevel=0.005, segments=1))
+    for sx in (-1, 1):
+        bake_mods(box(c_blazer, m['accent'], f'BlazerLapel_{sx}', sx * 0.088, -0.164, 0.055, 0.066, 0.032, 0.16, bevel=0.008, rot=(0, 0, -0.24 * sx), segments=1))
+        for bz in (0.01, -0.07):
+            bake_mods(sphere(c_blazer, m['brass'], f'BlazerBtn_{sx}_{bz:.2f}', sx * 0.054, -0.188, bz, 0.015, segs=8, rings=6))
+    bake_mods(sphere(c_blazer, m['brass'], 'BlazerCrest', 0.105, -0.182, 0.03, 0.028, scale=(0.9, 0.4, 1.15), segs=10, rings=6))
+
+    # 2.2-head-tall head with ears, button nose, glossy eyes + eyelashes, smile & blush
     head = add_empty('HeadRoot', parent=body, loc=(0, 0, 0.49))
-    bake_mods(sphere(head, m['skin'], 'HeadSphere', 0, 0, 0.0, 0.305, scale=(1.03, 0.98, 0.98), segs=24, rings=16))
+    bake_mods(sphere(head, m['skin'], 'HeadSphere', 0, 0, 0.0, 0.305, scale=(1.03, 0.98, 0.98), segs=20, rings=14))
     for sx in (-1, 1):
-        bake_mods(sphere(head, m['skin'], f'Ear_{sx}', 0.295 * sx, 0.0, -0.02, 0.068, scale=(0.55, 0.72, 1.0), segs=12, rings=8))
-    bake_mods(sphere(head, m['blush'], 'ButtonNose', 0, -0.298, -0.035, 0.024, scale=(1.0, 0.75, 0.75), segs=10, rings=6))
-    bake_mods(box(head, m['tie'], 'Smile', 0, -0.286, -0.095, 0.048, 0.018, 0.012, bevel=0.004, segments=2))
+        bake_mods(sphere(head, m['skin'], f'Ear_{sx}', 0.295 * sx, 0.0, -0.02, 0.064, scale=(0.55, 0.72, 1.0), segs=10, rings=6))
+    bake_mods(sphere(head, m['blush'], 'ButtonNose', 0, -0.298, -0.035, 0.022, scale=(1.0, 0.75, 0.75), segs=8, rings=6))
+    bake_mods(box(head, m['tie'], 'Smile', 0, -0.286, -0.095, 0.046, 0.016, 0.011, bevel=0.004, segments=1))
 
-    # Expressive eyes (sclera halo + iris + twin catchlights + sculpted brows + rosy cheeks)
+    # Expressive eyes + delicate outer girl eyelashes + catchlights + soft brows + rosy blush
     for s in (-1, 1):
-        bake_mods(sphere(head, m['marks'], f'Sclera_{s}', 0.112 * s, -0.270, -0.008, 0.040, scale=(1.0, 0.48, 1.18), segs=14, rings=10))
-        bake_mods(sphere(head, m['eye'], f'Iris_{s}', 0.114 * s, -0.282, -0.008, 0.031, scale=(0.95, 0.46, 1.12), segs=14, rings=10))
-        bake_mods(sphere(head, m['marks'], f'CatchHi_{s}', 0.123 * s, -0.296, 0.006, 0.011, segs=10, rings=6))
+        bake_mods(sphere(head, m['marks'], f'Sclera_{s}', 0.112 * s, -0.270, -0.008, 0.042, scale=(1.02, 0.48, 1.22), segs=12, rings=8))
+        bake_mods(sphere(head, m['eye'], f'Iris_{s}', 0.114 * s, -0.282, -0.008, 0.033, scale=(0.95, 0.46, 1.15), segs=12, rings=8))
+        bake_mods(box(head, m['eye'], f'Lash_{s}', 0.145 * s, -0.278, 0.024, 0.046, 0.014, 0.012, bevel=0.003, rot=(0, -0.35 * s, 0), segments=1))
+        bake_mods(sphere(head, m['marks'], f'CatchHi_{s}', 0.124 * s, -0.296, 0.007, 0.012, segs=8, rings=6))
         bake_mods(sphere(head, m['marks'], f'CatchLo_{s}', 0.104 * s, -0.294, -0.022, 0.006, segs=8, rings=6))
-        bake_mods(box(head, m['hair'], f'Brow_{s}', 0.112 * s, -0.272, 0.062, 0.068, 0.018, 0.016, bevel=0.005, rot=(0, 0.14 * s, 0), segments=2))
-        bake_mods(sphere(head, m['blush'], f'Blush_{s}', 0.172 * s, -0.252, -0.078, 0.052, scale=(1.1, 0.35, 0.58), segs=12, rings=8))
+        bake_mods(box(head, m['hair'], f'Brow_{s}', 0.112 * s, -0.272, 0.064, 0.062, 0.016, 0.013, bevel=0.004, rot=(0, 0.12 * s, 0), segments=1))
+        bake_mods(sphere(head, m['blush'], f'Blush_{s}', 0.174 * s, -0.252, -0.078, 0.056, scale=(1.15, 0.35, 0.56), segs=10, rings=6))
 
-    # 4 Sculpted Toggleable Hairstyle Groups sharing mat_hair
+    # 6 All-Girl Sculpted Toggleable Hairstyles sharing mat_hair (+ mat_tie ribbons)
     hs_bob = add_empty('HairStyle_bob', parent=head)
-    bake_mods(sphere(hs_bob, m['hair'], 'BobCrown', 0, 0.035, 0.06, 0.312, scale=(1.04, 1.03, 0.96), segs=22, rings=14))
-    bake_mods(sphere(hs_bob, m['hair'], 'BobTop', 0, -0.02, 0.22, 0.20, scale=(1.22, 1.04, 0.68), segs=16, rings=10))
+    bake_mods(sphere(hs_bob, m['hair'], 'BobCrown', 0, 0.035, 0.06, 0.312, scale=(1.04, 1.03, 0.96), segs=16, rings=12))
+    bake_mods(sphere(hs_bob, m['hair'], 'BobTop', 0, -0.02, 0.22, 0.20, scale=(1.22, 1.04, 0.68), segs=12, rings=8))
     for sx, bx in ((-1, -0.11), (0, 0.0), (1, 0.11)):
-        bake_mods(sphere(hs_bob, m['hair'], f'BobBang_{sx}', bx, -0.235, 0.155, 0.095, scale=(1.0, 0.68, 0.9), segs=12, rings=8))
+        bake_mods(sphere(hs_bob, m['hair'], f'BobBang_{sx}', bx, -0.235, 0.155, 0.095, scale=(1.0, 0.68, 0.9), segs=10, rings=6))
     for sx in (-1, 1):
-        bake_mods(sphere(hs_bob, m['hair'], f'BobLock_{sx}', 0.26 * sx, -0.08, 0.01, 0.092, scale=(0.65, 0.85, 1.42), segs=12, rings=8))
+        bake_mods(sphere(hs_bob, m['hair'], f'BobLock_{sx}', 0.26 * sx, -0.08, 0.01, 0.092, scale=(0.65, 0.85, 1.42), segs=10, rings=6))
 
-    hs_spiky = add_empty('HairStyle_spiky', parent=head)
-    bake_mods(sphere(hs_spiky, m['hair'], 'SpikyCap', 0, 0.03, 0.07, 0.308, scale=(1.02, 1.02, 0.95), segs=18, rings=12))
-    for i, (sx, sy, sz, rx, ry) in enumerate((
-        (-0.14, -0.18, 0.22, -0.4, 0.4), (0.0, -0.20, 0.26, -0.45, 0.0), (0.14, -0.18, 0.22, -0.4, -0.4),
-        (-0.18, 0.04, 0.28, 0.2, 0.55), (0.0, 0.08, 0.32, 0.35, 0.0), (0.18, 0.04, 0.28, 0.2, -0.55),
-    )):
-        bake_mods(cone(hs_spiky, m['hair'], f'SpikyTuft_{i}', sx, sy, sz, 0.082, 0.008, 0.19, verts=12, rot=(rx, ry, 0)))
+    hs_pony = add_empty('HairStyle_ponytail', parent=head)
+    bake_mods(sphere(hs_pony, m['hair'], 'PonyCrown', 0, 0.035, 0.06, 0.310, scale=(1.03, 1.02, 0.96), segs=16, rings=12))
+    for sx in (-1, 1):
+        bake_mods(sphere(hs_pony, m['hair'], f'PonyBang_{sx}', 0.105 * sx, -0.24, 0.15, 0.095, scale=(1.08, 0.66, 0.88), segs=10, rings=6))
+        bake_mods(sphere(hs_pony, m['hair'], f'PonySide_{sx}', 0.25 * sx, -0.08, 0.0, 0.072, scale=(0.6, 0.8, 1.25), segs=8, rings=6))
+    bake_mods(torus(hs_pony, m['tie'], 'PonyScrunchie', 0, 0.27, 0.19, 0.085, 0.030, rot=(0.65, 0, 0)))
+    ptm = bake_mods(sphere(hs_pony, m['hair'], 'PonyTailMain', 0, 0.38, 0.04, 0.135, scale=(0.9, 1.0, 1.65), segs=12, rings=8))
+    ptm.rotation_euler = Euler((0.45, 0, 0))
 
     hs_bun = add_empty('HairStyle_bun', parent=head)
-    bake_mods(sphere(hs_bun, m['hair'], 'BunCap', 0, 0.03, 0.055, 0.310, scale=(1.03, 1.02, 0.95), segs=18, rings=12))
+    bake_mods(sphere(hs_bun, m['hair'], 'BunCap', 0, 0.03, 0.055, 0.310, scale=(1.03, 1.02, 0.95), segs=16, rings=12))
     for sx in (-1, 1):
-        bake_mods(sphere(hs_bun, m['hair'], f'BunOrb_{sx}', 0.22 * sx, 0.02, 0.29, 0.125, segs=14, rings=10))
-        bake_mods(sphere(hs_bun, m['hair'], f'BunBang_{sx}', 0.10 * sx, -0.24, 0.155, 0.095, scale=(1.05, 0.65, 0.85), segs=12, rings=8))
+        bake_mods(sphere(hs_bun, m['hair'], f'BunOrb_{sx}', 0.22 * sx, 0.02, 0.29, 0.125, segs=12, rings=8))
+        bake_mods(torus(hs_bun, m['tie'], f'BunBand_{sx}', 0.19 * sx, 0.02, 0.225, 0.090, 0.020, rot=(0, 0.55 * sx, 0)))
+        bake_mods(sphere(hs_bun, m['hair'], f'BunBang_{sx}', 0.10 * sx, -0.24, 0.155, 0.095, scale=(1.05, 0.65, 0.85), segs=10, rings=6))
 
     hs_wavy = add_empty('HairStyle_wavy', parent=head)
-    bake_mods(sphere(hs_wavy, m['hair'], 'WavyCrown', 0, 0.04, 0.055, 0.314, scale=(1.06, 1.04, 0.97), segs=18, rings=12))
+    bake_mods(sphere(hs_wavy, m['hair'], 'WavyCrown', 0, 0.04, 0.055, 0.314, scale=(1.06, 1.04, 0.97), segs=16, rings=12))
     for sx in (-1, 1):
-        bake_mods(sphere(hs_wavy, m['hair'], f'WavyCurtain_{sx}', 0.25 * sx, -0.06, -0.06, 0.11, scale=(0.68, 0.95, 1.65), segs=12, rings=8))
-        bake_mods(sphere(hs_wavy, m['hair'], f'WavyFlare_{sx}', 0.27 * sx, -0.02, -0.18, 0.105, scale=(0.85, 0.9, 1.0), segs=12, rings=8))
-        bake_mods(sphere(hs_wavy, m['hair'], f'WavyBang_{sx}', 0.11 * sx, -0.24, 0.14, 0.095, scale=(1.1, 0.68, 0.92), segs=12, rings=8))
+        bake_mods(sphere(hs_wavy, m['hair'], f'WavyCurtain_{sx}', 0.25 * sx, -0.06, -0.06, 0.11, scale=(0.68, 0.95, 1.65), segs=10, rings=6))
+        bake_mods(sphere(hs_wavy, m['hair'], f'WavyFlare_{sx}', 0.27 * sx, -0.02, -0.18, 0.105, scale=(0.85, 0.9, 1.0), segs=10, rings=6))
+        bake_mods(sphere(hs_wavy, m['hair'], f'WavyBang_{sx}', 0.11 * sx, -0.24, 0.14, 0.095, scale=(1.1, 0.68, 0.92), segs=10, rings=6))
+
+    hs_pigtails = add_empty('HairStyle_pigtails', parent=head)
+    bake_mods(sphere(hs_pigtails, m['hair'], 'PigCrown', 0, 0.035, 0.055, 0.310, scale=(1.04, 1.02, 0.95), segs=16, rings=12))
+    for sx in (-1, 1):
+        bake_mods(sphere(hs_pigtails, m['hair'], f'PigBang_{sx}', 0.105 * sx, -0.24, 0.15, 0.095, scale=(1.08, 0.65, 0.85), segs=10, rings=6))
+        bake_mods(sphere(hs_pigtails, m['tie'], f'PigBow_{sx}', 0.285 * sx, 0.04, 0.10, 0.050, scale=(0.6, 1.25, 0.85), segs=8, rings=6))
+        pd = bake_mods(sphere(hs_pigtails, m['hair'], f'PigDrop_{sx}', 0.32 * sx, 0.04, -0.09, 0.098, scale=(0.82, 0.85, 1.75), segs=10, rings=8))
+        pd.rotation_euler = Euler((0, -0.15 * sx, 0))
+
+    hs_braid = add_empty('HairStyle_braid', parent=head)
+    bake_mods(sphere(hs_braid, m['hair'], 'BraidCrown', 0, 0.035, 0.058, 0.312, scale=(1.04, 1.03, 0.96), segs=16, rings=12))
+    for sx in (-1, 1):
+        bake_mods(sphere(hs_braid, m['hair'], f'BraidBang_{sx}', 0.10 * sx, -0.24, 0.15, 0.095, scale=(1.05, 0.65, 0.85), segs=10, rings=6))
+    bake_mods(box(hs_braid, m['brass'], 'BraidHairpin', -0.20, -0.22, 0.12, 0.08, 0.018, 0.022, bevel=0.005, rot=(0, 0.25, 0.4), segments=1))
+    for bi in range(4):
+        bake_mods(sphere(hs_braid, m['hair'], f'BraidLink_{bi}', 0.22 + bi * 0.01, -0.10 - bi * 0.02, -0.02 - bi * 0.10, 0.072 - bi * 0.007, scale=(0.9, 0.85, 1.1), segs=8, rings=6))
+    bake_mods(sphere(hs_braid, m['tie'], 'BraidTie', 0.255, -0.17, -0.37, 0.040, segs=8, rings=6))
 
     # Articulated arms with rolled cuffs & rounded hands
     arm_l = add_empty('ArmLPivot', parent=body, loc=(-0.215, 0, 0.14))
-    bake_mods(cyl(arm_l, m['primary'], 'SleeveL', 0, 0, -0.15, 0.056, 0.15, verts=16, bevel=0.014, segments=2))
-    bake_mods(cyl(arm_l, m['marks'], 'CuffL', 0, 0, -0.175, 0.060, 0.032, verts=16, bevel=0.008, segments=2))
-    bake_mods(sphere(arm_l, m['skin'], 'HandL', 0, 0, -0.205, 0.052, segs=12, rings=8))
+    bake_mods(cyl(arm_l, m['primary'], 'SleeveL', 0, 0, -0.15, 0.056, 0.15, verts=14, bevel=0.012, segments=2))
+    bake_mods(cyl(arm_l, m['marks'], 'CuffL', 0, 0, -0.175, 0.060, 0.032, verts=14, bevel=0.007, segments=1))
+    bake_mods(sphere(arm_l, m['skin'], 'HandL', 0, 0, -0.205, 0.052, segs=10, rings=6))
 
     arm_r = add_empty('ArmRPivot', parent=body, loc=(0.215, 0, 0.14))
-    bake_mods(cyl(arm_r, m['primary'], 'SleeveR', 0, 0, -0.15, 0.056, 0.15, verts=16, bevel=0.014, segments=2))
-    bake_mods(cyl(arm_r, m['marks'], 'CuffR', 0, 0, -0.175, 0.060, 0.032, verts=16, bevel=0.008, segments=2))
-    bake_mods(sphere(arm_r, m['skin'], 'HandR', 0, 0, -0.205, 0.052, segs=12, rings=8))
+    bake_mods(cyl(arm_r, m['primary'], 'SleeveR', 0, 0, -0.15, 0.056, 0.15, verts=14, bevel=0.012, segments=2))
+    bake_mods(cyl(arm_r, m['marks'], 'CuffR', 0, 0, -0.175, 0.060, 0.032, verts=14, bevel=0.007, segments=1))
+    bake_mods(sphere(arm_r, m['skin'], 'HandR', 0, 0, -0.205, 0.052, segs=10, rings=6))
 
-    # Articulated cocoa trousers + two-tone chunky loafers
+    # Articulated girl knee socks + Mary-Jane strap shoes
     leg_l = add_empty('LegLPivot', parent=body, loc=(-0.09, 0, -0.20))
-    bake_mods(cyl(leg_l, m['pants'], 'LegL', 0, 0, -0.21, 0.072, 0.21, verts=16, bevel=0.018, segments=2))
-    bake_mods(box(leg_l, m['shoes'], 'ShoeL', 0, -0.03, -0.26, 0.128, 0.19, 0.058, bevel=0.020, segments=2))
-    bake_mods(box(leg_l, m['marks'], 'ShoeSoleL', 0, -0.03, -0.28, 0.134, 0.196, 0.022, bevel=0.008, segments=2))
+    bake_mods(cyl(leg_l, m['skin'], 'LegL', 0, 0, -0.14, 0.064, 0.14, verts=12, bevel=0.01, segments=1))
+    bake_mods(cyl(leg_l, m['marks'], 'SockL', 0, 0, -0.23, 0.066, 0.10, verts=12, bevel=0.008, segments=1))
+    bake_mods(box(leg_l, m['shoes'], 'ShoeL', 0, -0.03, -0.26, 0.124, 0.185, 0.054, bevel=0.020, segments=2))
+    bake_mods(box(leg_l, m['marks'], 'ShoeSoleL', 0, -0.03, -0.28, 0.130, 0.192, 0.020, bevel=0.007, segments=1))
 
     leg_r = add_empty('LegRPivot', parent=body, loc=(0.09, 0, -0.20))
-    bake_mods(cyl(leg_r, m['pants'], 'LegR', 0, 0, -0.21, 0.072, 0.21, verts=16, bevel=0.018, segments=2))
-    bake_mods(box(leg_r, m['shoes'], 'ShoeR', 0, -0.03, -0.26, 0.128, 0.19, 0.058, bevel=0.020, segments=2))
-    bake_mods(box(leg_r, m['marks'], 'ShoeSoleR', 0, -0.03, -0.28, 0.134, 0.196, 0.022, bevel=0.008, segments=2))
+    bake_mods(cyl(leg_r, m['skin'], 'LegR', 0, 0, -0.14, 0.064, 0.14, verts=12, bevel=0.01, segments=1))
+    bake_mods(cyl(leg_r, m['marks'], 'SockR', 0, 0, -0.23, 0.066, 0.10, verts=12, bevel=0.008, segments=1))
+    bake_mods(box(leg_r, m['shoes'], 'ShoeR', 0, -0.03, -0.26, 0.124, 0.185, 0.054, bevel=0.020, segments=2))
+    bake_mods(box(leg_r, m['marks'], 'ShoeSoleR', 0, -0.03, -0.28, 0.130, 0.192, 0.020, bevel=0.007, segments=1))
 
     add_empty('Socket_Head', parent=head, loc=(0, 0, 0.305))
     add_empty('Socket_Face', parent=head, loc=(0, -0.285, -0.008))
@@ -1087,6 +1312,14 @@ BUILDERS = {
     'a4.glb': build_wear_a4,
     'a5.glb': build_wear_a5,
     'a6.glb': build_wear_a6,
+    'decor_arch_lamp.glb': build_decor_arch_lamp,
+    'decor_terrarium.glb': build_decor_terrarium,
+    'decor_neon_dna.glb': build_decor_neon_dna,
+    'decor_plush_chair.glb': build_decor_plush_chair,
+    'decor_globe.glb': build_decor_globe,
+    'decor_jelly_tank.glb': build_decor_jelly_tank,
+    'decor_library.glb': build_decor_library,
+    'decor_tea_cart.glb': build_decor_tea_cart,
 }
 
 AO_TARGETS = set(BUILDERS.keys())

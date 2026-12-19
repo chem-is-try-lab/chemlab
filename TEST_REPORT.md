@@ -74,3 +74,21 @@ git revert <commit-sha>
   - `node --test tests/gameplay.test.js tests/server.test.js tests/stage08.test.js`: **13/13 PASS** (`0` failures).
   - Live demo DB `/tmp/chemlab_demo/class.sqlite`: migrated cleanly to `user_version = 7`, `PRAGMA foreign_key_check` = `[]`.
   - Browser audit (`http://127.0.0.1:3100/`, `1440×900` & `1024×768`): `0` console errors, `0` failed requests, `0` `CSRF_INVALID`, `0` `Coins` text, `0` emojis; verified clear bench, cupboard 3D display, live Flame Test & Teacher Esterification rigs, Shop (`Raw Materials`, `Apparatus & Benches`, `Washing Taps`), Daily Basic Practice (`1/5`), Visit (`KW` & `Student 03` pinned with `1 active setup to assist!`), Visitor Log 4-box summary, and iPad `1024×768`.
+
+## All-Girl Wardrobe, Full-Screen Questions, 8 Stylized Decor Items, Complete Previews & Top Smart Hint Bar (2026-12-19)
+- **Blender & Asset Pipeline (Metal GPU M4 Cycles AO)**:
+  - Upgraded `host.glb` to all-girl silhouettes with eyelashes, pleated skirt, white knee socks, Mary-Jane shoes, **6 girl hairstyles** (`bob`, `ponytail`, `bun`, `wavy`, `pigtails`, `braid`), **8 hair colors**, **4 basic lab coat designs** (`classic`, `ribbon`, `cardigan`, `blazer`), and **8 coordinated outfit palettes**.
+  - Built 8 visually distinct stylized decor `.glb` assets: `decor_arch_lamp`, `decor_terrarium`, `decor_neon_dna`, `decor_plush_chair`, `decor_globe`, `decor_jelly_tank`, `decor_library`, `decor_tea_cart` (5 variants each; `config/catalog.json` now **55 items, 12 free**, `beakers_1` `#F6DBAC` preserved).
+  - Rendered **40** `512×512` transparent PNG decor thumbnails (`blender_assets/render_thumbnails.py`) and **10** wardrobe portraits (`6` `hair_*.png` + `4` `coat_*.png` via `blender_assets/render_hair_previews.py`).
+- **Schema (`user_version = 8`) & Gameplay/UI**:
+  - `server/db.js` migration `v8` upserts all 55 catalog items/variants and normalizes legacy `"spiky"` → `"ponytail"` hair styles; `server/services/layout.js` and `server/http.js` validate/pass `hairStyle`, `hairColor`, `coatStyle`, `coatColor`.
+  - `client/src/avatar.js` (`applyAvatarAppearance`) & `client/src/preview.js` update hair styles, hair colors, lab coat silhouettes, and dual-tone outfit palettes live in 3D.
+  - `client/src/drawer.js`, `client/src/styles.css`, and `client/src/study.js`: enabled full-screen focus mode across all 4 quiz/practice/assist drawers with centered `.study-fullscreen-wrap`. Fixed `skillTipBox`, `bar`, `showDone`, and `showExtensionResult` to render inside `.study-fullscreen-wrap`.
+  - `client/src/main.js`: added top Smart Hint strip (`.hint-strip`, clickable action + `Next` cycle button), Shop `Lab Decor` tab, top SVG reagent bottle preview box (`Raw Materials`) showing experiment uses, rich preview boxes (`Themes`/`Skill Cards`), and live rotatable 3D `ShopPreviewStage` preview panels in Decor `Inventory` and `Placed List`.
+  - Fixed `.hint-strip` z-index (`22 → 12`) and `.drawer-backdrop.fullscreen` (`z-index: 40`) so the hint bar stays cleanly behind open drawers and modals.
+- **Verification**:
+  - `npm run build`: PASS (`229ms`, zero errors; `dist/assets/index-CQWVCrVe.css`, `index-CheWuTPy.js`).
+  - `npm test` (`tests/check.js`): PASS (`55` items, `12` free, `beakers_1 = #f6dbac`).
+  - `node --test tests/gameplay.test.js tests/server.test.js tests/stage08.test.js`: **13/13 PASS** (`0` failures — includes all-girl wardrobe save/legacy `spiky → ponytail` normalization and `decor_arch_lamp` purchase).
+  - Live demo DB `/tmp/chemlab_demo/class.sqlite`: migrated cleanly to `user_version = 8`, `PRAGMA foreign_key_check` = `[]`, `catalog_items = 55`, `spiky_left = 0`.
+  - Browser audit (`http://127.0.0.1:3100/`, `1440×900` & `1024×768`): `0` console errors, `0` failed requests, `0` `CSRF_INVALID`, `0` broken images, `0` emojis; verified `.hint-strip` cycling on default lab & hidden behind open drawers, fullscreen Practice at `1440×900` & `1024×768`, Wardrobe auto-save + live 3D `Twin Pigtails` + `Sakura Pink` + `Ribbon Capelet` + `Sakura Blush`, Shop `Lab Decor` (`Stained-Glass Arch Floor Lamp` live preview & swatches), Shop `Raw Materials` (`Universal Indicator` SVG bottle & recipe list), and Decor `Placed List` live 3D preview (`Standard Lab Washing Tap`).

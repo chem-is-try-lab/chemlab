@@ -44,7 +44,7 @@ export async function openStudyDrawer({ drawer, state, refreshUser, showToast, o
     null;
 
   const opts = () => ({
-    cinematic: Boolean(benchEntry),
+    fullscreen: true,
     headerExtra: makeSkipBtn ? makeSkipBtn() : null,
     onExit: () => {
       cinematic?.reset();
@@ -98,9 +98,11 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
       'study',
       'Chemistry Practice',
       (body) => {
+        const bodyWrap = el('div', { class: 'study-fullscreen-wrap' });
+        body.appendChild(bodyWrap);
         if (cur.phase === 'empty') {
-          body.appendChild(buildMascotBanner('main', 0, 'Great job finishing every available main question!'));
-          body.appendChild(
+          bodyWrap.appendChild(buildMascotBanner('main', 0, 'Great job finishing every available main question!'));
+          bodyWrap.appendChild(
             el('div', { class: 'card' }, [
               el('strong', { text: 'All available main questions completed!' }),
               el('p', {
@@ -127,8 +129,8 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
               ? 'Concept Check (solve to retry main)'
               : 'Extension Thinking (bonus mol)';
 
-        body.appendChild(buildProgressBar(cur.phase));
-        body.appendChild(
+        bodyWrap.appendChild(buildProgressBar(cur.phase));
+        bodyWrap.appendChild(
           el('div', { class: 'row' }, [
             el('div', { class: 'row', style: 'gap:6px;' }, [
               el('span', { class: 'badge', text: cur.unit || 'DSE Chemistry' }),
@@ -145,11 +147,11 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
           ])
         );
 
-        body.appendChild(buildMascotBanner(cur.phase, combo));
-        body.appendChild(el('div', { class: 'card' }, [el('strong', { text: cur.stem })]));
+        bodyWrap.appendChild(buildMascotBanner(cur.phase, combo));
+        bodyWrap.appendChild(el('div', { class: 'card' }, [el('strong', { text: cur.stem })]));
 
         if (cur.hint) {
-          body.appendChild(
+          bodyWrap.appendChild(
             el('div', { class: 'card', style: 'background:#fdecd8;' }, [
               el('strong', { text: 'Hint: ' }),
               el('span', { text: cur.hint })
@@ -194,12 +196,12 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
                   })
                 )
               ]);
-              body.appendChild(bar);
+              bodyWrap.appendChild(bar);
             }
-            body.appendChild(skillTipBox);
+            bodyWrap.appendChild(skillTipBox);
           }
 
-          const choicesWrap = el('div', { style: 'display:flex;flex-direction:column;gap:8px;' });
+          const choicesWrap = el('div', { style: 'display:flex;flex-direction:column;gap:10px;' });
           for (const [key, text] of Object.entries(cur.choices || {})) {
             choicesWrap.appendChild(
               el('button', {
@@ -251,15 +253,15 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
               })
             );
           }
-          body.appendChild(choicesWrap);
+          bodyWrap.appendChild(choicesWrap);
         } else if (cur.phase === 'extension') {
           const ta = el('textarea', {
             class: 'textarea',
             maxlength: '600',
             placeholder: 'Write your chemistry explanation (max 600 chars, or submit blank to view the model answer)'
           });
-          body.appendChild(ta);
-          body.appendChild(
+          bodyWrap.appendChild(ta);
+          bodyWrap.appendChild(
             el('div', { class: 'row' }, [
               el('span', { class: 'muted', text: '≥80% = +2 mol · ≥50% = +1 mol' }),
               el('button', {
@@ -294,15 +296,17 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
 
   const showDone = (body, res) => {
     body.innerHTML = '';
-    body.appendChild(buildProgressBar('extension'));
-    body.appendChild(buildMascotBanner('main', state.combo || 1, 'Question Complete! Ready for the next challenge?'));
-    body.appendChild(
+    const wrap = el('div', { class: 'study-fullscreen-wrap' });
+    body.appendChild(wrap);
+    wrap.appendChild(buildProgressBar('extension'));
+    wrap.appendChild(buildMascotBanner('main', state.combo || 1, 'Question Complete! Ready for the next challenge?'));
+    wrap.appendChild(
       el('div', { class: 'card' }, [
         el('strong', { text: 'Question Complete!' }),
         el('p', { text: `Rewards earned: +${res.token || 0} mol, +${res.exp || 0} EXP` })
       ])
     );
-    body.appendChild(
+    wrap.appendChild(
       el('div', { class: 'row' }, [
         el('button', {
           class: 'btn primary',
@@ -319,13 +323,15 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
 
   const showExtensionResult = (body, res) => {
     body.innerHTML = '';
-    body.appendChild(
+    const wrap = el('div', { class: 'study-fullscreen-wrap' });
+    body.appendChild(wrap);
+    wrap.appendChild(
       el('div', { class: 'row' }, [
         el('span', { class: 'badge', text: `Key Points Hit: ${res.percent}%` }),
         el('span', { class: 'badge amber', text: `Extension Bonus +${res.token} mol` })
       ])
     );
-    body.appendChild(
+    wrap.appendChild(
       el('div', { class: 'card' }, [
         el('strong', { text: 'Model Answer' }),
         el('p', { text: res.reference })
@@ -342,8 +348,8 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
         ])
       );
     }
-    body.appendChild(list);
-    body.appendChild(
+    wrap.appendChild(list);
+    wrap.appendChild(
       el('button', {
         class: 'btn primary',
         text: 'Continue to Next Question',
@@ -364,21 +370,23 @@ export async function openVisitChallengeDrawer({
   onCelebration,
   state
 }) {
+  const fsOpts = { fullscreen: true };
   drawer.open('visit_challenge', `${hostName}'s Challenge`, (body) => {
     body.appendChild(el('p', { class: 'muted', text: 'Loading challenge…' }));
-  });
+  }, null, fsOpts);
   try {
     const ch = await api.startVisitChallenge(visitId);
     drawer.open('visit_challenge', `${hostName}'s Challenge`, (body) => {
-      body.appendChild(
+      const wrap = el('div', { class: 'study-fullscreen-wrap' });
+      wrap.appendChild(
         el('div', { class: 'row' }, [
           el('span', { class: 'badge', text: ch.unit || 'Visit Challenge' }),
           el('span', { class: 'badge amber', text: '1 attempt per visit · +3 EXP (up to 3 hosts/day)' })
         ])
       );
-      body.appendChild(el('div', { class: 'card' }, [el('strong', { text: ch.stem })]));
+      wrap.appendChild(el('div', { class: 'card' }, [el('strong', { text: ch.stem })]));
       for (const [key, text] of Object.entries(ch.choices || {})) {
-        body.appendChild(
+        wrap.appendChild(
           el('button', {
             class: 'btn choice-btn',
             text: `${key}. ${text}`,
@@ -392,8 +400,8 @@ export async function openVisitChallengeDrawer({
                 } else {
                   state?.room?.cinematic?.playCurious({ avatar: state?.playerAvatar });
                 }
-                body.innerHTML = '';
-                body.appendChild(
+                wrap.innerHTML = '';
+                wrap.appendChild(
                   el('div', { class: 'card' }, [
                     el('strong', { text: res.correct ? 'Challenge Cleared!' : 'Not quite — try again on your next visit!' }),
                     el('p', {
@@ -412,11 +420,12 @@ export async function openVisitChallengeDrawer({
           })
         );
       }
-    });
+      body.appendChild(wrap);
+    }, null, fsOpts);
   } catch (err) {
     drawer.open('visit_challenge', `${hostName}'s Challenge`, (body) => {
-      body.appendChild(el('p', { text: err.message }));
-    });
+      body.appendChild(el('div', { class: 'study-fullscreen-wrap' }, [el('p', { text: err.message })]));
+    }, null, fsOpts);
   }
 }
 
@@ -424,10 +433,11 @@ export async function openVisitChallengeDrawer({
  * Daily Solo Basic Practice (strictly 5 very basic questions/day, extra EXP only).
  */
 export async function openBasicPracticeDrawer({ drawer, state, refreshUser, showToast, onCelebration }) {
+  const fsOpts = { fullscreen: true };
   const renderLoad = () => {
     drawer.open('basic_practice', 'Daily Basic Practice (5/day)', (body) => {
-      body.appendChild(el('p', { class: 'muted', text: 'Loading basic chemistry question…' }));
-    });
+      body.appendChild(el('div', { class: 'study-fullscreen-wrap' }, [el('p', { class: 'muted', text: 'Loading basic chemistry question…' })]));
+    }, null, fsOpts);
   };
   renderLoad();
 
@@ -436,28 +446,29 @@ export async function openBasicPracticeDrawer({ drawer, state, refreshUser, show
     let hintText = null;
     const renderQ = (cur) => {
       drawer.open('basic_practice', 'Daily Basic Practice', (body) => {
-        body.appendChild(
+        const fsWrap = el('div', { class: 'study-fullscreen-wrap' });
+        fsWrap.appendChild(
           el('div', { class: 'row' }, [
             el('span', { class: 'badge', text: cur.unit || 'Fundamentals' }),
             el('span', { class: 'badge amber', text: `${cur.countToday || 0} / ${cur.dailyCap || 5} solved today · EXP only` })
           ])
         );
-        body.appendChild(
+        fsWrap.appendChild(
           el('div', { class: 'mascot-banner' }, [
             el('span', { class: 'mascot-avatar' }, [svgIcon('flask', 18)]),
             el('span', { text: 'Master Periodic Table, units, and lab basics to earn extra EXP for leveling up!' })
           ])
         );
-        body.appendChild(el('div', { class: 'card' }, [el('strong', { text: cur.stem })]));
+        fsWrap.appendChild(el('div', { class: 'card' }, [el('strong', { text: cur.stem })]));
         if (hintText) {
-          body.appendChild(
+          fsWrap.appendChild(
             el('div', { class: 'card', style: 'background:#fdecd8;' }, [
               el('strong', { text: 'Hint: ' }),
               el('span', { text: hintText })
             ])
           );
         }
-        const wrap = el('div', { style: 'display:flex;flex-direction:column;gap:8px;' });
+        const wrap = el('div', { style: 'display:flex;flex-direction:column;gap:10px;' });
         for (const [key, text] of Object.entries(cur.choices || {})) {
           wrap.appendChild(
             el('button', {
@@ -479,7 +490,8 @@ export async function openBasicPracticeDrawer({ drawer, state, refreshUser, show
                   state?.playerAvatar?.say(`+${res.exp} EXP!`);
                   await refreshUser();
                   drawer.open('basic_practice', 'Daily Basic Practice', (doneBody) => {
-                    doneBody.appendChild(
+                    const dw = el('div', { class: 'study-fullscreen-wrap' });
+                    dw.appendChild(
                       el('div', { class: 'card' }, [
                         el('strong', { text: 'Correct!' }),
                         el('p', {
@@ -492,19 +504,21 @@ export async function openBasicPracticeDrawer({ drawer, state, refreshUser, show
                       ])
                     );
                     if (res.countToday < res.dailyCap) {
-                      doneBody.appendChild(
+                      dw.appendChild(
                         el('button', {
                           class: 'btn primary',
+                          style: 'align-self:flex-start;min-height:46px;padding:10px 24px;',
                           text: 'Next Basic Question',
                           onClick: () => openBasicPracticeDrawer({ drawer, state, refreshUser, showToast, onCelebration })
                         })
                       );
                     } else {
-                      doneBody.appendChild(
+                      dw.appendChild(
                         el('div', { class: 'badge amber', text: 'All 5 basic questions completed for today!' })
                       );
                     }
-                  });
+                    doneBody.appendChild(dw);
+                  }, null, fsOpts);
                 } catch (err) {
                   showToast(err.message);
                 }
@@ -512,19 +526,22 @@ export async function openBasicPracticeDrawer({ drawer, state, refreshUser, show
             })
           );
         }
-        body.appendChild(wrap);
-      });
+        fsWrap.appendChild(wrap);
+        body.appendChild(fsWrap);
+      }, null, fsOpts);
     };
     renderQ(q);
   } catch (err) {
     drawer.open('basic_practice', 'Daily Basic Practice', (body) => {
       body.appendChild(
-        el('div', { class: 'card' }, [
-          el('strong', { text: 'Daily Practice Limit Reached' }),
-          el('p', { class: 'muted', text: err.message })
+        el('div', { class: 'study-fullscreen-wrap' }, [
+          el('div', { class: 'card' }, [
+            el('strong', { text: 'Daily Practice Limit Reached' }),
+            el('p', { class: 'muted', text: err.message })
+          ])
         ])
       );
-    });
+    }, null, fsOpts);
   }
 }
 
@@ -551,7 +568,7 @@ export async function openBenchAssistDrawer({
 
   const title = isTeacherHost ? `Teacher Challenge · ${benchExp.name}` : `Assist ${hostName} · ${benchExp.name}`;
   const drawerOpts = {
-    cinematic: Boolean(benchEntry),
+    fullscreen: true,
     onExit: () => {
       cinematic?.reset();
       cinematic?.dollyBack();
@@ -565,7 +582,9 @@ export async function openBenchAssistDrawer({
   let hintText = null;
   const renderAssist = (cur) => {
     drawer.open('bench_assist', title, (body) => {
-      body.appendChild(
+      const aWrap = el('div', { class: 'study-fullscreen-wrap' });
+      body.appendChild(aWrap);
+      aWrap.appendChild(
         el('div', { class: 'row' }, [
           el('span', { class: 'badge', text: cur.unit || (isTeacherHost ? 'Teacher Challenge' : 'Bench Assist') }),
           el('span', {
@@ -578,16 +597,16 @@ export async function openBenchAssistDrawer({
       );
 
       if (cur.phase === 'main') {
-        body.appendChild(el('div', { class: 'card' }, [el('strong', { text: cur.stem })]));
+        aWrap.appendChild(el('div', { class: 'card' }, [el('strong', { text: cur.stem })]));
         if (hintText) {
-          body.appendChild(
+          aWrap.appendChild(
             el('div', { class: 'card', style: 'background:#fdecd8;' }, [
               el('strong', { text: 'Hint for second thought: ' }),
               el('span', { text: hintText })
             ])
           );
         }
-        const wrap = el('div', { style: 'display:flex;flex-direction:column;gap:8px;' });
+        const wrap = el('div', { style: 'display:flex;flex-direction:column;gap:10px;' });
         for (const [key, text] of Object.entries(cur.choices || {})) {
           wrap.appendChild(
             el('button', {
@@ -638,22 +657,22 @@ export async function openBenchAssistDrawer({
             })
           );
         }
-        body.appendChild(wrap);
+        aWrap.appendChild(wrap);
       } else if (cur.phase === 'extension') {
-        body.appendChild(
+        aWrap.appendChild(
           el('div', { class: 'card', style: 'background:#ecfdf5;' }, [
             el('strong', { text: 'Direct 1st-Try Bonus Unlocked!' }),
             el('p', { class: 'muted', text: `Already earned +${cur.lastMol || 0} mol · +${cur.lastExp || 0} EXP. Complete this thought-sequence question for extra mol!` })
           ])
         );
-        body.appendChild(el('div', { class: 'card' }, [el('strong', { text: cur.stem })]));
+        aWrap.appendChild(el('div', { class: 'card' }, [el('strong', { text: cur.stem })]));
         const ta = el('textarea', {
           class: 'textarea',
           maxlength: '600',
           placeholder: 'Explain the reasoning sequence clearly to earn bonus mol…'
         });
-        body.appendChild(ta);
-        body.appendChild(
+        aWrap.appendChild(ta);
+        aWrap.appendChild(
           el('div', { class: 'row' }, [
             el('span', { class: 'muted', text: isTeacherHost ? 'Up to +8 bonus mol' : 'Up to +4 bonus mol' }),
             el('button', {

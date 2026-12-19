@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { openDatabase } from '../server/db.js';
 import { buildApp } from '../server/main.js';
 import { provisionClassroom } from '../server/scripts/provision.js';
-import { computeLevel } from '../server/services/transactions.js';
+import { computeLevel, creditStudent } from '../server/services/transactions.js';
 import { getMaxBenchesForLevel, EXTRA_BENCH_TIERS, EXPERIMENTS, TAP_WASH_SPECS } from '../config/gameConfig.js';
 
 function parseCookies(res) {
@@ -306,6 +306,56 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
     // Prevent placing 3rd bench at Lv.2
     assert.equal(EXTRA_BENCH_TIERS[1].min_level, 5);
     assert.equal(Boolean(teacherCred), true);
+
+    // 14. All-girl wardrobe (hairStyle, hairColor, coatStyle, coatColor) + legacy spiky -> ponytail
+    const preLab = (await app.inject({ method: 'GET', url: '/api/v1/me/lab', headers: { cookie: s1.cookie } })).json();
+    const saveGirl = await app.inject({
+      method: 'PUT',
+      url: '/api/v1/me/avatar',
+      headers: s1.headers(),
+      payload: {
+        avatar_rev: preLab.avatar_rev ?? 0,
+        avatar: {
+          hairStyle: 'pigtails',
+          hairColor: 'sakura',
+          coatStyle: 'ribbon',
+          coatColor: 'blush_sakura'
+        }
+      }
+    });
+    assert.equal(saveGirl.statusCode, 200);
+    const newRev = saveGirl.json().avatar_rev;
+    const afterGirl = (await app.inject({ method: 'GET', url: '/api/v1/me/lab', headers: { cookie: s1.cookie } })).json();
+    assert.equal(afterGirl.avatar.hairStyle, 'pigtails');
+    assert.equal(afterGirl.avatar.hairColor, 'sakura');
+    assert.equal(afterGirl.avatar.coatStyle, 'ribbon');
+    assert.equal(afterGirl.avatar.coatColor, 'blush_sakura');
+
+    const saveLegacy = await app.inject({
+      method: 'PUT',
+      url: '/api/v1/me/avatar',
+      headers: s1.headers(),
+      payload: {
+        avatar_rev: newRev,
+        avatar: { hairStyle: 'spiky', coatStyle: 'blazer', coatColor: 'sage_botanic' }
+      }
+    });
+    assert.equal(saveLegacy.statusCode, 200);
+    const afterLegacy = (await app.inject({ method: 'GET', url: '/api/v1/me/lab', headers: { cookie: s1.cookie } })).json();
+    assert.equal(afterLegacy.avatar.hairStyle, 'ponytail');
+    assert.equal(afterLegacy.avatar.coatStyle, 'blazer');
+    assert.equal(afterLegacy.avatar.coatColor, 'sage_botanic');
+
+    // 15. Purchase a new stylized Lab Decor item (top up mol first since bench_extra was just bought)
+    creditStudent(db, s1Id, 'test:decor_bonus', 30, 0, nowSec);
+    const buyDecor = await app.inject({
+      method: 'POST',
+      url: '/api/v1/me/purchases',
+      headers: s1.headers(),
+      payload: { item_id: 'decor_arch_lamp', variant_id: 'decor_arch_lamp_1' }
+    });
+    assert.equal(buyDecor.statusCode, 201);
+    assert.equal(buyDecor.json().price, 24);
   } finally {
     await app.close();
     rmSync(dir, { recursive: true, force: true });

@@ -29,7 +29,7 @@ export function openDatabase(dbPath) {
   if (!hasStudents) {
     db.exec(readFileSync(SCHEMA_PATH, 'utf8'));
     seed(db);
-    db.exec('PRAGMA user_version = 7;');
+    db.exec('PRAGMA user_version = 8;');
   } else {
     migrate(db);
   }
@@ -496,5 +496,59 @@ export function migrate(db) {
       throw new Error(`Foreign key check failed after migration v7: ${JSON.stringify(fkIssues.slice(0, 5))}`);
     }
     version = 7;
+  }
+  if (version < 8) {
+    const upsertItem = db.prepare(
+      'INSERT INTO catalog_items(item_id, name, kind, min_level, price, is_free, w, d, height_tier, slot, glb_url) ' +
+      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ' +
+      'ON CONFLICT(item_id) DO UPDATE SET name=excluded.name, kind=excluded.kind, min_level=excluded.min_level, ' +
+      'price=excluded.price, is_free=excluded.is_free, w=excluded.w, d=excluded.d, ' +
+      'height_tier=excluded.height_tier, slot=excluded.slot, glb_url=excluded.glb_url'
+    );
+    const upsertVar = db.prepare(
+      'INSERT INTO item_variants(variant_id, item_id, name, overrides) VALUES (?, ?, ?, ?) ' +
+      'ON CONFLICT(variant_id) DO UPDATE SET name = excluded.name, overrides = excluded.overrides'
+    );
+    db.exec('BEGIN IMMEDIATE;');
+    try {
+      for (const it of catalogItems) {
+        upsertItem.run(
+          it.item_id,
+          it.name,
+          it.kind,
+          it.min_level,
+          it.price,
+          it.is_free ? 1 : 0,
+          it.footprint[0],
+          it.footprint[1],
+          it.heightTier,
+          it.slot ?? null,
+          it.glbUrl ?? null
+        );
+        for (const v of it.variants) {
+          upsertVar.run(v.variant_id, it.item_id, v.name, JSON.stringify(v.variantMaterialOverrides));
+        }
+      }
+      // Migrate legacy spiky hairstyle -> ponytail for all-girl wardrobe
+      const stus = db.prepare('SELECT id, avatar FROM students').all();
+      const updAv = db.prepare('UPDATE students SET avatar = ? WHERE id = ?');
+      for (const s of stus) {
+        try {
+          const av = JSON.parse(s.avatar || '{}');
+          if (av.hairStyle === 'spiky') {
+            av.hairStyle = 'ponytail';
+            updAv.run(JSON.stringify(av), s.id);
+          }
+        } catch {
+          // ignore malformed legacy avatar JSON
+        }
+      }
+      db.exec('PRAGMA user_version = 8;');
+      db.exec('COMMIT;');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
+    version = 8;
   }
 }

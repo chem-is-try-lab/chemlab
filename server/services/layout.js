@@ -7,8 +7,10 @@ export const GRID_SIZE = 10;
 export const ENTRANCE_CELL = [9, 9];
 
 const VALID_AVATAR_SLOTS = new Set(['Head', 'Face', 'Body', 'Back']);
-const VALID_HAIR_STYLES = new Set(['bob', 'spiky', 'bun', 'wavy']);
-const VALID_HAIR_COLORS = new Set(['chestnut', 'espresso', 'honey', 'matcha', 'berry', 'slate']);
+const VALID_HAIR_STYLES = new Set(['bob', 'ponytail', 'bun', 'wavy', 'pigtails', 'braid']);
+const VALID_HAIR_COLORS = new Set(['chestnut', 'espresso', 'honey', 'matcha', 'berry', 'slate', 'sakura', 'lavender']);
+const VALID_COAT_STYLES = new Set(['classic', 'ribbon', 'cardigan', 'blazer']);
+const VALID_COAT_COLORS = new Set(['ivory_mint', 'blush_sakura', 'lavender_mist', 'sky_sailor', 'butter_honey', 'sage_botanic', 'berry_velvet', 'navy_academy']);
 
 export const VALID_STARTER_STYLES = new Set(['classic', 'greenhouse', 'cleanroom', 'apothecary', 'observatory', 'marine']);
 export const VALID_WALL_STYLES = new Set(['cream_plaster', 'mint_tile', 'vintage_brick', 'starry_navy']);
@@ -300,14 +302,27 @@ export function validateAvatarSlots(db, studentId, avatar) {
   for (const [slot, val] of Object.entries(avatar)) {
     if (slot === 'hairStyle') {
       if (val === null) continue;
-      if (!VALID_HAIR_STYLES.has(val)) throw new ApiError(422, 'INVALID_HAIR_STYLE');
-      cleaned.hairStyle = val;
+      const normalized = val === 'spiky' ? 'ponytail' : val;
+      if (!VALID_HAIR_STYLES.has(normalized)) throw new ApiError(422, 'INVALID_HAIR_STYLE');
+      cleaned.hairStyle = normalized;
       continue;
     }
     if (slot === 'hairColor') {
       if (val === null) continue;
       if (!VALID_HAIR_COLORS.has(val)) throw new ApiError(422, 'INVALID_HAIR_COLOR');
       cleaned.hairColor = val;
+      continue;
+    }
+    if (slot === 'coatStyle') {
+      if (val === null) continue;
+      if (!VALID_COAT_STYLES.has(val)) throw new ApiError(422, 'INVALID_COAT_STYLE');
+      cleaned.coatStyle = val;
+      continue;
+    }
+    if (slot === 'coatColor') {
+      if (val === null) continue;
+      if (!VALID_COAT_COLORS.has(val)) throw new ApiError(422, 'INVALID_COAT_COLOR');
+      cleaned.coatColor = val;
       continue;
     }
     if (!VALID_AVATAR_SLOTS.has(slot)) {

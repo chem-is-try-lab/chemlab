@@ -86,7 +86,11 @@ export class DrawerController {
       typeof title === 'string' ? title : title
     ]);
 
-    const card = el('div', { class: 'drawer-card', role: 'dialog', 'aria-label': titleText }, [
+    const card = el('div', {
+      class: `drawer-card ${options.fullscreen ? 'fullscreen' : ''}`,
+      role: 'dialog',
+      'aria-label': titleText
+    }, [
       el('div', { class: 'drawer-head' }, [
         titleEl,
         headActions
@@ -97,7 +101,7 @@ export class DrawerController {
     const backdrop = el(
       'div',
       {
-        class: `drawer-backdrop ${options.cinematic ? 'cinematic' : ''}`,
+        class: `drawer-backdrop ${options.cinematic ? 'cinematic' : ''} ${options.fullscreen ? 'fullscreen' : ''}`,
         onClick: (e) => {
           if (e.target === backdrop) this.close();
         }
