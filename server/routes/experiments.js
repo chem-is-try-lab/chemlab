@@ -725,6 +725,9 @@ export default async function experimentRoutes(fastify) {
 
         if (existing) {
           if (existing.phase === 'done') throw new ApiError(409, 'ALREADY_ASSISTED_SETUP');
+          if (existing.visit_id !== visitId) {
+            db.prepare('UPDATE experiment_assists SET visit_id = ? WHERE id = ?').run(visitId, existing.id);
+          }
           const resolved = resolveAssistQuestion(db, fastify.mcqBank, existing);
           if (!resolved) {
             if (existing.phase === 'main' && fastify.mcqBank?.size > 0) {
@@ -931,10 +934,17 @@ export default async function experimentRoutes(fastify) {
       fastify.db,
       { studentId: auth.user.id, key, method: req.method, path: req.url, body: req.body },
       (db) => {
+        const visit = db.prepare('SELECT id, visitor_id, host_id FROM visit_logs WHERE id = ?').get(visitId);
+        if (!visit) throw new ApiError(404, 'VISIT_NOT_FOUND');
+        if (visit.visitor_id !== auth.user.id) throw new ApiError(403, 'FORBIDDEN');
+
         const assist = db
-          .prepare('SELECT * FROM experiment_assists WHERE id = ? AND visitor_id = ? AND visit_id = ?')
-          .get(assistId, auth.user.id, visitId);
+          .prepare('SELECT * FROM experiment_assists WHERE id = ? AND visitor_id = ? AND host_id = ?')
+          .get(assistId, auth.user.id, visit.host_id);
         if (!assist) throw new ApiError(404, 'ASSIST_NOT_FOUND');
+        if (assist.visit_id !== visitId) {
+          db.prepare('UPDATE experiment_assists SET visit_id = ? WHERE id = ?').run(visitId, assistId);
+        }
         if (assist.rev !== rev) throw new ApiError(409, 'STALE_REV', { rev: assist.rev, phase: assist.phase });
         if (assist.phase !== 'main') throw new ApiError(422, 'INVALID_STAGE');
 
@@ -1031,15 +1041,22 @@ export default async function experimentRoutes(fastify) {
       fastify.db,
       { studentId: auth.user.id, key, method: req.method, path: req.url, body: req.body },
       (db) => {
+        const visit = db.prepare('SELECT id, visitor_id, host_id FROM visit_logs WHERE id = ?').get(visitId);
+        if (!visit) throw new ApiError(404, 'VISIT_NOT_FOUND');
+        if (visit.visitor_id !== auth.user.id) throw new ApiError(403, 'FORBIDDEN');
+
         const assist = db
           .prepare(
             `SELECT ea.*, q.payload
              FROM experiment_assists ea
              JOIN questions_sample q ON q.qid = ea.qid AND q.version = ea.version
-             WHERE ea.id = ? AND ea.visitor_id = ? AND ea.visit_id = ?`
+             WHERE ea.id = ? AND ea.visitor_id = ? AND ea.host_id = ?`
           )
-          .get(assistId, auth.user.id, visitId);
+          .get(assistId, auth.user.id, visit.host_id);
         if (!assist) throw new ApiError(404, 'ASSIST_NOT_FOUND');
+        if (assist.visit_id !== visitId) {
+          db.prepare('UPDATE experiment_assists SET visit_id = ? WHERE id = ?').run(visitId, assistId);
+        }
         if (assist.rev !== rev) throw new ApiError(409, 'STALE_REV', { rev: assist.rev, phase: assist.phase });
         if (assist.phase !== 'extension') throw new ApiError(422, 'INVALID_STAGE');
 

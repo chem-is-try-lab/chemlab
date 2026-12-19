@@ -734,6 +734,28 @@ test('Verified ASTRA 6.3 Chemistry MCQ bank powers Assist in Lab with figures, s
     assert.ok(upgradedRes.json().qid.startsWith('mcq:'), 'Legacy unfinished assist must auto-upgrade to verified mcq:*');
     assert.equal(upgradedRes.json().verified, true);
 
+    // 5b. Revisiting the same host (new visit_logs.id) can resume and submit answer without ASSIST_NOT_FOUND
+    const tVisit2 = (await app.inject({ method: 'POST', url: '/api/v1/visits', headers: s1.headers(), payload: { hostId: teacherId } })).json();
+    assert.notEqual(tVisit2.id, tVisit.id);
+    const resumed2Res = await app.inject({
+      method: 'POST',
+      url: `/api/v1/visits/${tVisit2.id}/assist`,
+      headers: s1.headers(),
+      payload: { benchExpId: tVisit2.lab.experiments[0].id }
+    });
+    assert.equal(resumed2Res.statusCode, 200, resumed2Res.body);
+    const resumed2 = resumed2Res.json();
+    const rec2 = app.mcqBank.getById(resumed2.qid);
+    const wrong2 = Object.keys(resumed2.choices).find((k) => k !== rec2.answer);
+    const ansOnVisit2 = await app.inject({
+      method: 'POST',
+      url: `/api/v1/visits/${tVisit2.id}/assist/${resumed2.id}/answer`,
+      headers: s1.headers(),
+      payload: { rev: resumed2.rev, choice: wrong2 }
+    });
+    assert.equal(ansOnVisit2.statusCode, 200, ansOnVisit2.body);
+    assert.equal(ansOnVisit2.json().correct, false);
+
     // 6. Daily Basic Practice & Owner Challenge continue using simple concept questions (not mcq:)
     const basicRes = (await app.inject({ method: 'POST', url: '/api/v1/practice/basic', headers: s1.headers(), payload: {} })).json();
     assert.ok(!String(basicRes.qid || '').startsWith('mcq:'));
