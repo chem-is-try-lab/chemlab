@@ -4,6 +4,7 @@ import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { seed, items as catalogItems } from './catalog.js';
 import { getPlacementObb, obbIntersects } from '../client/src/pathing.js';
+import { APPARATUS_IDS, STARTER_PACK } from '../config/gameConfig.js';
 
 const SCHEMA_PATH = fileURLToPath(new URL('./schema.sql', import.meta.url));
 
@@ -28,7 +29,7 @@ export function openDatabase(dbPath) {
   if (!hasStudents) {
     db.exec(readFileSync(SCHEMA_PATH, 'utf8'));
     seed(db);
-    db.exec('PRAGMA user_version = 6;');
+    db.exec('PRAGMA user_version = 7;');
   } else {
     migrate(db);
   }
@@ -209,5 +210,291 @@ export function migrate(db) {
       throw err;
     }
     version = 6;
+  }
+  if (version < 7) {
+    // PRAGMA foreign_keys MUST run outside a transaction in SQLite.
+    db.exec('PRAGMA foreign_keys = OFF;');
+    db.exec('BEGIN IMMEDIATE;');
+    try {
+      // Rebuild students with level CHECK(1..20)
+      const stuDef = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='students'").get()?.sql || '';
+      db.exec(`
+        DROP TRIGGER IF EXISTS grant_check;
+        DROP TRIGGER IF EXISTS free_count;
+      `);
+      if (stuDef.includes('BETWEEN 1 AND 10')) {
+        db.exec(`
+          CREATE TABLE students_new(
+            id INTEGER PRIMARY KEY, username TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL,
+            must_change INTEGER NOT NULL DEFAULT 1 CHECK(must_change IN(0,1)),
+            display_name TEXT NOT NULL CHECK(length(display_name) BETWEEN 1 AND 24),
+            role TEXT NOT NULL DEFAULT 'student' CHECK(role IN('student','teacher')),
+            free_items_claimed INTEGER NOT NULL DEFAULT 0 CHECK(free_items_claimed BETWEEN 0 AND 4),
+            level INTEGER NOT NULL DEFAULT 1 CHECK(level BETWEEN 1 AND 20),
+            exp INTEGER NOT NULL DEFAULT 0 CHECK(exp>=0), tokens INTEGER NOT NULL DEFAULT 0 CHECK(tokens>=0),
+            avatar TEXT NOT NULL DEFAULT '{}' CHECK(json_type(avatar)='object'), avatar_rev INTEGER NOT NULL DEFAULT 0
+          ) STRICT;
+          INSERT INTO students_new SELECT id,username,password_hash,must_change,display_name,role,MIN(4,free_items_claimed),level,exp,tokens,avatar,avatar_rev FROM students;
+          DROP TABLE students;
+          ALTER TABLE students_new RENAME TO students;
+          CREATE UNIQUE INDEX teacher_only ON students(role) WHERE role='teacher';
+        `);
+      }
+
+      // Rebuild catalog_items with min_level CHECK(1..20)
+      const catDef = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='catalog_items'").get()?.sql || '';
+      if (catDef.includes('BETWEEN 1 AND 10')) {
+        db.exec(`
+          CREATE TABLE catalog_items_new(
+            item_id TEXT PRIMARY KEY,name TEXT NOT NULL,kind TEXT NOT NULL CHECK(kind IN('starter','furniture','wear','theme','skill')),
+            min_level INTEGER NOT NULL CHECK(min_level BETWEEN 1 AND 20),price INTEGER NOT NULL CHECK(price>=0),
+            is_free INTEGER NOT NULL CHECK(is_free IN(0,1)), w INTEGER NOT NULL CHECK(w BETWEEN 1 AND 8),
+            d INTEGER NOT NULL CHECK(d BETWEEN 1 AND 8),height_tier TEXT NOT NULL CHECK(height_tier IN('L','M','H')),
+            slot TEXT,glb_url TEXT, CHECK((price>0 AND is_free=0 AND kind!='starter') OR
+            (price=0 AND ((kind='starter' AND is_free=0) OR (kind='furniture' AND is_free=1))))
+          ) STRICT;
+          INSERT INTO catalog_items_new SELECT item_id,name,kind,min_level,price,is_free,w,d,height_tier,slot,glb_url FROM catalog_items;
+          DROP TABLE catalog_items;
+          ALTER TABLE catalog_items_new RENAME TO catalog_items;
+        `);
+      }
+
+      // Recreate inventory triggers now that both students & catalog_items are rebuilt
+      db.exec(`
+        CREATE TRIGGER grant_check BEFORE INSERT ON inventory BEGIN
+          SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM catalog_items c WHERE c.item_id=NEW.item_id AND
+          ((NEW.source='free' AND c.is_free=1) OR (NEW.source='seed' AND c.kind='starter') OR
+          (NEW.source='buy' AND c.price>0) OR (NEW.source='gift' AND c.kind='skill')))
+          THEN RAISE(ABORT,'SOURCE') END;
+          SELECT CASE WHEN NEW.source='free' AND (SELECT free_items_claimed FROM students WHERE id=NEW.student_id)>=4
+          THEN RAISE(ABORT,'FREE_LIMIT') END;
+        END;
+        CREATE TRIGGER free_count AFTER INSERT ON inventory WHEN NEW.source='free' BEGIN
+          UPDATE students SET free_items_claimed=free_items_claimed+1 WHERE id=NEW.student_id;
+        END;
+      `);
+
+      // Rebuild questions_sample with expanded pools ('main','visit','basic','teacher')
+      const qDef = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='questions_sample'").get()?.sql || '';
+      if (!qDef.includes("'basic'")) {
+        db.exec(`
+          CREATE TABLE questions_sample_new(
+            qid TEXT NOT NULL,version INTEGER NOT NULL,unit TEXT NOT NULL,
+            pool TEXT NOT NULL CHECK(pool IN('main','visit','basic','teacher')),
+            payload TEXT NOT NULL CHECK(json_type(payload)='object'),PRIMARY KEY(qid,version)
+          ) STRICT;
+          INSERT INTO questions_sample_new SELECT qid,version,unit,pool,payload FROM questions_sample;
+          DROP TABLE questions_sample;
+          ALTER TABLE questions_sample_new RENAME TO questions_sample;
+        `);
+      }
+
+      // Expand daily_logs columns
+      const dailyCols = db.prepare('PRAGMA table_info(daily_logs)').all().map((c) => c.name);
+      if (!dailyCols.includes('basic_count')) {
+        db.exec('ALTER TABLE daily_logs ADD COLUMN basic_count INTEGER NOT NULL DEFAULT 0;');
+      }
+      if (!dailyCols.includes('classmate_visits')) {
+        db.exec('ALTER TABLE daily_logs ADD COLUMN classmate_visits INTEGER NOT NULL DEFAULT 0;');
+      }
+      if (!dailyCols.includes('teacher_visited')) {
+        db.exec('ALTER TABLE daily_logs ADD COLUMN teacher_visited INTEGER NOT NULL DEFAULT 0;');
+      }
+
+      // New gameplay tables
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS student_materials(
+          student_id INTEGER NOT NULL REFERENCES students,
+          material_id TEXT NOT NULL,
+          qty INTEGER NOT NULL DEFAULT 0 CHECK(qty>=0),
+          PRIMARY KEY(student_id,material_id)
+        ) STRICT;
+        CREATE TABLE IF NOT EXISTS student_apparatus(
+          id INTEGER PRIMARY KEY,
+          student_id INTEGER NOT NULL REFERENCES students,
+          item_id TEXT NOT NULL,
+          state TEXT NOT NULL DEFAULT 'clean' CHECK(state IN('clean','in_use','dirty','washing')),
+          bench_exp_id INTEGER,
+          wash_started_at INTEGER,
+          wash_ready_at INTEGER,
+          inv_id INTEGER
+        ) STRICT;
+        CREATE INDEX IF NOT EXISTS stu_app_idx ON student_apparatus(student_id,item_id,state);
+        CREATE TABLE IF NOT EXISTS bench_experiments(
+          id INTEGER PRIMARY KEY,
+          student_id INTEGER NOT NULL REFERENCES students,
+          bench_inv_id INTEGER NOT NULL REFERENCES inventory,
+          exp_id TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'running' CHECK(status IN('running','collected')),
+          started_at INTEGER NOT NULL,
+          ready_at INTEGER NOT NULL,
+          collected_at INTEGER,
+          assist_count INTEGER NOT NULL DEFAULT 0,
+          base_mol INTEGER NOT NULL,
+          base_exp INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX IF NOT EXISTS bench_exp_active ON bench_experiments(student_id,status);
+        CREATE TABLE IF NOT EXISTS experiment_assists(
+          id INTEGER PRIMARY KEY,
+          bench_exp_id INTEGER NOT NULL REFERENCES bench_experiments,
+          host_id INTEGER NOT NULL REFERENCES students,
+          visitor_id INTEGER NOT NULL REFERENCES students,
+          visit_id INTEGER REFERENCES visit_logs,
+          qid TEXT NOT NULL,
+          version INTEGER NOT NULL,
+          is_teacher_host INTEGER NOT NULL DEFAULT 0,
+          phase TEXT NOT NULL DEFAULT 'main' CHECK(phase IN('main','extension','done')),
+          trials INTEGER NOT NULL DEFAULT 0,
+          rev INTEGER NOT NULL DEFAULT 0,
+          visitor_mol INTEGER NOT NULL DEFAULT 0,
+          visitor_exp INTEGER NOT NULL DEFAULT 0,
+          ext_mol INTEGER NOT NULL DEFAULT 0,
+          started_at INTEGER NOT NULL,
+          solved_at INTEGER,
+          UNIQUE(bench_exp_id,visitor_id)
+        ) STRICT;
+        CREATE TABLE IF NOT EXISTS basic_practice_runs(
+          id INTEGER PRIMARY KEY,
+          student_id INTEGER NOT NULL REFERENCES students,
+          day TEXT NOT NULL,
+          qid TEXT NOT NULL,
+          version INTEGER NOT NULL,
+          trials INTEGER NOT NULL DEFAULT 0,
+          solved INTEGER NOT NULL DEFAULT 0,
+          exp_awarded INTEGER NOT NULL DEFAULT 0,
+          created_at INTEGER NOT NULL,
+          solved_at INTEGER
+        ) STRICT;
+        CREATE INDEX IF NOT EXISTS basic_prac_day ON basic_practice_runs(student_id,day);
+      `);
+
+      // Upsert catalog items & variants
+      const upsertItem = db.prepare(
+        'INSERT INTO catalog_items(item_id, name, kind, min_level, price, is_free, w, d, height_tier, slot, glb_url) ' +
+        'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ' +
+        'ON CONFLICT(item_id) DO UPDATE SET name=excluded.name, kind=excluded.kind, min_level=excluded.min_level, ' +
+        'price=excluded.price, is_free=excluded.is_free, w=excluded.w, d=excluded.d, ' +
+        'height_tier=excluded.height_tier, slot=excluded.slot, glb_url=excluded.glb_url'
+      );
+      const upsertVar = db.prepare(
+        'INSERT INTO item_variants(variant_id, item_id, name, overrides) VALUES (?, ?, ?, ?) ' +
+        'ON CONFLICT(variant_id) DO UPDATE SET name = excluded.name, overrides = excluded.overrides'
+      );
+      for (const it of catalogItems) {
+        upsertItem.run(
+          it.item_id,
+          it.name,
+          it.kind,
+          it.min_level,
+          it.price,
+          it.is_free ? 1 : 0,
+          it.footprint[0],
+          it.footprint[1],
+          it.heightTier,
+          it.slot ?? null,
+          it.glbUrl ?? null
+        );
+        for (const v of it.variants) {
+          upsertVar.run(v.variant_id, it.item_id, v.name, JSON.stringify(v.variantMaterialOverrides));
+        }
+      }
+
+      // Backfill cupboard, starter pack apparatus & materials for existing students
+      const now = Math.floor(Date.now() / 1000);
+      const findCup = db.prepare("SELECT id FROM inventory WHERE student_id = ? AND item_id = 'cupboard' LIMIT 1");
+      const insCup = db.prepare("INSERT INTO inventory(student_id, item_id, variant_id, source, acquired_at) VALUES(?, 'cupboard', 'cupboard_1', 'seed', ?)");
+      const updLayout = db.prepare('UPDATE lab_layouts SET placements = ?, updated_at = ? WHERE student_id = ?');
+      const countApp = db.prepare('SELECT COUNT(*) AS n FROM student_apparatus WHERE student_id = ? AND item_id = ?');
+      const insApp = db.prepare("INSERT INTO student_apparatus(student_id, item_id, state, inv_id) VALUES(?, ?, 'clean', ?)");
+      const countMat = db.prepare('SELECT COUNT(*) AS n FROM student_materials WHERE student_id = ?');
+      const insMat = db.prepare('INSERT OR IGNORE INTO student_materials(student_id, material_id, qty) VALUES(?, ?, ?)');
+      const cupCandidates = [
+        [0.85, 0.30, 0, 2, 1],
+        [4.0, 0.30, 0, 2, 1],
+        [6.8, 0.35, 0, 2, 1],
+        [0.30, 3.4, 90, 1, 2],
+        [0.30, 5.4, 90, 1, 2],
+        [8.55, 3.4, 270, 1, 2]
+      ];
+      const appSet = new Set(APPARATUS_IDS);
+
+      const students = db.prepare('SELECT id FROM students').all();
+      for (const stu of students) {
+        let cupInv = findCup.get(stu.id);
+        if (!cupInv) {
+          const r = insCup.run(stu.id, now);
+          cupInv = { id: Number(r.lastInsertRowid) };
+        }
+        const layout = db.prepare('SELECT placements FROM lab_layouts WHERE student_id = ?').get(stu.id);
+        if (layout) {
+          const placements = JSON.parse(layout.placements || '[]');
+          const hasCup = placements.some((p) => p.id === cupInv.id || p.item_id === 'cupboard');
+          if (!hasCup) {
+            const floorObbs = placements
+              .filter((p) => !p.layer || p.layer === 'floor')
+              .map((p) => getPlacementObb(p));
+            let chosen = cupCandidates[0];
+            for (const cand of cupCandidates) {
+              const obb = getPlacementObb({ x: cand[0], z: cand[1], w: cand[3], d: cand[4], rotation: cand[2] });
+              if (!floorObbs.some((ex) => obbIntersects(obb, ex))) {
+                chosen = cand;
+                break;
+              }
+            }
+            placements.push({
+              id: cupInv.id,
+              item_id: 'cupboard',
+              variant_id: 'cupboard_1',
+              x: chosen[0],
+              z: chosen[1],
+              rotation: chosen[2],
+              w: chosen[3],
+              d: chosen[4]
+            });
+            updLayout.run(JSON.stringify(placements), now, stu.id);
+          }
+        }
+
+        // Starter pack apparatus
+        for (const itemId of STARTER_PACK.apparatus) {
+          if (countApp.get(stu.id, itemId).n === 0) {
+            insApp.run(stu.id, itemId, null);
+          }
+        }
+        // Sync any already-owned apparatus in inventory
+        const ownedInv = db.prepare('SELECT id, item_id FROM inventory WHERE student_id = ? AND used_at IS NULL').all(stu.id);
+        for (const row of ownedInv) {
+          if (!appSet.has(row.item_id)) continue;
+          const already = db.prepare('SELECT 1 FROM student_apparatus WHERE student_id = ? AND inv_id = ?').get(stu.id, row.id);
+          if (!already) {
+            const anyNull = db.prepare('SELECT id FROM student_apparatus WHERE student_id = ? AND item_id = ? AND inv_id IS NULL LIMIT 1').get(stu.id, row.item_id);
+            if (anyNull) {
+              db.prepare('UPDATE student_apparatus SET inv_id = ? WHERE id = ?').run(row.id, anyNull.id);
+            } else {
+              insApp.run(stu.id, row.item_id, row.id);
+            }
+          }
+        }
+        // Starter pack materials (only if student has no material records yet)
+        if (countMat.get(stu.id).n === 0) {
+          for (const [matId, qty] of Object.entries(STARTER_PACK.materials)) {
+            insMat.run(stu.id, matId, qty);
+          }
+        }
+      }
+
+      db.exec('PRAGMA user_version = 7;');
+      db.exec('COMMIT;');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      db.exec('PRAGMA foreign_keys = ON;');
+      throw err;
+    }
+    db.exec('PRAGMA foreign_keys = ON;');
+    const fkIssues = db.prepare('PRAGMA foreign_key_check').all();
+    if (fkIssues.length > 0) {
+      throw new Error(`Foreign key check failed after migration v7: ${JSON.stringify(fkIssues.slice(0, 5))}`);
+    }
+    version = 7;
   }
 }

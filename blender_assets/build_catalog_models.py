@@ -139,7 +139,7 @@ def export_glb(filename, with_anims=False):
     )
 
 
-def build_bench(m):  # Handcrafted ACNH diorama lab bench 2x1 M (<= 8k tris)
+def build_bench(m):  # Handcrafted clear-top ACNH diorama lab bench 2x1 M (<= 8k tris)
     p = add_empty('Bench')
     # Smoothly rounded wooden legs + warm satin brass foot caps + crossbars
     for sx in (-0.80, 0.80):
@@ -148,44 +148,155 @@ def build_bench(m):  # Handcrafted ACNH diorama lab bench 2x1 M (<= 8k tris)
             box(p, m['accent'], 'Leg', sx, sy, 0.036, 0.098, 0.098, 0.674, bevel=0.024, segments=2)
         box(p, m['accent'], 'SideRail', sx, 0.0, 0.14, 0.056, 0.64, 0.056, bevel=0.014, segments=2)
     box(p, m['accent'], 'BackCrossbar', 0, 0.30, 0.14, 1.58, 0.056, 0.056, bevel=0.014, segments=2)
-    # Cozy paneled under-bench drawer cabinet with brass handle
-    box(p, m['primary'], 'DrawerBox', -0.45, -0.02, 0.48, 0.68, 0.72, 0.23, bevel=0.024, segments=3)
-    box(p, m['accent'], 'DrawerFace', -0.45, -0.38, 0.52, 0.58, 0.034, 0.15, bevel=0.012, segments=2)
-    box(p, m['brass'], 'DrawerHandle', -0.45, -0.41, 0.59, 0.22, 0.028, 0.028, bevel=0.008, segments=2)
-    # Thick chunky beveled tabletop + warm oak rear reagent riser
-    box(p, m['primary'], 'Tabletop', 0, 0, 0.71, 1.94, 0.94, 0.09, bevel=0.032, segments=3)
-    box(p, m['accent'], 'RiserBack', 0, 0.36, 0.80, 1.82, 0.14, 0.10, bevel=0.020, segments=2)
-    # Warm tray + glowing amber conical flask + mini titration burette stand + glowing mint round-bottom flask
-    box(p, m['accent'], 'Tray', -0.48, -0.06, 0.80, 0.56, 0.38, 0.026, bevel=0.012, segments=2)
-    cone(p, m['glass'], 'ConicalFlask', -0.60, -0.06, 0.826, 0.105, 0.032, 0.18, verts=16)
-    cyl(p, m['liquid'], 'ConicalLiq', -0.60, -0.06, 0.832, 0.088, 0.075, verts=16, bevel=0)
-    cyl(p, m['brass'], 'BuretteRod', -0.60, 0.10, 0.826, 0.014, 0.62, verts=10, bevel=0.003, segments=2)
-    box(p, m['accent'], 'BuretteClamp', -0.60, 0.02, 1.30, 0.045, 0.18, 0.028, bevel=0.006, segments=2)
-    cyl(p, m['glass'], 'BuretteTube', -0.60, -0.06, 1.12, 0.017, 0.34, verts=12, open_ends=True)
-    cyl(p, m['liq_sky'], 'BuretteLiq', -0.60, -0.06, 1.14, 0.012, 0.22, verts=10, bevel=0)
-    cone(p, m['glass'], 'BuretteTip', -0.60, -0.06, 1.075, 0.004, 0.016, 0.045, verts=10)
-    sphere(p, m['glass'], 'RoundFlask', -0.37, -0.03, 0.90, 0.078, segs=12, rings=8)
-    cyl(p, m['glass'], 'RoundNeck', -0.37, -0.03, 0.96, 0.024, 0.10, verts=12, open_ends=True)
-    cyl(p, m['liq_mint'], 'RoundLiq', -0.37, -0.03, 0.845, 0.062, 0.068, verts=12, bevel=0)
-    # Mini 3-tube wooden reagent rack with multi-color glowing reagents (sky, coral, mint)
-    box(p, m['accent'], 'MiniRackBase', -0.24, 0.18, 0.80, 0.32, 0.12, 0.028, bevel=0.01, segments=2)
-    for tx, lmat in ((-0.33, m['liq_sky']), (-0.24, m['liq_coral']), (-0.15, m['liq_mint'])):
-        cyl(p, m['glass'], 'MiniTube', tx, 0.18, 0.828, 0.022, 0.16, verts=10, open_ends=True)
-        cyl(p, lmat, 'MiniLiq', tx, 0.18, 0.833, 0.018, 0.10, verts=10, bevel=0)
-    # Cozy tiny terracotta desk succulent on front-left corner
-    cyl(p, m['terracotta'], 'DeskPot', -0.78, -0.28, 0.80, 0.062, 0.085, verts=12, bevel=0.008, segments=2)
-    sphere(p, m['plant'], 'DeskSucculentC', -0.78, -0.28, 0.91, 0.048, scale=(1.0, 1.0, 0.72), segs=10, rings=6)
-    sphere(p, m['plant'], 'DeskSucculentL', -0.82, -0.26, 0.90, 0.038, segs=10, rings=6)
-    # Alcohol lamp / Bunsen burner + brass collar + heat mat + live colorable Flame mesh
-    box(p, m['marks'], 'HeatMat', 0.50, -0.05, 0.80, 0.34, 0.34, 0.018, bevel=0.008, segments=2)
-    cyl(p, m['accent'], 'BurnerBase', 0.50, -0.05, 0.818, 0.098, 0.03, verts=16, bevel=0.008, segments=2)
-    cyl(p, m['brass'], 'BurnerCollar', 0.50, -0.05, 0.848, 0.038, 0.04, verts=14, bevel=0)
-    cyl(p, m['brass'], 'BurnerTube', 0.50, -0.05, 0.884, 0.026, 0.12, verts=14, bevel=0)
-    cone(p, m['liquid'], 'Flame', 0.50, -0.05, 1.004, 0.044, 0.005, 0.115, verts=14)
-    # Open notebook + coral pen
-    box(p, m['accent'], 'NotebookCover', 0.06, -0.12, 0.80, 0.34, 0.25, 0.018, bevel=0.008, rot=(0, 0, 0.10), segments=2)
-    box(p, m['marks'], 'NotebookPages', 0.06, -0.12, 0.818, 0.31, 0.22, 0.015, bevel=0.006, rot=(0, 0, 0.10), segments=2)
-    cyl(p, m['liq_coral'], 'LabPen', 0.23, -0.18, 0.815, 0.011, 0.18, verts=10, bevel=0, rot=(math.pi / 2, 0, 0.35))
+    # Cozy paneled under-bench double drawer cabinet with satin brass bar handles
+    box(p, m['primary'], 'DrawerBoxL', -0.42, -0.02, 0.48, 0.68, 0.72, 0.23, bevel=0.024, segments=3)
+    box(p, m['accent'], 'DrawerFaceL', -0.42, -0.38, 0.52, 0.58, 0.034, 0.15, bevel=0.012, segments=2)
+    box(p, m['brass'], 'DrawerHandleL', -0.42, -0.41, 0.59, 0.22, 0.028, 0.028, bevel=0.008, segments=2)
+    box(p, m['primary'], 'DrawerBoxR', 0.42, -0.02, 0.48, 0.68, 0.72, 0.23, bevel=0.024, segments=3)
+    box(p, m['accent'], 'DrawerFaceR', 0.42, -0.38, 0.52, 0.58, 0.034, 0.15, bevel=0.012, segments=2)
+    box(p, m['brass'], 'DrawerHandleR', 0.42, -0.41, 0.59, 0.22, 0.028, 0.028, bevel=0.008, segments=2)
+    # Front apron recessed brass bezel & subtle status gem pip (keeps mat_liquid slot active)
+    box(p, m['brass'], 'StatusBezel', 0.0, -0.39, 0.625, 0.095, 0.022, 0.052, bevel=0.006, segments=2)
+    cyl(p, m['liquid'], 'StatusGem', 0.0, -0.405, 0.651, 0.018, 0.016, verts=14, rot=(math.pi / 2, 0, 0), bevel=0.004, segments=2)
+    # Thick chunky beveled tabletop (CLEAR TOP for live on-bench experiments, top surface z = 0.80)
+    box(p, m['primary'], 'Tabletop', 0, 0, 0.71, 1.94, 0.94, 0.09, bevel=0.030, segments=3)
+    # Flush inlaid chemical-resistant work mat (recessed visually, top z = 0.801)
+    box(p, m['accent'], 'WorkMat', 0, -0.02, 0.793, 1.66, 0.70, 0.008, bevel=0.003, segments=2)
+    # Low beveled rear lip rail so placed apparatus never slide off the back edge
+    box(p, m['accent'], 'RearLip', 0, 0.415, 0.80, 1.84, 0.055, 0.042, bevel=0.012, segments=2)
+    for sx in (-0.82, 0.82):
+        cyl(p, m['brass'], 'RailCap', sx, 0.415, 0.818, 0.022, 0.032, verts=12, bevel=0.004, segments=2)
+
+
+def build_bench_extra(m):  # Expandable clear-top experiment bench 2x1 M with dual brass utility turrets
+    p = add_empty('BenchExtra')
+    for sx in (-0.80, 0.80):
+        for sy in (-0.33, 0.33):
+            cyl(p, m['brass'], 'FootCap', sx, sy, 0.0, 0.064, 0.042, verts=16, bevel=0.008, segments=2)
+            box(p, m['accent'], 'Leg', sx, sy, 0.042, 0.094, 0.094, 0.668, bevel=0.022, segments=2)
+        box(p, m['accent'], 'SideBar', sx, 0.0, 0.16, 0.052, 0.64, 0.052, bevel=0.012, segments=2)
+    box(p, m['accent'], 'LowerShelf', 0, 0.0, 0.19, 1.56, 0.58, 0.042, bevel=0.012, segments=2)
+    # Sleek center utility drawer + brass pull
+    box(p, m['primary'], 'ApronFrame', 0, -0.02, 0.50, 1.48, 0.72, 0.21, bevel=0.022, segments=3)
+    for dx in (-0.38, 0.38):
+        box(p, m['accent'], 'DrawerPanel', dx, -0.38, 0.535, 0.62, 0.032, 0.135, bevel=0.010, segments=2)
+        box(p, m['brass'], 'DrawerPull', dx, -0.405, 0.60, 0.20, 0.026, 0.026, bevel=0.008, segments=2)
+    box(p, m['brass'], 'BadgeFrame', 0, -0.39, 0.635, 0.082, 0.022, 0.046, bevel=0.005, segments=2)
+    cyl(p, m['liquid'], 'BadgeIndicator', 0, -0.404, 0.658, 0.017, 0.014, verts=14, rot=(math.pi / 2, 0, 0), bevel=0.003, segments=2)
+    # Clear beveled tabletop (top z = 0.80)
+    box(p, m['primary'], 'Tabletop', 0, 0, 0.71, 1.94, 0.94, 0.09, bevel=0.028, segments=3)
+    box(p, m['accent'], 'SlateInlay', 0, -0.02, 0.793, 1.68, 0.70, 0.008, bevel=0.003, segments=2)
+    # Rear brass gas/power utility rail + tiny corner turrets (keep center open for setups)
+    box(p, m['accent'], 'RearRiser', 0, 0.415, 0.80, 1.84, 0.06, 0.048, bevel=0.012, segments=2)
+    for sx in (-0.78, 0.78):
+        cyl(p, m['brass'], 'TurretBase', sx, 0.41, 0.848, 0.042, 0.075, verts=16, bevel=0.008, segments=2)
+        sphere(p, m['brass'], 'TurretCap', sx, 0.41, 0.935, 0.036, segs=12, rings=8)
+        cyl(p, m['brass'], 'ValveKnob', sx + (0.048 if sx < 0 else -0.048), 0.37, 0.89, 0.018, 0.04, verts=12, rot=(math.pi / 2, 0, 0), bevel=0.004, segments=2)
+
+
+def build_cupboard(m):  # Handcrafted tall open-front Apparatus & Chemical Cupboard 2x1 H (3 open shelves)
+    p = add_empty('Cupboard')
+    # Solid plinth base with beveled skirt
+    box(p, m['accent'], 'BasePlinth', 0, 0, 0.0, 1.88, 0.62, 0.085, bevel=0.018, segments=2)
+    # Lower paneled wooden storage cabinet (z = 0.085..0.70)
+    box(p, m['primary'], 'LowerBody', 0, 0.01, 0.085, 1.84, 0.58, 0.615, bevel=0.022, segments=3)
+    for dx in (-0.43, 0.43):
+        box(p, m['accent'], 'DoorFrame', dx, -0.285, 0.145, 0.80, 0.030, 0.49, bevel=0.012, segments=2)
+        box(p, m['primary'], 'DoorInset', dx, -0.295, 0.195, 0.66, 0.022, 0.39, bevel=0.008, segments=2)
+    for hx in (-0.09, 0.09):
+        cyl(p, m['brass'], 'DoorKnob', hx, -0.325, 0.42, 0.024, 0.036, verts=14, rot=(math.pi / 2, 0, 0), bevel=0.005, segments=2)
+    # Lower counter ledge (top of shelf 0 = z 0.74)
+    box(p, m['accent'], 'CounterLedge', 0, -0.01, 0.70, 1.92, 0.64, 0.042, bevel=0.012, segments=2)
+    # Solid rear backplate + chamfered vertical side cheeks (leaves front wide open for owned 3D apparatus!)
+    box(p, m['primary'], 'BackPanel', 0, 0.275, 0.74, 1.82, 0.055, 1.30, bevel=0.012, segments=2)
+    for sx in (-0.88, 0.88):
+        box(p, m['primary'], 'SideCheek', sx, 0.02, 0.74, 0.065, 0.54, 1.30, bevel=0.016, segments=2)
+        # Slim beveled glass front-side viewing pilaster
+        box(p, m['glass'], 'SideGlassStrip', sx, -0.235, 0.77, 0.022, 0.045, 1.24, bevel=0.004, segments=1)
+        box(p, m['brass'], 'FrontTrim', sx, -0.258, 0.74, 0.036, 0.028, 1.30, bevel=0.006, segments=2)
+    # 3 spacious open display shelves (top surfaces at z = 0.74, 1.17, 1.60)
+    for sz in (1.135, 1.565):
+        box(p, m['accent'], 'ShelfBoard', 0, 0.02, sz, 1.72, 0.48, 0.035, bevel=0.010, segments=2)
+        box(p, m['brass'], 'ShelfLip', 0, -0.222, sz + 0.008, 1.72, 0.018, 0.022, bevel=0.004, segments=2)
+    # Subtle rear recessed glass reagent divider trim & glowing indicator strip on crown
+    box(p, m['accent'], 'CrownHeader', 0, 0.0, 2.02, 1.92, 0.62, 0.062, bevel=0.018, segments=3)
+    box(p, m['brass'], 'CrownTrim', 0, -0.295, 2.045, 1.76, 0.022, 0.026, bevel=0.006, segments=2)
+    # Small brass emblem plate with subtle mat_liquid inlay on header center
+    box(p, m['brass'], 'HeaderPlaque', 0, -0.305, 2.036, 0.34, 0.020, 0.038, bevel=0.006, segments=2)
+    box(p, m['liquid'], 'HeaderInlay', 0, -0.316, 2.046, 0.24, 0.010, 0.016, bevel=0.003, segments=1)
+
+
+def build_filter_set(m):  # Glass Funnel & Filter Stand apparatus 1x1 L
+    p = add_empty('FilterSet')
+    box(p, m['primary'], 'StandBase', 0, 0, 0.0, 0.62, 0.48, 0.046, bevel=0.015, segments=3)
+    box(p, m['accent'], 'BasePad', 0.08, -0.02, 0.044, 0.34, 0.32, 0.014, bevel=0.005, segments=2)
+    # Brass retort rod + bosshead + ring clamp
+    cyl(p, m['brass'], 'RetortBaseNut', -0.18, 0.08, 0.046, 0.045, 0.032, verts=16, bevel=0.006, segments=2)
+    cyl(p, m['brass'], 'RetortRod', -0.18, 0.08, 0.075, 0.017, 0.66, verts=14, bevel=0.004, segments=2)
+    box(p, m['accent'], 'BossHead', -0.18, 0.08, 0.44, 0.068, 0.062, 0.056, bevel=0.010, segments=2)
+    box(p, m['brass'], 'ClampArm', -0.04, 0.03, 0.455, 0.28, 0.024, 0.022, bevel=0.005, segments=2)
+    torus(p, m['brass'], 'FunnelRing', 0.09, -0.02, 0.466, 0.095, 0.011)
+    # Glass funnel + pleated filter paper cone + stem
+    cone(p, m['glass'], 'FunnelCone', 0.09, -0.02, 0.415, 0.018, 0.125, 0.175, verts=26)
+    torus(p, m['glass'], 'FunnelRim', 0.09, -0.02, 0.59, 0.126, 0.009)
+    cone(p, m['marks'], 'FilterPaper', 0.09, -0.02, 0.435, 0.014, 0.112, 0.165, verts=20)
+    cyl(p, m['glass'], 'FunnelStem', 0.09, -0.02, 0.28, 0.015, 0.145, verts=14, open_ends=True)
+    # Receiving beaker underneath with glowing clear filtrate
+    cyl(p, m['glass'], 'ReceiverBeaker', 0.09, -0.02, 0.058, 0.115, 0.24, verts=26, open_ends=True)
+    torus(p, m['glass'], 'ReceiverLip', 0.09, -0.02, 0.298, 0.118, 0.009)
+    cyl(p, m['liquid'], 'FiltrateLiq', 0.09, -0.02, 0.068, 0.102, 0.11, verts=24)
+    # Glass stirring rod resting diagonally against rim
+    cyl(p, m['marks'], 'StirRod', 0.21, -0.06, 0.44, 0.009, 0.34, verts=10, rot=(0.14, 0.34, 0))
+
+
+def build_electro_cell(m):  # Electrolysis & Galvanic Cell with DC Power Unit 1x1 L
+    p = add_empty('ElectroCell')
+    box(p, m['primary'], 'TrayPlinth', 0, 0, 0.0, 0.78, 0.58, 0.045, bevel=0.015, segments=3)
+    # Compact DC power supply block on left with brass dial & glowing terminal lamps
+    box(p, m['accent'], 'PowerBox', -0.22, 0.04, 0.045, 0.28, 0.34, 0.26, bevel=0.018, segments=3)
+    box(p, m['marks'], 'PowerFace', -0.22, -0.132, 0.08, 0.22, 0.018, 0.19, bevel=0.006, segments=2)
+    cyl(p, m['brass'], 'VoltageDial', -0.26, -0.148, 0.18, 0.042, 0.024, verts=18, rot=(math.pi / 2, 0, 0), bevel=0.005, segments=2)
+    cyl(p, m['liq_coral'], 'TermPos', -0.16, -0.146, 0.11, 0.018, 0.028, verts=12, rot=(math.pi / 2, 0, 0))
+    cyl(p, m['liq_sky'], 'TermNeg', -0.28, -0.146, 0.11, 0.018, 0.028, verts=12, rot=(math.pi / 2, 0, 0))
+    # Rectangular glass electrolytic tank on right
+    box(p, m['glass'], 'CellWall', 0.17, 0.0, 0.048, 0.36, 0.30, 0.32, bevel=0.014, segments=2)
+    box(p, m['liquid'], 'Electrolyte', 0.17, 0.0, 0.062, 0.31, 0.25, 0.21, bevel=0.008, segments=2)
+    # Twin graphite electrodes + brass alligator clamps + inverted gas collection tubes
+    for ex, tcol in ((0.08, m['liq_coral']), (0.26, m['liq_sky'])):
+        cyl(p, m['accent'], 'Electrode', ex, 0.0, 0.085, 0.020, 0.34, verts=14, bevel=0.004, segments=2)
+        cyl(p, m['brass'], 'Clamp', ex, 0.0, 0.40, 0.028, 0.042, verts=14, bevel=0.005, segments=2)
+        cyl(p, m['glass'], 'GasTube', ex, 0.0, 0.22, 0.036, 0.30, verts=18, open_ends=True)
+        sphere(p, m['glass'], 'GasTubeDome', ex, 0.0, 0.52, 0.036, scale=(1.0, 1.0, 0.65), segs=14, rings=8)
+        cyl(p, tcol, 'LeadWire', (ex - 0.18) * 0.5 + 0.02, -0.08, 0.36, 0.009, 0.28, verts=10, rot=(0.35, 1.15, 0))
+
+
+def build_reflux_rig(m):  # Reflux Condenser & Heating Mantle Rig 1x1 M
+    p = add_empty('RefluxRig')
+    box(p, m['primary'], 'RigBase', 0, 0, 0.0, 0.68, 0.56, 0.046, bevel=0.016, segments=3)
+    # Brass retort stand & clamps
+    cyl(p, m['brass'], 'StandRod', -0.22, 0.10, 0.046, 0.020, 1.18, verts=14, bevel=0.004, segments=2)
+    for cz in (0.58, 0.96):
+        box(p, m['accent'], 'Boss', -0.22, 0.10, cz, 0.068, 0.062, 0.056, bevel=0.010, segments=2)
+        box(p, m['brass'], 'ClampArm', -0.09, 0.04, cz + 0.015, 0.26, 0.024, 0.022, bevel=0.005, segments=2)
+    # Electric heating mantle bowl with brass dial
+    cyl(p, m['accent'], 'MantleFoot', 0.05, -0.02, 0.046, 0.175, 0.045, verts=28, bevel=0.012, segments=2)
+    cone(p, m['primary'], 'MantleShell', 0.05, -0.02, 0.088, 0.185, 0.160, 0.185, verts=28)
+    torus(p, m['brass'], 'MantleRim', 0.05, -0.02, 0.273, 0.158, 0.016)
+    cyl(p, m['brass'], 'TempKnob', 0.05, -0.195, 0.16, 0.028, 0.026, verts=16, rot=(math.pi / 2, 0, 0), bevel=0.005, segments=2)
+    cyl(p, m['liq_coral'], 'PowerLed', 0.11, -0.196, 0.16, 0.010, 0.016, verts=10, rot=(math.pi / 2, 0, 0))
+    # Round-bottom synthesis flask nestled in mantle
+    sphere(p, m['glass'], 'SynthesisFlask', 0.05, -0.02, 0.31, 0.145, segs=22, rings=14)
+    cyl(p, m['liquid'], 'ReactionLiq', 0.05, -0.02, 0.215, 0.122, 0.115, verts=22)
+    cyl(p, m['glass'], 'FlaskNeck', 0.05, -0.02, 0.43, 0.040, 0.14, verts=18, open_ends=True)
+    # Vertical Liebig/Graham reflux condenser jacket with inner spiral rings & water ports
+    cyl(p, m['glass'], 'CondenserJacket', 0.05, -0.02, 0.57, 0.068, 0.54, verts=22, open_ends=True)
+    torus(p, m['glass'], 'JacketBotCap', 0.05, -0.02, 0.57, 0.066, 0.011)
+    torus(p, m['glass'], 'JacketTopCap', 0.05, -0.02, 1.11, 0.066, 0.011)
+    for rz in (0.64, 0.72, 0.80, 0.88, 0.96, 1.04):
+        torus(p, m['liq_sky'], f'Coil_{rz:.2f}', 0.05, -0.02, rz, 0.036, 0.008)
+    for pz in (0.63, 1.05):
+        cyl(p, m['glass'], 'WaterPort', 0.14, -0.02, pz, 0.014, 0.085, verts=12, rot=(0, math.pi / 2, 0))
+    cyl(p, m['glass'], 'CondenserTop', 0.05, -0.02, 1.11, 0.026, 0.09, verts=16, open_ends=True)
 
 
 def build_f01(m):  # Cozy tufted lab stool with splayed legs, brass ferrules & double footrest 1x1 L
@@ -936,6 +1047,11 @@ def build_host(m):  # Hero 2.2-head-tall ACNH / blind-box designer-toy chibi res
 
 BUILDERS = {
     'bench.glb': build_bench,
+    'bench_extra.glb': build_bench_extra,
+    'cupboard.glb': build_cupboard,
+    'filter_set.glb': build_filter_set,
+    'electro_cell.glb': build_electro_cell,
+    'reflux_rig.glb': build_reflux_rig,
     'beakers.glb': build_beakers,
     'tap.glb': build_tap,
     'tap_brass.glb': build_tap_brass,

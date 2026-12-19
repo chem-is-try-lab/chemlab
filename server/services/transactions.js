@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { levels } from '../../config/gameConfig.js';
+import { levels, MAX_LEVEL } from '../../config/gameConfig.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -41,7 +41,7 @@ export function computeLevel(exp) {
   for (let i = 0; i < levels.length; i++) {
     if (exp >= levels[i]) lv = i + 1;
   }
-  return Math.min(10, lv);
+  return Math.min(MAX_LEVEL || 20, lv);
 }
 
 /**

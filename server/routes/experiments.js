@@ -1,0 +1,972 @@
+import { assertAllowedFields, authenticate, getDuplicateDisplayNames, publicDisplayName } from '../http.js';
+import { hkDay } from '../services/clock.js';
+import { gradeExtension } from '../services/grading.js';
+import { ApiError, creditStudent, runIdempotentTx } from '../services/transactions.js';
+import {
+  ASSIST_RULES,
+  BASIC_PRACTICE_RULES,
+  EXPERIMENTS_BY_ID,
+  EXTRA_BENCH_TIERS,
+  RAW_MATERIALS_BY_ID,
+  TAP_WASH_SPECS,
+  getMaxBenchesForLevel
+} from '../../config/gameConfig.js';
+
+export function completeDueWashes(db, studentId, now) {
+  db.prepare(
+    `UPDATE student_apparatus
+     SET state = 'clean', wash_started_at = NULL, wash_ready_at = NULL
+     WHERE student_id = ? AND state = 'washing' AND wash_ready_at IS NOT NULL AND wash_ready_at <= ?`
+  ).run(studentId, now);
+}
+
+export function getActiveTapSpec(db, studentId) {
+  const layout = db.prepare('SELECT placements FROM lab_layouts WHERE student_id = ?').get(studentId);
+  const placements = layout ? JSON.parse(layout.placements || '[]') : [];
+  const tapPlacement = placements.find((p) => Object.prototype.hasOwnProperty.call(TAP_WASH_SPECS, p.item_id));
+  const tapId = tapPlacement?.item_id || 'tap';
+  return { item_id: tapId, ...TAP_WASH_SPECS[tapId] };
+}
+
+export function getMaterialsMap(db, studentId) {
+  const rows = db.prepare('SELECT material_id, qty FROM student_materials WHERE student_id = ?').all(studentId);
+  const out = {};
+  for (const r of rows) out[r.material_id] = r.qty;
+  return out;
+}
+
+export function getVisitorSummary(db, hostId, todayStartSec) {
+  const totalVisits = db.prepare('SELECT COUNT(*) AS n FROM visit_logs WHERE host_id = ?').get(hostId).n;
+  const todayVisits = db
+    .prepare('SELECT COUNT(*) AS n FROM visit_logs WHERE host_id = ? AND visited_at >= ?')
+    .get(hostId, todayStartSec).n;
+  const totalAssists = db
+    .prepare("SELECT COUNT(*) AS n FROM experiment_assists WHERE host_id = ? AND solved_at IS NOT NULL")
+    .get(hostId).n;
+  const todayAssists = db
+    .prepare("SELECT COUNT(*) AS n FROM experiment_assists WHERE host_id = ? AND solved_at IS NOT NULL AND solved_at >= ?")
+    .get(hostId, todayStartSec).n;
+  const activeSetupAssists = db
+    .prepare("SELECT COALESCE(SUM(assist_count), 0) AS n FROM bench_experiments WHERE student_id = ? AND status = 'running'")
+    .get(hostId).n;
+  return { totalVisits, todayVisits, totalAssists, todayAssists, activeSetupAssists };
+}
+
+export function hkDayStartSec(nowSec) {
+  const day = hkDay(nowSec);
+  const [y, m, d] = day.split('-').map(Number);
+  return Math.floor(Date.UTC(y, m - 1, d, 0, 0, 0) / 1000) - 8 * 3600;
+}
+
+/**
+ * Guarantee the Teacher lab always has an active bench experiment running so students can visit and tackle hard challenges.
+ */
+export function ensureTeacherDemoExperiment(db, teacherId, now) {
+  if (!teacherId) return;
+  const teacher = db.prepare("SELECT id, role FROM students WHERE id = ? AND role = 'teacher'").get(teacherId);
+  if (!teacher) return;
+  const running = db
+    .prepare("SELECT id FROM bench_experiments WHERE student_id = ? AND status = 'running' LIMIT 1")
+    .get(teacherId);
+  if (running) return;
+  const layout = db.prepare('SELECT placements FROM lab_layouts WHERE student_id = ?').get(teacherId);
+  const placements = layout ? JSON.parse(layout.placements || '[]') : [];
+  const bench = placements.find((p) => p.item_id === 'bench' || p.item_id === 'bench_extra');
+  if (!bench) return;
+  const exp = EXPERIMENTS_BY_ID.get('esterification') || EXPERIMENTS_BY_ID.get('titration');
+  db.prepare(
+    `INSERT INTO bench_experiments(student_id, bench_inv_id, exp_id, status, started_at, ready_at, assist_count, base_mol, base_exp)
+     VALUES(?, ?, ?, 'running', ?, ?, 0, ?, ?)`
+  ).run(teacherId, bench.id, exp.id, now, now + exp.durationSec, exp.rewardMol, exp.rewardExp);
+}
+
+export function getHostActiveExperiments(db, hostId, viewerId, now) {
+  const rows = db
+    .prepare(
+      `SELECT id, bench_inv_id, exp_id, started_at, ready_at, assist_count, base_mol, base_exp
+       FROM bench_experiments
+       WHERE student_id = ? AND status = 'running'
+       ORDER BY id ASC`
+    )
+    .all(hostId);
+
+  const dupes = getDuplicateDisplayNames(db);
+  const assistListStmt = db.prepare(
+    `SELECT ea.visitor_id, ea.solved_at, s.username, s.display_name
+     FROM experiment_assists ea
+     JOIN students s ON s.id = ea.visitor_id
+     WHERE ea.bench_exp_id = ? AND ea.solved_at IS NOT NULL
+     ORDER BY ea.solved_at DESC LIMIT 12`
+  );
+  const myAssistStmt = db.prepare(
+    'SELECT id, phase, rev, trials, solved_at FROM experiment_assists WHERE bench_exp_id = ? AND visitor_id = ?'
+  );
+
+  return rows.map((r) => {
+    const def = EXPERIMENTS_BY_ID.get(r.exp_id);
+    const remainingSec = Math.max(0, r.ready_at - now);
+    const mult = ASSIST_RULES.hostBonusMultiplier(r.assist_count);
+    const bonusPct = Math.round((mult - 1) * 100);
+    const myAssist = viewerId && viewerId !== hostId ? myAssistStmt.get(r.id, viewerId) : null;
+    const assisters = assistListStmt.all(r.id).map((a) => ({
+      display_name: publicDisplayName(a.username, a.display_name, dupes),
+      solved_at: a.solved_at
+    }));
+    return {
+      id: r.id,
+      bench_inv_id: r.bench_inv_id,
+      exp_id: r.exp_id,
+      name: def?.name || r.exp_id,
+      tier: def?.tier || 'simple',
+      equation: def?.equation || '',
+      started_at: r.started_at,
+      ready_at: r.ready_at,
+      remainingSec,
+      isReady: remainingSec === 0,
+      assist_count: r.assist_count,
+      bonusPct,
+      base_mol: r.base_mol,
+      base_exp: r.base_exp,
+      projected_mol: Math.round(r.base_mol * mult),
+      projected_exp: Math.round(r.base_exp * mult),
+      assisters,
+      assistedByMe: Boolean(myAssist && myAssist.solved_at),
+      myAssistPhase: myAssist?.phase || null
+    };
+  });
+}
+
+function buildLabStatePayload(db, user, now) {
+  completeDueWashes(db, user.id, now);
+  const today = hkDay(now);
+  const todayStart = hkDayStartSec(now);
+  const layout = db.prepare('SELECT placements FROM lab_layouts WHERE student_id = ?').get(user.id);
+  const placements = layout ? JSON.parse(layout.placements || '[]') : [];
+  const placedBenches = placements.filter(
+    (p) => (!p.layer || p.layer === 'floor') && (p.item_id === 'bench' || p.item_id === 'bench_extra')
+  );
+  const activeExperiments = getHostActiveExperiments(db, user.id, user.id, now);
+  const expByBench = new Map(activeExperiments.map((e) => [e.bench_inv_id, e]));
+
+  const ownedExtraBenches = db
+    .prepare("SELECT COUNT(*) AS n FROM inventory WHERE student_id = ? AND item_id = 'bench_extra' AND used_at IS NULL")
+    .get(user.id).n;
+
+  const apparatus = db
+    .prepare(
+      'SELECT id, item_id, state, bench_exp_id, wash_started_at, wash_ready_at, inv_id FROM student_apparatus WHERE student_id = ? ORDER BY id ASC'
+    )
+    .all(user.id)
+    .map((a) => ({
+      ...a,
+      washRemainingSec: a.state === 'washing' && a.wash_ready_at ? Math.max(0, a.wash_ready_at - now) : 0
+    }));
+
+  const materials = getMaterialsMap(db, user.id);
+  const tapSpec = getActiveTapSpec(db, user.id);
+  const daily = db
+    .prepare('SELECT basic_count, classmate_visits, teacher_visited FROM daily_logs WHERE student_id = ? AND day = ?')
+    .get(user.id, today);
+
+  const nextBenchTier = EXTRA_BENCH_TIERS.find((t) => t.slot === ownedExtraBenches + 2) || null;
+  const maxBenches = getMaxBenchesForLevel(user.level);
+
+  return {
+    now,
+    benches: placedBenches.map((b) => ({
+      bench_inv_id: b.id,
+      item_id: b.item_id,
+      x: b.x,
+      z: b.z,
+      rotation: b.rotation,
+      experiment: expByBench.get(b.id) || null
+    })),
+    experiments: activeExperiments,
+    apparatus,
+    materials,
+    tapSpec,
+    benchLimits: {
+      level: user.level,
+      maxBenches,
+      ownedBenches: 1 + ownedExtraBenches,
+      placedBenches: placedBenches.length,
+      nextTier: nextBenchTier
+    },
+    visitorSummary: getVisitorSummary(db, user.id, todayStart),
+    basicPractice: {
+      countToday: daily?.basic_count ?? 0,
+      dailyCap: BASIC_PRACTICE_RULES.dailyCap
+    },
+    visitQuota: {
+      classmateToday: daily?.classmate_visits ?? 0,
+      classmateCap: ASSIST_RULES.maxClassmateVisitsPerDay,
+      teacherVisitedToday: Boolean(daily?.teacher_visited),
+      teacherCap: ASSIST_RULES.maxTeacherVisitsPerDay
+    },
+    fastForwardEnabled: process.env.DEMO_FAST_FORWARD === '1'
+  };
+}
+
+export default async function experimentRoutes(fastify) {
+  fastify.get('/me/lab-state', async (req) => {
+    const auth = authenticate(fastify.db, req);
+    return buildLabStatePayload(fastify.db, auth.user, fastify.now());
+  });
+
+  fastify.post('/experiments/start', async (req, reply) => {
+    const auth = authenticate(fastify.db, req);
+    assertAllowedFields(req.body, ['benchInvId', 'expId']);
+    const { benchInvId, expId } = req.body;
+    if (!Number.isInteger(benchInvId) || benchInvId < 1) throw new ApiError(400, 'INVALID_BENCH_ID');
+    if (typeof expId !== 'string' || !EXPERIMENTS_BY_ID.has(expId)) throw new ApiError(422, 'UNKNOWN_EXPERIMENT');
+
+    const key = req.headers['idempotency-key'];
+    const now = fastify.now();
+
+    const outcome = runIdempotentTx(
+      fastify.db,
+      { studentId: auth.user.id, key, method: req.method, path: req.url, body: req.body },
+      (db) => {
+        completeDueWashes(db, auth.user.id, now);
+        const expDef = EXPERIMENTS_BY_ID.get(expId);
+        const stu = db.prepare('SELECT level FROM students WHERE id = ?').get(auth.user.id);
+        if (stu.level < expDef.min_level) {
+          throw new ApiError(409, 'LEVEL_TOO_LOW', { min_level: expDef.min_level });
+        }
+
+        const benchInv = db
+          .prepare('SELECT id, item_id FROM inventory WHERE id = ? AND student_id = ? AND used_at IS NULL')
+          .get(benchInvId, auth.user.id);
+        if (!benchInv || (benchInv.item_id !== 'bench' && benchInv.item_id !== 'bench_extra')) {
+          throw new ApiError(422, 'INVALID_BENCH_ID');
+        }
+
+        const layout = db.prepare('SELECT placements FROM lab_layouts WHERE student_id = ?').get(auth.user.id);
+        const placements = layout ? JSON.parse(layout.placements || '[]') : [];
+        if (!placements.some((p) => p.id === benchInvId && (!p.layer || p.layer === 'floor'))) {
+          throw new ApiError(422, 'FURNITURE_NOT_PLACED');
+        }
+
+        const busy = db
+          .prepare("SELECT id FROM bench_experiments WHERE student_id = ? AND bench_inv_id = ? AND status = 'running'")
+          .get(auth.user.id, benchInvId);
+        if (busy) throw new ApiError(409, 'BENCH_BUSY');
+
+        // Verify required clean apparatus
+        const chosenAppIds = [];
+        for (const reqItem of expDef.apparatus) {
+          const row = db
+            .prepare(
+              `SELECT id FROM student_apparatus
+               WHERE student_id = ? AND item_id = ? AND state = 'clean'
+               ORDER BY id ASC LIMIT 1`
+            )
+            .get(auth.user.id, reqItem);
+          if (!row) {
+            throw new ApiError(409, 'MISSING_APPARATUS', { item_id: reqItem });
+          }
+          chosenAppIds.push(row.id);
+        }
+
+        // Verify required consumable raw materials
+        for (const [matId, needed] of Object.entries(expDef.materials)) {
+          const mRow = db
+            .prepare('SELECT qty FROM student_materials WHERE student_id = ? AND material_id = ?')
+            .get(auth.user.id, matId);
+          if (!mRow || mRow.qty < needed) {
+            throw new ApiError(409, 'MISSING_MATERIALS', { material_id: matId, needed, have: mRow?.qty ?? 0 });
+          }
+        }
+
+        // Deduct raw materials
+        const updMat = db.prepare('UPDATE student_materials SET qty = qty - ? WHERE student_id = ? AND material_id = ?');
+        for (const [matId, needed] of Object.entries(expDef.materials)) {
+          updMat.run(needed, auth.user.id, matId);
+        }
+
+        // Create running experiment (12h)
+        const readyAt = now + expDef.durationSec;
+        const ins = db
+          .prepare(
+            `INSERT INTO bench_experiments(student_id, bench_inv_id, exp_id, status, started_at, ready_at, assist_count, base_mol, base_exp)
+             VALUES(?, ?, ?, 'running', ?, ?, 0, ?, ?)`
+          )
+          .run(auth.user.id, benchInvId, expId, now, readyAt, expDef.rewardMol, expDef.rewardExp);
+        const benchExpId = Number(ins.lastInsertRowid);
+
+        // Lock apparatus as in_use
+        const lockApp = db.prepare("UPDATE student_apparatus SET state = 'in_use', bench_exp_id = ? WHERE id = ?");
+        for (const appId of chosenAppIds) {
+          lockApp.run(benchExpId, appId);
+        }
+
+        return {
+          status: 201,
+          body: {
+            id: benchExpId,
+            bench_inv_id: benchInvId,
+            exp_id: expId,
+            started_at: now,
+            ready_at: readyAt,
+            apparatusIds: chosenAppIds
+          }
+        };
+      }
+    );
+
+    return reply.code(outcome.status).send(outcome.body);
+  });
+
+  fastify.post('/experiments/:id/collect', async (req, reply) => {
+    const auth = authenticate(fastify.db, req);
+    const benchExpId = Number(req.params.id);
+    if (!Number.isInteger(benchExpId) || benchExpId < 1) throw new ApiError(400, 'INVALID_EXPERIMENT_ID');
+    assertAllowedFields(req.body ?? {}, []);
+
+    const key = req.headers['idempotency-key'];
+    const now = fastify.now();
+
+    const outcome = runIdempotentTx(
+      fastify.db,
+      { studentId: auth.user.id, key, method: req.method, path: req.url, body: req.body ?? {} },
+      (db) => {
+        const exp = db
+          .prepare('SELECT * FROM bench_experiments WHERE id = ? AND student_id = ?')
+          .get(benchExpId, auth.user.id);
+        if (!exp) throw new ApiError(404, 'EXPERIMENT_NOT_FOUND');
+        if (exp.status !== 'running') throw new ApiError(409, 'ALREADY_COLLECTED');
+        if (now < exp.ready_at) {
+          throw new ApiError(409, 'EXPERIMENT_NOT_READY', { remainingSec: exp.ready_at - now });
+        }
+
+        const mult = ASSIST_RULES.hostBonusMultiplier(exp.assist_count);
+        const finalMol = Math.round(exp.base_mol * mult);
+        const finalExp = Math.round(exp.base_exp * mult);
+        const bonusPct = Math.round((mult - 1) * 100);
+
+        db.prepare("UPDATE bench_experiments SET status = 'collected', collected_at = ? WHERE id = ?")
+          .run(now, benchExpId);
+
+        // Transition used apparatus to dirty (must be washed at Washing Tap)
+        const dirtyRes = db
+          .prepare("UPDATE student_apparatus SET state = 'dirty', bench_exp_id = NULL WHERE student_id = ? AND bench_exp_id = ?")
+          .run(auth.user.id, benchExpId);
+
+        const balance = creditStudent(db, auth.user.id, `exp:${benchExpId}`, finalMol, finalExp, now);
+
+        return {
+          status: 200,
+          body: {
+            collected: true,
+            mol: finalMol,
+            exp: finalExp,
+            baseMol: exp.base_mol,
+            baseExp: exp.base_exp,
+            assistCount: exp.assist_count,
+            bonusPct,
+            dirtyCount: Number(dirtyRes.changes),
+            balance
+          }
+        };
+      }
+    );
+
+    return reply.code(outcome.status).send(outcome.body);
+  });
+
+  fastify.post('/washing/start', async (req, reply) => {
+    const auth = authenticate(fastify.db, req);
+    assertAllowedFields(req.body, ['apparatusIds']);
+    const { apparatusIds } = req.body;
+    if (!Array.isArray(apparatusIds) || apparatusIds.length === 0 || apparatusIds.some((id) => !Number.isInteger(id) || id < 1)) {
+      throw new ApiError(400, 'INVALID_APPARATUS_IDS');
+    }
+
+    const key = req.headers['idempotency-key'];
+    const now = fastify.now();
+
+    const outcome = runIdempotentTx(
+      fastify.db,
+      { studentId: auth.user.id, key, method: req.method, path: req.url, body: req.body },
+      (db) => {
+        completeDueWashes(db, auth.user.id, now);
+        const tapSpec = getActiveTapSpec(db, auth.user.id);
+        const currentlyWashing = db
+          .prepare("SELECT COUNT(*) AS n FROM student_apparatus WHERE student_id = ? AND state = 'washing'")
+          .get(auth.user.id).n;
+
+        const uniqueIds = [...new Set(apparatusIds)];
+        if (currentlyWashing + uniqueIds.length > tapSpec.slots) {
+          throw new ApiError(409, 'WASH_SLOTS_FULL', {
+            slots: tapSpec.slots,
+            washing: currentlyWashing,
+            available: Math.max(0, tapSpec.slots - currentlyWashing)
+          });
+        }
+
+        const checkStmt = db.prepare('SELECT id, state FROM student_apparatus WHERE id = ? AND student_id = ?');
+        for (const id of uniqueIds) {
+          const row = checkStmt.get(id, auth.user.id);
+          if (!row) throw new ApiError(404, 'APPARATUS_NOT_FOUND');
+          if (row.state !== 'dirty') throw new ApiError(409, 'APPARATUS_NOT_DIRTY');
+        }
+
+        const readyAt = now + tapSpec.durationSec;
+        const upd = db.prepare(
+          "UPDATE student_apparatus SET state = 'washing', wash_started_at = ?, wash_ready_at = ? WHERE id = ? AND student_id = ?"
+        );
+        for (const id of uniqueIds) {
+          upd.run(now, readyAt, id, auth.user.id);
+        }
+
+        return {
+          status: 200,
+          body: {
+            started: uniqueIds.length,
+            durationSec: tapSpec.durationSec,
+            hours: tapSpec.hours,
+            slots: tapSpec.slots,
+            washReadyAt: readyAt
+          }
+        };
+      }
+    );
+
+    return reply.code(outcome.status).send(outcome.body);
+  });
+
+  fastify.post('/materials/buy', async (req, reply) => {
+    const auth = authenticate(fastify.db, req);
+    assertAllowedFields(req.body, ['materialId', 'qty']);
+    const { materialId, qty = 1 } = req.body;
+    if (typeof materialId !== 'string' || !RAW_MATERIALS_BY_ID.has(materialId)) {
+      throw new ApiError(422, 'UNKNOWN_MATERIAL');
+    }
+    if (!Number.isInteger(qty) || qty < 1 || qty > 20) {
+      throw new ApiError(400, 'INVALID_QTY');
+    }
+
+    const key = req.headers['idempotency-key'];
+    const now = fastify.now();
+
+    const outcome = runIdempotentTx(
+      fastify.db,
+      { studentId: auth.user.id, key, method: req.method, path: req.url, body: req.body },
+      (db) => {
+        const mat = RAW_MATERIALS_BY_ID.get(materialId);
+        const stu = db.prepare('SELECT level, tokens FROM students WHERE id = ?').get(auth.user.id);
+        if (stu.level < mat.min_level) {
+          throw new ApiError(409, 'LEVEL_TOO_LOW', { min_level: mat.min_level });
+        }
+        const cost = mat.price * qty;
+        const upd = db
+          .prepare('UPDATE students SET tokens = tokens - ? WHERE id = ? AND tokens >= ?')
+          .run(cost, auth.user.id, cost);
+        if (Number(upd.changes) !== 1) {
+          throw new ApiError(409, 'INSUFFICIENT_TOKENS');
+        }
+
+        db.prepare(
+          `INSERT INTO student_materials(student_id, material_id, qty) VALUES(?, ?, ?)
+           ON CONFLICT(student_id, material_id) DO UPDATE SET qty = qty + excluded.qty`
+        ).run(auth.user.id, materialId, qty);
+
+        db.prepare('INSERT INTO ledger(student_id, event, dt, dx, created_at) VALUES(?, ?, ?, 0, ?)')
+          .run(auth.user.id, `mat:${materialId}:${key}`, -cost, now);
+
+        const after = db.prepare('SELECT tokens FROM students WHERE id = ?').get(auth.user.id);
+        const matAfter = db
+          .prepare('SELECT qty FROM student_materials WHERE student_id = ? AND material_id = ?')
+          .get(auth.user.id, materialId);
+
+        return {
+          status: 201,
+          body: {
+            materialId,
+            qty: matAfter.qty,
+            cost,
+            tokens: after.tokens
+          }
+        };
+      }
+    );
+
+    return reply.code(outcome.status).send(outcome.body);
+  });
+
+  // -------- Solo Basic Practice (5 questions/day, extra EXP only) --------
+  fastify.post('/practice/basic', async (req, reply) => {
+    const auth = authenticate(fastify.db, req);
+    assertAllowedFields(req.body ?? {}, []);
+    const key = req.headers['idempotency-key'];
+    const now = fastify.now();
+
+    const outcome = runIdempotentTx(
+      fastify.db,
+      { studentId: auth.user.id, key, method: req.method, path: req.url, body: req.body ?? {} },
+      (db) => {
+        const today = hkDay(now);
+        db.prepare('INSERT OR IGNORE INTO daily_logs(student_id, day) VALUES(?, ?)').run(auth.user.id, today);
+        const daily = db.prepare('SELECT basic_count FROM daily_logs WHERE student_id = ? AND day = ?').get(auth.user.id, today);
+
+        // Resume any open unsolved run from today
+        const active = db
+          .prepare(
+            `SELECT b.id, b.qid, b.version, b.trials, q.payload
+             FROM basic_practice_runs b
+             JOIN questions_sample q ON q.qid = b.qid AND q.version = b.version
+             WHERE b.student_id = ? AND b.day = ? AND b.solved = 0
+             ORDER BY b.id DESC LIMIT 1`
+          )
+          .get(auth.user.id, today);
+
+        if (active) {
+          const q = JSON.parse(active.payload);
+          return {
+            status: 200,
+            body: {
+              id: active.id,
+              unit: q.unit,
+              stem: q.stem,
+              choices: q.choices,
+              trials: active.trials,
+              countToday: daily.basic_count,
+              dailyCap: BASIC_PRACTICE_RULES.dailyCap
+            }
+          };
+        }
+
+        if (daily.basic_count >= BASIC_PRACTICE_RULES.dailyCap) {
+          throw new ApiError(409, 'BASIC_DAILY_LIMIT', { dailyCap: BASIC_PRACTICE_RULES.dailyCap });
+        }
+
+        const nextQ = db
+          .prepare(
+            `SELECT q.qid, q.version, q.payload
+             FROM questions_sample q
+             INNER JOIN (
+               SELECT qid, MAX(version) AS max_ver FROM questions_sample WHERE pool = 'basic' GROUP BY qid
+             ) latest ON latest.qid = q.qid AND latest.max_ver = q.version
+             WHERE q.qid NOT IN (SELECT qid FROM basic_practice_runs WHERE student_id = ? AND day = ?)
+             ORDER BY random() LIMIT 1`
+          )
+          .get(auth.user.id, today) || db
+          .prepare(
+            `SELECT q.qid, q.version, q.payload
+             FROM questions_sample q
+             WHERE q.pool = 'basic'
+             ORDER BY random() LIMIT 1`
+          )
+          .get();
+
+        if (!nextQ) throw new ApiError(404, 'NO_BASIC_QUESTIONS');
+
+        const ins = db
+          .prepare(
+            `INSERT INTO basic_practice_runs(student_id, day, qid, version, trials, solved, exp_awarded, created_at)
+             VALUES(?, ?, ?, ?, 0, 0, 0, ?)`
+          )
+          .run(auth.user.id, today, nextQ.qid, nextQ.version, now);
+
+        const q = JSON.parse(nextQ.payload);
+        return {
+          status: 201,
+          body: {
+            id: Number(ins.lastInsertRowid),
+            unit: q.unit,
+            stem: q.stem,
+            choices: q.choices,
+            trials: 0,
+            countToday: daily.basic_count,
+            dailyCap: BASIC_PRACTICE_RULES.dailyCap
+          }
+        };
+      }
+    );
+
+    return reply.code(outcome.status).send(outcome.body);
+  });
+
+  fastify.post('/practice/basic/:id/answer', async (req, reply) => {
+    const auth = authenticate(fastify.db, req);
+    const runId = Number(req.params.id);
+    if (!Number.isInteger(runId) || runId < 1) throw new ApiError(400, 'INVALID_RUN_ID');
+    assertAllowedFields(req.body, ['choice']);
+    const { choice } = req.body;
+    if (typeof choice !== 'string') throw new ApiError(422, 'INVALID_CHOICE');
+
+    const key = req.headers['idempotency-key'];
+    const now = fastify.now();
+
+    const outcome = runIdempotentTx(
+      fastify.db,
+      { studentId: auth.user.id, key, method: req.method, path: req.url, body: req.body },
+      (db) => {
+        const run = db
+          .prepare(
+            `SELECT b.*, q.payload
+             FROM basic_practice_runs b
+             JOIN questions_sample q ON q.qid = b.qid AND q.version = b.version
+             WHERE b.id = ? AND b.student_id = ?`
+          )
+          .get(runId, auth.user.id);
+        if (!run) throw new ApiError(404, 'RUN_NOT_FOUND');
+        if (run.solved) throw new ApiError(409, 'ALREADY_SOLVED');
+
+        const q = JSON.parse(run.payload);
+        if (!Object.prototype.hasOwnProperty.call(q.choices, choice)) {
+          throw new ApiError(422, 'INVALID_CHOICE');
+        }
+
+        const nextTrials = run.trials + 1;
+        if (choice !== q.answer) {
+          db.prepare('UPDATE basic_practice_runs SET trials = ? WHERE id = ?').run(nextTrials, runId);
+          return {
+            status: 200,
+            body: {
+              correct: false,
+              trials: nextTrials,
+              hint: q.hint || 'Re-read the fundamental chemistry rule carefully and try again.'
+            }
+          };
+        }
+
+        const today = hkDay(now);
+        const expGain = BASIC_PRACTICE_RULES.expByTrial(nextTrials);
+        db.prepare('UPDATE basic_practice_runs SET trials = ?, solved = 1, exp_awarded = ?, solved_at = ? WHERE id = ?')
+          .run(nextTrials, expGain, now, runId);
+        db.prepare('INSERT OR IGNORE INTO daily_logs(student_id, day) VALUES(?, ?)').run(auth.user.id, today);
+        db.prepare('UPDATE daily_logs SET basic_count = basic_count + 1 WHERE student_id = ? AND day = ?')
+          .run(auth.user.id, today);
+
+        const balance = creditStudent(db, auth.user.id, `basic:${runId}`, 0, expGain, now);
+        const daily = db.prepare('SELECT basic_count FROM daily_logs WHERE student_id = ? AND day = ?').get(auth.user.id, today);
+
+        return {
+          status: 200,
+          body: {
+            correct: true,
+            trials: nextTrials,
+            exp: expGain,
+            countToday: daily.basic_count,
+            dailyCap: BASIC_PRACTICE_RULES.dailyCap,
+            balance
+          }
+        };
+      }
+    );
+
+    return reply.code(outcome.status).send(outcome.body);
+  });
+
+  // -------- Bench Assist during Classmate (3/day) & Teacher (1/day, harder) Visits --------
+  fastify.post('/visits/:visitId/assist', async (req, reply) => {
+    const auth = authenticate(fastify.db, req);
+    const visitId = Number(req.params.visitId);
+    if (!Number.isInteger(visitId) || visitId < 1) throw new ApiError(400, 'INVALID_VISIT_ID');
+    assertAllowedFields(req.body, ['benchExpId']);
+    const { benchExpId } = req.body;
+    if (!Number.isInteger(benchExpId) || benchExpId < 1) throw new ApiError(400, 'INVALID_EXPERIMENT_ID');
+
+    const key = req.headers['idempotency-key'];
+    const now = fastify.now();
+
+    const outcome = runIdempotentTx(
+      fastify.db,
+      { studentId: auth.user.id, key, method: req.method, path: req.url, body: req.body },
+      (db) => {
+        const visit = db.prepare('SELECT id, visitor_id, host_id FROM visit_logs WHERE id = ?').get(visitId);
+        if (!visit) throw new ApiError(404, 'VISIT_NOT_FOUND');
+        if (visit.visitor_id !== auth.user.id) throw new ApiError(403, 'FORBIDDEN');
+
+        const host = db.prepare('SELECT id, role FROM students WHERE id = ?').get(visit.host_id);
+        const isTeacherHost = host?.role === 'teacher';
+        const benchExp = db
+          .prepare("SELECT * FROM bench_experiments WHERE id = ? AND student_id = ? AND status = 'running'")
+          .get(benchExpId, visit.host_id);
+        if (!benchExp) throw new ApiError(404, 'EXPERIMENT_NOT_FOUND');
+
+        const existing = db
+          .prepare(
+            `SELECT ea.*, q.payload
+             FROM experiment_assists ea
+             JOIN questions_sample q ON q.qid = ea.qid AND q.version = ea.version
+             WHERE ea.bench_exp_id = ? AND ea.visitor_id = ?`
+          )
+          .get(benchExpId, auth.user.id);
+
+        if (existing) {
+          if (existing.phase === 'done') throw new ApiError(409, 'ALREADY_ASSISTED_SETUP');
+          const q = JSON.parse(existing.payload);
+          if (existing.phase === 'extension') {
+            return {
+              status: 200,
+              body: {
+                id: existing.id,
+                rev: existing.rev,
+                phase: 'extension',
+                isTeacherHost,
+                unit: q.unit,
+                stem: q.extension.stem
+              }
+            };
+          }
+          return {
+            status: 200,
+            body: {
+              id: existing.id,
+              rev: existing.rev,
+              phase: 'main',
+              trials: existing.trials,
+              isTeacherHost,
+              unit: q.unit,
+              stem: q.stem,
+              choices: q.choices
+            }
+          };
+        }
+
+        // Daily quota enforcement
+        const today = hkDay(now);
+        db.prepare('INSERT OR IGNORE INTO daily_logs(student_id, day) VALUES(?, ?)').run(auth.user.id, today);
+        const daily = db
+          .prepare('SELECT classmate_visits, teacher_visited FROM daily_logs WHERE student_id = ? AND day = ?')
+          .get(auth.user.id, today);
+
+        if (isTeacherHost) {
+          if (daily.teacher_visited >= ASSIST_RULES.maxTeacherVisitsPerDay) {
+            throw new ApiError(409, 'DAILY_TEACHER_VISIT_LIMIT');
+          }
+        } else {
+          // Check if visitor already assisted this host today (allow only 3 distinct classmate hosts/day)
+          const alreadyAssistedHostToday = db
+            .prepare(
+              `SELECT 1 FROM ledger WHERE student_id = ? AND event = ?`
+            )
+            .get(auth.user.id, `assist_day:${today}:${visit.host_id}`);
+          if (!alreadyAssistedHostToday && daily.classmate_visits >= ASSIST_RULES.maxClassmateVisitsPerDay) {
+            throw new ApiError(409, 'DAILY_CLASSMATE_VISIT_LIMIT');
+          }
+        }
+
+        const pool = isTeacherHost ? 'teacher' : 'visit';
+        const nextQ = db
+          .prepare(
+            `SELECT q.qid, q.version, q.payload
+             FROM questions_sample q
+             WHERE q.pool = ? AND json_extract(q.payload, '$.extension') IS NOT NULL
+             ORDER BY random() LIMIT 1`
+          )
+          .get(pool) || db
+          .prepare(
+            `SELECT q.qid, q.version, q.payload
+             FROM questions_sample q
+             WHERE q.pool IN (?, 'visit')
+             ORDER BY random() LIMIT 1`
+          )
+          .get(pool);
+
+        if (!nextQ) throw new ApiError(404, 'NO_VISIT_QUESTIONS');
+
+        const ins = db
+          .prepare(
+            `INSERT INTO experiment_assists(bench_exp_id, host_id, visitor_id, visit_id, qid, version, is_teacher_host, phase, trials, rev, started_at)
+             VALUES(?, ?, ?, ?, ?, ?, ?, 'main', 0, 0, ?)`
+          )
+          .run(benchExpId, visit.host_id, auth.user.id, visitId, nextQ.qid, nextQ.version, isTeacherHost ? 1 : 0, now);
+
+        const q = JSON.parse(nextQ.payload);
+        return {
+          status: 201,
+          body: {
+            id: Number(ins.lastInsertRowid),
+            rev: 0,
+            phase: 'main',
+            trials: 0,
+            isTeacherHost,
+            unit: q.unit,
+            stem: q.stem,
+            choices: q.choices
+          }
+        };
+      }
+    );
+
+    return reply.code(outcome.status).send(outcome.body);
+  });
+
+  fastify.post('/visits/:visitId/assist/:assistId/answer', async (req, reply) => {
+    const auth = authenticate(fastify.db, req);
+    const visitId = Number(req.params.visitId);
+    const assistId = Number(req.params.assistId);
+    if (!Number.isInteger(visitId) || !Number.isInteger(assistId)) throw new ApiError(400, 'INVALID_ID');
+    assertAllowedFields(req.body, ['rev', 'choice']);
+    const { rev, choice } = req.body;
+    if (!Number.isInteger(rev) || rev < 0 || typeof choice !== 'string') throw new ApiError(400, 'INVALID_INPUT');
+
+    const key = req.headers['idempotency-key'];
+    const now = fastify.now();
+
+    const outcome = runIdempotentTx(
+      fastify.db,
+      { studentId: auth.user.id, key, method: req.method, path: req.url, body: req.body },
+      (db) => {
+        const assist = db
+          .prepare(
+            `SELECT ea.*, q.payload
+             FROM experiment_assists ea
+             JOIN questions_sample q ON q.qid = ea.qid AND q.version = ea.version
+             WHERE ea.id = ? AND ea.visitor_id = ? AND ea.visit_id = ?`
+          )
+          .get(assistId, auth.user.id, visitId);
+        if (!assist) throw new ApiError(404, 'ASSIST_NOT_FOUND');
+        if (assist.rev !== rev) throw new ApiError(409, 'STALE_REV', { rev: assist.rev, phase: assist.phase });
+        if (assist.phase !== 'main') throw new ApiError(422, 'INVALID_STAGE');
+
+        const q = JSON.parse(assist.payload);
+        if (!Object.prototype.hasOwnProperty.call(q.choices, choice)) throw new ApiError(422, 'INVALID_CHOICE');
+
+        const nextTrials = assist.trials + 1;
+        const nextRev = assist.rev + 1;
+
+        if (choice !== q.answer) {
+          db.prepare('UPDATE experiment_assists SET trials = ?, rev = ? WHERE id = ?').run(nextTrials, nextRev, assistId);
+          return {
+            status: 200,
+            body: {
+              correct: false,
+              phase: 'main',
+              rev: nextRev,
+              trials: nextTrials,
+              hint: q.hint || q.concept?.hint || 'Think about the reaction principle and try a second time!'
+            }
+          };
+        }
+
+        const isTeacher = assist.is_teacher_host === 1;
+        const [molGain, expGain] = ASSIST_RULES.visitorReward(nextTrials, isTeacher);
+        const today = hkDay(now);
+        db.prepare('INSERT OR IGNORE INTO daily_logs(student_id, day) VALUES(?, ?)').run(auth.user.id, today);
+
+        if (isTeacher) {
+          db.prepare('UPDATE daily_logs SET teacher_visited = 1 WHERE student_id = ? AND day = ?').run(auth.user.id, today);
+        } else {
+          const dayHostKey = `assist_day:${today}:${assist.host_id}`;
+          const seen = db.prepare('SELECT 1 FROM ledger WHERE student_id = ? AND event = ?').get(auth.user.id, dayHostKey);
+          if (!seen) {
+            db.prepare('UPDATE daily_logs SET classmate_visits = classmate_visits + 1 WHERE student_id = ? AND day = ?')
+              .run(auth.user.id, today);
+          }
+          // Record host bonus credit marker (first time assisting this host today)
+          db.prepare('INSERT OR IGNORE INTO ledger(student_id, event, dt, dx, created_at) VALUES(?, ?, 0, 0, ?)')
+            .run(auth.user.id, dayHostKey, now);
+        }
+
+        const balance = creditStudent(db, auth.user.id, `assist:${assistId}`, molGain, expGain, now);
+        db.prepare('UPDATE bench_experiments SET assist_count = assist_count + 1 WHERE id = ?').run(assist.bench_exp_id);
+        db.prepare('UPDATE visit_logs SET challenge_done = 1 WHERE id = ?').run(visitId);
+
+        const hasExtension = nextTrials === 1 && Boolean(q.extension);
+        const nextPhase = hasExtension ? 'extension' : 'done';
+        db.prepare(
+          'UPDATE experiment_assists SET trials = ?, rev = ?, phase = ?, visitor_mol = ?, visitor_exp = ?, solved_at = ? WHERE id = ?'
+        ).run(nextTrials, nextRev, nextPhase, molGain, expGain, now, assistId);
+
+        return {
+          status: 200,
+          body: {
+            correct: true,
+            phase: nextPhase,
+            rev: nextRev,
+            trials: nextTrials,
+            mol: molGain,
+            exp: expGain,
+            balance,
+            ...(hasExtension ? { stem: q.extension.stem } : {})
+          }
+        };
+      }
+    );
+
+    return reply.code(outcome.status).send(outcome.body);
+  });
+
+  fastify.post('/visits/:visitId/assist/:assistId/extension', async (req, reply) => {
+    const auth = authenticate(fastify.db, req);
+    const visitId = Number(req.params.visitId);
+    const assistId = Number(req.params.assistId);
+    if (!Number.isInteger(visitId) || !Number.isInteger(assistId)) throw new ApiError(400, 'INVALID_ID');
+    assertAllowedFields(req.body, ['rev', 'text']);
+    const { rev, text } = req.body;
+    if (!Number.isInteger(rev) || rev < 0 || typeof text !== 'string') throw new ApiError(400, 'INVALID_INPUT');
+
+    const key = req.headers['idempotency-key'];
+    const now = fastify.now();
+
+    const outcome = runIdempotentTx(
+      fastify.db,
+      { studentId: auth.user.id, key, method: req.method, path: req.url, body: req.body },
+      (db) => {
+        const assist = db
+          .prepare(
+            `SELECT ea.*, q.payload
+             FROM experiment_assists ea
+             JOIN questions_sample q ON q.qid = ea.qid AND q.version = ea.version
+             WHERE ea.id = ? AND ea.visitor_id = ? AND ea.visit_id = ?`
+          )
+          .get(assistId, auth.user.id, visitId);
+        if (!assist) throw new ApiError(404, 'ASSIST_NOT_FOUND');
+        if (assist.rev !== rev) throw new ApiError(409, 'STALE_REV', { rev: assist.rev, phase: assist.phase });
+        if (assist.phase !== 'extension') throw new ApiError(422, 'INVALID_STAGE');
+
+        const q = JSON.parse(assist.payload);
+        const graded = gradeExtension(text, q.extension.points);
+        const isTeacher = assist.is_teacher_host === 1;
+        const extMol = ASSIST_RULES.extensionBonus(isTeacher, graded.hits, graded.total);
+
+        db.prepare("UPDATE experiment_assists SET phase = 'done', rev = ?, ext_mol = ? WHERE id = ?")
+          .run(rev + 1, extMol, assistId);
+
+        let balance;
+        if (extMol > 0) {
+          balance = creditStudent(db, auth.user.id, `assist_ext:${assistId}`, extMol, 0, now);
+        }
+
+        return {
+          status: 200,
+          body: {
+            phase: 'done',
+            percent: graded.percent,
+            mol: extMol,
+            reference: q.extension.reference,
+            points: graded.points,
+            ...(balance ? { balance } : {})
+          }
+        };
+      }
+    );
+
+    return reply.code(outcome.status).send(outcome.body);
+  });
+
+  // -------- Optional Local Dev Fast-Forward (disabled unless DEMO_FAST_FORWARD=1) --------
+  fastify.post('/dev/fast-forward', async (req) => {
+    const auth = authenticate(fastify.db, req);
+    if (process.env.DEMO_FAST_FORWARD !== '1') {
+      throw new ApiError(403, 'FAST_FORWARD_DISABLED');
+    }
+    const now = fastify.now();
+    const expRes = fastify.db
+      .prepare("UPDATE bench_experiments SET ready_at = ? WHERE student_id = ? AND status = 'running'")
+      .run(now - 1, auth.user.id);
+    const washRes = fastify.db
+      .prepare("UPDATE student_apparatus SET wash_ready_at = ? WHERE student_id = ? AND state = 'washing'")
+      .run(now - 1, auth.user.id);
+    completeDueWashes(fastify.db, auth.user.id, now);
+    return {
+      ok: true,
+      experimentsReady: Number(expRes.changes),
+      washesCompleted: Number(washRes.changes)
+    };
+  });
+}

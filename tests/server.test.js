@@ -982,9 +982,9 @@ test('08 Edge cases: 7-day checkin wrap, 4+ main retries = 1 token, expired sim,
 test('09 Config overrides & validate-questions dry-run CLI', async () => {
   const sampleCheck = dryRunValidateQuestions(join(process.cwd(), 'data/questions_sample.json'));
   assert.equal(sampleCheck.ok, true);
-  assert.equal(sampleCheck.summary.total, 2);
+  assert.equal(sampleCheck.summary.total, 21);
   assert.equal(sampleCheck.summary.mainCount, 1);
-  assert.equal(sampleCheck.summary.visitCount, 1);
+  assert.equal(sampleCheck.summary.visitCount, 6);
 
   // English extension grading: decimals preserved, English negation rejected, negative-phrased rubric matched
   const sampleBank = JSON.parse(

@@ -53,3 +53,24 @@ See [deploy/README-macmini.md](file:///Users/kw/KW_PROCOWORK/CHEM%20LAB/ChemLab/
 git log --oneline
 git revert <commit-sha>
 ```
+
+## Game Rules Blueprint v2, 15 Live 3D On-Bench Simulations, Clear Bench & Apparatus Cupboard (2026-12-19)
+- **Blender & Asset Pipeline**:
+  - Cleared `bench.glb` tabletop completely (smooth beveled legs, brass foot caps, double drawers, inlaid work mat, rear lip, subtle `mat_liquid` status gem).
+  - Built & Metal-Cycles-AO-baked 5 new `.glb` assets: `cupboard.glb` (3 open shelves for live 3D owned apparatus & reagent display), `bench_extra.glb`, `filter_set.glb`, `electro_cell.glb`, `reflux_rig.glb`.
+  - Rendered 22 new `512×512` transparent PNG thumbnails via `blender_assets/render_thumbnails.py` (`config/catalog.json` now `47` items, `12` free, `beakers_1` `#F6DBAC` preserved).
+- **Game Rules & Schema (`user_version = 7`)**:
+  - Currency unit updated to **`mol`** across the entire UI (`Coins` removed); levels expanded to **Lv.1–20** (`0..7,600 EXP`); multi-bench unlocks `1/2/3/4/5` at Lv. `1/2/5/10/20`.
+  - **15 experiments** (5 Simple, 5 Moderate, 5 Advanced) running 12h with reusable apparatus (`clean → in_use → dirty → washing → clean`), 9 consumable raw materials (Starter Pack + Daily Check-In Gift Box + Shop `mol`), and upgradeable Washing Tap durations (`6h/2 slots` → `5h/3`, `4h/4`, `3h/5`, `2h/6`).
+  - **Visits & Assists**: `3/day` classmate bench assists + separate `1/day` Teacher Lab harder challenge, hint on wrong answer + diminishing retry reward + elaborated thought-sequence bonus `mol`, Host Bonus `+20%` per assist (up to `+100%`), plus live Visitor & Assist pill and 4-box Visitor Log summary.
+  - **Daily Basic Practice**: capped at `5/day` (Periodic Table, units/mol, lab basics), extra `EXP` only.
+  - **Live 3D Displays**: `client/src/benchSim.js` mounts animated miniature 3D setups directly on active benches; `client/src/cupboardDisplay.js` populates the 3 open shelves of the cupboard with miniature 3D owned apparatus & colored chemical bottles.
+  - **Local Demo Flag**: `DEMO_FAST_FORWARD=1` enables instant demo testing of 12h experiments & 6h washes (off in production).
+  - Extracted browser-safe rules into `config/gameRules.js` (eliminating Vite `node:url` externalization warning).
+  - Fixed `samplePeers` to prioritize classmates with active running setups at the top of the Visit list, and refined `materials-grid` to a clean 3-column layout with zero horizontal overflow.
+- **Verification**:
+  - `npm run build`: PASS (`162ms`, zero warnings).
+  - `npm test` (`tests/check.js`): PASS.
+  - `node --test tests/gameplay.test.js tests/server.test.js tests/stage08.test.js`: **13/13 PASS** (`0` failures).
+  - Live demo DB `/tmp/chemlab_demo/class.sqlite`: migrated cleanly to `user_version = 7`, `PRAGMA foreign_key_check` = `[]`.
+  - Browser audit (`http://127.0.0.1:3100/`, `1440×900` & `1024×768`): `0` console errors, `0` failed requests, `0` `CSRF_INVALID`, `0` `Coins` text, `0` emojis; verified clear bench, cupboard 3D display, live Flame Test & Teacher Esterification rigs, Shop (`Raw Materials`, `Apparatus & Benches`, `Washing Taps`), Daily Basic Practice (`1/5`), Visit (`KW` & `Student 03` pinned with `1 active setup to assist!`), Visitor Log 4-box summary, and iPad `1024×768`.

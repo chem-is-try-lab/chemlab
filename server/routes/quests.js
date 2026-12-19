@@ -2,7 +2,7 @@ import { randomInt } from 'node:crypto';
 import { assertAllowedFields, authenticate } from '../http.js';
 import { dayToUtcMs, hkDay, hkPrevDay } from '../services/clock.js';
 import { ApiError, creditStudent, runIdempotentTx } from '../services/transactions.js';
-import { caps, streak as STREAK_TABLE } from '../../config/gameConfig.js';
+import { caps, DAILY_GIFT_MATERIALS, streak as STREAK_TABLE } from '../../config/gameConfig.js';
 
 const FLAME_IONS = [
   { ion: 'Na⁺', answer: 'Golden Yellow' },
@@ -155,6 +155,14 @@ export default async function questRoutes(fastify) {
           db.prepare("INSERT INTO inventory(student_id, item_id, variant_id, source, acquired_at) VALUES(?, ?, ?, 'gift', ?)")
             .run(auth.user.id, gift, `${gift}_1`, now);
         }
+        const materialsGranted = DAILY_GIFT_MATERIALS[(streakCount - 1) % DAILY_GIFT_MATERIALS.length] || {};
+        const upMat = db.prepare(
+          `INSERT INTO student_materials(student_id, material_id, qty) VALUES(?, ?, ?)
+           ON CONFLICT(student_id, material_id) DO UPDATE SET qty = qty + excluded.qty`
+        );
+        for (const [matId, qty] of Object.entries(materialsGranted)) {
+          upMat.run(auth.user.id, matId, qty);
+        }
 
         return {
           status: 201,
@@ -163,6 +171,7 @@ export default async function questRoutes(fastify) {
             token,
             exp,
             ...(gift ? { gift } : {}),
+            materialsGranted,
             balance
           }
         };

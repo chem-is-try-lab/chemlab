@@ -93,17 +93,18 @@ export function validateQuestionsArray(questions) {
     if (typeof q.unit !== 'string' || !q.unit.trim()) {
       throw new Error(`${tag}: missing unit`);
     }
-    if (q.pool !== 'main' && q.pool !== 'visit') {
-      throw new Error(`${tag}: pool must be "main" or "visit"`);
+    if (!['main', 'visit', 'basic', 'teacher'].includes(q.pool)) {
+      throw new Error(`${tag}: pool must be "main", "visit", "basic", or "teacher"`);
     }
     validateChoicesAndAnswer(q, tag);
 
-    if (q.pool === 'main') {
+    if (q.pool === 'main' || q.concept) {
       if (!q.concept || typeof q.concept !== 'object') {
         throw new Error(`${tag}: main question requires concept`);
       }
       validateChoicesAndAnswer(q.concept, `${tag}.concept`);
-
+    }
+    if (q.pool === 'main' || q.extension) {
       if (!q.extension || typeof q.extension !== 'object') {
         throw new Error(`${tag}: main question requires extension`);
       }

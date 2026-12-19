@@ -14,7 +14,8 @@ export const STARTER_LABS = [
       rugStyle: 'sage_oval'
     },
     benchPose: { x: 3.8, z: 2.35, rotation: 0 },
-    tapPose: { x: 7.4, z: 0.65, rotation: 0 }
+    tapPose: { x: 7.4, z: 0.65, rotation: 0 },
+    cupboardPose: { x: 0.85, z: 0.30, rotation: 0 }
   },
   {
     id: 'greenhouse',
@@ -31,7 +32,8 @@ export const STARTER_LABS = [
       rugStyle: 'sage_oval'
     },
     benchPose: { x: 1.45, z: 3.15, rotation: 90 },
-    tapPose: { x: 7.8, z: 2.05, rotation: 270 }
+    tapPose: { x: 7.8, z: 2.05, rotation: 270 },
+    cupboardPose: { x: 4.0, z: 0.30, rotation: 0 }
   },
   {
     id: 'cleanroom',
@@ -48,7 +50,8 @@ export const STARTER_LABS = [
       rugStyle: 'sky_cloud'
     },
     benchPose: { x: 5.55, z: 1.65, rotation: 0 },
-    tapPose: { x: 1.25, z: 0.65, rotation: 0 }
+    tapPose: { x: 1.25, z: 0.65, rotation: 0 },
+    cupboardPose: { x: 0.30, z: 3.4, rotation: 90 }
   },
   {
     id: 'apothecary',
@@ -65,7 +68,8 @@ export const STARTER_LABS = [
       rugStyle: 'peach_woven'
     },
     benchPose: { x: 3.1, z: 2.45, rotation: 15 },
-    tapPose: { x: 1.0, z: 1.1, rotation: 90 }
+    tapPose: { x: 1.0, z: 1.1, rotation: 90 },
+    cupboardPose: { x: 6.8, z: 0.35, rotation: 0 }
   },
   {
     id: 'observatory',
@@ -82,7 +86,8 @@ export const STARTER_LABS = [
       rugStyle: 'sky_cloud'
     },
     benchPose: { x: 3.9, z: 2.25, rotation: 0 },
-    tapPose: { x: 7.75, z: 1.05, rotation: 270 }
+    tapPose: { x: 7.75, z: 1.05, rotation: 270 },
+    cupboardPose: { x: 0.75, z: 0.35, rotation: 0 }
   },
   {
     id: 'marine',
@@ -99,7 +104,8 @@ export const STARTER_LABS = [
       rugStyle: 'sky_cloud'
     },
     benchPose: { x: 1.65, z: 4.15, rotation: 270 },
-    tapPose: { x: 7.5, z: 0.75, rotation: 0 }
+    tapPose: { x: 7.5, z: 0.75, rotation: 0 },
+    cupboardPose: { x: 3.8, z: 0.30, rotation: 0 }
   }
 ];
 

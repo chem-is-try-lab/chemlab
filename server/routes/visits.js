@@ -7,6 +7,15 @@ import {
 } from '../http.js';
 import { samplePeers } from './classroom.js';
 import { ApiError, runIdempotentTx } from '../services/transactions.js';
+import { hkDay } from '../services/clock.js';
+import { ASSIST_RULES, EXPERIMENTS_BY_ID } from '../../config/gameConfig.js';
+import {
+  ensureTeacherDemoExperiment,
+  getHostActiveExperiments,
+  getMaterialsMap,
+  getVisitorSummary,
+  hkDayStartSec
+} from './experiments.js';
 
 export default async function visitRoutes(fastify) {
   fastify.post('/peers/refresh', async (req) => {
@@ -40,9 +49,13 @@ export default async function visitRoutes(fastify) {
       { studentId: auth.user.id, key, method: req.method, path: req.url, body: req.body },
       (db) => {
         const host = db
-          .prepare('SELECT id, username, display_name, avatar FROM students WHERE id = ?')
+          .prepare('SELECT id, username, display_name, role, avatar FROM students WHERE id = ?')
           .get(hostId);
         if (!host) throw new ApiError(404, 'HOST_NOT_FOUND');
+
+        if (host.role === 'teacher') {
+          ensureTeacherDemoExperiment(db, host.id, now);
+        }
 
         const dupes = getDuplicateDisplayNames(db);
         const ins = db
@@ -61,12 +74,23 @@ export default async function visitRoutes(fastify) {
           themeVariant = inv?.variant_id ?? null;
         }
 
+        const hostExperiments = getHostActiveExperiments(db, hostId, auth.user.id, now);
+        const hostApparatus = db
+          .prepare('SELECT id, item_id, state FROM student_apparatus WHERE student_id = ? ORDER BY id ASC')
+          .all(hostId);
+        const hostMaterials = getMaterialsMap(db, hostId);
+        const today = hkDay(now);
+        const daily = db
+          .prepare('SELECT classmate_visits, teacher_visited FROM daily_logs WHERE student_id = ? AND day = ?')
+          .get(auth.user.id, today);
+
         return {
           status: 201,
           body: {
             id: Number(ins.lastInsertRowid),
             host: {
               id: host.id,
+              role: host.role,
               display_name: publicDisplayName(host.username, host.display_name, dupes),
               avatar: resolvePublicAvatar(db, host.id, JSON.parse(host.avatar))
             },
@@ -74,7 +98,16 @@ export default async function visitRoutes(fastify) {
               revision: layout?.revision ?? 0,
               theme: themeVariant,
               placements: layout ? JSON.parse(layout.placements) : [],
-              shell_style: layout?.shell_style ? JSON.parse(layout.shell_style) : {}
+              shell_style: layout?.shell_style ? JSON.parse(layout.shell_style) : {},
+              experiments: hostExperiments,
+              apparatus: hostApparatus,
+              materials: hostMaterials
+            },
+            visitQuota: {
+              classmateToday: daily?.classmate_visits ?? 0,
+              classmateCap: ASSIST_RULES.maxClassmateVisitsPerDay,
+              teacherVisitedToday: Boolean(daily?.teacher_visited),
+              teacherCap: ASSIST_RULES.maxTeacherVisitsPerDay
             }
           }
         };
@@ -157,16 +190,32 @@ export default async function visitRoutes(fastify) {
     }
 
     const dupes = getDuplicateDisplayNames(fastify.db);
+    const assistByVisitStmt = fastify.db.prepare(
+      `SELECT ea.solved_at, be.exp_id
+       FROM experiment_assists ea
+       JOIN bench_experiments be ON be.id = ea.bench_exp_id
+       WHERE ea.visit_id = ? AND ea.solved_at IS NOT NULL LIMIT 1`
+    );
+    const todayStart = hkDayStartSec(fastify.now());
+    const summary = getVisitorSummary(fastify.db, auth.user.id, todayStart);
+
     return {
-      rows: rows.map((r) => ({
-        id: r.id,
-        visitorId: r.visitor_id,
-        display_name: publicDisplayName(r.username, r.display_name, dupes),
-        avatar: resolvePublicAvatar(fastify.db, r.visitor_id, JSON.parse(r.avatar)),
-        visited_at: r.visited_at,
-        liked: r.liked === 1,
-        challenge_done: r.challenge_done === 1
-      })),
+      summary,
+      rows: rows.map((r) => {
+        const assist = assistByVisitStmt.get(r.id);
+        const expDef = assist ? EXPERIMENTS_BY_ID.get(assist.exp_id) : null;
+        return {
+          id: r.id,
+          visitorId: r.visitor_id,
+          display_name: publicDisplayName(r.username, r.display_name, dupes),
+          avatar: resolvePublicAvatar(fastify.db, r.visitor_id, JSON.parse(r.avatar)),
+          visited_at: r.visited_at,
+          liked: r.liked === 1,
+          challenge_done: r.challenge_done === 1,
+          assisted_exp_id: assist?.exp_id ?? null,
+          assisted_exp_name: expDef?.name ?? null
+        };
+      }),
       next
     };
   });

@@ -26,7 +26,7 @@ function countGlbTriangles(gltf) {
 }
 
 test('Stage 08.1: All 37 GLBs meet triangle budgets, exact material slots, and Cycles AO', () => {
-  const showcaseIds = new Set(['beakers', 'observatory', 'hood', 'cabinet', 'shelf']);
+  const showcaseIds = new Set(['beakers', 'observatory', 'hood', 'cabinet', 'shelf', 'cupboard']);
   for (const item of items) {
     if (!item.glbUrl) continue;
     const relPath = '.' + item.glbUrl;

@@ -1,6 +1,7 @@
 import { assertAllowedFields } from '../http.js';
 import { ApiError } from './transactions.js';
 import { getPlacementObb, obbBounds, obbIntersects, pointInsideObb } from '../../client/src/pathing.js';
+import { getMaxBenchesForLevel } from '../../config/gameConfig.js';
 
 export const GRID_SIZE = 10;
 export const ENTRANCE_CELL = [9, 9];
@@ -15,7 +16,7 @@ export const VALID_FLOOR_STYLES = new Set(['warm_oak', 'checkered_tile', 'beige_
 export const VALID_WALL_ARTS = new Set(['periodic_classic', 'neon_molecules', 'botanical_lab', 'dse_formulas']);
 export const VALID_RUG_STYLES = new Set(['sage_oval', 'peach_woven', 'sky_cloud', 'none']);
 
-const SURFACE_HOST_ITEMS = new Set(['bench', 'titrate', 'f09', 'shelf', 'cabinet', 'sink']);
+const SURFACE_HOST_ITEMS = new Set(['bench', 'bench_extra', 'titrate', 'f09', 'shelf', 'cabinet', 'sink']);
 const VALID_WALL_SLOTS = new Set(['back_left', 'back_right', 'left_front']);
 
 const ENTRANCE_OBB = getPlacementObb({ x: 9, z: 9, w: 1, d: 1, rotation: 0 });
@@ -245,6 +246,15 @@ export function validateLabPlacements(db, studentId, { theme_id, placements }) {
         wallSlot: p.wallSlot
       });
     }
+  }
+
+  const stuRow = db.prepare('SELECT level FROM students WHERE id = ?').get(studentId);
+  const maxBenches = getMaxBenchesForLevel(stuRow?.level ?? 1);
+  const placedBenchCount = parsedItems.filter(
+    ({ inv, layer }) => layer === 'floor' && (inv.item_id === 'bench' || inv.item_id === 'bench_extra')
+  ).length;
+  if (placedBenchCount > maxBenches) {
+    throw new ApiError(409, 'BENCH_LIMIT_EXCEEDED', { maxBenches, level: stuRow?.level ?? 1 });
   }
 
   let occupiedMask = 0n;

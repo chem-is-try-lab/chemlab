@@ -117,7 +117,7 @@ export class CinematicLabController {
   _findBenchEntry(benchEntry = null) {
     if (benchEntry) return benchEntry;
     return (
-      this.room.placedEntries.find((e) => e.item.item_id === 'bench' || e.item.item_id === 'titrate') ||
+      this.room.placedEntries.find((e) => e.item.item_id === 'bench' || e.item.item_id === 'bench_extra' || e.item.item_id === 'titrate') ||
       this.room.placedEntries[0] ||
       null
     );

@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { openDatabase } from '../db.js';
 import { generateInitialPassword, hashPassword } from '../services/auth.js';
+import { STARTER_PACK } from '../../config/gameConfig.js';
 
 /**
  * Provision student01..student30 (default password matching username) and teacher with unique scrypt hashes,
@@ -48,6 +49,15 @@ export async function provisionClassroom(db, { now = Math.floor(Date.now() / 100
   const insertSeedTap = db.prepare(
     "INSERT INTO inventory(student_id, item_id, variant_id, source, acquired_at) VALUES(?, 'tap', 'tap_1', 'seed', ?)"
   );
+  const insertSeedCupboard = db.prepare(
+    "INSERT INTO inventory(student_id, item_id, variant_id, source, acquired_at) VALUES(?, 'cupboard', 'cupboard_1', 'seed', ?)"
+  );
+  const insertApparatus = db.prepare(
+    "INSERT INTO student_apparatus(student_id, item_id, state, inv_id) VALUES(?, ?, 'clean', NULL)"
+  );
+  const insertMaterial = db.prepare(
+    'INSERT OR IGNORE INTO student_materials(student_id, material_id, qty) VALUES(?, ?, ?)'
+  );
   const insertLayout = db.prepare(
     "INSERT INTO lab_layouts(student_id, revision, theme_id, placements, shell_style, updated_at) VALUES(?, 0, NULL, ?, '{}', ?)"
   );
@@ -61,11 +71,20 @@ export async function provisionClassroom(db, { now = Math.floor(Date.now() / 100
       const invId = Number(invRes.lastInsertRowid);
       const tapRes = insertSeedTap.run(studentId, now);
       const tapInvId = Number(tapRes.lastInsertRowid);
+      const cupRes = insertSeedCupboard.run(studentId, now);
+      const cupInvId = Number(cupRes.lastInsertRowid);
       const initialPlacements = [
         { id: invId, item_id: 'bench', variant_id: 'bench_1', x: 4, z: 3, rotation: 0, w: 2, d: 1 },
-        { id: tapInvId, item_id: 'tap', variant_id: 'tap_1', x: 7.2, z: 0.5, rotation: 0, w: 1, d: 1 }
+        { id: tapInvId, item_id: 'tap', variant_id: 'tap_1', x: 7.2, z: 0.5, rotation: 0, w: 1, d: 1 },
+        { id: cupInvId, item_id: 'cupboard', variant_id: 'cupboard_1', x: 0.85, z: 0.3, rotation: 0, w: 2, d: 1 }
       ];
       insertLayout.run(studentId, JSON.stringify(initialPlacements), now);
+      for (const appId of STARTER_PACK.apparatus) {
+        insertApparatus.run(studentId, appId);
+      }
+      for (const [matId, qty] of Object.entries(STARTER_PACK.materials)) {
+        insertMaterial.run(studentId, matId, qty);
+      }
     }
     db.exec('COMMIT');
   } catch (err) {

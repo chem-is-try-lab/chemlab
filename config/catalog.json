@@ -513,7 +513,7 @@
   },
   {
     "item_id": "f06",
-    "name": "Spirit Burner & Tripod",
+    "name": "Bunsen / Spirit Burner & Tripod",
     "kind": "furniture",
     "min_level": 1,
     "price": 0,
@@ -4255,6 +4255,510 @@
           "mat_liquid": {
             "color": "#35DBFF",
             "emissive": "#148FA8",
+            "emissiveIntensity": 0.34
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "cupboard",
+    "name": "Apparatus & Chemical Cupboard",
+    "kind": "starter",
+    "min_level": 1,
+    "price": 0,
+    "is_free": false,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "H",
+    "slot": null,
+    "glbUrl": "/assets/models/cupboard.glb",
+    "variants": [
+      {
+        "variant_id": "cupboard_1",
+        "name": "Warm Oak Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#C88D4C",
+            "roughness": 0.58
+          },
+          "mat_accent": {
+            "color": "#6E452A",
+            "roughness": 0.54
+          },
+          "mat_liquid": {
+            "color": "#2AC7A5",
+            "emissive": "#1D9C80",
+            "emissiveIntensity": 0.32
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "bench_extra",
+    "name": "Expandable Experiment Bench",
+    "kind": "furniture",
+    "min_level": 2,
+    "price": 25,
+    "is_free": false,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "M",
+    "slot": null,
+    "glbUrl": "/assets/models/bench_extra.glb",
+    "variants": [
+      {
+        "variant_id": "bench_extra_1",
+        "name": "Warm Oak & Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#CE924C",
+            "roughness": 0.58
+          },
+          "mat_accent": {
+            "color": "#5E3D26",
+            "metalness": 0.08,
+            "roughness": 0.54
+          },
+          "mat_liquid": {
+            "color": "#2AC7A5",
+            "emissive": "#1D9C80",
+            "emissiveIntensity": 0.34
+          }
+        }
+      },
+      {
+        "variant_id": "bench_extra_2",
+        "name": "Dark Walnut & Gold",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#6C4932",
+            "roughness": 0.56
+          },
+          "mat_accent": {
+            "color": "#3B281B",
+            "metalness": 0.12,
+            "roughness": 0.52
+          },
+          "mat_liquid": {
+            "color": "#3AC8F0",
+            "emissive": "#1E8FB3",
+            "emissiveIntensity": 0.34
+          }
+        }
+      },
+      {
+        "variant_id": "bench_extra_3",
+        "name": "Sage Lab & Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#5F8F72",
+            "roughness": 0.6
+          },
+          "mat_accent": {
+            "color": "#C89B4D",
+            "metalness": 0.85,
+            "roughness": 0.28
+          },
+          "mat_liquid": {
+            "color": "#5EEAD4",
+            "emissive": "#0F766E",
+            "emissiveIntensity": 0.34
+          }
+        }
+      },
+      {
+        "variant_id": "bench_extra_4",
+        "name": "Slate Blue & Steel",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#4A698A",
+            "roughness": 0.56
+          },
+          "mat_accent": {
+            "color": "#94A9BD",
+            "metalness": 0.82,
+            "roughness": 0.28
+          },
+          "mat_liquid": {
+            "color": "#60A5FA",
+            "emissive": "#2563EB",
+            "emissiveIntensity": 0.34
+          }
+        }
+      },
+      {
+        "variant_id": "bench_extra_5",
+        "name": "Terracotta & Oak",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#B4563A",
+            "roughness": 0.6
+          },
+          "mat_accent": {
+            "color": "#5A3A29",
+            "metalness": 0.1,
+            "roughness": 0.56
+          },
+          "mat_liquid": {
+            "color": "#FBBF24",
+            "emissive": "#B45309",
+            "emissiveIntensity": 0.34
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "filter_set",
+    "name": "Glass Funnel & Filter Stand",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 8,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": null,
+    "glbUrl": "/assets/models/filter_set.glb",
+    "variants": [
+      {
+        "variant_id": "filter_set_1",
+        "name": "Warm Oak & Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#C88D4C",
+            "roughness": 0.58
+          },
+          "mat_accent": {
+            "color": "#6E452A",
+            "metalness": 0.12,
+            "roughness": 0.54
+          },
+          "mat_liquid": {
+            "color": "#38BDF8",
+            "emissive": "#0284C7",
+            "emissiveIntensity": 0.34
+          }
+        }
+      },
+      {
+        "variant_id": "filter_set_2",
+        "name": "Sage & Brushed Steel",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#609C73",
+            "roughness": 0.6
+          },
+          "mat_accent": {
+            "color": "#A5BAC9",
+            "metalness": 0.85,
+            "roughness": 0.26
+          },
+          "mat_liquid": {
+            "color": "#34D399",
+            "emissive": "#059669",
+            "emissiveIntensity": 0.34
+          }
+        }
+      },
+      {
+        "variant_id": "filter_set_3",
+        "name": "Mist Blue & Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#5282AA",
+            "roughness": 0.58
+          },
+          "mat_accent": {
+            "color": "#D1A452",
+            "metalness": 0.86,
+            "roughness": 0.26
+          },
+          "mat_liquid": {
+            "color": "#67E8F9",
+            "emissive": "#0891B2",
+            "emissiveIntensity": 0.34
+          }
+        }
+      },
+      {
+        "variant_id": "filter_set_4",
+        "name": "Charcoal & Copper",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#39414A",
+            "roughness": 0.48
+          },
+          "mat_accent": {
+            "color": "#C97B4D",
+            "metalness": 0.86,
+            "roughness": 0.26
+          },
+          "mat_liquid": {
+            "color": "#A78BFA",
+            "emissive": "#6D28D9",
+            "emissiveIntensity": 0.34
+          }
+        }
+      },
+      {
+        "variant_id": "filter_set_5",
+        "name": "Terracotta & Walnut",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BD5A3E",
+            "roughness": 0.62
+          },
+          "mat_accent": {
+            "color": "#5E3B28",
+            "metalness": 0.1,
+            "roughness": 0.56
+          },
+          "mat_liquid": {
+            "color": "#FBBF24",
+            "emissive": "#B45309",
+            "emissiveIntensity": 0.34
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "electro_cell",
+    "name": "Electrolysis & Galvanic Cell",
+    "kind": "furniture",
+    "min_level": 6,
+    "price": 68,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": null,
+    "glbUrl": "/assets/models/electro_cell.glb",
+    "variants": [
+      {
+        "variant_id": "electro_cell_1",
+        "name": "Slate & Copper",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#455A75",
+            "roughness": 0.48
+          },
+          "mat_accent": {
+            "color": "#C97B4D",
+            "metalness": 0.86,
+            "roughness": 0.26
+          },
+          "mat_liquid": {
+            "color": "#38BDF8",
+            "emissive": "#0284C7",
+            "emissiveIntensity": 0.34
+          }
+        }
+      },
+      {
+        "variant_id": "electro_cell_2",
+        "name": "Emerald & Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#356859",
+            "roughness": 0.5
+          },
+          "mat_accent": {
+            "color": "#D1A452",
+            "metalness": 0.86,
+            "roughness": 0.26
+          },
+          "mat_liquid": {
+            "color": "#2DD4BF",
+            "emissive": "#0F766E",
+            "emissiveIntensity": 0.34
+          }
+        }
+      },
+      {
+        "variant_id": "electro_cell_3",
+        "name": "Deep Indigo & Chrome",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#2E3F6B",
+            "roughness": 0.44
+          },
+          "mat_accent": {
+            "color": "#C4D4E4",
+            "metalness": 0.88,
+            "roughness": 0.22
+          },
+          "mat_liquid": {
+            "color": "#60A5FA",
+            "emissive": "#1D4ED8",
+            "emissiveIntensity": 0.34
+          }
+        }
+      },
+      {
+        "variant_id": "electro_cell_4",
+        "name": "Burgundy & Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#6E3540",
+            "roughness": 0.52
+          },
+          "mat_accent": {
+            "color": "#D1A452",
+            "metalness": 0.86,
+            "roughness": 0.26
+          },
+          "mat_liquid": {
+            "color": "#F472B6",
+            "emissive": "#BE185D",
+            "emissiveIntensity": 0.34
+          }
+        }
+      },
+      {
+        "variant_id": "electro_cell_5",
+        "name": "Charcoal & Gold",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#2F363D",
+            "roughness": 0.44
+          },
+          "mat_accent": {
+            "color": "#D4A85B",
+            "metalness": 0.88,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#34D399",
+            "emissive": "#047857",
+            "emissiveIntensity": 0.34
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "reflux_rig",
+    "name": "Reflux Condenser & Heating Mantle",
+    "kind": "furniture",
+    "min_level": 12,
+    "price": 155,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "slot": null,
+    "glbUrl": "/assets/models/reflux_rig.glb",
+    "variants": [
+      {
+        "variant_id": "reflux_rig_1",
+        "name": "Indigo & Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#364A73",
+            "roughness": 0.46
+          },
+          "mat_accent": {
+            "color": "#D1A452",
+            "metalness": 0.86,
+            "roughness": 0.26
+          },
+          "mat_liquid": {
+            "color": "#F59E0B",
+            "emissive": "#B45309",
+            "emissiveIntensity": 0.34
+          }
+        }
+      },
+      {
+        "variant_id": "reflux_rig_2",
+        "name": "Forest Green & Copper",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#2F5C4E",
+            "roughness": 0.48
+          },
+          "mat_accent": {
+            "color": "#C97B4D",
+            "metalness": 0.86,
+            "roughness": 0.26
+          },
+          "mat_liquid": {
+            "color": "#2DD4BF",
+            "emissive": "#0F766E",
+            "emissiveIntensity": 0.34
+          }
+        }
+      },
+      {
+        "variant_id": "reflux_rig_3",
+        "name": "Oxblood & Gold",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#6E3238",
+            "roughness": 0.5
+          },
+          "mat_accent": {
+            "color": "#D4A85B",
+            "metalness": 0.88,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#FB7185",
+            "emissive": "#BE123C",
+            "emissiveIntensity": 0.34
+          }
+        }
+      },
+      {
+        "variant_id": "reflux_rig_4",
+        "name": "Charcoal & Steel",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#333A42",
+            "roughness": 0.44
+          },
+          "mat_accent": {
+            "color": "#BDCBD9",
+            "metalness": 0.86,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#38BDF8",
+            "emissive": "#0284C7",
+            "emissiveIntensity": 0.34
+          }
+        }
+      },
+      {
+        "variant_id": "reflux_rig_5",
+        "name": "Walnut & Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#7A4F33",
+            "roughness": 0.54
+          },
+          "mat_accent": {
+            "color": "#D1A452",
+            "metalness": 0.86,
+            "roughness": 0.26
+          },
+          "mat_liquid": {
+            "color": "#A78BFA",
+            "emissive": "#6D28D9",
             "emissiveIntensity": 0.34
           }
         }

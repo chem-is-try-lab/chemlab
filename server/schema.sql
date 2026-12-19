@@ -8,7 +8,7 @@ CREATE TABLE students(
  display_name TEXT NOT NULL CHECK(length(display_name) BETWEEN 1 AND 24),
  role TEXT NOT NULL DEFAULT 'student' CHECK(role IN('student','teacher')),
  free_items_claimed INTEGER NOT NULL DEFAULT 0 CHECK(free_items_claimed BETWEEN 0 AND 4),
- level INTEGER NOT NULL DEFAULT 1 CHECK(level BETWEEN 1 AND 10),
+ level INTEGER NOT NULL DEFAULT 1 CHECK(level BETWEEN 1 AND 20),
  exp INTEGER NOT NULL DEFAULT 0 CHECK(exp>=0),tokens INTEGER NOT NULL DEFAULT 0 CHECK(tokens>=0),
  avatar TEXT NOT NULL DEFAULT '{}' CHECK(json_type(avatar)='object'), avatar_rev INTEGER NOT NULL DEFAULT 0
 ) STRICT;
@@ -18,7 +18,7 @@ CREATE TABLE sessions(
 ) STRICT;
 CREATE TABLE catalog_items(
  item_id TEXT PRIMARY KEY,name TEXT NOT NULL,kind TEXT NOT NULL CHECK(kind IN('starter','furniture','wear','theme','skill')),
- min_level INTEGER NOT NULL CHECK(min_level BETWEEN 1 AND 10),price INTEGER NOT NULL CHECK(price>=0),
+ min_level INTEGER NOT NULL CHECK(min_level BETWEEN 1 AND 20),price INTEGER NOT NULL CHECK(price>=0),
  is_free INTEGER NOT NULL CHECK(is_free IN(0,1)), w INTEGER NOT NULL CHECK(w BETWEEN 1 AND 8),
  d INTEGER NOT NULL CHECK(d BETWEEN 1 AND 8),height_tier TEXT NOT NULL CHECK(height_tier IN('L','M','H')),
  slot TEXT,glb_url TEXT, CHECK((price>0 AND is_free=0 AND kind!='starter') OR
@@ -58,7 +58,7 @@ CREATE TABLE visit_logs(
 ) STRICT;
 CREATE INDEX guests ON visit_logs(host_id,visited_at DESC,id DESC);
 CREATE TABLE questions_sample(
- qid TEXT NOT NULL,version INTEGER NOT NULL,unit TEXT NOT NULL,pool TEXT NOT NULL CHECK(pool IN('main','visit')),
+ qid TEXT NOT NULL,version INTEGER NOT NULL,unit TEXT NOT NULL,pool TEXT NOT NULL CHECK(pool IN('main','visit','basic','teacher')),
  payload TEXT NOT NULL CHECK(json_type(payload)='object'),PRIMARY KEY(qid,version)
 ) STRICT;
 CREATE TABLE runs(
@@ -78,7 +78,11 @@ CREATE UNIQUE INDEX one_extension ON question_attempts(run_id) WHERE stage='exte
 CREATE TABLE daily_logs(
  student_id INTEGER NOT NULL REFERENCES students,day TEXT NOT NULL,checked_at INTEGER,streak INTEGER NOT NULL DEFAULT 0,
  sim_count INTEGER NOT NULL DEFAULT 0 CHECK(sim_count BETWEEN 0 AND 3),last_sim INTEGER,
- visit_count INTEGER NOT NULL DEFAULT 0 CHECK(visit_count BETWEEN 0 AND 3),PRIMARY KEY(student_id,day)
+ visit_count INTEGER NOT NULL DEFAULT 0 CHECK(visit_count BETWEEN 0 AND 3),
+ basic_count INTEGER NOT NULL DEFAULT 0,
+ classmate_visits INTEGER NOT NULL DEFAULT 0,
+ teacher_visited INTEGER NOT NULL DEFAULT 0,
+ PRIMARY KEY(student_id,day)
 ) STRICT;
 CREATE TABLE simulations(
  id INTEGER PRIMARY KEY,student_id INTEGER NOT NULL REFERENCES students,inv_id INTEGER NOT NULL REFERENCES inventory,
@@ -103,4 +107,67 @@ CREATE TABLE receipts(
  student_id INTEGER NOT NULL REFERENCES students,key TEXT NOT NULL,request_hash TEXT NOT NULL,result TEXT NOT NULL CHECK(json_valid(result)),
  PRIMARY KEY(student_id,key)
 ) STRICT;
+CREATE TABLE student_materials(
+ student_id INTEGER NOT NULL REFERENCES students,
+ material_id TEXT NOT NULL,
+ qty INTEGER NOT NULL DEFAULT 0 CHECK(qty>=0),
+ PRIMARY KEY(student_id,material_id)
+) STRICT;
+CREATE TABLE student_apparatus(
+ id INTEGER PRIMARY KEY,
+ student_id INTEGER NOT NULL REFERENCES students,
+ item_id TEXT NOT NULL,
+ state TEXT NOT NULL DEFAULT 'clean' CHECK(state IN('clean','in_use','dirty','washing')),
+ bench_exp_id INTEGER,
+ wash_started_at INTEGER,
+ wash_ready_at INTEGER,
+ inv_id INTEGER
+) STRICT;
+CREATE INDEX stu_app_idx ON student_apparatus(student_id,item_id,state);
+CREATE TABLE bench_experiments(
+ id INTEGER PRIMARY KEY,
+ student_id INTEGER NOT NULL REFERENCES students,
+ bench_inv_id INTEGER NOT NULL REFERENCES inventory,
+ exp_id TEXT NOT NULL,
+ status TEXT NOT NULL DEFAULT 'running' CHECK(status IN('running','collected')),
+ started_at INTEGER NOT NULL,
+ ready_at INTEGER NOT NULL,
+ collected_at INTEGER,
+ assist_count INTEGER NOT NULL DEFAULT 0,
+ base_mol INTEGER NOT NULL,
+ base_exp INTEGER NOT NULL
+) STRICT;
+CREATE INDEX bench_exp_active ON bench_experiments(student_id,status);
+CREATE TABLE experiment_assists(
+ id INTEGER PRIMARY KEY,
+ bench_exp_id INTEGER NOT NULL REFERENCES bench_experiments,
+ host_id INTEGER NOT NULL REFERENCES students,
+ visitor_id INTEGER NOT NULL REFERENCES students,
+ visit_id INTEGER REFERENCES visit_logs,
+ qid TEXT NOT NULL,
+ version INTEGER NOT NULL,
+ is_teacher_host INTEGER NOT NULL DEFAULT 0,
+ phase TEXT NOT NULL DEFAULT 'main' CHECK(phase IN('main','extension','done')),
+ trials INTEGER NOT NULL DEFAULT 0,
+ rev INTEGER NOT NULL DEFAULT 0,
+ visitor_mol INTEGER NOT NULL DEFAULT 0,
+ visitor_exp INTEGER NOT NULL DEFAULT 0,
+ ext_mol INTEGER NOT NULL DEFAULT 0,
+ started_at INTEGER NOT NULL,
+ solved_at INTEGER,
+ UNIQUE(bench_exp_id,visitor_id)
+) STRICT;
+CREATE TABLE basic_practice_runs(
+ id INTEGER PRIMARY KEY,
+ student_id INTEGER NOT NULL REFERENCES students,
+ day TEXT NOT NULL,
+ qid TEXT NOT NULL,
+ version INTEGER NOT NULL,
+ trials INTEGER NOT NULL DEFAULT 0,
+ solved INTEGER NOT NULL DEFAULT 0,
+ exp_awarded INTEGER NOT NULL DEFAULT 0,
+ created_at INTEGER NOT NULL,
+ solved_at INTEGER
+) STRICT;
+CREATE INDEX basic_prac_day ON basic_practice_runs(student_id,day);
 COMMIT;

@@ -1,6 +1,9 @@
 import { assertAllowedFields, authenticate } from '../http.js';
 import { validateAvatarSlots, validateLabPlacements, validateShellStyle } from '../services/layout.js';
 import { ApiError, runIdempotentTx } from '../services/transactions.js';
+import { APPARATUS_IDS, EXTRA_BENCH_TIERS } from '../../config/gameConfig.js';
+
+const APPARATUS_SET = new Set(APPARATUS_IDS);
 
 export default async function labRoutes(fastify) {
   fastify.get('/catalog', async (req) => {
@@ -101,6 +104,10 @@ export default async function labRoutes(fastify) {
         }
 
         const updated = db.prepare('SELECT free_items_claimed FROM students WHERE id = ?').get(auth.user.id);
+        if (APPARATUS_SET.has(item_id)) {
+          db.prepare("INSERT INTO student_apparatus(student_id, item_id, state, inv_id) VALUES(?, ?, 'clean', ?)")
+            .run(auth.user.id, item_id, Number(res.lastInsertRowid));
+        }
         return {
           status: 201,
           body: {
@@ -143,8 +150,23 @@ export default async function labRoutes(fastify) {
         }
 
         const stu = db.prepare('SELECT level, tokens FROM students WHERE id = ?').get(auth.user.id);
-        if (stu.level < cat.min_level) {
-          throw new ApiError(409, 'LEVEL_TOO_LOW', { min_level: cat.min_level });
+        let requiredLevel = cat.min_level;
+        let actualPrice = cat.price;
+
+        if (cat.item_id === 'bench_extra') {
+          const ownedExtra = db
+            .prepare("SELECT COUNT(*) AS n FROM inventory WHERE student_id = ? AND item_id = 'bench_extra' AND used_at IS NULL")
+            .get(auth.user.id).n;
+          const tier = EXTRA_BENCH_TIERS.find((t) => t.slot === ownedExtra + 2);
+          if (!tier) {
+            throw new ApiError(409, 'BENCH_LIMIT_EXCEEDED', { maxBenches: 5 });
+          }
+          requiredLevel = tier.min_level;
+          actualPrice = tier.price;
+        }
+
+        if (stu.level < requiredLevel) {
+          throw new ApiError(409, 'LEVEL_TOO_LOW', { min_level: requiredLevel });
         }
 
         if (cat.kind === 'wear') {
@@ -161,7 +183,7 @@ export default async function labRoutes(fastify) {
 
         const upd = db
           .prepare('UPDATE students SET tokens = tokens - ? WHERE id = ? AND level >= ? AND tokens >= ?')
-          .run(cat.price, auth.user.id, cat.min_level, cat.price);
+          .run(actualPrice, auth.user.id, requiredLevel, actualPrice);
         if (Number(upd.changes) !== 1) {
           throw new ApiError(409, 'INSUFFICIENT_TOKENS');
         }
@@ -171,14 +193,20 @@ export default async function labRoutes(fastify) {
           .run(auth.user.id, item_id, variant_id, now);
         const invId = Number(ins.lastInsertRowid);
 
+        if (APPARATUS_SET.has(item_id)) {
+          db.prepare("INSERT INTO student_apparatus(student_id, item_id, state, inv_id) VALUES(?, ?, 'clean', ?)")
+            .run(auth.user.id, item_id, invId);
+        }
+
         db.prepare('INSERT INTO ledger(student_id, event, dt, dx, created_at) VALUES(?, ?, ?, 0, ?)')
-          .run(auth.user.id, `buy:${invId}`, -cat.price, now);
+          .run(auth.user.id, `buy:${invId}`, -actualPrice, now);
 
         const after = db.prepare('SELECT tokens FROM students WHERE id = ?').get(auth.user.id);
         return {
           status: 201,
           body: {
             id: invId,
+            price: actualPrice,
             tokens: after.tokens
           }
         };

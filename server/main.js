@@ -15,6 +15,7 @@ import studyRoutes from './routes/study.js';
 import labRoutes from './routes/labs.js';
 import visitRoutes from './routes/visits.js';
 import questRoutes from './routes/quests.js';
+import experimentRoutes from './routes/experiments.js';
 
 const PROJECT_ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DIST_DIR = join(PROJECT_ROOT, 'dist');
@@ -110,6 +111,7 @@ export async function buildApp(opts = {}) {
       await api.register(labRoutes);
       await api.register(visitRoutes);
       await api.register(questRoutes);
+      await api.register(experimentRoutes);
     },
     { prefix: '/api/v1' }
   );

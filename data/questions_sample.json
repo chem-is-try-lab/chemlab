@@ -51,5 +51,304 @@
       "D": "18"
     },
     "answer": "B"
+  },
+  {
+    "id": "basic01",
+    "version": 1,
+    "unit": "Periodic Table",
+    "pool": "basic",
+    "stem": "Which chemical symbol represents the element Sodium?",
+    "choices": { "A": "So", "B": "Na", "C": "S", "D": "N" },
+    "answer": "B",
+    "hint": "Its symbol comes from its Latin name, natrium."
+  },
+  {
+    "id": "basic02",
+    "version": 1,
+    "unit": "Periodic Table",
+    "pool": "basic",
+    "stem": "In the Periodic Table, elements in the same vertical Group have the same number of:",
+    "choices": {
+      "A": "Protons",
+      "B": "Electron shells",
+      "C": "Outermost shell electrons",
+      "D": "Neutrons"
+    },
+    "answer": "C",
+    "hint": "Think about what determines similar chemical properties down a group."
+  },
+  {
+    "id": "basic03",
+    "version": 1,
+    "unit": "Units & Mole",
+    "pool": "basic",
+    "stem": "How many cm³ are equal to 1.0 dm³?",
+    "choices": { "A": "10 cm³", "B": "100 cm³", "C": "1000 cm³", "D": "10000 cm³" },
+    "answer": "C",
+    "hint": "1 dm = 10 cm, so cube both sides: (10 cm)³."
+  },
+  {
+    "id": "basic04",
+    "version": 1,
+    "unit": "Units & Mole",
+    "pool": "basic",
+    "stem": "Which SI unit is used to measure the amount of chemical substance?",
+    "choices": { "A": "Gram (g)", "B": "Mole (mol)", "C": "Litre (L)", "D": "Kelvin (K)" },
+    "answer": "B",
+    "hint": "It counts particles using Avogadro's constant."
+  },
+  {
+    "id": "basic05",
+    "version": 1,
+    "unit": "Periodic Table",
+    "pool": "basic",
+    "stem": "Which group of elements are known as the Noble Gases?",
+    "choices": { "A": "Group I", "B": "Group II", "C": "Group VII", "D": "Group 0" },
+    "answer": "D",
+    "hint": "They are unreactive gases on the far right column of the Periodic Table."
+  },
+  {
+    "id": "basic06",
+    "version": 1,
+    "unit": "Lab Apparatus",
+    "pool": "basic",
+    "stem": "Which apparatus delivers a precise, variable volume of solution during titration?",
+    "choices": { "A": "Beaker", "B": "Burette", "C": "Conical flask", "D": "Evaporating dish" },
+    "answer": "B",
+    "hint": "It is tall, graduated, and has a stopcock tap at the bottom."
+  },
+  {
+    "id": "basic07",
+    "version": 1,
+    "unit": "Units & Mole",
+    "pool": "basic",
+    "stem": "What is the molar mass of water (H₂O)? (H = 1.0, O = 16.0)",
+    "choices": { "A": "17.0 g mol⁻¹", "B": "18.0 g mol⁻¹", "C": "32.0 g mol⁻¹", "D": "34.0 g mol⁻¹" },
+    "answer": "B",
+    "hint": "Add two H atoms and one O atom."
+  },
+  {
+    "id": "basic08",
+    "version": 1,
+    "unit": "Periodic Table",
+    "pool": "basic",
+    "stem": "Which element is represented by the symbol K?",
+    "choices": { "A": "Krypton", "B": "Calcium", "C": "Potassium", "D": "Carbon" },
+    "answer": "C",
+    "hint": "Derived from the Latin word kalium — a Group I alkali metal."
+  },
+  {
+    "id": "basic09",
+    "version": 1,
+    "unit": "Lab Safety",
+    "pool": "basic",
+    "stem": "What is the correct first step when diluting concentrated sulphuric acid?",
+    "choices": {
+      "A": "Add water quickly to the acid",
+      "B": "Add acid slowly to water with stirring",
+      "C": "Boil the acid first",
+      "D": "Pour both into a sealed bottle"
+    },
+    "answer": "B",
+    "hint": "Always add Acid to Water ('AAW') so heat dissipates safely."
+  },
+  {
+    "id": "basic10",
+    "version": 1,
+    "unit": "Units & Mole",
+    "pool": "basic",
+    "stem": "At room temperature and pressure (r.t.p.), 1 mol of any gas occupies approximately:",
+    "choices": { "A": "12.0 dm³", "B": "22.4 dm³", "C": "24.0 dm³", "D": "48.0 dm³" },
+    "answer": "C",
+    "hint": "In HKDSE, standard r.t.p. molar volume is 24.0 dm³ mol⁻¹."
+  },
+  {
+    "id": "visit_flame01",
+    "version": 1,
+    "unit": "Analytical Chemistry",
+    "pool": "visit",
+    "stem": "A student dips a clean nichrome wire into an unknown salt solution and sees a bluish-green flame. Which cation is present?",
+    "choices": { "A": "Na⁺", "B": "K⁺", "C": "Ca²⁺", "D": "Cu²⁺" },
+    "answer": "D",
+    "hint": "Copper(II) ions produce a distinct green-blue colour in a non-luminous flame.",
+    "extension": {
+      "stem": "Explain why the nichrome wire is cleaned with concentrated HCl before each flame test.",
+      "points": [
+        ["remove residue", "remove contamination", "clean off previous", "remove impurities"],
+        ["volatile chloride", "metal chloride"],
+        ["yellow flame", "sodium", "Na+"]
+      ],
+      "reference": "Cleaning with concentrated HCl converts any residual metal salts into volatile chlorides that vaporise away when heated, preventing contamination (especially intense Na⁺ golden-yellow masking other colours)."
+    }
+  },
+  {
+    "id": "visit_titrate01",
+    "version": 1,
+    "unit": "Acids & Bases",
+    "pool": "visit",
+    "stem": "In a titration of HCl against NaOH using phenolphthalein in the conical flask (acid initially in flask), what is the colour change at the end-point?",
+    "choices": {
+      "A": "Pink to colourless",
+      "B": "Colourless to pale pink",
+      "C": "Yellow to red",
+      "D": "Red to blue"
+    },
+    "answer": "B",
+    "hint": "Phenolphthalein is colourless in acidic solution and pink in alkaline solution.",
+    "extension": {
+      "stem": "Why should the conical flask be rinsed only with distilled water, never with the pipette solution?",
+      "points": [
+        ["exact moles", "number of moles", "fixed amount", "known moles"],
+        ["does not change moles", "moles unchanged", "extra solution", "prevent extra"],
+        ["distilled water"]
+      ],
+      "reference": "Rinsing the conical flask with distilled water does not change the exact number of moles of acid delivered by the pipette, whereas rinsing with acid would leave extra unknown moles and cause an inaccurate titre."
+    }
+  },
+  {
+    "id": "visit_precip01",
+    "version": 1,
+    "unit": "Analytical Chemistry",
+    "pool": "visit",
+    "stem": "Adding dilute nitric acid followed by AgNO₃(aq) to an unknown halide solution yields a yellow precipitate. Which ion is present?",
+    "choices": { "A": "Cl⁻", "B": "Br⁻", "C": "I⁻", "D": "SO₄²⁻" },
+    "answer": "C",
+    "hint": "AgCl is white, AgBr is cream, and AgI is yellow.",
+    "extension": {
+      "stem": "Explain why dilute HNO₃ is added before AgNO₃(aq) instead of dilute HCl.",
+      "points": [
+        ["carbonate", "CO3", "remove interfering"],
+        ["HCl introduces Cl-", "chloride ions", "false positive"],
+        ["AgCl"]
+      ],
+      "reference": "Dilute HNO₃ removes interfering anions such as carbonate ions (CO₃²⁻) that would precipitate with Ag⁺. Dilute HCl cannot be used because it introduces Cl⁻ ions, giving a false white AgCl precipitate."
+    }
+  },
+  {
+    "id": "visit_distill01",
+    "version": 1,
+    "unit": "Organic & Separation",
+    "pool": "visit",
+    "stem": "In a Liebig condenser used during distillation, cooling water should enter at the:",
+    "choices": {
+      "A": "Top and leave at the bottom",
+      "B": "Bottom and leave at the top",
+      "C": "Middle jacket port only",
+      "D": "Flask neck directly"
+    },
+    "answer": "B",
+    "hint": "Counter-current flow keeps the entire glass jacket completely filled with cold water.",
+    "extension": {
+      "stem": "Briefly explain why entering at the bottom improves condensation efficiency.",
+      "points": [
+        ["completely filled", "full of water", "jacket full", "no air pockets"],
+        ["counter-current", "coldest at exit", "efficient cooling", "maximum heat exchange"]
+      ],
+      "reference": "Feeding water from the bottom ensures the condenser jacket remains completely filled with cooling water without air gaps, maintaining efficient counter-current heat transfer."
+    }
+  },
+  {
+    "id": "visit_neut01",
+    "version": 1,
+    "unit": "Enthalpy & Neutralization",
+    "pool": "visit",
+    "stem": "Which statement describes the neutralization of a strong acid with a strong alkali?",
+    "choices": {
+      "A": "Endothermic with ΔH > 0",
+      "B": "Exothermic with ΔH < 0",
+      "C": "Zero temperature change",
+      "D": "Forms hydrogen gas"
+    },
+    "answer": "B",
+    "hint": "Bond formation in H⁺(aq) + OH⁻(aq) → H₂O(l) releases heat energy.",
+    "extension": {
+      "stem": "Write the net ionic equation and state why strong acid-strong alkali reactions share a similar enthalpy change.",
+      "points": [
+        ["H+ + OH- -> H2O", "H+(aq) + OH-(aq)", "H2O"],
+        ["completely ionised", "fully ionised", "same reaction", "spectator ions"]
+      ],
+      "reference": "Net ionic equation: H⁺(aq) + OH⁻(aq) → H₂O(l). Because both strong acids and strong alkalis are completely ionised, the reaction is essentially identical and spectator ions do not participate."
+    }
+  },
+  {
+    "id": "teacher_redox01",
+    "version": 1,
+    "unit": "Redox & Titration",
+    "pool": "teacher",
+    "stem": "In acidic solution, 1 mol of MnO₄⁻ oxidises how many moles of Fe²⁺ ions to Fe³⁺?",
+    "choices": { "A": "2 mol", "B": "3 mol", "C": "5 mol", "D": "7 mol" },
+    "answer": "C",
+    "hint": "Mn changes oxidation state from +7 in MnO₄⁻ to +2 in Mn²⁺ (gains 5 electrons).",
+    "extension": {
+      "stem": "Explain why dilute H₂SO₄ is used to acidify KMnO₄ rather than dilute HCl or HNO₃.",
+      "points": [
+        ["HCl", "oxidised to Cl2", "chlorine"],
+        ["HNO3", "oxidising agent", "interferes"],
+        ["H2SO4", "inert", "does not react", "neither oxidised"]
+      ],
+      "reference": "HCl is oxidised by KMnO₄ to Cl₂ gas, wasting titrant. HNO₃ is itself an oxidising agent and interferes with Fe²⁺ oxidation. Dilute H₂SO₄ supplies H⁺ without undergoing redox interference."
+    }
+  },
+  {
+    "id": "teacher_ester01",
+    "version": 1,
+    "unit": "Organic Synthesis",
+    "pool": "teacher",
+    "stem": "During esterification of ethanoic acid and ethanol, concentrated H₂SO₄ acts as both a catalyst and a:",
+    "choices": {
+      "A": "Reducing agent",
+      "B": "Dehydrating agent removing H₂O",
+      "C": "Colour indicator",
+      "D": "Free-radical initiator"
+    },
+    "answer": "B",
+    "hint": "Consider Le Chatelier's principle on the equilibrium CH₃COOH + C₂H₅OH ⇌ Ester + H₂O.",
+    "extension": {
+      "stem": "Explain how removing water shifts the equilibrium and why a reflux condenser is essential.",
+      "points": [
+        ["shift right", "shifts to the right", "product side", "higher yield"],
+        ["Le Chatelier", "equilibrium"],
+        ["prevent escape", "volatile", "condense vapour", "return to flask"]
+      ],
+      "reference": "By Le Chatelier's principle, removing H₂O shifts equilibrium to the right, increasing ester yield. Heating under reflux condenses volatile ethanol and ester vapours so they return to the reaction flask instead of escaping."
+    }
+  },
+  {
+    "id": "teacher_electro01",
+    "version": 1,
+    "unit": "Electrolysis",
+    "pool": "teacher",
+    "stem": "During electrolysis of dilute NaCl(aq) using graphite electrodes, what is the theoretical volume ratio of H₂(g) at the cathode to O₂(g) at the anode?",
+    "choices": { "A": "1 : 1", "B": "1 : 2", "C": "2 : 1", "D": "4 : 1" },
+    "answer": "C",
+    "hint": "Cathode needs 2e⁻ per H₂; anode releases 4e⁻ per O₂.",
+    "extension": {
+      "stem": "Give the half-equations at both electrodes explaining the 2:1 gas volume ratio.",
+      "points": [
+        ["2H+ + 2e- -> H2", "2H2O + 2e-", "H2"],
+        ["4OH- -> O2", "2H2O -> O2", "4e-"],
+        ["twice", "2:1", "2 mol H2", "1 mol O2"]
+      ],
+      "reference": "Cathode: 4H⁺ + 4e⁻ → 2H₂(g). Anode: 4OH⁻ → O₂(g) + 2H₂O + 4e⁻. Equal charge transfers yield twice as many moles (and thus twice the volume at r.t.p.) of H₂ compared with O₂."
+    }
+  },
+  {
+    "id": "teacher_clock01",
+    "version": 1,
+    "unit": "Kinetics & Rates",
+    "pool": "teacher",
+    "stem": "In an iodine clock experiment, doubling [H₂O₂] doubles the initial rate while keeping all other concentrations fixed. What is the order with respect to H₂O₂?",
+    "choices": { "A": "Zero order", "B": "First order", "C": "Second order", "D": "Third order" },
+    "answer": "B",
+    "hint": "If rate ∝ [A]ⁿ and doubling [A] multiplies rate by 2, solve 2ⁿ = 2.",
+    "extension": {
+      "stem": "Why does the blue-black starch colour appear suddenly instead of gradually?",
+      "points": [
+        ["thiosulphate", "bisulphite", "limiting reagent", "consumes I2", "reduces I2"],
+        ["exhausted", "used up", "depleted"],
+        ["excess iodine", "starch", "blue-black"]
+      ],
+      "reference": "A fixed small amount of reducing agent (e.g. S₂O₃²⁻ or HSO₃⁻) immediately reduces any I₂ formed back to I⁻. Only once it is completely exhausted does free I₂ accumulate and instantly turn starch deep blue-black."
+    }
   }
 ]

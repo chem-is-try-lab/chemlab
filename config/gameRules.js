@@ -1,0 +1,107 @@
+export const MAX_LEVEL=20;
+export const levels=[
+ 0,40,100,180,280,410,570,760,990,1260,
+ 1580,1950,2380,2870,3430,4060,4770,5570,6500,7600
+];
+export const EXPERIMENT_DURATION_SEC=12*3600; // 43200s (12 hours)
+
+export const getMaxBenchesForLevel=level=>{
+ if(level>=20)return 5;
+ if(level>=10)return 4;
+ if(level>=5)return 3;
+ if(level>=2)return 2;
+ return 1;
+};
+
+export const EXTRA_BENCH_TIERS=[
+ {slot:2,min_level:2,price:25},
+ {slot:3,min_level:5,price:60},
+ {slot:4,min_level:10,price:120},
+ {slot:5,min_level:20,price:240}
+];
+
+export const TAP_WASH_SPECS={
+ tap:{hours:6,durationSec:6*3600,slots:2,label:'Standard Lab Washing Tap'},
+ tap_brass:{hours:5,durationSec:5*3600,slots:3,label:'Swan-Neck Brass Lab Tap'},
+ tap_sensor:{hours:4,durationSec:4*3600,slots:4,label:'Cleanroom Sensor Wash Tap'},
+ tap_copper:{hours:3,durationSec:3*3600,slots:5,label:'Apothecary Copper Tap'},
+ tap_crystal:{hours:2,durationSec:2*3600,slots:6,label:'Deionised Twin-Spout Tap'}
+};
+
+export const APPARATUS_IDS=[
+ 'f06','f02','f03','f04','f07','f12','filter_set',
+ 'beakers','lamp','titrate','electro_cell','prism','hood','reflux_rig'
+];
+
+export const RAW_MATERIALS=[
+ {id:'mat_distilled',name:'Distilled Water',formula:'H₂O(l)',min_level:1,price:2,color:'#67E8F9',desc:'Deionised solvent for filtration, dilution, and rinses.'},
+ {id:'mat_indicator',name:'Universal Indicator',formula:'pH dye',min_level:1,price:3,color:'#A78BFA',desc:'Broad-range indicator showing pH 1–14 colour spectrum.'},
+ {id:'mat_salt_mix',name:'Metal Salt Samples',formula:'Na⁺/K⁺/Cu²⁺',min_level:1,price:4,color:'#FBBF24',desc:'Assorted chloride salts for flame tests & crystallization.'},
+ {id:'mat_carbonate',name:'Carbonate & Metal Strips',formula:'CaCO₃ / Mg',min_level:2,price:4,color:'#CBD5E1',desc:'Reactive solids for CO₂ and H₂ gas evolution tests.'},
+ {id:'mat_acid_base',name:'Dilute HCl & NaOH',formula:'HCl / NaOH',min_level:2,price:5,color:'#F472B6',desc:'Standardized acid and alkali reagents for neutralization & titration.'},
+ {id:'mat_precipitate',name:'AgNO₃ / BaCl₂ Reagent',formula:'Ag⁺ / Ba²⁺',min_level:4,price:7,color:'#FDE68A',desc:'Analytical halide and sulphate precipitation reagents.'},
+ {id:'mat_oxidizer',name:'Acidified KMnO₄ & FeSO₄',formula:'MnO₄⁻ / Fe²⁺',min_level:8,price:10,color:'#C084FC',desc:'Deep-violet redox titrant and reducing iron(II) stock.'},
+ {id:'mat_organic',name:'Ethanol & Ethanoic Acid',formula:'C₂H₅OH / CH₃COOH',min_level:8,price:14,color:'#FB923C',desc:'Organic feedstocks for distillation, esterification, and soap.'},
+ {id:'mat_catalyst',name:'Catalyst Pack',formula:'conc. H₂SO₄',min_level:12,price:20,color:'#F87171',desc:'High-grade dehydrating acid catalyst for organic synthesis.'}
+];
+export const RAW_MATERIALS_BY_ID=new Map(RAW_MATERIALS.map(m=>[m.id,m]));
+
+export const STARTER_PACK={
+ apparatus:['f06','f02','f03','filter_set','f12'],
+ materials:{mat_distilled:4,mat_salt_mix:4,mat_indicator:2}
+};
+
+export const DAILY_GIFT_MATERIALS=[
+ {mat_distilled:2,mat_salt_mix:1},
+ {mat_distilled:2,mat_indicator:1},
+ {mat_salt_mix:2,mat_carbonate:1},
+ {mat_acid_base:1,mat_indicator:1,mat_distilled:1},
+ {mat_acid_base:2,mat_precipitate:1},
+ {mat_precipitate:1,mat_oxidizer:1,mat_distilled:2},
+ {mat_organic:1,mat_oxidizer:1,mat_acid_base:2}
+];
+
+export const EXPERIMENTS=[
+ {id:'flame_test',name:'Flame Test',tier:'simple',min_level:1,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['f06'],materials:{mat_salt_mix:1},rewardMol:12,rewardExp:25,equation:'Na⁺ yellow · Cu²⁺ blue-green · K⁺ lilac · Li⁺ crimson',summary:'Dip wire loop into metal salt solutions and observe characteristic emission flames.'},
+ {id:'filtration',name:'Gravity Filtration',tier:'simple',min_level:1,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['f02','filter_set'],materials:{mat_distilled:1,mat_salt_mix:1},rewardMol:14,rewardExp:28,equation:'Insoluble residue(s) | Filtrate(aq) → clear liquid',summary:'Separate insoluble precipitate from aqueous salt solution through pleated filter paper.'},
+ {id:'ph_indicator',name:'pH & Universal Indicator',tier:'simple',min_level:1,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['f03','f12'],materials:{mat_indicator:1,mat_distilled:1},rewardMol:16,rewardExp:32,equation:'pH 1–3 red · pH 7 emerald · pH 11–14 violet',summary:'Compare a 6-tube rainbow pH spectrum using universal indicator dropper bottles.'},
+ {id:'crystallization',name:'Salt Crystallization',tier:'simple',min_level:2,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['f06','f04'],materials:{mat_salt_mix:1,mat_distilled:1},rewardMol:22,rewardExp:44,equation:'CuSO₄(aq) → CuSO₄·5H₂O(s) blue crystals',summary:'Gently evaporate saturated copper(II) salt solution to grow blue geometric crystals.'},
+ {id:'gas_evolution',name:'Gas Evolution Test (H₂ / CO₂)',tier:'simple',min_level:3,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['f03','f02'],materials:{mat_acid_base:1,mat_carbonate:1},rewardMol:28,rewardExp:55,equation:'CaCO₃(s) + 2HCl(aq) → CaCl₂(aq) + H₂O(l) + CO₂(g)↑',summary:'Evolve colourless gas bubbles into limewater to confirm carbonate or active metal reaction.'},
+ {id:'neutralization',name:'Acid-Base Neutralization',tier:'moderate',min_level:4,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['lamp','f02'],materials:{mat_acid_base:1,mat_indicator:1},rewardMol:38,rewardExp:74,equation:'H⁺(aq) + OH⁻(aq) → H₂O(l)   ΔH < 0',summary:'Balance strong acid and alkali stoichiometrically until indicator reaches neutral emerald.'},
+ {id:'precipitation',name:'Precipitation Analysis',tier:'moderate',min_level:5,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['f03','beakers'],materials:{mat_precipitate:1,mat_salt_mix:1},rewardMol:46,rewardExp:88,equation:'Ag⁺(aq) + I⁻(aq) → AgI(s)↓  |  Ba²⁺ + SO₄²⁻ → BaSO₄(s)↓',summary:'Identify halide and sulphate ions by observing dense white and pale-yellow precipitates.'},
+ {id:'titration',name:'Acid-Base Titration',tier:'moderate',min_level:6,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['titrate','lamp','beakers'],materials:{mat_acid_base:2,mat_indicator:1},rewardMol:58,rewardExp:110,equation:'HCl(aq) + NaOH(aq) → NaCl(aq) + H₂O(l)',summary:'Perform volumetric titration with burette delivery to a persistent pale-pink endpoint.'},
+ {id:'distillation',name:'Fractional Distillation',tier:'moderate',min_level:8,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['prism','f06','lamp'],materials:{mat_organic:2,mat_distilled:1},rewardMol:78,rewardExp:145,equation:'Mixture(l) ⇄ Vapour(g) → Pure distillate(l)',summary:'Separate volatile ethanol fraction using a water-cooled Liebig condenser rig.'},
+ {id:'electrolysis',name:'Electrolysis of Solutions',tier:'moderate',min_level:9,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['electro_cell','f02','f03'],materials:{mat_salt_mix:2,mat_acid_base:1},rewardMol:92,rewardExp:170,equation:'2H₂O(l) → 2H₂(g)↑ (cathode) + O₂(g)↑ (anode)',summary:'Drive redox half-reactions at twin graphite electrodes and collect evolved gases.'},
+ {id:'redox_titration',name:'Redox Titration (KMnO₄)',tier:'advanced',min_level:11,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['titrate','beakers','hood'],materials:{mat_oxidizer:2,mat_acid_base:1},rewardMol:118,rewardExp:215,equation:'MnO₄⁻ + 8H⁺ + 5Fe²⁺ → Mn²⁺ + 5Fe³⁺ + 4H₂O',summary:'Self-indicating permanganate titration flashing deep violet to pale green at endpoint.'},
+ {id:'clock_reaction',name:'Iodine Clock Reaction',tier:'advanced',min_level:13,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['f07','lamp','f02','beakers'],materials:{mat_oxidizer:2,mat_carbonate:1,mat_distilled:1},rewardMol:140,rewardExp:255,equation:'IO₃⁻ + 3HSO₃⁻ → I⁻ + 3SO₄²⁻ + 3H⁺  →  blue-black starch',summary:'Precisely timed paired flasks snapping suddenly from colourless to deep starch-indigo.'},
+ {id:'esterification',name:'Esterification under Reflux',tier:'advanced',min_level:15,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['reflux_rig','lamp','hood'],materials:{mat_organic:2,mat_catalyst:1,mat_distilled:1},rewardMol:172,rewardExp:310,equation:'CH₃COOH + C₂H₅OH ⇌ CH₃COOC₂H₅ + H₂O',summary:'Heat ethanoic acid and ethanol under vertical reflux with conc. H₂SO₄ catalyst.'},
+ {id:'saponification',name:'Saponification (Soap Synthesis)',tier:'advanced',min_level:17,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['reflux_rig','filter_set','f07','f02'],materials:{mat_organic:2,mat_acid_base:2,mat_salt_mix:1},rewardMol:205,rewardExp:370,equation:'Ester / Triglyceride + 3NaOH → Glycerol + 3Soap(s)',summary:'Alkaline hydrolysis yielding pearlescent soap curds separated via salting-out filtration.'},
+ {id:'aspirin_synthesis',name:'Aspirin Synthesis & Recrystallization',tier:'advanced',min_level:19,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['reflux_rig','prism','f07','hood'],materials:{mat_organic:2,mat_catalyst:2,mat_indicator:1},rewardMol:250,rewardExp:450,equation:'Salicylic acid + (CH₃CO)₂O → Aspirin + CH₃COOH',summary:'Multi-stage reflux esterification and cooling recrystallization yielding needle crystals.'}
+];
+export const EXPERIMENTS_BY_ID=new Map(EXPERIMENTS.map(e=>[e.id,e]));
+
+export const ASSIST_RULES={
+ maxClassmateVisitsPerDay:3,
+ maxTeacherVisitsPerDay:1,
+ hostBonusPerAssist:0.20,
+ maxHostBonusAssisters:5,
+ visitorReward:(trial,isTeacher)=>{
+  const baseMol=isTeacher?12:6;
+  const baseExp=isTeacher?22:12;
+  const scale=trial<=1?1.0:trial===2?0.6:trial===3?0.35:0.15;
+  const minMol=isTeacher?2:1;
+  const minExp=isTeacher?4:2;
+  return [Math.max(minMol,Math.round(baseMol*scale)),Math.max(minExp,Math.round(baseExp*scale))];
+ },
+ extensionBonus:(isTeacher,hits,total)=>{
+  if(total<=0||hits<=0)return 0;
+  const maxB=isTeacher?8:4;
+  return Math.max(1,Math.round((hits/total)*maxB));
+ },
+ hostBonusMultiplier:assistCount=>1+Math.min(5,Math.max(0,assistCount))*0.20
+};
+
+export const BASIC_PRACTICE_RULES={
+ dailyCap:5,
+ expByTrial:trial=>Math.max(2,10-Math.max(1,trial)*2)
+};

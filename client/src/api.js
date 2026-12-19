@@ -50,7 +50,7 @@ const ERROR_MESSAGES = {
   FORBIDDEN_DISPLAY_NAME: 'Nickname contains restricted words or reserved teacher titles',
   FREE_LIMIT: 'You have claimed all 4 free furniture items',
   LEVEL_TOO_LOW: 'Level requirement not yet met for this item',
-  INSUFFICIENT_TOKENS: 'Not enough Element Coins',
+  INSUFFICIENT_TOKENS: 'Not enough mol',
   ALREADY_OWNED: 'You already own this wearable or theme',
   REVISION_CONFLICT: 'Room version changed — please refresh and try again',
   HIGH_ITEM_NOT_ON_WALL: 'Tall furniture must sit near a room wall',
@@ -69,6 +69,18 @@ const ERROR_MESSAGES = {
   SKILL_DATA_UNAVAILABLE: 'No hint data available for this question (card not consumed)',
   QUEST_NOT_ELIGIBLE: 'Quest requirements not yet met',
   QUEST_ALREADY_CLAIMED: 'Quest reward already claimed',
+  BENCH_LIMIT_EXCEEDED: 'Level up to unlock more experiment bench slots',
+  MISSING_APPARATUS: 'Required clean apparatus not available — buy it or wash dirty glassware at the tap',
+  MISSING_MATERIALS: 'Not enough consumable raw materials — buy more in the Shop or check in daily',
+  BENCH_BUSY: 'This bench already has an active experiment running',
+  EXPERIMENT_NOT_READY: 'This experiment is still running — wait until the timer completes',
+  WASH_SLOTS_FULL: 'All washing tap slots are currently busy — upgrade your tap for more slots',
+  APPARATUS_NOT_DIRTY: 'Only dirty apparatus need to be washed',
+  BASIC_DAILY_LIMIT: 'Daily Basic Practice complete (5/5) — come back tomorrow!',
+  DAILY_CLASSMATE_VISIT_LIMIT: 'Daily classmate assist limit reached (3/3) — try the Teacher lab!',
+  DAILY_TEACHER_VISIT_LIMIT: 'You already completed the Teacher lab challenge today (1/1)',
+  ALREADY_ASSISTED_SETUP: 'You already assisted this active experiment setup',
+  FAST_FORWARD_DISABLED: 'Fast-forward is only enabled in local demo mode',
   CSRF_INVALID: 'Security session refreshed — please retry your action'
 };
 
@@ -171,5 +183,16 @@ export const api = {
   getQuests: () => request('GET', '/quests'),
   claimQuest: (id) => request('POST', `/quests/${id}/claim`, {}, { idempotent: true }),
   createQuest: (q) => request('POST', '/teacher/quests', q, { idempotent: true }),
-  getTeacherOverview: () => request('GET', '/teacher/overview')
+  getTeacherOverview: () => request('GET', '/teacher/overview'),
+  getLabState: () => request('GET', '/me/lab-state'),
+  startExperiment: (benchInvId, expId) => request('POST', '/experiments/start', { benchInvId, expId }, { idempotent: true }),
+  collectExperiment: (expId) => request('POST', `/experiments/${expId}/collect`, {}, { idempotent: true }),
+  startWashing: (apparatusIds) => request('POST', '/washing/start', { apparatusIds }, { idempotent: true }),
+  buyMaterial: (materialId, qty = 1) => request('POST', '/materials/buy', { materialId, qty }, { idempotent: true }),
+  startBasicPractice: () => request('POST', '/practice/basic', {}, { idempotent: true }),
+  answerBasicPractice: (id, choice) => request('POST', `/practice/basic/${id}/answer`, { choice }, { idempotent: true }),
+  startBenchAssist: (visitId, benchExpId) => request('POST', `/visits/${visitId}/assist`, { benchExpId }, { idempotent: true }),
+  answerBenchAssist: (visitId, assistId, rev, choice) => request('POST', `/visits/${visitId}/assist/${assistId}/answer`, { rev, choice }, { idempotent: true }),
+  submitBenchAssistExtension: (visitId, assistId, rev, text) => request('POST', `/visits/${visitId}/assist/${assistId}/extension`, { rev, text }, { idempotent: true }),
+  devFastForward: () => request('POST', '/dev/fast-forward', {})
 };

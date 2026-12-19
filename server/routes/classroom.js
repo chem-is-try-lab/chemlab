@@ -14,7 +14,18 @@ import {
 import { normalizeDisplayName, sha256Hex } from '../services/auth.js';
 import { examCountdown, hkDay } from '../services/clock.js';
 import { ApiError } from '../services/transactions.js';
-import { caps, levels, lighting, streak } from '../../config/gameConfig.js';
+import {
+  BASIC_PRACTICE_RULES,
+  EXPERIMENTS,
+  EXTRA_BENCH_TIERS,
+  RAW_MATERIALS,
+  TAP_WASH_SPECS,
+  caps,
+  levels,
+  lighting,
+  streak
+} from '../../config/gameConfig.js';
+import { getVisitorSummary, hkDayStartSec } from './experiments.js';
 
 const BUILTIN_VIDEOS = [
   {
@@ -54,7 +65,14 @@ const CUSTOM_VIDEOS_DIR = fileURLToPath(new URL('../../assets/videos/custom', im
 
 export function samplePeers(db, studentId) {
   const rows = db
-    .prepare("SELECT id FROM students WHERE role = 'student' AND id <> ? ORDER BY random() LIMIT 10")
+    .prepare(
+      `SELECT id FROM students
+       WHERE role = 'student' AND id <> ?
+       ORDER BY EXISTS(
+         SELECT 1 FROM bench_experiments be WHERE be.student_id = students.id AND be.status = 'running'
+       ) DESC, random()
+       LIMIT 10`
+    )
     .all(studentId);
   return rows.map((r) => r.id);
 }
@@ -120,9 +138,12 @@ export default async function classroomRoutes(fastify) {
       .prepare("SELECT id FROM students WHERE role = 'teacher'")
       .get();
     const dailyRow = fastify.db
-      .prepare('SELECT checked_at, streak, sim_count, last_sim, visit_count FROM daily_logs WHERE student_id = ? AND day = ?')
+      .prepare('SELECT checked_at, streak, sim_count, last_sim, visit_count, basic_count, classmate_visits, teacher_visited FROM daily_logs WHERE student_id = ? AND day = ?')
       .get(auth.user.id, today);
 
+    const activeExpStmt = fastify.db.prepare(
+      "SELECT COUNT(*) AS n FROM bench_experiments WHERE student_id = ? AND status = 'running'"
+    );
     const dupes = getDuplicateDisplayNames(fastify.db);
     const allMembers = fastify.db
       .prepare('SELECT id, username, display_name, role, avatar FROM students ORDER BY id ASC')
@@ -131,10 +152,12 @@ export default async function classroomRoutes(fastify) {
         id: r.id,
         display_name: publicDisplayName(r.username, r.display_name, dupes),
         role: r.role,
-        avatar: resolvePublicAvatar(fastify.db, r.id, JSON.parse(r.avatar))
+        avatar: resolvePublicAvatar(fastify.db, r.id, JSON.parse(r.avatar)),
+        activeExpCount: activeExpStmt.get(r.id).n
       }));
 
     const peers = samplePeers(fastify.db, auth.user.id);
+    const visitorSummary = getVisitorSummary(fastify.db, auth.user.id, hkDayStartSec(now));
 
     return {
       csrf,
@@ -154,7 +177,12 @@ export default async function classroomRoutes(fastify) {
         streakCount: dailyRow?.streak ?? 0,
         simCountToday: dailyRow?.sim_count ?? 0,
         lastSimAt: dailyRow?.last_sim ?? null,
-        visitCountToday: dailyRow?.visit_count ?? 0
+        visitCountToday: dailyRow?.visit_count ?? 0,
+        basicCountToday: dailyRow?.basic_count ?? 0,
+        basicDailyCap: BASIC_PRACTICE_RULES.dailyCap,
+        classmateVisitsToday: dailyRow?.classmate_visits ?? 0,
+        teacherVisitedToday: Boolean(dailyRow?.teacher_visited),
+        visitorSummary
       },
       ...cal,
       teacherId: teacherRow?.id ?? null,
@@ -163,7 +191,12 @@ export default async function classroomRoutes(fastify) {
       lighting,
       levels,
       streak,
-      caps
+      caps,
+      experiments: EXPERIMENTS,
+      rawMaterials: RAW_MATERIALS,
+      tapWashSpecs: TAP_WASH_SPECS,
+      extraBenchTiers: EXTRA_BENCH_TIERS,
+      fastForwardEnabled: process.env.DEMO_FAST_FORWARD === '1'
     };
   });
 

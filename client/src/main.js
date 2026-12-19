@@ -6,12 +6,26 @@ import { LabAvatar } from './avatar.js';
 import { RoomInput } from './input.js';
 import { MovementController } from './joystick.js';
 import { DrawerController, el } from './drawer.js';
-import { openStudyDrawer, openVisitChallengeDrawer } from './study.js';
+import {
+  openBasicPracticeDrawer,
+  openBenchAssistDrawer,
+  openStudyDrawer,
+  openVisitChallengeDrawer
+} from './study.js';
 import { ShopPreviewStage } from './preview.js';
 import { sound } from './sound.js';
 import { openVideoTheater } from './videos.js';
 import { getPlacementObb, obbBounds, obbIntersects, pointInsideObb } from './pathing.js';
 import { STARTER_LABS, STARTER_LABS_BY_ID } from '../../config/starterLabs.js';
+import {
+  EXPERIMENTS,
+  EXPERIMENTS_BY_ID,
+  EXTRA_BENCH_TIERS,
+  RAW_MATERIALS,
+  RAW_MATERIALS_BY_ID,
+  TAP_WASH_SPECS,
+  getMaxBenchesForLevel
+} from '../../config/gameRules.js';
 
 const appEl = document.getElementById('app');
 appEl.innerHTML = `
@@ -37,6 +51,7 @@ const state = {
   catalogById: new Map(),
   inventory: [],
   lab: null,
+  labState: null,
   visiting: null, // { visitId, host, lab, liked }
   editMode: false,
   editDraft: null, // { theme_id, placements }
@@ -96,9 +111,10 @@ const drawer = new DrawerController(
 );
 const showToast = (msg, ms) => drawer.showToast(msg, ms);
 
-const SURFACE_HOST_ITEMS = new Set(['bench', 'titrate', 'f09', 'shelf', 'cabinet', 'sink']);
+const SURFACE_HOST_ITEMS = new Set(['bench', 'bench_extra', 'titrate', 'f09', 'shelf', 'cabinet', 'sink']);
 const SURFACE_HEIGHTS = {
   bench: 0.80,
+  bench_extra: 0.80,
   titrate: 0.21,
   f09: 0.82,
   sink: 0.83,
@@ -368,6 +384,29 @@ async function refreshScene({ respawn = false } = {}) {
   const placements = activeLab.placements || [];
   await state.room.setPlacements(placements, state.catalogById);
 
+  if (state.visiting) {
+    state.room.syncLabGameplay({
+      experiments: state.visiting.lab.experiments || [],
+      apparatus: state.visiting.lab.apparatus || [],
+      materials: state.visiting.lab.materials || {},
+      catalogById: state.catalogById,
+      onBenchBadgeClick: (exp) => triggerVisitBenchAssist(exp)
+    });
+  } else {
+    state.room.syncLabGameplay({
+      experiments: state.labState?.experiments || [],
+      apparatus: state.labState?.apparatus || [],
+      materials: state.labState?.materials || {},
+      catalogById: state.catalogById,
+      onBenchBadgeClick: (exp) => openBenchExperimentDrawer(exp.bench_inv_id)
+    });
+    const hasWashing = (state.labState?.apparatus || []).some((a) => a.state === 'washing');
+    if (hasWashing) {
+      const tapEntry = state.room.placedEntries.find((e) => isWashStationItem(e.item?.item_id));
+      if (tapEntry) state.room.cinematic?.playWaterRinseFx(tapEntry, 12);
+    }
+  }
+
   const bootMe = state.boot.me;
   const myWearables = avatarIdsToVariantMap(state.lab.avatar);
   await state.playerAvatar.load(bootMe.display_name, myWearables, state.catalogById);
@@ -399,10 +438,16 @@ async function refreshScene({ respawn = false } = {}) {
 }
 
 async function refreshUserData() {
-  const [boot, invRes, labRes] = await Promise.all([api.bootstrap(), api.getInventory(), api.getLab()]);
+  const [boot, invRes, labRes, labStateRes] = await Promise.all([
+    api.bootstrap(),
+    api.getInventory(),
+    api.getLab(),
+    api.getLabState().catch(() => null)
+  ]);
   state.boot = boot;
   state.inventory = invRes.items;
   state.lab = labRes;
+  if (labStateRes) state.labState = labStateRes;
   updateHud();
   if (!state.visiting && !state.editMode) {
     await refreshScene();
@@ -433,6 +478,18 @@ function updateHud() {
   }
 
   const me = state.boot.me;
+  const lvTable = state.boot.levels || [0];
+  const curLvMin = lvTable[Math.max(0, me.level - 1)] ?? 0;
+  const nextLvMin = lvTable[me.level] ?? curLvMin;
+  const expPct =
+    nextLvMin > curLvMin
+      ? Math.max(0, Math.min(100, Math.round(((me.exp - curLvMin) / (nextLvMin - curLvMin)) * 100)))
+      : 100;
+  const vs = state.labState?.visitorSummary || me.visitorSummary || { totalVisits: 0, totalAssists: 0, activeSetupAssists: 0 };
+  const activeExps = state.labState?.experiments || [];
+  const readyCount = activeExps.filter((e) => e.isReady).length;
+  const totalBenches = state.labState?.benchLimits?.placedBenches ?? 1;
+
   const dayText =
     state.boot.days === 0
       ? 'DSE Chemistry · Exam Day!'
@@ -444,9 +501,41 @@ function updateHud() {
     el('div', { class: 'hud-pill' }, [
       el('strong', { text: dayText }),
       el('div', { class: 'hud-stats' }, [
-        el('span', { class: 'badge', text: `Lv.${me.level}` }),
-        el('span', { class: 'badge', text: `EXP ${me.exp}` }),
-        el('span', { class: 'badge amber' }, [svgIcon('coin', 14), String(me.tokens)]),
+        el('span', { class: 'badge', title: `EXP ${me.exp}${nextLvMin > curLvMin ? ` / ${nextLvMin}` : ' (Max)'}` }, [
+          `Lv.${me.level}/20`,
+          el('span', { class: 'exp-mini-bar' }, [
+            el('span', { class: 'exp-mini-fill', style: `width:${expPct}%` })
+          ])
+        ]),
+        el('span', { class: 'badge amber' }, [svgIcon('coin', 14), `${me.tokens} mol`]),
+        el('button', {
+          class: 'badge hud-pill-btn',
+          title: 'View who visited your lab and assisted your setups',
+          onClick: () => {
+            sound.playClick();
+            openVisitsDrawer('log');
+          }
+        }, [svgIcon('users', 13), ` ${vs.totalVisits}v · ${vs.totalAssists}a`]),
+        activeExps.length > 0
+          ? el('button', {
+              class: `badge hud-pill-btn ${readyCount > 0 ? 'amber' : ''}`,
+              title: 'Inspect active bench experiment',
+              onClick: () => {
+                const target = activeExps.find((e) => e.isReady) || activeExps[0];
+                openBenchExperimentDrawer(target.bench_inv_id);
+              }
+            }, [svgIcon(readyCount > 0 ? 'sparkles' : 'clock', 13), readyCount > 0 ? ` ${readyCount} Ready!` : ` ${activeExps.length}/${totalBenches}`])
+          : null,
+        !me.checkedInToday
+          ? el('button', {
+              class: 'badge amber hud-pill-btn',
+              title: 'Open your Daily Check-In Gift Box!',
+              onClick: () => {
+                sound.playClick();
+                openQuestsDrawer('quests');
+              }
+            }, [svgIcon('gift', 13), ' Gift'])
+          : null,
         me.streakCount > 0 ? el('span', { class: 'badge amber' }, [svgIcon('flame', 14), `${me.streakCount}d`]) : null
       ])
     ]),
@@ -527,7 +616,11 @@ function updateHud() {
     const v = state.visiting;
     hudRoot.appendChild(
       el('div', { class: 'visit-banner' }, [
-        el('span', { text: `Visiting: ${v.host.display_name} (tap avatar to challenge)` }),
+        el('span', {
+          text: (v.lab?.experiments || []).length > 0
+            ? `Visiting: ${v.host.display_name} · ${(v.lab.experiments || []).length} active bench setup — click bench to Assist!`
+            : `Visiting: ${v.host.display_name} (tap avatar to challenge)`
+        }),
         el('button', {
           class: `btn ${v.liked ? 'amber' : ''}`,
           style: 'min-height:34px;padding:4px 10px',
@@ -619,22 +712,22 @@ function updateHud() {
     );
   }
 
+  const basicDone = state.labState?.basicPractice?.countToday ?? state.boot.me.basicCountToday ?? 0;
   const nav = el('div', { class: 'hud-bottom' }, [
     el('button', {
-      class: `nav-btn ${drawer.currentName === 'study' ? 'active' : ''}`,
+      class: `nav-btn ${drawer.currentName === 'basic_practice' ? 'active' : ''}`,
       onClick: () =>
-        openStudyDrawer({
+        openBasicPracticeDrawer({
           drawer,
           state,
           refreshUser: refreshUserData,
           showToast,
-          onCelebration: triggerCelebration,
-          makeSkipBtn: makeSkipFxBtn
+          onCelebration: triggerCelebration
         })
-    }, [svgIcon('flask', 16), ' Practice']),
+    }, [svgIcon('flask', 16), ` Practice (${basicDone}/5)`]),
     el('button', {
       class: `nav-btn ${drawer.currentName === 'shop' ? 'active' : ''}`,
-      onClick: openShopDrawer
+      onClick: () => openShopDrawer('free')
     }, [svgIcon('shop', 16), ' Shop']),
     el('button', {
       class: `nav-btn ${state.editMode ? 'active' : ''}`,
@@ -646,8 +739,8 @@ function updateHud() {
     }, [svgIcon('users', 16), ' Visit']),
     el('button', {
       class: `nav-btn ${drawer.currentName === 'quests' ? 'active' : ''}`,
-      onClick: openQuestsDrawer
-    }, [svgIcon('award', 16), state.boot.me.checkedInToday ? ' Quests' : ' Quests •'])
+      onClick: () => openQuestsDrawer('quests')
+    }, [svgIcon(state.boot.me.checkedInToday ? 'award' : 'gift', 16), state.boot.me.checkedInToday ? ' Quests' : ' Gift & Quests'])
   ]);
   hudRoot.appendChild(nav);
 
@@ -843,11 +936,12 @@ function openShopDrawer(initialTab = 'free') {
 
     drawer.open(
       'shop',
-      el('span', { class: 'icon-label' }, [svgIcon('shop', 18), `Lab Shop · ${me.tokens} Coins`]),
+      el('span', { class: 'icon-label' }, [svgIcon('shop', 18), `Lab Shop · ${me.tokens} mol`]),
       (body) => {
         const tabs = [
           ['free', `Free (${me.free_items_claimed}/4)`],
-          ['furniture', 'Apparatus & Lab'],
+          ['materials', 'Raw Materials'],
+          ['furniture', 'Apparatus & Benches'],
           ['taps', 'Washing Taps'],
           ['wear', 'Wearables'],
           ['theme', 'Themes'],
@@ -866,6 +960,68 @@ function openShopDrawer(initialTab = 'free') {
             })
           ))
         );
+
+        if (activeTab === 'materials') {
+          const mats = state.labState?.materials || {};
+          body.appendChild(
+            el('p', {
+              class: 'muted',
+              text: 'Consumable raw materials are used up when starting 12h bench experiments. You also receive free reagent packs from the Daily Check-In Gift Box.'
+            })
+          );
+          const mGrid = el('div', { class: 'grid-cards materials-grid' });
+          for (const mat of RAW_MATERIALS) {
+            const have = mats[mat.id] ?? 0;
+            const locked = me.level < mat.min_level;
+            mGrid.appendChild(
+              el('div', { class: 'card' }, [
+                el('div', { class: 'row' }, [
+                  el('span', { class: 'icon-label' }, [
+                    el('span', { class: 'mat-dot', style: `background:${mat.color};` }),
+                    el('strong', { text: mat.name })
+                  ]),
+                  el('span', { class: 'badge', text: `Lv.${mat.min_level}` })
+                ]),
+                el('span', { class: 'muted', text: `${mat.formula} · In stock: ×${have}` }),
+                el('span', { class: 'muted', style: 'font-size:11.5px;', text: mat.desc }),
+                el('div', { class: 'row', style: 'gap:6px;margin-top:4px;' }, [
+                  el('button', {
+                    class: 'btn amber',
+                    disabled: locked || me.tokens < mat.price,
+                    text: locked ? `Lv.${mat.min_level}` : `Buy ×1 (${mat.price} mol)`,
+                    onClick: async () => {
+                      try {
+                        await api.buyMaterial(mat.id, 1);
+                        showToast(`Bought 1× ${mat.name}`);
+                        await refreshUserData();
+                        render();
+                      } catch (err) {
+                        showToast(err.message);
+                      }
+                    }
+                  }),
+                  el('button', {
+                    class: 'btn',
+                    disabled: locked || me.tokens < mat.price * 5,
+                    text: `×5 (${mat.price * 5} mol)`,
+                    onClick: async () => {
+                      try {
+                        await api.buyMaterial(mat.id, 5);
+                        showToast(`Bought 5× ${mat.name}`);
+                        await refreshUserData();
+                        render();
+                      } catch (err) {
+                        showToast(err.message);
+                      }
+                    }
+                  })
+                ])
+              ])
+            );
+          }
+          body.appendChild(mGrid);
+          return;
+        }
 
         if (previewItem && previewItem.glbUrl) {
           const previewCanvas = el('canvas', { class: 'shop-preview-canvas' });
@@ -905,11 +1061,21 @@ function openShopDrawer(initialTab = 'free') {
         for (const item of list) {
           const curVarId = selectedVariantByItem.get(item.item_id) || item.variants[0]?.variant_id;
           const curVar = item.variants.find((v) => v.variant_id === curVarId) || item.variants[0];
-          const locked = me.level < item.min_level;
+          const isExtraBench = item.item_id === 'bench_extra';
+          const ownedExtraCount = isExtraBench
+            ? state.inventory.filter((x) => x.item_id === 'bench_extra').length
+            : 0;
+          const benchTier = isExtraBench ? EXTRA_BENCH_TIERS.find((t) => t.slot === ownedExtraCount + 2) || null : null;
+          const effectiveMinLevel = isExtraBench ? (benchTier?.min_level ?? 99) : item.min_level;
+          const effectivePrice = isExtraBench ? (benchTier?.price ?? item.price) : item.price;
+          const benchMaxed = isExtraBench && !benchTier;
+
+          const locked = me.level < effectiveMinLevel;
           const alreadyOwnedSingle =
+            benchMaxed ||
             (item.kind === 'wear' && state.inventory.some((x) => x.item_id === item.item_id && x.variant_id === curVar.variant_id)) ||
             (item.kind === 'theme' && state.inventory.some((x) => x.item_id === item.item_id));
-          const cantAfford = !item.is_free && me.tokens < item.price;
+          const cantAfford = !item.is_free && me.tokens < effectivePrice;
           const freeExhausted = item.is_free && me.free_items_claimed >= 4;
 
           const swatchRow = el('div', { class: 'swatches' });
@@ -933,10 +1099,14 @@ function openShopDrawer(initialTab = 'free') {
             }
           }
 
-          const sizeText =
-            item.kind === 'furniture'
-              ? `${item.footprint[0]}×${item.footprint[1]} · ${item.heightTier}`
-              : item.slot || (item.kind === 'theme' ? 'Theme' : 'Skill');
+          const tapPerk = TAP_WASH_SPECS[item.item_id];
+          const sizeText = tapPerk
+            ? `Wash ${tapPerk.hours}h · ${tapPerk.slots} slots`
+            : isExtraBench
+              ? `Benches ${1 + ownedExtraCount}/${getMaxBenchesForLevel(me.level)} (max 5)`
+              : item.kind === 'furniture'
+                ? `${item.footprint[0]}×${item.footprint[1]} · ${item.heightTier}`
+                : item.slot || (item.kind === 'theme' ? 'Theme' : 'Skill');
 
           const ownedTapInv =
             isTapItem(item.item_id) && item.item_id !== 'tap'
@@ -1008,7 +1178,7 @@ function openShopDrawer(initialTab = 'free') {
                   src: getItemThumbUrl(item, curVar?.variant_id),
                   alt: item.name
                 }),
-                el('span', { class: 'thumb-lv-badge', text: `Lv.${item.min_level}` })
+                el('span', { class: 'thumb-lv-badge', text: benchMaxed ? 'MAX' : `Lv.${effectiveMinLevel}` })
               ]),
               el('div', { class: 'card-title-row' }, [
                 el('strong', { class: 'card-title', text: item.name })
@@ -1028,15 +1198,17 @@ function openShopDrawer(initialTab = 'free') {
                 : el('button', {
                     class: `btn ${item.is_free ? 'primary' : 'amber'}`,
                     disabled: locked || alreadyOwnedSingle || cantAfford || freeExhausted,
-                    text: locked
-                      ? `Needs Lv.${item.min_level}`
-                      : alreadyOwnedSingle
-                        ? 'Owned'
-                        : item.is_free
-                          ? freeExhausted
-                            ? 'Limit 4/4'
-                            : 'Claim Free'
-                          : `Buy (${item.price} Coins)`,
+                    text: benchMaxed
+                      ? 'Max 5/5 Benches'
+                      : locked
+                        ? `Needs Lv.${effectiveMinLevel}`
+                        : alreadyOwnedSingle
+                          ? 'Owned'
+                          : item.is_free
+                            ? freeExhausted
+                              ? 'Limit 4/4'
+                              : 'Claim Free'
+                            : `Buy (${effectivePrice} mol)`,
                     onClick: async (e) => {
                       e.stopPropagation();
                       try {
@@ -1142,8 +1314,8 @@ async function removeSelectedPlaced() {
   if (idx === -1) return;
   const target = state.editDraft.placements[idx];
   const remainingTaps = state.editDraft.placements.filter((p) => p.id !== target.id && isTapItem(p.item_id));
-  if (target.item_id === 'bench' || (isTapItem(target.item_id) && remainingTaps.length === 0)) {
-    showToast('Your lab always keeps a Bench and Washing Tap — move or upgrade it instead!');
+  if (target.item_id === 'bench' || target.item_id === 'cupboard' || (isTapItem(target.item_id) && remainingTaps.length === 0)) {
+    showToast('Your lab always keeps a Bench, Cupboard, and Washing Tap — move or upgrade it instead!');
     return;
   }
   const removedId = target.id;
@@ -1210,6 +1382,7 @@ function buildStarterRepositionedPlacements(basePlacements, styleObj) {
   };
   moveCore((p) => p.item_id === 'bench' && (!p.layer || p.layer === 'floor'), styleObj?.benchPose, 2, 1);
   moveCore((p) => isTapItem(p.item_id) && (!p.layer || p.layer === 'floor'), styleObj?.tapPose, 1, 1);
+  moveCore((p) => p.item_id === 'cupboard' && (!p.layer || p.layer === 'floor'), styleObj?.cupboardPose, 2, 1);
   return next;
 }
 
@@ -1688,36 +1861,477 @@ function openLayoutDrawer() {
   render();
 }
 
+function fmtDuration(sec) {
+  if (sec <= 0) return 'Ready!';
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = Math.floor(sec % 60);
+  if (h > 0) return `${h}h ${m}m`;
+  if (m > 0) return `${m}m ${s}s`;
+  return `${s}s`;
+}
+
+function triggerVisitBenchAssist(benchExp) {
+  if (!state.visiting || !benchExp) return;
+  openBenchAssistDrawer({
+    drawer,
+    visitId: state.visiting.visitId,
+    benchExp,
+    hostName: state.visiting.host.display_name,
+    isTeacherHost: state.visiting.host.role === 'teacher',
+    refreshUser: refreshUserData,
+    onAssistDone: async () => {
+      benchExp.assist_count = (benchExp.assist_count || 0) + 1;
+      benchExp.assistedByMe = true;
+      await refreshScene();
+    },
+    showToast,
+    onCelebration: triggerCelebration,
+    state
+  });
+}
+
+function openCupboardDrawer({ readOnlyHost = null } = {}) {
+  let tab = 'apparatus';
+  const apparatusList = readOnlyHost ? (readOnlyHost.apparatus || []) : (state.labState?.apparatus || []);
+  const materialsMap = readOnlyHost ? (readOnlyHost.materials || {}) : (state.labState?.materials || {});
+  const title = readOnlyHost ? `${readOnlyHost.name}'s Apparatus Cupboard` : 'Apparatus & Chemical Cupboard';
+
+  const render = () => {
+    drawer.open(
+      'cupboard',
+      el('span', { class: 'icon-label' }, [svgIcon('cupboard', 18), title]),
+      (body) => {
+        body.appendChild(
+          el('div', { class: 'tabs' }, [
+            el('button', {
+              class: `tab-btn ${tab === 'apparatus' ? 'active' : ''}`,
+              text: `Apparatus (${apparatusList.length})`,
+              onClick: () => { tab = 'apparatus'; render(); }
+            }),
+            el('button', {
+              class: `tab-btn ${tab === 'reagents' ? 'active' : ''}`,
+              text: 'Chemical Reagents',
+              onClick: () => { tab = 'reagents'; render(); }
+            })
+          ])
+        );
+
+        if (tab === 'apparatus') {
+          if (apparatusList.length === 0) {
+            body.appendChild(el('p', { class: 'muted', text: 'No apparatus stored yet.' }));
+          } else {
+            const grid = el('div', { class: 'grid-cards' });
+            for (const app of apparatusList) {
+              const cat = state.catalogById.get(app.item_id);
+              const badgeText =
+                app.state === 'clean' ? 'Clean · Ready'
+                  : app.state === 'in_use' ? 'In Use on Bench'
+                    : app.state === 'dirty' ? 'Dirty · Wash at Tap'
+                      : `Washing · ${fmtDuration(app.washRemainingSec || 0)}`;
+              const badgeCls =
+                app.state === 'clean' ? 'badge' : 'badge amber';
+              grid.appendChild(
+                el('div', { class: 'card' }, [
+                  cat ? el('div', { class: 'item-thumb-wrap' }, [
+                    el('img', { class: 'item-thumb', src: getItemThumbUrl(cat), alt: cat.name })
+                  ]) : null,
+                  el('strong', { text: cat?.name || app.item_id }),
+                  el('span', { class: badgeCls, text: badgeText })
+                ])
+              );
+            }
+            body.appendChild(grid);
+          }
+          if (!readOnlyHost) {
+            const dirtyCount = apparatusList.filter((a) => a.state === 'dirty').length;
+            body.appendChild(
+              el('div', { class: 'row', style: 'margin-top:8px;' }, [
+                dirtyCount > 0
+                  ? el('button', {
+                      class: 'btn primary',
+                      text: `Wash ${dirtyCount} Dirty at Tap`,
+                      onClick: () => {
+                        const tapEntry = state.room?.placedEntries.find((e) => isWashStationItem(e.item?.item_id));
+                        if (tapEntry) openTapStation(tapEntry);
+                      }
+                    })
+                  : null,
+                el('button', {
+                  class: 'btn amber',
+                  text: 'Buy More Apparatus',
+                  onClick: () => openShopDrawer('furniture')
+                })
+              ])
+            );
+          }
+        } else {
+          const grid = el('div', { class: 'grid-cards' });
+          for (const mat of RAW_MATERIALS) {
+            const qty = materialsMap[mat.id] ?? 0;
+            grid.appendChild(
+              el('div', { class: 'card' }, [
+                el('div', { class: 'row' }, [
+                  el('span', { class: 'icon-label' }, [
+                    el('span', { class: 'mat-dot', style: `background:${mat.color};` }),
+                    el('strong', { text: mat.name })
+                  ]),
+                  el('span', { class: `badge ${qty > 0 ? '' : 'amber'}`, text: `×${qty}` })
+                ]),
+                el('span', { class: 'muted', text: mat.formula })
+              ])
+            );
+          }
+          body.appendChild(grid);
+          if (!readOnlyHost) {
+            body.appendChild(
+              el('button', {
+                class: 'btn amber',
+                style: 'margin-top:8px;',
+                text: 'Buy Raw Materials in Shop',
+                onClick: () => openShopDrawer('materials')
+              })
+            );
+          }
+        }
+      }
+    );
+  };
+  render();
+}
+
+function openBenchExperimentDrawer(benchInvId) {
+  const cinematic = state.room?.cinematic;
+  const benchEntry = state.room?.placedEntries.find((e) => e.placement?.id === benchInvId) || null;
+  if (benchEntry) cinematic?.dollyToBench(benchEntry);
+  let activeTier = 'simple';
+
+  const drawerOpts = {
+    cinematic: Boolean(benchEntry),
+    headerExtra: makeSkipFxBtn(),
+    onExit: () => {
+      cinematic?.reset();
+      cinematic?.dollyBack();
+    }
+  };
+
+  const render = () => {
+    const me = state.boot.me;
+    const ls = state.labState;
+    const runningExp = (ls?.experiments || []).find((e) => e.bench_inv_id === benchInvId) || null;
+    const apparatusList = ls?.apparatus || [];
+    const materialsMap = ls?.materials || {};
+
+    drawer.open(
+      'bench_exp',
+      runningExp ? `Active Setup · ${runningExp.name}` : 'Set Up 12h Experiment',
+      (body) => {
+        if (runningExp) {
+          body.appendChild(
+            el('div', { class: 'row' }, [
+              el('span', { class: `badge tier-badge-${runningExp.tier}`, text: runningExp.tier.toUpperCase() }),
+              el('span', { class: 'badge amber', text: runningExp.isReady ? 'Ready to Collect!' : `${fmtDuration(runningExp.remainingSec)} left` })
+            ])
+          );
+          body.appendChild(
+            el('div', { class: 'card' }, [
+              el('strong', { text: runningExp.name }),
+              el('div', { class: 'muted', text: runningExp.equation }),
+              el('div', { class: 'stat-summary-grid', style: 'margin-top:8px;margin-bottom:4px;' }, [
+                el('div', { class: 'stat-box' }, [
+                  el('div', { class: 'stat-num', text: `${runningExp.projected_mol} mol` }),
+                  el('div', { class: 'stat-lbl', text: runningExp.bonusPct > 0 ? `Base ${runningExp.base_mol} (+${runningExp.bonusPct}%)` : '12h Reward' })
+                ]),
+                el('div', { class: 'stat-box' }, [
+                  el('div', { class: 'stat-num', text: `${runningExp.projected_exp}` }),
+                  el('div', { class: 'stat-lbl', text: 'Projected EXP' })
+                ]),
+                el('div', { class: 'stat-box' }, [
+                  el('div', { class: 'stat-num', text: String(runningExp.assist_count || 0) }),
+                  el('div', { class: 'stat-lbl', text: `Assists (+${runningExp.bonusPct}%)` })
+                ])
+              ]),
+              (runningExp.assisters || []).length > 0
+                ? el('div', { class: 'muted', style: 'font-size:12px;' }, [
+                    `Assisted by: ${runningExp.assisters.map((a) => a.display_name).join(', ')}`
+                  ])
+                : el('div', {
+                    class: 'muted',
+                    style: 'font-size:12px;',
+                    text: 'Invite classmates to visit & assist this setup for +20% bonus mol & EXP each (up to +100%)!'
+                  })
+            ])
+          );
+
+          const actions = el('div', { class: 'tap-station-actions' });
+          if (runningExp.isReady) {
+            actions.appendChild(
+              el('button', {
+                class: 'btn primary',
+                onClick: async () => {
+                  try {
+                    const res = await api.collectExperiment(runningExp.id);
+                    sound.playLevelUp();
+                    triggerCelebration('#FFD464');
+                    showToast(`Collected +${res.mol} mol & +${res.exp} EXP${res.bonusPct > 0 ? ` (+${res.bonusPct}% assist bonus!)` : ''}. Wash ${res.dirtyCount} dirty apparatus at the tap!`);
+                    await refreshUserData();
+                    render();
+                  } catch (err) {
+                    showToast(err.message);
+                  }
+                }
+              }, [svgIcon('sparkles', 15), ` Collect +${runningExp.projected_mol} mol`])
+            );
+          } else if (ls?.fastForwardEnabled || state.boot?.fastForwardEnabled) {
+            actions.appendChild(
+              el('button', {
+                class: 'btn amber',
+                text: 'Fast-Forward 12h (Demo)',
+                onClick: async () => {
+                  try {
+                    await api.devFastForward();
+                    showToast('Demo timers fast-forwarded — ready to collect!');
+                    await refreshUserData();
+                    render();
+                  } catch (err) {
+                    showToast(err.message);
+                  }
+                }
+              })
+            );
+          }
+          actions.appendChild(
+            el('button', {
+              class: 'btn',
+              onClick: () => openVideoTheater({ drawer, initialId: 'titration', showToast })
+            }, [svgIcon('video', 15), ' Watch Lab Videos'])
+          );
+          body.appendChild(actions);
+          return;
+        }
+
+        // Idle (Clear) Bench -> Choose from 15 Experiments across Simple / Moderate / Advanced
+        body.appendChild(
+          el('p', {
+            class: 'muted',
+            text: 'Your bench is clear! Pick an experiment to mount its live 3D simulation on this bench (12h duration). Raw materials are consumed; apparatus become dirty after harvest and must be washed at your Washing Tap.'
+          })
+        );
+        body.appendChild(
+          el('div', { class: 'tabs' }, [
+            ['simple', 'Simple (Lv.1–3)'],
+            ['moderate', 'Moderate (Lv.4–9)'],
+            ['advanced', 'Advanced (Lv.11–19)']
+          ].map(([tId, label]) =>
+            el('button', {
+              class: `tab-btn ${activeTier === tId ? 'active' : ''}`,
+              text: label,
+              onClick: () => { activeTier = tId; render(); }
+            })
+          ))
+        );
+
+        const expList = (state.boot.experiments || EXPERIMENTS).filter((e) => e.tier === activeTier);
+        for (const exp of expList) {
+          const locked = me.level < exp.min_level;
+          const appChips = exp.apparatus.map((itemId) => {
+            const cat = state.catalogById.get(itemId);
+            const hasClean = apparatusList.some((a) => a.item_id === itemId && a.state === 'clean');
+            const hasDirty = !hasClean && apparatusList.some((a) => a.item_id === itemId && a.state === 'dirty');
+            const statusSuffix = hasClean ? ' (clean)' : hasDirty ? ' (dirty)' : ' (missing)';
+            return {
+              ok: hasClean,
+              el: el('span', { class: `req-chip ${hasClean ? '' : 'missing'}`, text: `${cat?.name || itemId}${statusSuffix}` })
+            };
+          });
+          const matChips = Object.entries(exp.materials).map(([matId, need]) => {
+            const matDef = RAW_MATERIALS_BY_ID.get(matId);
+            const have = materialsMap[matId] ?? 0;
+            const ok = have >= need;
+            return {
+              ok,
+              el: el('span', { class: `req-chip ${ok ? 'neutral' : 'missing'}`, text: `${matDef?.name || matId} ${have}/${need}` })
+            };
+          });
+          const canStart = !locked && appChips.every((c) => c.ok) && matChips.every((c) => c.ok);
+
+          body.appendChild(
+            el('div', { class: 'card' }, [
+              el('div', { class: 'row' }, [
+                el('strong', { text: exp.name }),
+                el('span', { class: 'badge amber', text: `Lv.${exp.min_level} · +${exp.rewardMol} mol · +${exp.rewardExp} EXP` })
+              ]),
+              el('span', { class: 'muted', style: 'font-size:12px;', text: exp.equation }),
+              el('div', { class: 'req-chips' }, [...appChips.map((c) => c.el), ...matChips.map((c) => c.el)]),
+              el('div', { class: 'row', style: 'margin-top:6px;' }, [
+                el('button', {
+                  class: `btn ${canStart ? 'primary' : ''}`,
+                  disabled: !canStart,
+                  text: locked ? `Requires Lv.${exp.min_level}` : canStart ? 'Start 12h Setup' : 'Missing Apparatus / Reagents',
+                  onClick: async () => {
+                    try {
+                      await api.startExperiment(benchInvId, exp.id);
+                      sound.playCorrect(1);
+                      triggerCelebration('#38BDF8');
+                      showToast(`Started ${exp.name} on your bench! Live 3D simulation running.`);
+                      await refreshUserData();
+                      render();
+                    } catch (err) {
+                      showToast(err.message);
+                    }
+                  }
+                }),
+                !canStart && !locked
+                  ? el('button', {
+                      class: 'tab-btn',
+                      text: 'Shop',
+                      onClick: () => {
+                        cinematic?.dollyBack();
+                        openShopDrawer(appChips.every((c) => c.ok) ? 'materials' : 'furniture');
+                      }
+                    })
+                  : null
+              ])
+            ])
+          );
+        }
+      },
+      null,
+      drawerOpts
+    );
+  };
+  render();
+}
+
 function openTapStation(tapEntry) {
   if (!tapEntry) return;
   const tapItem = tapEntry.item;
   state.room?.cinematic?.dollyToTap(tapEntry);
-  drawer.open(
-    'tap',
-    el('span', { class: 'icon-label' }, [svgIcon('flask', 18), 'Apparatus Washing Station']),
-    (body) => {
-      body.appendChild(el('strong', { text: tapItem?.name || 'Lab Washing Tap' }));
-      body.appendChild(
-        el('p', {
-          class: 'muted',
-          text: 'Rinse beakers, conical flasks, and volumetric glassware cleanly between experiments, upgrade your tap design in the Shop, or move it anywhere in your lab.'
-        })
-      );
-      body.appendChild(
-        el('div', { class: 'tap-station-actions' }, [
-          el('button', {
-            class: 'btn primary',
-            text: 'Wash Glassware',
-            onClick: () => {
-              state.room?.cinematic?.playWaterRinseFx(tapEntry, 4.5);
-              sound.playPop();
-              state.playerAvatar?.say('Sparkling clean apparatus!');
-              showToast('Glassware rinsed cleanly under running water!');
-            }
-          }),
+
+  const render = () => {
+    const ls = state.labState;
+    const tapSpec = ls?.tapSpec || { hours: 6, durationSec: 21600, slots: 2, label: tapItem?.name || 'Lab Washing Tap' };
+    const apparatus = ls?.apparatus || [];
+    const dirty = apparatus.filter((a) => a.state === 'dirty');
+    const washing = apparatus.filter((a) => a.state === 'washing');
+    const freeSlots = Math.max(0, tapSpec.slots - washing.length);
+
+    if (washing.length > 0) {
+      state.room?.cinematic?.playWaterRinseFx(tapEntry, 5.0);
+    }
+
+    drawer.open(
+      'tap',
+      el('span', { class: 'icon-label' }, [svgIcon('droplet', 18), 'Apparatus Washing Station']),
+      (body) => {
+        body.appendChild(
+          el('div', { class: 'card' }, [
+            el('div', { class: 'row' }, [
+              el('strong', { text: tapItem?.name || tapSpec.label }),
+              el('span', { class: 'badge amber', text: `${tapSpec.hours}h wash · ${washing.length}/${tapSpec.slots} slots busy` })
+            ]),
+            el('p', {
+              class: 'muted',
+              style: 'margin-top:4px;',
+              text: 'Used apparatus become dirty after each experiment. Upgrade your tap in the Shop to wash faster (down to 2h) and rinse up to 6 apparatus at once!'
+            })
+          ])
+        );
+
+        if (washing.length > 0) {
+          body.appendChild(el('strong', { text: 'Currently Washing' }));
+          for (const w of washing) {
+            const cat = state.catalogById.get(w.item_id);
+            const rem = w.washRemainingSec || 0;
+            const pct = Math.max(5, Math.min(100, Math.round((1 - rem / Math.max(1, tapSpec.durationSec)) * 100)));
+            body.appendChild(
+              el('div', { class: 'card' }, [
+                el('div', { class: 'row' }, [
+                  el('strong', { text: cat?.name || w.item_id }),
+                  el('span', { class: 'badge', text: fmtDuration(rem) })
+                ]),
+                el('div', { class: 'wash-bar' }, [
+                  el('div', { class: 'wash-bar-fill', style: `width:${pct}%` })
+                ])
+              ])
+            );
+          }
+        }
+
+        body.appendChild(el('strong', { text: `Dirty Apparatus (${dirty.length})` }));
+        if (dirty.length === 0) {
+          body.appendChild(el('p', { class: 'muted', text: 'All apparatus are sparkling clean! None waiting to be washed.' }));
+        } else {
+          for (const d of dirty) {
+            const cat = state.catalogById.get(d.item_id);
+            body.appendChild(
+              el('div', { class: 'card' }, [
+                el('div', { class: 'row' }, [
+                  el('strong', { text: cat?.name || d.item_id }),
+                  el('button', {
+                    class: 'btn primary',
+                    disabled: freeSlots <= 0,
+                    text: freeSlots > 0 ? `Wash (${tapSpec.hours}h)` : 'Slots Full',
+                    onClick: async () => {
+                      try {
+                        await api.startWashing([d.id]);
+                        state.room?.cinematic?.playWaterRinseFx(tapEntry, 5.5);
+                        sound.playPop();
+                        showToast(`Washing ${cat?.name || d.item_id} (${tapSpec.hours}h)`);
+                        await refreshUserData();
+                        render();
+                      } catch (err) {
+                        showToast(err.message);
+                      }
+                    }
+                  })
+                ])
+              ])
+            );
+          }
+          if (dirty.length > 1 && freeSlots > 0) {
+            const batch = dirty.slice(0, freeSlots).map((d) => d.id);
+            body.appendChild(
+              el('button', {
+                class: 'btn primary',
+                text: `Wash Batch (${batch.length} items · ${tapSpec.hours}h)`,
+                onClick: async () => {
+                  try {
+                    await api.startWashing(batch);
+                    state.room?.cinematic?.playWaterRinseFx(tapEntry, 5.5);
+                    sound.playPop();
+                    showToast(`Started washing ${batch.length} apparatus!`);
+                    await refreshUserData();
+                    render();
+                  } catch (err) {
+                    showToast(err.message);
+                  }
+                }
+              })
+            );
+          }
+        }
+
+        const actions = el('div', { class: 'tap-station-actions', style: 'margin-top:10px;' }, [
+          (washing.length > 0 && (ls?.fastForwardEnabled || state.boot?.fastForwardEnabled))
+            ? el('button', {
+                class: 'btn amber',
+                text: 'Fast-Forward Wash (Demo)',
+                onClick: async () => {
+                  try {
+                    await api.devFastForward();
+                    showToast('All washing apparatus are now sparkling clean!');
+                    await refreshUserData();
+                    render();
+                  } catch (err) {
+                    showToast(err.message);
+                  }
+                }
+              })
+            : null,
           el('button', {
             class: 'btn amber',
-            text: 'Upgrade Tap Style',
+            text: 'Upgrade Tap Speed',
             onClick: () => {
               state.room?.cinematic?.dollyBack();
               openShopDrawer('taps');
@@ -1739,14 +2353,16 @@ function openTapStation(tapEntry) {
               showToast('Tap selected — click anywhere on the floor to move, or Rotate!');
             }
           })
-        ])
-      );
-    },
-    () => {
-      state.room?.cinematic?.dollyBack();
-    },
-    { cinematic: true }
-  );
+        ]);
+        body.appendChild(actions);
+      },
+      () => {
+        state.room?.cinematic?.dollyBack();
+      },
+      { cinematic: true }
+    );
+  };
+  render();
 }
 
 // ---------- Visits & Visitor Log ----------
@@ -1756,6 +2372,7 @@ async function openVisitsDrawer(initialTab = 'peers') {
   let logLoading = false;
   let logError = null;
   let logRows = [];
+  let logSummary = null;
   let nextCursor = null;
 
   const loadLogFirst = async () => {
@@ -1765,6 +2382,7 @@ async function openVisitsDrawer(initialTab = 'peers') {
     try {
       const first = await api.getVisitors();
       logRows = [...first.rows];
+      logSummary = first.summary || null;
       nextCursor = first.next;
       logLoaded = true;
     } catch (err) {
@@ -1806,9 +2424,17 @@ async function openVisitsDrawer(initialTab = 'peers') {
       if (activeTab === 'peers') {
         const members = state.boot.members || [];
         const byId = new Map(members.map((m) => [m.id, m]));
+        const vq = state.labState?.visitQuota || {
+          classmateToday: state.boot.me.classmateVisitsToday || 0,
+          classmateCap: 3,
+          teacherVisitedToday: Boolean(state.boot.me.teacherVisitedToday)
+        };
         body.appendChild(
           el('div', { class: 'row' }, [
-            el('span', { class: 'muted', text: 'Earn +3 EXP per unique host challenge solved (max 3/day)' }),
+            el('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;' }, [
+              el('span', { class: 'badge', text: `Classmates Today: ${vq.classmateToday}/${vq.classmateCap}` }),
+              el('span', { class: 'badge amber', text: `Teacher Lab: ${vq.teacherVisitedToday ? 1 : 0}/1` })
+            ]),
             el('button', {
               class: 'btn',
               text: 'Refresh List',
@@ -1830,10 +2456,13 @@ async function openVisitsDrawer(initialTab = 'peers') {
           body.appendChild(
             el('div', { class: 'card', style: 'background:#fdecd8;' }, [
               el('div', { class: 'row' }, [
-                el('strong', { class: 'icon-label' }, [svgIcon('grad', 16), ` ${teacher.display_name}`]),
+                el('div', {}, [
+                  el('strong', { class: 'icon-label' }, [svgIcon('grad', 16), ` ${teacher.display_name}`]),
+                  el('div', { class: 'muted', style: 'font-size:12px;', text: 'Separate daily visit · Harder DSE questions · Higher mol & EXP' })
+                ]),
                 el('button', {
                   class: 'btn amber',
-                  text: 'Visit Teacher',
+                  text: vq.teacherVisitedToday ? 'Visit Again' : 'Visit Teacher',
                   onClick: () => enterVisit(teacher.id)
                 })
               ])
@@ -1848,7 +2477,10 @@ async function openVisitsDrawer(initialTab = 'peers') {
           grid.appendChild(
             el('div', { class: 'card' }, [
               el('strong', { text: p.display_name }),
-              el('span', { class: 'muted', text: `${Object.keys(p.avatar || {}).length} wearables equipped` }),
+              el('span', {
+                class: p.activeExpCount > 0 ? 'badge amber' : 'muted',
+                text: p.activeExpCount > 0 ? `${p.activeExpCount} active setup${p.activeExpCount > 1 ? 's' : ''} to assist!` : 'No active setups'
+              }),
               el('button', {
                 class: 'btn primary',
                 text: 'Visit Lab',
@@ -1867,8 +2499,29 @@ async function openVisitsDrawer(initialTab = 'peers') {
           body.appendChild(el('p', { text: logError }));
           return;
         }
+        const sum = logSummary || state.labState?.visitorSummary || state.boot.me.visitorSummary || { totalVisits: 0, todayVisits: 0, totalAssists: 0, activeSetupAssists: 0 };
+        body.appendChild(
+          el('div', { class: 'stat-summary-grid' }, [
+            el('div', { class: 'stat-box' }, [
+              el('div', { class: 'stat-num', text: String(sum.totalVisits ?? 0) }),
+              el('div', { class: 'stat-lbl', text: 'Total Visitors' })
+            ]),
+            el('div', { class: 'stat-box' }, [
+              el('div', { class: 'stat-num', text: String(sum.todayVisits ?? 0) }),
+              el('div', { class: 'stat-lbl', text: 'Visits Today' })
+            ]),
+            el('div', { class: 'stat-box' }, [
+              el('div', { class: 'stat-num', text: String(sum.totalAssists ?? 0) }),
+              el('div', { class: 'stat-lbl', text: 'Total Assists' })
+            ]),
+            el('div', { class: 'stat-box' }, [
+              el('div', { class: 'stat-num', text: `+${Math.min(5, sum.activeSetupAssists ?? 0) * 20}%` }),
+              el('div', { class: 'stat-lbl', text: 'Active Bonus' })
+            ])
+          ])
+        );
         if (logRows.length === 0) {
-          body.appendChild(el('p', { class: 'muted', text: 'No visitors yet.' }));
+          body.appendChild(el('p', { class: 'muted', text: 'No visitors yet. Start a 12h experiment so classmates can visit & assist your bench!' }));
           return;
         }
         for (const r of logRows) {
@@ -1880,8 +2533,12 @@ async function openVisitsDrawer(initialTab = 'peers') {
                 el('span', { class: 'muted', text: dt })
               ]),
               el('div', { class: 'row' }, [
-                el('span', { class: 'badge' }, r.liked ? [svgIcon('heart-filled', 13), ' Liked'] : ['No like']),
-                el('span', { class: 'badge amber' }, r.challenge_done ? [svgIcon('check', 13), ' Challenge Cleared'] : ['No challenge'])
+                el('span', { class: 'badge' }, r.liked ? [svgIcon('heart-filled', 13), ' Liked'] : ['Visited']),
+                r.assisted_exp_name
+                  ? el('span', { class: 'badge amber' }, [svgIcon('sparkles', 13), ` Assisted: ${r.assisted_exp_name} (+20%)`])
+                  : r.challenge_done
+                    ? el('span', { class: 'badge amber' }, [svgIcon('check', 13), ' Challenge Cleared'])
+                    : el('span', { class: 'muted', text: 'No bench assist yet' })
               ])
             ])
           );
@@ -1953,7 +2610,7 @@ function openBenchHub(invId) {
         el('button', {
           class: 'btn primary',
           onClick: () => openSimulationModal(invId)
-        }, [svgIcon('flame', 16), ' Start Flame Test Simulation (Earn Coins & EXP)']),
+        }, [svgIcon('flame', 16), ' Start Flame Test Simulation (Earn mol & EXP)']),
         el('button', {
           class: 'btn amber',
           onClick: () => openVideoTheater({ drawer, initialId: 'flame_test', showToast })
@@ -2051,7 +2708,7 @@ async function openSimulationModal(invId) {
                       el('strong', { text: res.passed ? 'Correct Flame Colour!' : 'Incorrect Flame Colour' }),
                       el('p', {
                         text: res.passed
-                          ? `Earned +${res.token} Coins and +${res.exp} EXP (${res.remaining} remaining today)`
+                          ? `Earned +${res.token} mol and +${res.exp} EXP (${res.remaining} remaining today)`
                           : `${res.remaining} remaining today (10-minute cooldown applies)`
                       })
                     ])
@@ -2148,7 +2805,7 @@ async function openQuestsDrawer(initialTab = 'quests') {
               el('th', { text: 'Student' }),
               el('th', { text: 'Lv' }),
               el('th', { text: 'EXP' }),
-              el('th', { text: 'Coins' }),
+              el('th', { text: 'mol' }),
               el('th', { text: 'Check-In' }),
               el('th', { text: 'Solved' }),
               el('th', { text: '1st-Try' })
@@ -2184,8 +2841,8 @@ async function openQuestsDrawer(initialTab = 'quests') {
         el('div', { class: 'card' }, [
           el('div', { class: 'row' }, [
             el('div', {}, [
-              el('strong', { text: `Daily Check-In (Streak: ${me.streakCount} day${me.streakCount === 1 ? '' : 's'})` }),
-              el('div', { class: 'muted', text: 'Day 7 bonus grants an extra Concept Hint Card!' })
+              el('strong', { class: 'icon-label' }, [svgIcon('gift', 16), ` Daily Check-In Gift Box (Streak: ${me.streakCount}d)`]),
+              el('div', { class: 'muted', text: 'Grants mol, EXP, and free consumable raw materials every day! Day 7 adds a Concept Hint Card.' })
             ]),
             el('button', {
               class: 'btn primary',
@@ -2193,14 +2850,19 @@ async function openQuestsDrawer(initialTab = 'quests') {
               onClick: async () => {
                 try {
                   const res = await api.checkin();
-                  showToast(`Checked in! +${res.token} Coins, +${res.exp} EXP${res.gift ? ' + Hint Card!' : ''}`);
+                  const matParts = Object.entries(res.materialsGranted || {})
+                    .map(([id, q]) => `${q}× ${RAW_MATERIALS_BY_ID.get(id)?.name || id}`)
+                    .join(', ');
+                  sound.playLevelUp();
+                  triggerCelebration('#FFD464');
+                  showToast(`Gift Box opened! +${res.token} mol, +${res.exp} EXP${matParts ? `, ${matParts}` : ''}${res.gift ? ' + Hint Card!' : ''}`, 4200);
                   await refreshUserData();
                   openQuestsDrawer('quests');
                 } catch (err) {
                   showToast(err.message);
                 }
               }
-            }, me.checkedInToday ? [svgIcon('check', 15), ' Checked In'] : ['Check In'])
+            }, me.checkedInToday ? [svgIcon('check', 15), ' Claimed Today'] : ['Open Gift Box'])
           ])
         ])
       );
@@ -2285,7 +2947,7 @@ async function openQuestsDrawer(initialTab = 'quests') {
             el('div', { class: 'card' }, [
               el('div', { class: 'row' }, [
                 el('strong', { text: q.title }),
-                el('span', { class: 'badge amber', text: `+${q.reward} Coins` })
+                el('span', { class: 'badge amber', text: `+${q.reward} mol` })
               ]),
               el('div', { class: 'row' }, [
                 el('span', { class: 'muted', text: `Progress: ${progText}` }),
@@ -2295,7 +2957,7 @@ async function openQuestsDrawer(initialTab = 'quests') {
                   onClick: async () => {
                     try {
                       const res = await api.claimQuest(q.id);
-                      showToast(`Claimed +${res.token} Coins`);
+                      showToast(`Claimed +${res.token} mol`);
                       await refreshUserData();
                       openQuestsDrawer('quests');
                     } catch (err) {
@@ -2328,6 +2990,26 @@ function computeProximityAction() {
   if (!pos) return null;
 
   if (state.visiting) {
+    // Check nearby active experiment bench in visited lab for Assist!
+    const vPlacements = state.visiting.lab?.placements || [];
+    const vExps = state.visiting.lab?.experiments || [];
+    for (const p of vPlacements) {
+      if ((p.item_id !== 'bench' && p.item_id !== 'bench_extra') || (p.layer && p.layer !== 'floor')) continue;
+      const running = vExps.find((e) => e.bench_inv_id === p.id);
+      if (!running) continue;
+      const cx = p.x + p.w / 2 - 5;
+      const cz = p.z + p.d / 2 - 5;
+      if (Math.hypot(pos.x - cx, pos.z - cz) <= 1.75) {
+        return {
+          key: `assist:${running.id}`,
+          icon: 'flask',
+          label: state.visiting.host.role === 'teacher'
+            ? `Teacher Challenge: ${running.name} (Space)`
+            : `Assist ${running.name} (Space)`,
+          run: () => triggerVisitBenchAssist(running)
+        };
+      }
+    }
     if (state.hostAvatar) {
       const dist = pos.distanceTo(state.hostAvatar.group.position);
       if (dist <= 1.75) {
@@ -2367,42 +3049,78 @@ function computeProximityAction() {
     return null;
   }
 
-  // Own lab stations: Bench/Titrate Flame Test, Periodic Table Practice, Exit Door Visit
+  // Own lab stations: Bench Experiment, Cupboard, Washing Tap, Basic Practice, Exit Door Visit
   const placements = state.lab?.placements || [];
   let nearestBench = null;
   let nearestDist = Infinity;
   for (const p of placements) {
-    if ((p.item_id !== 'bench' && p.item_id !== 'titrate') || (p.layer && p.layer !== 'floor')) continue;
+    if ((p.item_id !== 'bench' && p.item_id !== 'bench_extra') || (p.layer && p.layer !== 'floor')) continue;
     const cx = p.x + p.w / 2 - 5;
     const cz = p.z + p.d / 2 - 5;
     const d = Math.hypot(pos.x - cx, pos.z - cz);
-    if (d <= 1.55 && d < nearestDist) {
+    if (d <= 1.65 && d < nearestDist) {
       nearestDist = d;
       nearestBench = p;
     }
   }
   if (nearestBench) {
+    const running = (state.labState?.experiments || []).find((e) => e.bench_inv_id === nearestBench.id);
     return {
-      key: `sim:${nearestBench.id}`,
-      icon: 'flame',
-      label: 'Flame Test (Space)',
-      run: () => openSimulationModal(nearestBench.id)
+      key: `bench:${nearestBench.id}:${running ? (running.isReady ? 'ready' : 'run') : 'idle'}`,
+      icon: running?.isReady ? 'sparkles' : 'beaker',
+      label: running
+        ? running.isReady
+          ? `Collect ${running.name} (Space)`
+          : `${running.name} · ${fmtDuration(running.remainingSec)} (Space)`
+        : 'Set Up Experiment (Space)',
+      run: () => openBenchExperimentDrawer(nearestBench.id)
     };
+  }
+
+  const cup = placements.find((p) => p.item_id === 'cupboard' && (!p.layer || p.layer === 'floor'));
+  if (cup) {
+    const cx = cup.x + cup.w / 2 - 5;
+    const cz = cup.z + cup.d / 2 - 5;
+    if (Math.hypot(pos.x - cx, pos.z - cz) <= 1.65) {
+      return {
+        key: `cupboard:${cup.id}`,
+        icon: 'cupboard',
+        label: 'Apparatus Cupboard (Space)',
+        run: () => openCupboardDrawer()
+      };
+    }
+  }
+
+  const tap = placements.find((p) => isWashStationItem(p.item_id) && (!p.layer || p.layer === 'floor'));
+  if (tap) {
+    const cx = tap.x + tap.w / 2 - 5;
+    const cz = tap.z + tap.d / 2 - 5;
+    if (Math.hypot(pos.x - cx, pos.z - cz) <= 1.45) {
+      const dirtyCount = (state.labState?.apparatus || []).filter((a) => a.state === 'dirty').length;
+      return {
+        key: `tap:${tap.id}:${dirtyCount}`,
+        icon: 'droplet',
+        label: dirtyCount > 0 ? `Wash ${dirtyCount} Dirty Apparatus (Space)` : 'Washing Tap (Space)',
+        run: () => {
+          const entry = state.room?.placedEntries.find((e) => e.placement?.id === tap.id);
+          if (entry) openTapStation(entry);
+        }
+      };
+    }
   }
 
   if (pos.z <= -3.3 && pos.x >= -1.8 && pos.x <= 1.8) {
     return {
       key: 'study_wall',
       icon: 'flask',
-      label: 'Chemistry Practice (Space)',
+      label: 'Daily Basic Practice (Space)',
       run: () =>
-        openStudyDrawer({
+        openBasicPracticeDrawer({
           drawer,
           state,
           refreshUser: refreshUserData,
           showToast,
-          onCelebration: triggerCelebration,
-          makeSkipBtn: makeSkipFxBtn
+          onCelebration: triggerCelebration
         })
     };
   }
@@ -2444,11 +3162,17 @@ async function initSession() {
     return;
   }
 
-  const [catRes, invRes, labRes] = await Promise.all([api.getCatalog(), api.getInventory(), api.getLab()]);
+  const [catRes, invRes, labRes, labStateRes] = await Promise.all([
+    api.getCatalog(),
+    api.getInventory(),
+    api.getLab(),
+    api.getLabState().catch(() => null)
+  ]);
   state.catalog = catRes.items;
   state.catalogById = new Map(catRes.items.map((i) => [i.item_id, i]));
   state.inventory = invRes.items;
   state.lab = labRes;
+  state.labState = labStateRes;
 
   if (!state.room) {
     state.room = new LabRoom(canvas, boot.lighting, {
@@ -2510,9 +3234,32 @@ async function initSession() {
       onFurnitureClick: (entry) => {
         const id = entry?.item?.item_id;
         if (!id) return;
-        if (id === 'bench' || id === 'titrate') {
+        if (id === 'bench' || id === 'bench_extra') {
           if (state.visiting) {
-            openVideoTheater({ drawer, initialId: id === 'titrate' ? 'titration' : 'flame_test', showToast });
+            const running = (state.visiting.lab?.experiments || []).find((e) => e.bench_inv_id === entry.placement.id);
+            if (running) {
+              triggerVisitBenchAssist(running);
+            } else {
+              showToast(`${state.visiting.host.display_name} hasn't set up an experiment on this bench yet.`);
+            }
+          } else {
+            openBenchExperimentDrawer(entry.placement.id);
+          }
+        } else if (id === 'cupboard') {
+          if (state.visiting) {
+            openCupboardDrawer({
+              readOnlyHost: {
+                name: state.visiting.host.display_name,
+                apparatus: state.visiting.lab?.apparatus || [],
+                materials: state.visiting.lab?.materials || {}
+              }
+            });
+          } else {
+            openCupboardDrawer();
+          }
+        } else if (id === 'titrate') {
+          if (state.visiting) {
+            openVideoTheater({ drawer, initialId: 'titration', showToast });
           } else {
             openBenchHub(entry.placement.id);
           }

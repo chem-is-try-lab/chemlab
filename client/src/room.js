@@ -7,6 +7,8 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { model, setGlassQuality } from '../models.js';
 import { CinematicLabController } from './cinematic.js';
+import { BenchSimulationManager } from './benchSim.js';
+import { CupboardDisplayManager } from './cupboardDisplay.js';
 
 const THEMES = {
   default: { wall: '#FFFFFF', floor: '#FFFFFF', trim: '#9E683B', plinth: '#522E1A', wood: '#B07744' },
@@ -51,6 +53,7 @@ const tmpCol = new T.Color();
 
 const SURFACE_HEIGHTS = {
   bench: 0.80,
+  bench_extra: 0.80,
   titrate: 0.21,
   f09: 0.82,
   sink: 0.83,
@@ -1014,6 +1017,8 @@ export class LabRoom {
     this.composer.addPass(new OutputPass());
 
     this.cinematic = new CinematicLabController(this);
+    this.benchSims = new BenchSimulationManager(this);
+    this.cupboardDisplay = new CupboardDisplayManager(this);
 
     this.placedEntries = [];
     this.showAll = false;
@@ -1245,32 +1250,13 @@ export class LabRoom {
 
   _rebuildBeakerBubbles() {
     this.ambientBubbles = [];
-    if (this.reducedMotion) {
-      for (let i = 0; i < this.ambientBubbleMesh.count; i++) this.ambientBubbleMesh.setMatrixAt(i, ZERO_MAT);
-      this.ambientBubbleMesh.instanceMatrix.needsUpdate = true;
-      return;
-    }
-
-    const colors = [new T.Color('#73ffe2'), new T.Color('#fcd34d'), new T.Color('#7dd3fc'), new T.Color('#fda4af')];
-    for (const entry of this.placedEntries) {
-      if (entry.item.item_id !== 'bench' && entry.item.item_id !== 'titrate') continue;
-      const flaskBase = entry.root.position.clone().add(new T.Vector3(-0.46, 0.92, 0.02));
-      const perBench = this.qualityMode === 'eco' ? 4 : 8;
-      for (let i = 0; i < perBench && this.ambientBubbles.length < 32; i++) {
-        this.ambientBubbles.push({
-          ox: flaskBase.x + (Math.random() - 0.5) * 0.22,
-          oy: flaskBase.y,
-          oz: flaskBase.z + (Math.random() - 0.5) * 0.16,
-          t: ((i / perBench) + Math.random() * 0.25) % 1,
-          speed: 0.35 + Math.random() * 0.25,
-          color: colors[i % colors.length]
-        });
-      }
-    }
-    for (let i = this.ambientBubbles.length; i < this.ambientBubbleMesh.count; i++) {
-      this.ambientBubbleMesh.setMatrixAt(i, ZERO_MAT);
-    }
+    for (let i = 0; i < this.ambientBubbleMesh.count; i++) this.ambientBubbleMesh.setMatrixAt(i, ZERO_MAT);
     this.ambientBubbleMesh.instanceMatrix.needsUpdate = true;
+  }
+
+  syncLabGameplay({ experiments = [], apparatus = [], materials = {}, catalogById = null, onBenchBadgeClick = null } = {}) {
+    this.benchSims?.sync(this.placedEntries, experiments, onBenchBadgeClick);
+    this.cupboardDisplay?.sync(this.placedEntries, catalogById, apparatus, materials);
   }
 
   _registerShellMaterials(root) {
@@ -2038,6 +2024,7 @@ export class LabRoom {
     if (this.burstMesh.instanceColor) this.burstMesh.instanceColor.needsUpdate = true;
 
     this.cinematic?.update(dt);
+    this.benchSims?.update(dt);
     if (!this.cinematic?.isDollying) {
       this.controls?.update();
       this._clampTarget();

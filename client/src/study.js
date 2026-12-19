@@ -7,7 +7,7 @@ import { matchVideoForTopic, openVideoTheater } from './videos.js';
 const MASCOT_CHEERS = [
   'Crisp reasoning! Keep that streak burning!',
   'Chem Lab Wizard! Watch the atoms click together!',
-  'First-try accuracy unlocks bonus coins!'
+  'First-try accuracy unlocks bonus mol!'
 ];
 
 function buildProgressBar(phase) {
@@ -25,7 +25,7 @@ function buildMascotBanner(phase, combo, customMsg = null) {
     (phase === 'concept'
       ? 'No rush! Check the core concept first, then retry the main question.'
       : phase === 'extension'
-        ? 'Bonus round! Include key DSE marking terms for +1 to +2 extra coins.'
+        ? 'Bonus round! Include key DSE marking terms for +1 to +2 extra mol.'
         : combo >= 2
           ? `${combo}× Combo Streak! You’re on fire!`
           : MASCOT_CHEERS[combo % MASCOT_CHEERS.length]);
@@ -125,7 +125,7 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
             ? `Main · Attempt #${cur.trial || 1}`
             : cur.phase === 'concept'
               ? 'Concept Check (solve to retry main)'
-              : 'Extension Thinking (bonus coins)';
+              : 'Extension Thinking (bonus mol)';
 
         body.appendChild(buildProgressBar(cur.phase));
         body.appendChild(
@@ -233,7 +233,7 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
                       showDone(body, res);
                     } else if (res.phase === 'extension') {
                       onCelebration?.('#41EECE');
-                      showToast(`First-try correct! +${res.token} Coins · +${res.exp} EXP`);
+                      showToast(`First-try correct! +${res.token} mol · +${res.exp} EXP`);
                       render({ ...cur, ...res });
                     } else if (cur.phase === 'main' && !res.correct) {
                       showToast('Let’s check the underlying concept first!');
@@ -261,7 +261,7 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
           body.appendChild(ta);
           body.appendChild(
             el('div', { class: 'row' }, [
-              el('span', { class: 'muted', text: '≥80% = +2 Coins · ≥50% = +1 Coin' }),
+              el('span', { class: 'muted', text: '≥80% = +2 mol · ≥50% = +1 mol' }),
               el('button', {
                 class: 'btn primary',
                 text: 'Submit Explanation',
@@ -299,7 +299,7 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
     body.appendChild(
       el('div', { class: 'card' }, [
         el('strong', { text: 'Question Complete!' }),
-        el('p', { text: `Rewards earned: +${res.token || 0} Element Coins, +${res.exp || 0} EXP` })
+        el('p', { text: `Rewards earned: +${res.token || 0} mol, +${res.exp || 0} EXP` })
       ])
     );
     body.appendChild(
@@ -322,7 +322,7 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
     body.appendChild(
       el('div', { class: 'row' }, [
         el('span', { class: 'badge', text: `Key Points Hit: ${res.percent}%` }),
-        el('span', { class: 'badge amber', text: `Extension Bonus +${res.token} Coins` })
+        el('span', { class: 'badge amber', text: `Extension Bonus +${res.token} mol` })
       ])
     );
     body.appendChild(
@@ -417,5 +417,287 @@ export async function openVisitChallengeDrawer({
     drawer.open('visit_challenge', `${hostName}'s Challenge`, (body) => {
       body.appendChild(el('p', { text: err.message }));
     });
+  }
+}
+
+/**
+ * Daily Solo Basic Practice (strictly 5 very basic questions/day, extra EXP only).
+ */
+export async function openBasicPracticeDrawer({ drawer, state, refreshUser, showToast, onCelebration }) {
+  const renderLoad = () => {
+    drawer.open('basic_practice', 'Daily Basic Practice (5/day)', (body) => {
+      body.appendChild(el('p', { class: 'muted', text: 'Loading basic chemistry question…' }));
+    });
+  };
+  renderLoad();
+
+  try {
+    const q = await api.startBasicPractice();
+    let hintText = null;
+    const renderQ = (cur) => {
+      drawer.open('basic_practice', 'Daily Basic Practice', (body) => {
+        body.appendChild(
+          el('div', { class: 'row' }, [
+            el('span', { class: 'badge', text: cur.unit || 'Fundamentals' }),
+            el('span', { class: 'badge amber', text: `${cur.countToday || 0} / ${cur.dailyCap || 5} solved today · EXP only` })
+          ])
+        );
+        body.appendChild(
+          el('div', { class: 'mascot-banner' }, [
+            el('span', { class: 'mascot-avatar' }, [svgIcon('flask', 18)]),
+            el('span', { text: 'Master Periodic Table, units, and lab basics to earn extra EXP for leveling up!' })
+          ])
+        );
+        body.appendChild(el('div', { class: 'card' }, [el('strong', { text: cur.stem })]));
+        if (hintText) {
+          body.appendChild(
+            el('div', { class: 'card', style: 'background:#fdecd8;' }, [
+              el('strong', { text: 'Hint: ' }),
+              el('span', { text: hintText })
+            ])
+          );
+        }
+        const wrap = el('div', { style: 'display:flex;flex-direction:column;gap:8px;' });
+        for (const [key, text] of Object.entries(cur.choices || {})) {
+          wrap.appendChild(
+            el('button', {
+              class: 'btn choice-btn',
+              text: `${key}. ${text}`,
+              onClick: async () => {
+                try {
+                  const res = await api.answerBasicPractice(cur.id, key);
+                  if (!res.correct) {
+                    sound.playWrong();
+                    hintText = res.hint;
+                    state?.room?.cinematic?.playCurious({ avatar: state?.playerAvatar });
+                    renderQ({ ...cur, trials: res.trials });
+                    return;
+                  }
+                  sound.playCorrect(1);
+                  state?.room?.cinematic?.playSuccess({ colorHex: '#2DD4BF', avatar: state?.playerAvatar });
+                  onCelebration?.('#2DD4BF');
+                  state?.playerAvatar?.say(`+${res.exp} EXP!`);
+                  await refreshUser();
+                  drawer.open('basic_practice', 'Daily Basic Practice', (doneBody) => {
+                    doneBody.appendChild(
+                      el('div', { class: 'card' }, [
+                        el('strong', { text: 'Correct!' }),
+                        el('p', {
+                          text: `Earned +${res.exp} EXP on attempt #${res.trials}. Progress today: ${res.countToday}/${res.dailyCap}.`
+                        }),
+                        el('p', {
+                          class: 'muted',
+                          text: 'Tip: To earn mol, run 12h Bench Experiments or visit classmates & the Teacher lab to assist setups!'
+                        })
+                      ])
+                    );
+                    if (res.countToday < res.dailyCap) {
+                      doneBody.appendChild(
+                        el('button', {
+                          class: 'btn primary',
+                          text: 'Next Basic Question',
+                          onClick: () => openBasicPracticeDrawer({ drawer, state, refreshUser, showToast, onCelebration })
+                        })
+                      );
+                    } else {
+                      doneBody.appendChild(
+                        el('div', { class: 'badge amber', text: 'All 5 basic questions completed for today!' })
+                      );
+                    }
+                  });
+                } catch (err) {
+                  showToast(err.message);
+                }
+              }
+            })
+          );
+        }
+        body.appendChild(wrap);
+      });
+    };
+    renderQ(q);
+  } catch (err) {
+    drawer.open('basic_practice', 'Daily Basic Practice', (body) => {
+      body.appendChild(
+        el('div', { class: 'card' }, [
+          el('strong', { text: 'Daily Practice Limit Reached' }),
+          el('p', { class: 'muted', text: err.message })
+        ])
+      );
+    });
+  }
+}
+
+/**
+ * Bench Assist Pedagogy Loop when visiting a Classmate's or Teacher's active experiment bench.
+ * Direct 1st-try correct earns full mol+EXP + elaborated thought-sequence extension bonus.
+ * Wrong answer shows a guided hint for retry with progressively lower reward.
+ */
+export async function openBenchAssistDrawer({
+  drawer,
+  visitId,
+  benchExp,
+  hostName,
+  isTeacherHost,
+  refreshUser,
+  onAssistDone,
+  showToast,
+  onCelebration,
+  state
+}) {
+  const cinematic = state?.room?.cinematic;
+  const benchEntry = state?.room?.placedEntries?.find((e) => e.placement?.id === benchExp.bench_inv_id) || null;
+  if (benchEntry) cinematic?.dollyToBench(benchEntry);
+
+  const title = isTeacherHost ? `Teacher Challenge · ${benchExp.name}` : `Assist ${hostName} · ${benchExp.name}`;
+  const drawerOpts = {
+    cinematic: Boolean(benchEntry),
+    onExit: () => {
+      cinematic?.reset();
+      cinematic?.dollyBack();
+    }
+  };
+
+  drawer.open('bench_assist', title, (body) => {
+    body.appendChild(el('p', { class: 'muted', text: 'Preparing assist question…' }));
+  }, null, drawerOpts);
+
+  let hintText = null;
+  const renderAssist = (cur) => {
+    drawer.open('bench_assist', title, (body) => {
+      body.appendChild(
+        el('div', { class: 'row' }, [
+          el('span', { class: 'badge', text: cur.unit || (isTeacherHost ? 'Teacher Challenge' : 'Bench Assist') }),
+          el('span', {
+            class: 'badge amber',
+            text: isTeacherHost
+              ? 'Harder Question · Higher mol & EXP'
+              : `Attempt #${(cur.trials || 0) + 1} · Host gets +20% bonus!`
+          })
+        ])
+      );
+
+      if (cur.phase === 'main') {
+        body.appendChild(el('div', { class: 'card' }, [el('strong', { text: cur.stem })]));
+        if (hintText) {
+          body.appendChild(
+            el('div', { class: 'card', style: 'background:#fdecd8;' }, [
+              el('strong', { text: 'Hint for second thought: ' }),
+              el('span', { text: hintText })
+            ])
+          );
+        }
+        const wrap = el('div', { style: 'display:flex;flex-direction:column;gap:8px;' });
+        for (const [key, text] of Object.entries(cur.choices || {})) {
+          wrap.appendChild(
+            el('button', {
+              class: 'btn choice-btn',
+              text: `${key}. ${text}`,
+              onClick: async () => {
+                try {
+                  const res = await api.answerBenchAssist(visitId, cur.id, cur.rev, key);
+                  if (!res.correct) {
+                    sound.playWrong();
+                    cinematic?.playCurious({ benchEntry, avatar: state?.playerAvatar });
+                    hintText = res.hint;
+                    showToast('Not quite — read the hint and try again!');
+                    renderAssist({ ...cur, rev: res.rev, trials: res.trials });
+                    return;
+                  }
+                  sound.playCorrect(res.trials === 1 ? 2 : 1);
+                  cinematic?.playSuccess({ benchEntry, colorHex: '#41EECE', avatar: state?.playerAvatar });
+                  onCelebration?.('#41EECE');
+                  if (res.balance) await refreshUser();
+                  await onAssistDone?.();
+
+                  if (res.phase === 'extension') {
+                    showToast(`Direct 1st-try! +${res.mol} mol · +${res.exp} EXP — Bonus question unlocked!`);
+                    renderAssist({ ...cur, rev: res.rev, phase: 'extension', stem: res.stem, lastMol: res.mol, lastExp: res.exp });
+                  } else {
+                    drawer.open('bench_assist', title, (doneBody) => {
+                      doneBody.appendChild(
+                        el('div', { class: 'card' }, [
+                          el('strong', { text: 'Bench Assist Complete!' }),
+                          el('p', {
+                            text: `Earned +${res.mol} mol and +${res.exp} EXP (Attempt #${res.trials}).`
+                          }),
+                          el('p', {
+                            class: 'muted',
+                            text: isTeacherHost
+                              ? 'Great job conquering the Teacher’s advanced DSE question!'
+                              : `${hostName} now receives +20% extra reward on this experiment setup!`
+                          })
+                        ])
+                      );
+                    }, null, drawerOpts);
+                  }
+                } catch (err) {
+                  showToast(err.message);
+                }
+              }
+            })
+          );
+        }
+        body.appendChild(wrap);
+      } else if (cur.phase === 'extension') {
+        body.appendChild(
+          el('div', { class: 'card', style: 'background:#ecfdf5;' }, [
+            el('strong', { text: 'Direct 1st-Try Bonus Unlocked!' }),
+            el('p', { class: 'muted', text: `Already earned +${cur.lastMol || 0} mol · +${cur.lastExp || 0} EXP. Complete this thought-sequence question for extra mol!` })
+          ])
+        );
+        body.appendChild(el('div', { class: 'card' }, [el('strong', { text: cur.stem })]));
+        const ta = el('textarea', {
+          class: 'textarea',
+          maxlength: '600',
+          placeholder: 'Explain the reasoning sequence clearly to earn bonus mol…'
+        });
+        body.appendChild(ta);
+        body.appendChild(
+          el('div', { class: 'row' }, [
+            el('span', { class: 'muted', text: isTeacherHost ? 'Up to +8 bonus mol' : 'Up to +4 bonus mol' }),
+            el('button', {
+              class: 'btn primary',
+              text: 'Submit Bonus Explanation',
+              onClick: async () => {
+                try {
+                  const res = await api.submitBenchAssistExtension(visitId, cur.id, cur.rev, ta.value);
+                  if (res.balance) await refreshUser();
+                  if (res.mol > 0) {
+                    sound.playCorrect(3);
+                    onCelebration?.('#FFD464');
+                  }
+                  drawer.open('bench_assist', title, (doneBody) => {
+                    doneBody.appendChild(
+                      el('div', { class: 'row' }, [
+                        el('span', { class: 'badge', text: `Key Points Hit: ${res.percent}%` }),
+                        el('span', { class: 'badge amber', text: `Bonus +${res.mol} mol` })
+                      ])
+                    );
+                    doneBody.appendChild(
+                      el('div', { class: 'card' }, [
+                        el('strong', { text: 'Model Thought Sequence' }),
+                        el('p', { text: res.reference })
+                      ])
+                    );
+                  }, null, drawerOpts);
+                } catch (err) {
+                  showToast(err.message);
+                }
+              }
+            })
+          ])
+        );
+      }
+    }, null, drawerOpts);
+  };
+
+  try {
+    const assist = await api.startBenchAssist(visitId, benchExp.id);
+    renderAssist(assist);
+  } catch (err) {
+    drawer.open('bench_assist', title, (body) => {
+      body.appendChild(el('p', { text: err.message }));
+    }, null, drawerOpts);
   }
 }
