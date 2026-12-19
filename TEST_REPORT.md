@@ -137,3 +137,8 @@ git revert <commit-sha>
     - Zero item transparency/ghosting when walking; solid visibility skip only for hidden cutaway outer walls and dead-end camera-blocking furniture/backdrops.
     - `"Chemicals and Agents"` category with 9 bespoke chemical SVG previews, anti-overlap grid/button CSS across desktop/iPad/mobile.
     - `loadMcqBank()` strictly loading all **552 verified keyed questions** (`395` Paper 1A originals + `157` Paper 1B/2 adaptations, `0` drafts/unkeyed/withdrawn), whitelisted `/assets/mcq/*.jpg` figure serving (`200`), private `answers.json`/`hints.json` protection (`404`), Teacher lab prioritizing Paper 1B/2, progressive 2-step prepared hints on failed attempts, fullscreen 2-column MCQ layout with zoom lightbox & source badge, and Daily Practice / Challenge remaining on simple concept questions.
+- **v13 Fixed Walls + Individually Movable Default Props, Starter Bench Stool, Move Buttons, Full Text Clarity & Secure Publish Kit** (2026-12-20):
+  - `npm run build`: **PASS** (`183ms`, 0 errors).
+  - `npm test` (`tests/check.js`): **PASS** (`56` catalog items including starter `stool`).
+  - `node --test tests/gameplay.test.js tests/server.test.js tests/stage08.test.js`: **16/16 PASS** (`0` failures), verifying starter `stool` provisioning + DB migration `v11`, individual `propPoses` persistence (rejecting non-movable walls), `X-Edge-Secret` guard (`403` without header, `200` with secret), and `/api/v1/health`.
+  - Created `deploy/` publishing kit: `cloudflare-worker.js` (Class-Code Edge Gate + HK-only option + HMAC cookie), `Dockerfile`, `start-isolated-mac.sh` (read-only Podman/Docker isolation), `backup-db.sh`, `PUBLISH_GUIDE.md`, and mobile PWA `manifest.json`.

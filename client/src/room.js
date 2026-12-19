@@ -1627,97 +1627,142 @@ export class LabRoom {
       }
     });
 
-    // Build movable backdrop pivot group for each StyleAccents_* group (split ceiling beams away)
-    const ceilingNameRe = /(Ceiling|Beam|Hepa|Duct|DomeRib|Louver)/i;
-    for (const [key, grp] of this.styleAccentGroups) {
-      const movableChildren = [];
-      const combinedBox = new T.Box3();
-      const childBox = new T.Box3();
-      const childCenter = new T.Vector3();
+    // 1. Register discrete default decor props (carpet/posters/shelves/display cases/tank/monitor/chart)
+    //    as individually movable props. Fixed architecture (walls, floor, ceiling, window, door, beams,
+    //    wainscoting, arches, shiplap, pilasters) stays 100% fixed and joins wallGroups for cutaway.
+    this.movableShellProps = new Map();
+    const ceilingNameRe = /(Ceiling|Beam|Hepa|Duct|DomeRib|Louver|Rafter|HangRod|HangPot|HangFoliage|Chain|Lantern|Armillary|Troffer|CoveLight)/i;
+    const PROP_DEFS_BY_STYLE = {
+      classic: [
+        { id: 'periodic_poster', label: 'Periodic Table Poster', match: /^(PeriodicBoard|PeriodicFrame|ClassicChalkRail)$/ },
+        { id: 'cork_board', label: 'Bulletin Board', match: /^(CorkBoard|CorkFrame)$/ }
+      ],
+      apothecary: [
+        { id: 'apoth_shelf_left', label: 'Left Apothecary Shelf', match: /^Apoth(BackB|CrownB|ShB|SideB|BottleB|StopB)_-2\.9/ },
+        { id: 'apoth_shelf_right', label: 'Right Apothecary Shelf', match: /^Apoth(BackB|CrownB|ShB|SideB|BottleB|StopB)_2\.9/ },
+        { id: 'apoth_cabinet', label: 'Apothecary Display Case', match: /^Apoth(CaseBack|CaseSide|Crown$|Shelf|Jar|Cap)/ }
+      ],
+      cleanroom: [
+        { id: 'clean_monitor', label: 'Lab Monitor Panel', match: /^(CleanMonitorFrame|CleanMonitorScreen)$/ }
+      ],
+      greenhouse: [
+        { id: 'herb_shelf', label: 'Herbarium Shelf', match: /^Herb(BackPanel|Pillar|Shelf|Jar|Liq|Pot|Leaf)/ },
+        { id: 'botan_shelf', label: 'Botanical Plant Rack', match: /^Botan(Shelf|Pot|Leaf)/ }
+      ],
+      marine: [
+        { id: 'marine_tank', label: 'Electrolysis Tank', match: /^(MarineTank|MarineElectrode)/ },
+        { id: 'marine_shelf', label: 'Specimen Shelf', match: /^(MarineSpecimenShelf|GlassFloat)/ }
+      ],
+      observatory: [
+        { id: 'obs_chart', label: 'Star Chart Panel', match: /^(ObsAlcoveFrame|ObsChartGlow|ObsOrbitRing)$/ }
+      ]
+    };
 
-      for (const ch of [...grp.children]) {
-        childBox.setFromObject(ch);
-        if (childBox.isEmpty()) continue;
-        childBox.getCenter(childCenter);
-        const isCeiling = childBox.min.y > 2.35 || (ceilingNameRe.test(ch.name || '') && childCenter.y > 2.2);
-        if (isCeiling) {
-          this.wallGroups.ceiling.push(ch);
-          ch.visible = false;
-        } else {
-          movableChildren.push(ch);
-          combinedBox.union(childBox);
-        }
+    const childBox = new T.Box3();
+    const childCenter = new T.Vector3();
+
+    const registerPropGroup = (id, label, styleKey, objects, parentContainer, isDirectRug = false) => {
+      if (isDirectRug && objects[0]) {
+        const rugObj = objects[0];
+        const mList = [];
+        rugObj.traverse((m) => { if (m.isMesh) mList.push(m); });
+        this.movableShellProps.set(id, {
+          id,
+          label,
+          styleKey,
+          pivot: rugObj,
+          defaultPos: { x: rugObj.position.x, y: rugObj.position.y, z: rugObj.position.z },
+          meshes: mList,
+          size: { x: 2.6, y: 0.08, z: 2.0 },
+          radius: 1.5,
+          height: 0.1,
+          cutByWall: false,
+          isDirectRug: true
+        });
+        return;
       }
 
-      if (movableChildren.length === 0) continue;
+      if (!objects.length) return;
+      const combinedBox = new T.Box3();
+      for (const ch of objects) {
+        childBox.setFromObject(ch);
+        if (!childBox.isEmpty()) combinedBox.union(childBox);
+      }
+      if (combinedBox.isEmpty()) return;
       const center = new T.Vector3();
       const size = new T.Vector3();
       combinedBox.getCenter(center);
       combinedBox.getSize(size);
-      // Convert center into grp local coordinates (accounting for root world offset if any)
-      const localCenter = grp.worldToLocal(center.clone());
+      const localCenter = parentContainer.worldToLocal(center.clone());
       const cx = localCenter.x;
       const cz = localCenter.z;
 
       const pivot = new T.Group();
-      pivot.name = `BackdropPivot_${key}`;
+      pivot.name = `MovableProp_${id}`;
       pivot.position.set(cx, 0, cz);
       const meshes = [];
-      const clonedMatMap = new Map();
-
-      for (const ch of movableChildren) {
-        grp.remove(ch);
+      for (const ch of objects) {
+        parentContainer.remove(ch);
         ch.position.x -= cx;
         ch.position.z -= cz;
         pivot.add(ch);
-        ch.traverse((m) => {
-          if (!m.isMesh) return;
-          const origMats = [m.material].flat();
-          const newMats = origMats.map((mat) => {
-            if (!mat) return mat;
-            // Clone so fading this backdrop never affects room walls/floor/trim
-            if (!clonedMatMap.has(mat)) {
-              const cl = mat.clone();
-              cl.name = mat.name;
-              clonedMatMap.set(mat, cl);
-              if (mat.name === 'mat_trim') this.shellMaterials.trim.push(cl);
-              else if (mat.name === 'mat_wood') this.shellMaterials.wood.push(cl);
-              else if (mat.name === 'mat_plinth') this.shellMaterials.plinth.push(cl);
-              else if (mat.name === 'mat_wall') this.shellMaterials.wall.push(cl);
-              else if (mat.name === 'mat_pt_board') this.shellMaterials.pt.push(cl);
-              else if (mat.name === 'mat_cork_board') this.shellMaterials.cork.push(cl);
-              else if (mat.name === 'mat_led') this.shellMaterials.led.push(cl);
-            }
-            return clonedMatMap.get(mat);
-          });
-          m.material = Array.isArray(m.material) ? newMats : newMats[0];
-          for (const mat of newMats) {
-            if (!mat) continue;
-            meshes.push({
-              mesh: m,
-              mat,
-              origOpacity: mat.opacity ?? 1,
-              origTransparent: Boolean(mat.transparent),
-              origDepthWrite: mat.depthWrite !== false
-            });
-          }
-        });
+        ch.traverse((m) => { if (m.isMesh) meshes.push(m); });
       }
-      grp.add(pivot);
+      parentContainer.add(pivot);
 
-      const defaultWallSide = cz < -2.0 ? 'back' : cx < -2.0 ? 'left' : cx > 2.0 ? 'right' : 'center';
-      this.backdropClusters.set(key, {
-        key,
+      this.movableShellProps.set(id, {
+        id,
+        label,
+        styleKey,
         pivot,
-        defaultPos: { x: cx, z: cz },
+        defaultPos: { x: cx, y: 0, z: cz },
         meshes,
-        fade: 0,
-        radius: Math.max(0.9, Math.min(4.2, Math.hypot(size.x, size.z) * 0.35)),
-        height: Math.max(1.4, size.y),
-        defaultWallSide,
-        isCustomPos: false,
-        isOccluded: false
+        size: { x: Math.max(0.6, size.x), y: Math.max(0.6, size.y), z: Math.max(0.4, size.z) },
+        radius: Math.max(0.65, Math.min(2.8, Math.hypot(size.x, size.z) * 0.42)),
+        height: Math.max(0.8, size.y),
+        cutByWall: false,
+        isDirectRug: false
       });
+    };
+
+    if (this.rugMesh) {
+      registerPropGroup('rug', 'Area Carpet', 'all', [this.rugMesh], this.rugMesh.parent || root, true);
+    }
+
+    for (const [key, grp] of this.styleAccentGroups) {
+      const defs = PROP_DEFS_BY_STYLE[key] || [];
+      const buckets = new Map(defs.map((d) => [d.id, []]));
+
+      for (const ch of [...grp.children]) {
+        const nm = ch.name || '';
+        const matchedDef = defs.find((d) => d.match.test(nm));
+        if (matchedDef) {
+          buckets.get(matchedDef.id).push(ch);
+          continue;
+        }
+        // Unmatched child is fixed architectural detail — keep non-movable & bucket for 360° cutaway
+        childBox.setFromObject(ch);
+        if (childBox.isEmpty()) continue;
+        childBox.getCenter(childCenter);
+        const lc = grp.worldToLocal(childCenter.clone());
+        if (childBox.min.y > 2.35 || (ceilingNameRe.test(nm) && lc.y > 2.2)) {
+          this.wallGroups.ceiling.push(ch);
+          ch.visible = false;
+        } else if (lc.z < -3.0) {
+          this.wallGroups.back.push(ch);
+        } else if (lc.x < -3.0) {
+          this.wallGroups.left.push(ch);
+        } else if (lc.x > 3.0) {
+          this.wallGroups.right.push(ch);
+        }
+      }
+
+      for (const def of defs) {
+        const list = buckets.get(def.id);
+        if (list && list.length > 0) {
+          registerPropGroup(def.id, def.label, key, list, grp, false);
+        }
+      }
     }
 
     setGlassQuality(root, this.qualityMode === 'high');
@@ -1782,8 +1827,9 @@ export class LabRoom {
       wallArt: shellStyle?.wallArt || 'periodic_classic',
       rugStyle: shellStyle?.rugStyle || 'sage_oval',
       rugColor: shellStyle?.rugColor ?? null,
-      backdropPose: shellStyle?.backdropPose || null,
+      backdropPose: null,
       rugPose: shellStyle?.rugPose || null,
+      propPoses: shellStyle?.propPoses && typeof shellStyle.propPoses === 'object' ? shellStyle.propPoses : {},
       roomSize: dims.sizeId,
       roomShape: dims.shapeId
     };
@@ -1811,18 +1857,18 @@ export class LabRoom {
       grp.visible = key === next.starterStyle;
     }
 
-    // Apply movable backdrop pose (or restore default position)
-    for (const [key, cluster] of this.backdropClusters || []) {
-      if (key === next.starterStyle && next.backdropPose && Number.isFinite(next.backdropPose.x) && Number.isFinite(next.backdropPose.z)) {
-        const lx = (next.backdropPose.x / this.gridW - 0.5) * 10;
-        const lz = (next.backdropPose.z / this.gridD - 0.5) * 10;
-        cluster.pivot.position.set(lx, 0, lz);
-        cluster.pivot.rotation.y = (-(next.backdropPose.rotation || 0) * Math.PI) / 180;
-        cluster.isCustomPos = true;
+    // Apply per-prop saved positions (or restore default position for fixed-style props)
+    for (const [id, prop] of this.movableShellProps || []) {
+      if (prop.isDirectRug) continue;
+      const pose = next.propPoses?.[id];
+      if (pose && Number.isFinite(pose.x) && Number.isFinite(pose.z)) {
+        const lx = (pose.x / this.gridW - 0.5) * 10;
+        const lz = (pose.z / this.gridD - 0.5) * 10;
+        prop.pivot.position.set(lx, prop.defaultPos.y || 0, lz);
+        prop.pivot.rotation.y = (-(pose.rotation || 0) * Math.PI) / 180;
       } else {
-        cluster.pivot.position.set(cluster.defaultPos.x, 0, cluster.defaultPos.z);
-        cluster.pivot.rotation.y = 0;
-        cluster.isCustomPos = false;
+        prop.pivot.position.set(prop.defaultPos.x, prop.defaultPos.y || 0, prop.defaultPos.z);
+        prop.pivot.rotation.y = 0;
       }
     }
 
@@ -1872,11 +1918,12 @@ export class LabRoom {
         this.rugMesh.visible = false;
       } else {
         this.rugMesh.visible = true;
-        if (next.rugPose && Number.isFinite(next.rugPose.x) && Number.isFinite(next.rugPose.z)) {
-          const rx = (next.rugPose.x / this.gridW - 0.5) * 10;
-          const rz = (next.rugPose.z / this.gridD - 0.5) * 10;
+        const rPose = next.propPoses?.rug || next.rugPose;
+        if (rPose && Number.isFinite(rPose.x) && Number.isFinite(rPose.z)) {
+          const rx = (rPose.x / this.gridW - 0.5) * 10;
+          const rz = (rPose.z / this.gridD - 0.5) * 10;
           this.rugMesh.position.set(rx, this.rugDefaultPos?.y ?? this.rugMesh.position.y, rz);
-          this.rugMesh.rotation.y = (-(next.rugPose.rotation || 0) * Math.PI) / 180;
+          this.rugMesh.rotation.y = (-(rPose.rotation || 0) * Math.PI) / 180;
         } else if (this.rugDefaultPos) {
           this.rugMesh.position.set(this.rugDefaultPos.x, this.rugDefaultPos.y, this.rugDefaultPos.z);
           this.rugMesh.rotation.y = 0;
@@ -1902,26 +1949,37 @@ export class LabRoom {
     }
   }
 
-  getActiveBackdropCluster() {
-    const key = this.currentShellStyle?.starterStyle || 'classic';
-    return this.backdropClusters?.get(key) || null;
+  getMovableShellPropsForActiveStyle() {
+    const styleKey = this.currentShellStyle?.starterStyle || 'classic';
+    const out = [];
+    for (const prop of this.movableShellProps?.values() || []) {
+      if (prop.styleKey === 'all') {
+        if (prop.id === 'rug' && this.currentShellStyle?.rugStyle === 'none') continue;
+        out.push(prop);
+      } else if (prop.styleKey === styleKey) {
+        out.push(prop);
+      }
+    }
+    return out;
   }
 
   getMovableShellTargets() {
-    const cluster = this.getActiveBackdropCluster();
-    const backdropMeshes = cluster && cluster.pivot.visible ? cluster.meshes.map((m) => m.mesh) : [];
-    const rugMesh = this.rugMesh && this.rugMesh.visible ? this.rugMesh : null;
-    return { backdropMeshes, rugMesh };
+    return this.getMovableShellPropsForActiveStyle().filter((p) => p.pivot.visible);
   }
 
-  showShellPreview(kind, x, z, rotation = 0) {
+  getMovableShellProp(propId) {
+    return this.movableShellProps?.get(propId) || null;
+  }
+
+  showShellPreview(propId, x, z, rotation = 0) {
     this.clearPreview();
     const wx = x - this.gridW / 2;
     const wz = z - this.gridD / 2;
     const grp = new T.Group();
     grp.position.set(wx, 0.03, wz);
     grp.rotation.y = (-rotation * Math.PI) / 180;
-    if (kind === 'rug') {
+    const prop = this.movableShellProps?.get(propId);
+    if (propId === 'rug') {
       const disc = new T.Mesh(
         new T.CircleGeometry(1.45, 32),
         new T.MeshBasicMaterial({ color: '#2c8a72', transparent: true, opacity: 0.36, depthWrite: false })
@@ -1929,16 +1987,19 @@ export class LabRoom {
       disc.rotation.x = -Math.PI / 2;
       grp.add(disc);
     } else {
+      const sw = Math.max(0.9, Math.min(3.4, prop?.size?.x || 1.8));
+      const sd = Math.max(0.5, Math.min(1.8, prop?.size?.z || 0.7));
+      const sh = Math.max(0.8, Math.min(2.6, prop?.size?.y || 1.4));
       const pad = new T.Mesh(
-        new T.PlaneGeometry(2.6, 1.2),
+        new T.PlaneGeometry(sw + 0.16, sd + 0.16),
         new T.MeshBasicMaterial({ color: '#2c8a72', transparent: true, opacity: 0.36, depthWrite: false })
       );
       pad.rotation.x = -Math.PI / 2;
       const box = new T.Mesh(
-        new T.BoxGeometry(2.4, 1.5, 0.9),
+        new T.BoxGeometry(sw, sh, sd),
         new T.MeshBasicMaterial({ color: '#2c8a72', wireframe: true, transparent: true, opacity: 0.55 })
       );
-      box.position.y = 0.75;
+      box.position.y = sh * 0.5;
       grp.add(pad, box);
     }
     this.previewGroup.add(grp);
@@ -2333,25 +2394,22 @@ export class LabRoom {
       }
     }
 
-    const activeCluster = this.getActiveBackdropCluster();
-    if (activeCluster) {
-      const wp = new T.Vector3();
-      activeCluster.pivot.getWorldPosition(wp);
-      const halfW = this.gridW / 2;
-      const halfD = this.gridD / 2;
-      const onBack = wp.z < -halfD + 1.6;
-      const onFront = wp.z > halfD - 1.6;
-      const onLeft = wp.x < -halfW + 1.6;
-      const onRight = wp.x > halfW - 1.6;
-      const cutByWall =
+    const halfW = this.gridW / 2;
+    const halfD = this.gridD / 2;
+    const wp = new T.Vector3();
+    for (const prop of this.getMovableShellPropsForActiveStyle()) {
+      if (prop.isDirectRug) continue;
+      prop.pivot.getWorldPosition(wp);
+      const onBack = wp.z < -halfD + 1.4;
+      const onFront = wp.z > halfD - 1.4;
+      const onLeft = wp.x < -halfW + 1.4;
+      const onRight = wp.x > halfW - 1.4;
+      prop.cutByWall =
         (onBack && hideBack) ||
         (onFront && hideFront) ||
         (onLeft && hideLeft) ||
         (onRight && hideRight);
-      activeCluster.cutByWall = cutByWall;
-      if (cutByWall) {
-        activeCluster.pivot.visible = false;
-      }
+      if (prop.cutByWall) prop.pivot.visible = false;
     }
   }
 
@@ -2570,33 +2628,26 @@ export class LabRoom {
       }
     }
 
-    // Apply the same clean solid skip (zero ghost transparency) to active movable backdrop
-    const cluster = this.getActiveBackdropCluster();
-    if (cluster) {
-      let skipB = false;
+    // Apply the same clean solid skip (zero ghost transparency) to active movable default props
+    const wpProp = new T.Vector3();
+    for (const prop of this.getMovableShellPropsForActiveStyle()) {
+      if (prop.isDirectRug) continue;
+      let skipP = false;
       if (!this.showAll) {
-        if (cluster.cutByWall) {
-          skipB = true;
+        if (prop.cutByWall) {
+          skipP = true;
         } else {
-          const wp = new T.Vector3();
-          cluster.pivot.getWorldPosition(wp);
-          wp.y += cluster.height * 0.45;
-          toObj.copy(wp).sub(camPos);
+          prop.pivot.getWorldPosition(wpProp);
+          wpProp.y += prop.height * 0.45;
+          toObj.copy(wpProp).sub(camPos);
           const camDist = toObj.length();
           const proj = toObj.dot(rayDir);
-          if (camDist < cluster.radius + 1.55 && proj > -0.25 && proj < distToTarget * 0.45) {
-            skipB = true;
+          if (camDist < prop.radius + 1.45 && proj > -0.25 && proj < distToTarget * 0.45) {
+            skipP = true;
           }
         }
       }
-      cluster.pivot.visible = !skipB;
-      cluster.isOccluded = skipB;
-      cluster.fade = 0;
-      for (const m of cluster.meshes) {
-        if (m.mat.opacity !== m.origOpacity) m.mat.opacity = m.origOpacity;
-        if (m.mat.transparent !== m.origTransparent) m.mat.transparent = m.origTransparent;
-        if (m.mat.depthWrite !== m.origDepthWrite) m.mat.depthWrite = m.origDepthWrite;
-      }
+      prop.pivot.visible = !skipP;
     }
   }
 }

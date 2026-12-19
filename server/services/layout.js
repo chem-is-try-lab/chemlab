@@ -38,6 +38,14 @@ export const VALID_FLOOR_COLORS = new Set(FLOOR_COLOR_CHOICES.map(([id]) => id))
 export const VALID_WALL_ARTS = new Set(['periodic_classic', 'neon_molecules', 'botanical_lab', 'dse_formulas']);
 export const VALID_RUG_STYLES = new Set([...RUG_STYLE_CHOICES.map(([id]) => id), ...RUG_DESIGN_CHOICES.map(([id]) => id)]);
 export const VALID_RUG_COLORS = new Set(RUG_COLOR_CHOICES.map(([id]) => id));
+export const VALID_MOVABLE_PROP_IDS = new Set([
+  'rug', 'periodic_poster', 'cork_board',
+  'apoth_shelf_left', 'apoth_shelf_right', 'apoth_cabinet',
+  'clean_monitor',
+  'herb_shelf', 'botan_shelf',
+  'marine_tank', 'marine_shelf',
+  'obs_chart'
+]);
 
 function validatePose(pose) {
   if (pose === null) return null;
@@ -77,7 +85,7 @@ export function validateShellStyle(style) {
     'floorStyle', 'floorColor',
     'wallArt',
     'rugStyle', 'rugColor',
-    'backdropPose', 'rugPose',
+    'backdropPose', 'rugPose', 'propPoses',
     'roomSize', 'roomShape', 'unlockedSizes', 'unlockedShapes'
   ]);
   const out = {};
@@ -122,6 +130,22 @@ export function validateShellStyle(style) {
   }
   if (style.rugPose !== undefined) {
     out.rugPose = validatePose(style.rugPose);
+  }
+  if (style.propPoses !== undefined) {
+    if (style.propPoses === null) {
+      out.propPoses = null;
+    } else if (typeof style.propPoses !== 'object' || Array.isArray(style.propPoses)) {
+      throw new ApiError(422, 'INVALID_SHELL_STYLE');
+    } else {
+      const cleanPoses = {};
+      for (const [propId, poseVal] of Object.entries(style.propPoses)) {
+        if (!VALID_MOVABLE_PROP_IDS.has(propId)) {
+          throw new ApiError(422, 'INVALID_SHELL_STYLE');
+        }
+        cleanPoses[propId] = validatePose(poseVal);
+      }
+      out.propPoses = cleanPoses;
+    }
   }
   if (style.roomSize !== undefined) {
     if (!ROOM_SIZE_BY_ID.has(style.roomSize)) throw new ApiError(422, 'INVALID_SHELL_STYLE');

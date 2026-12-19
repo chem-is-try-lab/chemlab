@@ -548,10 +548,11 @@ test('free placement of cupboard in room center, separated design+color, and mov
     assert.equal(labRes.statusCode, 200);
     const lab = labRes.json();
 
-    // Place cupboard (heightTier 'H') right in the middle of the room (4.5, 4.5) and push others clear
+    // Place cupboard (heightTier 'H') right in the middle of the room (4.5, 4.5) and push bench + stool clear
     const nextPlacements = lab.placements.map((p) => {
       if (p.item_id === 'cupboard') return { ...p, x: 4.5, z: 4.5, rotation: 0 };
       if (p.item_id === 'bench') return { ...p, x: 1.0, z: 1.0, rotation: 0 };
+      if (p.item_id === 'stool') return { ...p, x: 1.5, z: 2.1, rotation: 180 };
       return p;
     });
 
@@ -698,6 +699,88 @@ test('Verified ASTRA 6.3 Chemistry MCQ bank powers Assist in Lab with figures, s
     assert.equal(chalSend.statusCode, 201);
     const chalRow = db.prepare('SELECT qid FROM lab_challenges WHERE id = ?').get(chalSend.json().id);
     assert.ok(!chalRow.qid.startsWith('mcq:'));
+  } finally {
+    await app.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('Starter bench stool, individual propPoses persistence, and X-Edge-Secret gate', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'chemlab-publish-'));
+  const dbPath = join(dir, 'class.sqlite');
+  const qPath = join(dir, 'questions.json');
+  writeFileSync(qPath, readFileSync('data/questions_sample.json', 'utf8'));
+  const nowSec = Math.floor(Date.UTC(2027, 2, 1, 2, 0, 0) / 1000);
+  const db = openDatabase(dbPath);
+  await provisionClassroom(db, { now: nowSec, studentCount: 2 });
+  const secret = 'a1b2c3d4e5f60718293a4b5c6d7e8f90';
+  const app = await buildApp({ db, questionDbPath: qPath, now: () => nowSec, edgeGateSecret: secret, quiet: true });
+  try {
+    // 1. Edge gate blocks missing or wrong X-Edge-Secret with 403
+    const blocked = await app.inject({ method: 'GET', url: '/api/v1/health' });
+    assert.equal(blocked.statusCode, 403);
+    assert.equal(blocked.json().error.code, 'EDGE_GATE_REQUIRED');
+    const wrongHdr = await app.inject({ method: 'GET', url: '/api/v1/health', headers: { 'x-edge-secret': 'wrong' } });
+    assert.equal(wrongHdr.statusCode, 403);
+    const okHealth = await app.inject({ method: 'GET', url: '/api/v1/health', headers: { 'x-edge-secret': secret } });
+    assert.equal(okHealth.statusCode, 200);
+    assert.equal(okHealth.json().ok, true);
+
+    // 2. Starter bench stool is provisioned & placed right in front of bench
+    const r = await app.inject({ method: 'POST', url: '/api/v1/sessions', headers: { 'x-edge-secret': secret }, payload: { username: 'student01', password: 'student01' } });
+    assert.equal(r.statusCode, 201);
+    const rawCookie = r.headers['set-cookie'];
+    const c1 = (Array.isArray(rawCookie) ? rawCookie : [rawCookie]).map((s) => s.split(';')[0]).join('; ');
+    const csrf1 = r.json().csrf;
+    const h1 = () => ({ cookie: c1, 'x-csrf-token': csrf1, 'x-edge-secret': secret, 'idempotency-key': randomUUID() });
+    await app.inject({ method: 'PUT', url: '/api/v1/me/password', headers: h1(), payload: { old: 'student01', new: 'SafeStudent01!Pass' } });
+    const r2 = await app.inject({ method: 'POST', url: '/api/v1/sessions', headers: { 'x-edge-secret': secret }, payload: { username: 'student01', password: 'SafeStudent01!Pass' } });
+    const rawC2 = r2.headers['set-cookie'];
+    const c2 = (Array.isArray(rawC2) ? rawC2 : [rawC2]).map((s) => s.split(';')[0]).join('; ');
+    const csrf2 = r2.json().csrf;
+    const h2 = () => ({ cookie: c2, 'x-csrf-token': csrf2, 'x-edge-secret': secret, 'idempotency-key': randomUUID() });
+
+    const lab = (await app.inject({ method: 'GET', url: '/api/v1/me/lab', headers: h2() })).json();
+    const stool = lab.placements.find((p) => p.item_id === 'stool');
+    assert.ok(stool, 'Starter bench stool must be present in default lab');
+    assert.equal(stool.variant_id, 'stool_1');
+
+    // 3. Individual propPoses validate & persist cleanly (poster & rug movable; walls stay fixed)
+    const saveRes = await app.inject({
+      method: 'PUT',
+      url: '/api/v1/me/lab',
+      headers: h2(),
+      payload: {
+        revision: lab.revision,
+        theme_id: lab.theme_id ?? null,
+        placements: lab.placements,
+        shell_style: {
+          ...lab.shell_style,
+          propPoses: {
+            periodic_poster: { x: 2.5, z: 1.2, rotation: 90 },
+            rug: { x: 6.0, z: 6.5, rotation: 15 }
+          }
+        }
+      }
+    });
+    assert.equal(saveRes.statusCode, 200, saveRes.body);
+    const after = (await app.inject({ method: 'GET', url: '/api/v1/me/lab', headers: h2() })).json();
+    assert.deepEqual(after.shell_style.propPoses.periodic_poster, { x: 2.5, z: 1.2, rotation: 90 });
+    assert.deepEqual(after.shell_style.propPoses.rug, { x: 6.0, z: 6.5, rotation: 15 });
+
+    // Unknown prop id (e.g. trying to move a wall) is rejected with 422
+    const badProp = await app.inject({
+      method: 'PUT',
+      url: '/api/v1/me/lab',
+      headers: h2(),
+      payload: {
+        revision: after.revision,
+        theme_id: after.theme_id ?? null,
+        placements: after.placements,
+        shell_style: { ...after.shell_style, propPoses: { back_wall: { x: 2, z: 2, rotation: 0 } } }
+      }
+    });
+    assert.equal(badProp.statusCode, 422);
   } finally {
     await app.close();
     rmSync(dir, { recursive: true, force: true });

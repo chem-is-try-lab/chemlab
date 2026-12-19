@@ -3,6 +3,7 @@ import fastifyCookie from '@fastify/cookie';
 import fastifyRateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
 import { existsSync } from 'node:fs';
+import { timingSafeEqual } from 'node:crypto';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { examDate as DEFAULT_EXAM_DATE, QUESTION_DB_PATH as DEFAULT_QUESTION_PATH } from '../config/gameConfig.js';
@@ -66,9 +67,20 @@ export async function buildApp(opts = {}) {
     global: false
   });
 
-  // Safe minimal request logging: reqId, status, latency ms only (never cookies/answers/stems/passwords)
-  fastify.addHook('onRequest', async (req) => {
+  // Safe minimal request logging + optional EDGE_GATE_SECRET check (blocks direct tunnel bypass)
+  const edgeSecret = opts.edgeGateSecret ?? process.env.EDGE_GATE_SECRET ?? '';
+  const edgeSecretBuf = edgeSecret ? Buffer.from(edgeSecret, 'utf8') : null;
+
+  fastify.addHook('onRequest', async (req, reply) => {
     req._startedAt = performance.now();
+    if (edgeSecretBuf) {
+      const provided = typeof req.headers['x-edge-secret'] === 'string' ? req.headers['x-edge-secret'] : '';
+      const providedBuf = Buffer.from(provided, 'utf8');
+      const ok = providedBuf.length === edgeSecretBuf.length && timingSafeEqual(providedBuf, edgeSecretBuf);
+      if (!ok) {
+        return reply.code(403).send({ error: { code: 'EDGE_GATE_REQUIRED' } });
+      }
+    }
   });
 
   fastify.addHook('onResponse', async (req, reply) => {
@@ -108,6 +120,7 @@ export async function buildApp(opts = {}) {
 
   await fastify.register(
     async (api) => {
+      api.get('/health', async () => ({ ok: true }));
       await api.register(authRoutes);
       await api.register(classroomRoutes);
       await api.register(studyRoutes);

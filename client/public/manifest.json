@@ -1,0 +1,10 @@
+{
+  "name": "Luminous Chem Lab · HKDSE Chemistry",
+  "short_name": "Chem Lab",
+  "description": "3D Cozy Chemistry Lab for HKDSE students — experiments, practice, and classmate lab visits.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f3ecdd",
+  "theme_color": "#267f68",
+  "orientation": "any"
+}

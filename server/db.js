@@ -29,7 +29,7 @@ export function openDatabase(dbPath) {
   if (!hasStudents) {
     db.exec(readFileSync(SCHEMA_PATH, 'utf8'));
     seed(db);
-    db.exec('PRAGMA user_version = 10;');
+    db.exec('PRAGMA user_version = 11;');
   } else {
     migrate(db);
   }
@@ -707,5 +707,94 @@ export function migrate(db) {
       throw new Error(`Foreign key check failed after migration v10: ${JSON.stringify(fkIssues.slice(0, 5))}`);
     }
     version = 10;
+  }
+  if (version < 11) {
+    // v11: add starter 'stool' (Bench Stool) in front of each student's starter bench
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const stoolItem = catalogItems.find((i) => i.item_id === 'stool');
+      if (stoolItem) {
+        db.prepare(
+          'INSERT INTO catalog_items(item_id, name, kind, min_level, price, is_free, w, d, height_tier, slot, glb_url) ' +
+          'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ' +
+          'ON CONFLICT(item_id) DO UPDATE SET name = excluded.name, kind = excluded.kind, min_level = excluded.min_level, ' +
+          'price = excluded.price, is_free = excluded.is_free, w = excluded.w, d = excluded.d, height_tier = excluded.height_tier, ' +
+          'slot = excluded.slot, glb_url = excluded.glb_url'
+        ).run(
+          stoolItem.item_id, stoolItem.name, stoolItem.kind, stoolItem.min_level, stoolItem.price,
+          stoolItem.is_free ? 1 : 0, stoolItem.footprint[0], stoolItem.footprint[1],
+          stoolItem.heightTier, stoolItem.slot ?? null, stoolItem.glbUrl ?? null
+        );
+        for (const v of stoolItem.variants) {
+          db.prepare(
+            'INSERT INTO item_variants(variant_id, item_id, name, overrides) VALUES (?, ?, ?, ?) ' +
+            'ON CONFLICT(variant_id) DO UPDATE SET name = excluded.name, overrides = excluded.overrides'
+          ).run(v.variant_id, stoolItem.item_id, v.name, JSON.stringify(v.variantMaterialOverrides));
+        }
+      }
+
+      const now = Math.floor(Date.now() / 1000);
+      const students = db.prepare('SELECT id FROM students').all();
+      const findStoolInv = db.prepare("SELECT id FROM inventory WHERE student_id = ? AND item_id = 'stool' LIMIT 1");
+      const insertStoolInv = db.prepare("INSERT INTO inventory(student_id, item_id, variant_id, source, acquired_at) VALUES(?, 'stool', 'stool_1', 'seed', ?)");
+      const getLayout = db.prepare('SELECT placements FROM lab_layouts WHERE student_id = ?');
+      const updLayout = db.prepare('UPDATE lab_layouts SET placements = ?, updated_at = ? WHERE student_id = ?');
+
+      for (const stu of students) {
+        let sInv = findStoolInv.get(stu.id);
+        if (!sInv) {
+          const ins = insertStoolInv.run(stu.id, now);
+          sInv = { id: Number(ins.lastInsertRowid) };
+        }
+        const layout = getLayout.get(stu.id);
+        if (!layout) continue;
+        const placements = JSON.parse(layout.placements || '[]');
+        if (placements.some((p) => p.id === sInv.id || p.item_id === 'stool')) continue;
+
+        const bench = placements.find((p) => p.item_id === 'bench' && (!p.layer || p.layer === 'floor'));
+        const bx = bench ? Number(bench.x) || 4 : 4;
+        const bz = bench ? Number(bench.z) || 3 : 3;
+        const candidates = [
+          [bx + 0.5, bz + 1.1, 180],
+          [bx, bz + 1.1, 180],
+          [bx + 0.5, bz - 1.05, 0],
+          [3.5, 4.5, 180],
+          [5.5, 4.5, 180],
+          [2.0, 5.0, 180],
+          [6.0, 6.0, 180]
+        ];
+        const floorObbs = placements
+          .filter((p) => !p.layer || p.layer === 'floor')
+          .map((p) => getPlacementObb(p));
+        let chosen = candidates[0];
+        for (const cand of candidates) {
+          const cx = Math.max(0.1, Math.min(8.9, cand[0]));
+          const cz = Math.max(0.1, Math.min(8.9, cand[1]));
+          const testObb = getPlacementObb({ x: cx, z: cz, w: 1, d: 1, rotation: cand[2] });
+          if (!floorObbs.some((ex) => obbIntersects(testObb, ex))) {
+            chosen = [cx, cz, cand[2]];
+            break;
+          }
+        }
+        placements.push({
+          id: sInv.id,
+          item_id: 'stool',
+          variant_id: 'stool_1',
+          x: Math.round(chosen[0] * 100) / 100,
+          z: Math.round(chosen[1] * 100) / 100,
+          rotation: chosen[2],
+          w: 1,
+          d: 1
+        });
+        updLayout.run(JSON.stringify(placements), now, stu.id);
+      }
+
+      db.exec('PRAGMA user_version = 11;');
+      db.exec('COMMIT;');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
+    version = 11;
   }
 }

@@ -105,19 +105,23 @@ export class RoomInput {
           }
         }
         if (this.callbacks.onEditShellObjectClick && this.room.getMovableShellTargets) {
-          const { backdropMeshes, rugMesh } = this.room.getMovableShellTargets();
-          if (backdropMeshes.length > 0) {
-            const bHits = this.raycaster.intersectObjects(backdropMeshes, false);
-            if (bHits.length > 0) {
-              this.callbacks.onEditShellObjectClick('backdrop');
-              return;
+          const targets = this.room.getMovableShellTargets();
+          const meshToProp = new Map();
+          const allPropMeshes = [];
+          for (const prop of targets) {
+            for (const m of prop.meshes || []) {
+              meshToProp.set(m, prop);
+              allPropMeshes.push(m);
             }
           }
-          if (rugMesh) {
-            const rHits = this.raycaster.intersectObject(rugMesh, false);
-            if (rHits.length > 0) {
-              this.callbacks.onEditShellObjectClick('rug');
-              return;
+          if (allPropMeshes.length > 0) {
+            const hits = this.raycaster.intersectObjects(allPropMeshes, false);
+            if (hits.length > 0) {
+              const hitProp = meshToProp.get(hits[0].object);
+              if (hitProp) {
+                this.callbacks.onEditShellObjectClick(hitProp.id, hitProp.label);
+                return;
+              }
             }
           }
         }

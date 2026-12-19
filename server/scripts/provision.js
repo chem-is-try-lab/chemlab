@@ -52,6 +52,9 @@ export async function provisionClassroom(db, { now = Math.floor(Date.now() / 100
   const insertSeedCupboard = db.prepare(
     "INSERT INTO inventory(student_id, item_id, variant_id, source, acquired_at) VALUES(?, 'cupboard', 'cupboard_1', 'seed', ?)"
   );
+  const insertSeedStool = db.prepare(
+    "INSERT INTO inventory(student_id, item_id, variant_id, source, acquired_at) VALUES(?, 'stool', 'stool_1', 'seed', ?)"
+  );
   const insertApparatus = db.prepare(
     "INSERT INTO student_apparatus(student_id, item_id, state, inv_id) VALUES(?, ?, 'clean', NULL)"
   );
@@ -73,8 +76,11 @@ export async function provisionClassroom(db, { now = Math.floor(Date.now() / 100
       const tapInvId = Number(tapRes.lastInsertRowid);
       const cupRes = insertSeedCupboard.run(studentId, now);
       const cupInvId = Number(cupRes.lastInsertRowid);
+      const stoolRes = insertSeedStool.run(studentId, now);
+      const stoolInvId = Number(stoolRes.lastInsertRowid);
       const initialPlacements = [
         { id: invId, item_id: 'bench', variant_id: 'bench_1', x: 4, z: 3, rotation: 0, w: 2, d: 1 },
+        { id: stoolInvId, item_id: 'stool', variant_id: 'stool_1', x: 4.5, z: 4.1, rotation: 180, w: 1, d: 1 },
         { id: tapInvId, item_id: 'tap', variant_id: 'tap_1', x: 7.2, z: 0.5, rotation: 0, w: 1, d: 1 },
         { id: cupInvId, item_id: 'cupboard', variant_id: 'cupboard_1', x: 0.85, z: 0.3, rotation: 0, w: 2, d: 1 }
       ];

@@ -2144,34 +2144,57 @@ async function undoEdit() {
   await autoSaveEditDraft('Undid last change');
 }
 
+async function startDirectMovePlacement(placementId, label = 'item') {
+  if (!placementId) return;
+  if (state.visiting) state.visiting = null;
+  state.room?.cinematic?.reset?.();
+  state.room?.cinematic?.dollyBack?.();
+  drawer.close();
+  state.editMode = true;
+  state.editDraft = {
+    theme_id: state.lab.theme_id,
+    placements: structuredClone(state.lab.placements),
+    shell_style: structuredClone(state.lab.shell_style || {})
+  };
+  state.editUndoStack = [];
+  state.selectedInvToPlace = null;
+  state.selectedShellObject = null;
+  state.selectedPlacedId = placementId;
+  const target = state.editDraft.placements.find((x) => x.id === placementId);
+  state.placeRotation = target?.rotation || 0;
+  state.room?.setEditMode(true);
+  if (target && (!target.layer || target.layer === 'floor')) {
+    state.room?.setSelectedTile(target.x, target.z);
+  }
+  updateHud();
+  await refreshScene();
+  showToast(`Moving ${label} — tap anywhere on the floor to place, or click Rotate!`);
+}
+
 async function rotateSelectedShellObject() {
-  const kind = state.selectedShellObject;
-  if (!kind || !state.editDraft) return;
+  const propId = state.selectedShellObject;
+  if (!propId || !state.editDraft) return;
   const curShell = state.editDraft.shell_style || {};
   const { gridW, gridD } = getRoomDimensions(curShell);
-  const key = kind === 'rug' ? 'rugPose' : 'backdropPose';
-  const prevPose = curShell[key];
-  let defX = gridW / 2;
-  let defZ = kind === 'rug' ? gridD * 0.52 : gridD * 0.14;
-  if (kind === 'backdrop') {
-    const cl = state.room?.getActiveBackdropCluster?.();
-    if (cl) {
-      defX = (cl.defaultPos.x / 10 + 0.5) * gridW;
-      defZ = (cl.defaultPos.z / 10 + 0.5) * gridD;
-    }
-  } else if (state.room?.rugDefaultPos) {
-    defX = (state.room.rugDefaultPos.x / 10 + 0.5) * gridW;
-    defZ = (state.room.rugDefaultPos.z / 10 + 0.5) * gridD;
-  }
+  const prop = state.room?.getMovableShellProp?.(propId);
+  const prevPoses = curShell.propPoses && typeof curShell.propPoses === 'object' ? { ...curShell.propPoses } : {};
+  const prevPose = prevPoses[propId] || (propId === 'rug' ? curShell.rugPose : null);
+  const defX = prop ? (prop.defaultPos.x / 10 + 0.5) * gridW : gridW / 2;
+  const defZ = prop ? (prop.defaultPos.z / 10 + 0.5) * gridD : gridD * 0.5;
   const nextPose = {
     x: roundStep(Math.max(0.6, Math.min(gridW - 0.6, prevPose?.x ?? defX))),
     z: roundStep(Math.max(0.6, Math.min(gridD - 0.6, prevPose?.z ?? defZ))),
     rotation: state.placeRotation
   };
+  prevPoses[propId] = nextPose;
   pushUndo();
-  state.editDraft.shell_style = { ...curShell, [key]: nextPose };
+  state.editDraft.shell_style = {
+    ...curShell,
+    propPoses: prevPoses,
+    ...(propId === 'rug' ? { rugPose: nextPose } : {})
+  };
   await refreshScene();
-  await autoSaveEditDraft(`Rotated ${kind === 'rug' ? 'Area Rug' : 'Lab Backdrop'} to ${state.placeRotation}°`);
+  await autoSaveEditDraft(`Rotated ${prop?.label || propId} to ${state.placeRotation}°`);
 }
 
 async function rotateSelectedPlaced() {
@@ -2520,91 +2543,65 @@ function openLayoutDrawer(initialTab = 'place') {
         }
         const grid = el('div', { class: 'grid-cards' });
         const curShellPlaced = state.editDraft.shell_style || {};
+        const propPosesMap = curShellPlaced.propPoses && typeof curShellPlaced.propPoses === 'object' ? curShellPlaced.propPoses : {};
+        const movableProps = state.room?.getMovableShellPropsForActiveStyle?.() || [];
         const activeStyleMeta = STARTER_LABS_BY_ID.get(curShellPlaced.starterStyle || 'classic');
-        grid.appendChild(
-          el('div', { class: `card ${state.selectedShellObject === 'backdrop' ? 'selected' : ''}` }, [
-            el('div', { class: 'item-thumb-wrap' }, [
-              el('img', {
-                class: 'item-thumb',
-                src: activeStyleMeta?.previewUrl || '/assets/previews/lab_classic.png',
-                alt: 'Lab Backdrop',
-                style: 'object-fit:cover;border-radius:10px;'
-              })
-            ]),
-            el('strong', { text: 'Lab Backdrop' }),
-            el('span', { class: 'muted', text: activeStyleMeta?.name || 'Room architecture' }),
-            el('div', { class: 'row', style: 'gap:6px;width:100%;' }, [
-              el('button', {
-                class: 'btn primary',
-                style: 'flex:1;',
-                text: 'Select & Move',
-                onClick: (e) => {
-                  e.stopPropagation();
-                  state.selectedShellObject = 'backdrop';
-                  state.selectedPlacedId = null;
-                  state.selectedInvToPlace = null;
-                  state.placeRotation = curShellPlaced.backdropPose?.rotation || 0;
-                  state.room.setSelectedTile(null);
-                  drawer.close();
-                  updateHud();
-                  showToast('Selected Lab Backdrop — tap anywhere on the floor to move, or Rotate!');
-                }
-              }),
-              curShellPlaced.backdropPose
-                ? el('button', {
-                    class: 'btn',
-                    text: 'Reset',
-                    onClick: async (e) => {
-                      e.stopPropagation();
-                      pushUndo();
-                      state.editDraft.shell_style = { ...curShellPlaced, backdropPose: null };
-                      state.selectedShellObject = null;
-                      await refreshScene();
-                      await autoSaveEditDraft('Reset Lab Backdrop');
-                      render();
-                    }
-                  })
-                : null
-            ])
-          ])
-        );
-        if ((curShellPlaced.rugStyle || 'sage_oval') !== 'none') {
-          const rugFin = resolveRugFinish(curShellPlaced);
+        const rugFinPlaced = resolveRugFinish(curShellPlaced);
+
+        for (const prop of movableProps) {
+          const savedPose = propPosesMap[prop.id] || (prop.id === 'rug' ? curShellPlaced.rugPose : null);
+          const isRug = prop.id === 'rug';
           grid.appendChild(
-            el('div', { class: `card ${state.selectedShellObject === 'rug' ? 'selected' : ''}` }, [
-              el('div', { class: 'item-thumb-wrap', style: `background:radial-gradient(circle, ${rugFin.hex} 0%, #eae3d5 72%);border-radius:12px;` }, [
-                svgIcon('decor', 26)
-              ]),
-              el('strong', { text: 'Area Rug' }),
-              el('span', { class: 'muted', text: 'Movable floor rug' }),
+            el('div', { class: `card ${state.selectedShellObject === prop.id ? 'selected' : ''}` }, [
+              isRug
+                ? el('div', { class: 'item-thumb-wrap', style: `background:radial-gradient(circle, ${rugFinPlaced.hex} 0%, #eae3d5 72%);border-radius:12px;` }, [
+                    svgIcon('decor', 26)
+                  ])
+                : el('div', { class: 'item-thumb-wrap' }, [
+                    el('img', {
+                      class: 'item-thumb',
+                      src: activeStyleMeta?.previewUrl || '/assets/previews/lab_classic.png',
+                      alt: prop.label,
+                      style: 'object-fit:cover;border-radius:10px;width:100%;height:100%;'
+                    })
+                  ]),
+              el('strong', { class: 'card-title', text: prop.label }),
+              el('span', { class: 'muted', text: savedPose ? 'Custom position' : 'Default lab prop' }),
               el('div', { class: 'row', style: 'gap:6px;width:100%;' }, [
                 el('button', {
                   class: 'btn primary',
-                  style: 'flex:1;',
-                  text: 'Select & Move',
+                  style: 'flex:1;min-height:38px;padding:6px 10px;font-size:12.5px;',
+                  text: 'Move',
                   onClick: (e) => {
                     e.stopPropagation();
-                    state.selectedShellObject = 'rug';
+                    state.selectedShellObject = prop.id;
                     state.selectedPlacedId = null;
                     state.selectedInvToPlace = null;
-                    state.placeRotation = curShellPlaced.rugPose?.rotation || 0;
+                    state.placeRotation = savedPose?.rotation || 0;
                     state.room.setSelectedTile(null);
                     drawer.close();
                     updateHud();
-                    showToast('Selected Area Rug — tap anywhere on the floor to move, or Rotate!');
+                    showToast(`Selected ${prop.label} — tap anywhere on the floor to move, or Rotate!`);
                   }
                 }),
-                curShellPlaced.rugPose
+                savedPose
                   ? el('button', {
                       class: 'btn',
+                      style: 'min-height:38px;padding:6px 10px;font-size:12.5px;',
                       text: 'Reset',
                       onClick: async (e) => {
                         e.stopPropagation();
                         pushUndo();
-                        state.editDraft.shell_style = { ...curShellPlaced, rugPose: null };
+                        const nextPoses = { ...propPosesMap };
+                        delete nextPoses[prop.id];
+                        state.editDraft.shell_style = {
+                          ...curShellPlaced,
+                          propPoses: nextPoses,
+                          ...(isRug ? { rugPose: null } : {})
+                        };
                         state.selectedShellObject = null;
                         await refreshScene();
-                        await autoSaveEditDraft('Reset Area Rug');
+                        await autoSaveEditDraft(`Reset ${prop.label}`);
                         render();
                       }
                     })
@@ -2994,7 +2991,17 @@ function openCupboardDrawer({ readOnlyHost = null } = {}) {
                   class: 'btn amber',
                   text: 'Buy More Apparatus',
                   onClick: () => openShopDrawer('furniture')
-                })
+                }),
+                (() => {
+                  const cupPlacement = (state.lab?.placements || []).find((p) => p.item_id === 'cupboard');
+                  return cupPlacement
+                    ? el('button', {
+                        class: 'btn',
+                        text: 'Move Cupboard',
+                        onClick: () => startDirectMovePlacement(cupPlacement.id, 'Apparatus Cupboard')
+                      })
+                    : null;
+                })()
               ])
             );
           }
@@ -3017,13 +3024,22 @@ function openCupboardDrawer({ readOnlyHost = null } = {}) {
           }
           body.appendChild(grid);
           if (!readOnlyHost) {
+            const cupPlacement = (state.lab?.placements || []).find((p) => p.item_id === 'cupboard');
             body.appendChild(
-              el('button', {
-                class: 'btn amber',
-                style: 'margin-top:8px;',
-                text: 'Buy Chemicals and Agents',
-                onClick: () => openShopDrawer('materials')
-              })
+              el('div', { class: 'row', style: 'margin-top:8px;' }, [
+                el('button', {
+                  class: 'btn amber',
+                  text: 'Buy Chemicals and Agents',
+                  onClick: () => openShopDrawer('materials')
+                }),
+                cupPlacement
+                  ? el('button', {
+                      class: 'btn',
+                      text: 'Move Cupboard',
+                      onClick: () => startDirectMovePlacement(cupPlacement.id, 'Apparatus Cupboard')
+                    })
+                  : null
+              ])
             );
           }
         }
@@ -3094,7 +3110,15 @@ function openBenchExperimentDrawer(benchInvId) {
 
   const drawerOpts = {
     wide: true,
-    headerExtra: makeSkipFxBtn(),
+    headerExtra: el('div', { class: 'row', style: 'gap:6px;' }, [
+      el('button', {
+        class: 'tab-btn',
+        style: 'min-height:34px;padding:4px 11px;font-size:12px;',
+        text: 'Move Bench',
+        onClick: () => startDirectMovePlacement(benchInvId, 'Lab Bench')
+      }),
+      makeSkipFxBtn()
+    ]),
     onExit: () => {
       if (setupPreviewStage) {
         setupPreviewStage.destroy();
@@ -4361,6 +4385,24 @@ function computeProximityAction() {
     }
   }
 
+  const stool = placements.find((p) => (p.item_id === 'stool' || p.item_id === 'f01') && (!p.layer || p.layer === 'floor'));
+  if (stool) {
+    const cx = stool.x + stool.w / 2 - 5;
+    const cz = stool.z + stool.d / 2 - 5;
+    if (Math.hypot(pos.x - cx, pos.z - cz) <= 1.15) {
+      return {
+        key: `stool:${stool.id}`,
+        icon: 'decor',
+        label: 'Sit on Bench Stool (Space)',
+        run: () => {
+          state.playerAvatar?.setSitting(true, [cx, cz], (-stool.rotation * Math.PI) / 180, 0.28);
+          state.playerAvatar?.say('Ready for lab notes!');
+          sound.playPop();
+        }
+      };
+    }
+  }
+
   if (pos.z <= -3.3 && pos.x >= -1.8 && pos.x <= 1.8) {
     return {
       key: 'study_wall',
@@ -4531,10 +4573,10 @@ async function initSession() {
           } else {
             openTapStation(entry);
           }
-        } else if (id === 'f01' || id === 'sofa' || id === 'decor_plush_chair') {
+        } else if (id === 'stool' || id === 'f01' || id === 'sofa' || id === 'decor_plush_chair') {
           const p = entry.root.position;
-          state.playerAvatar?.setSitting(true, [p.x, p.z], entry.root.rotation.y, id === 'sofa' ? 0.22 : 0.26);
-          state.playerAvatar?.say('Cozy break time!');
+          state.playerAvatar?.setSitting(true, [p.x, p.z], entry.root.rotation.y, id === 'sofa' ? 0.22 : 0.28);
+          state.playerAvatar?.say(id === 'stool' ? 'Sitting at the bench!' : 'Cozy break time!');
           sound.playPop();
         } else if (id === 'lamp' || id === 'f03' || id === 'beakers' || id === 'prism') {
           const on = state.room?.toggleFurnitureLight(entry);
@@ -4556,16 +4598,17 @@ async function initSession() {
         updateHud();
         showToast(`Selected ${entry.item?.name || p.item_id} — click floor to move, or Rotate!`);
       },
-      onEditShellObjectClick: (kind) => {
-        if (!state.editMode || !kind) return;
+      onEditShellObjectClick: (propId, label) => {
+        if (!state.editMode || !propId) return;
         const curShell = state.editDraft?.shell_style || {};
-        state.selectedShellObject = kind;
+        const prevPose = curShell.propPoses?.[propId] || (propId === 'rug' ? curShell.rugPose : null);
+        state.selectedShellObject = propId;
         state.selectedPlacedId = null;
         state.selectedInvToPlace = null;
-        state.placeRotation = (kind === 'rug' ? curShell.rugPose?.rotation : curShell.backdropPose?.rotation) || 0;
+        state.placeRotation = prevPose?.rotation || 0;
         state.room.setSelectedTile(null);
         updateHud();
-        showToast(`Selected ${kind === 'rug' ? 'Area Rug' : 'Lab Backdrop'} — tap floor to move, or Rotate!`);
+        showToast(`Selected ${label || propId} — tap floor to move, or Rotate!`);
       },
       onGridHover: async ({ x, z }) => {
         if (!state.editMode) return;
@@ -4596,22 +4639,28 @@ async function initSession() {
       onGridTap: async ({ x, z }) => {
         if (!state.editMode) return;
         if (state.selectedShellObject) {
-          const kind = state.selectedShellObject;
+          const propId = state.selectedShellObject;
+          const prop = state.room?.getMovableShellProp?.(propId);
           const curShell = state.editDraft.shell_style || {};
           const { gridW, gridD } = getRoomDimensions(curShell);
-          const poseKey = kind === 'rug' ? 'rugPose' : 'backdropPose';
+          const nextPoses = curShell.propPoses && typeof curShell.propPoses === 'object' ? { ...curShell.propPoses } : {};
           const nextPose = {
             x: roundStep(Math.max(0.6, Math.min(gridW - 0.6, x))),
             z: roundStep(Math.max(0.6, Math.min(gridD - 0.6, z))),
             rotation: state.placeRotation
           };
+          nextPoses[propId] = nextPose;
           pushUndo();
-          state.editDraft.shell_style = { ...curShell, [poseKey]: nextPose };
+          state.editDraft.shell_style = {
+            ...curShell,
+            propPoses: nextPoses,
+            ...(propId === 'rug' ? { rugPose: nextPose } : {})
+          };
           state.selectedShellObject = null;
           state.room.clearPreview();
           updateHud();
           await refreshScene();
-          await autoSaveEditDraft(`Moved & saved ${kind === 'rug' ? 'Area Rug' : 'Lab Backdrop'}`);
+          await autoSaveEditDraft(`Moved & saved ${prop?.label || propId}`);
           state.editMode = false;
           state.editDraft = null;
           state.selectedInvToPlace = null;

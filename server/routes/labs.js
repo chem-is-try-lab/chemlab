@@ -425,6 +425,7 @@ export default async function labRoutes(fastify) {
             rugColor: null,
             backdropPose: null,
             rugPose: null,
+            propPoses: null,
             starterStyle: value,
             styleChosen: true
           };
@@ -460,6 +461,17 @@ export default async function labRoutes(fastify) {
               z: Math.round(Math.max(0.5, Math.min(gridD - 0.5, nextShell.rugPose.z)) * 100) / 100
             };
           }
+          if (nextShell.propPoses && typeof nextShell.propPoses === 'object') {
+            const clamped = {};
+            for (const [pid, pp] of Object.entries(nextShell.propPoses)) {
+              clamped[pid] = pp ? {
+                ...pp,
+                x: Math.round(Math.max(0.5, Math.min(gridW - 0.5, pp.x)) * 100) / 100,
+                z: Math.round(Math.max(0.5, Math.min(gridD - 0.5, pp.z)) * 100) / 100
+              } : null;
+            }
+            nextShell.propPoses = clamped;
+          }
         } else if (type === 'room_shape') {
           const opt = ROOM_SHAPE_BY_ID.get(value);
           if (!opt) throw new ApiError(422, 'INVALID_SHELL_STYLE');
@@ -490,6 +502,17 @@ export default async function labRoutes(fastify) {
               x: Math.round(Math.max(0.5, Math.min(gridW - 0.5, nextShell.rugPose.x)) * 100) / 100,
               z: Math.round(Math.max(0.5, Math.min(gridD - 0.5, nextShell.rugPose.z)) * 100) / 100
             };
+          }
+          if (nextShell.propPoses && typeof nextShell.propPoses === 'object') {
+            const clamped = {};
+            for (const [pid, pp] of Object.entries(nextShell.propPoses)) {
+              clamped[pid] = pp ? {
+                ...pp,
+                x: Math.round(Math.max(0.5, Math.min(gridW - 0.5, pp.x)) * 100) / 100,
+                z: Math.round(Math.max(0.5, Math.min(gridD - 0.5, pp.z)) * 100) / 100
+              } : null;
+            }
+            nextShell.propPoses = clamped;
           }
         } else {
           throw new ApiError(400, 'INVALID_UPGRADE_TYPE');

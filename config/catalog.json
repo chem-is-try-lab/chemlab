@@ -37,6 +37,42 @@
     ]
   },
   {
+    "item_id": "stool",
+    "name": "Bench Stool",
+    "kind": "starter",
+    "min_level": 1,
+    "price": 0,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": null,
+    "glbUrl": "/assets/models/f01.glb",
+    "variants": [
+      {
+        "variant_id": "stool_1",
+        "name": "Warm Oak Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#E0963A",
+            "roughness": 0.62
+          },
+          "mat_accent": {
+            "color": "#7D4F32",
+            "roughness": 0.56
+          },
+          "mat_liquid": {
+            "color": "#2AC7A5",
+            "emissive": "#1D9C80",
+            "emissiveIntensity": 0.36
+          }
+        }
+      }
+    ]
+  },
+  {
     "item_id": "f01",
     "name": "Laboratory Stool",
     "kind": "furniture",
