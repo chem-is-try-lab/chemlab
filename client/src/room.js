@@ -233,9 +233,19 @@ function createWallStyleTexture(style = 'cream_plaster', size = 1024) {
       ctx.fill();
     }
   } else {
+    const plasterPalettes = {
+      sage_mist: ['#C1D4C2', '#ACC1AD'],
+      dusty_rose: ['#E4C2C7', '#D3ABB1'],
+      powder_blue: ['#C4D8E8', '#ACC3D8'],
+      buttercream: ['#F1E4B4', '#E2D098'],
+      warm_terracotta: ['#D6AA8D', '#C29172'],
+      slate_studio: ['#AEB9C6', '#94A2B2'],
+      cream_plaster: ['#D2C2A8', '#C2AE90']
+    };
+    const [topC, botC] = plasterPalettes[style] || plasterPalettes.cream_plaster;
     const g = ctx.createLinearGradient(0, 0, 0, size);
-    g.addColorStop(0.0, '#D2C2A8');
-    g.addColorStop(1.0, '#C2AE90');
+    g.addColorStop(0.0, topC);
+    g.addColorStop(1.0, botC);
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, size, size);
   }
@@ -340,6 +350,61 @@ function createFloorStyleTextures(style = 'warm_oak', size = 2048, anisotropy = 
     bCtx.fillStyle = '#dcdcdc';
     bCtx.fillRect(0, 0, size, size);
     rCtx.fillStyle = '#a8a8a8';
+    rCtx.fillRect(0, 0, size, size);
+  } else if (style === 'honey_herringbone' || style === 'walnut_parquet') {
+    const tones = style === 'walnut_parquet'
+      ? ['#6A4932', '#5A3D28', '#77533A', '#62422D']
+      : ['#C19159', '#B3824A', '#CC9D66', '#A97843'];
+    const pw = size / 8;
+    const ph = size / 16;
+    for (let rIdx = 0; rIdx < 16; rIdx++) {
+      for (let cIdx = 0; cIdx < 8; cIdx++) {
+        ctx.fillStyle = tones[(rIdx * 3 + cIdx * 5) % tones.length];
+        ctx.fillRect(cIdx * pw, rIdx * ph, pw - 2, ph - 2);
+      }
+    }
+    bCtx.fillStyle = '#d8d8d8';
+    bCtx.fillRect(0, 0, size, size);
+    rCtx.fillStyle = '#aeaeae';
+    rCtx.fillRect(0, 0, size, size);
+  } else if (style === 'cream_marble') {
+    ctx.fillStyle = '#E6DFD2';
+    ctx.fillRect(0, 0, size, size);
+    const cells = 4;
+    const step = size / cells;
+    for (let rIdx = 0; rIdx < cells; rIdx++) {
+      for (let cIdx = 0; cIdx < cells; cIdx++) {
+        ctx.fillStyle = (rIdx + cIdx) % 2 === 0 ? '#EAE3D6' : '#DFD7C8';
+        ctx.fillRect(cIdx * step, rIdx * step, step - 3, step - 3);
+      }
+    }
+    ctx.strokeStyle = 'rgba(155, 145, 130, 0.25)';
+    ctx.lineWidth = 4;
+    for (let i = 0; i < 14; i++) {
+      ctx.beginPath();
+      ctx.moveTo(0, (i * 157) % size);
+      ctx.bezierCurveTo(size * 0.35, (i * 211) % size, size * 0.7, (i * 97) % size, size, (i * 271) % size);
+      ctx.stroke();
+    }
+    bCtx.fillStyle = '#dcdcdc';
+    bCtx.fillRect(0, 0, size, size);
+    rCtx.fillStyle = '#888888';
+    rCtx.fillRect(0, 0, size, size);
+  } else if (style === 'mint_terrazzo') {
+    ctx.fillStyle = '#CBE1D9';
+    ctx.fillRect(0, 0, size, size);
+    const chips = ['#76B39D', '#EDE6D8', '#E5A184', '#5C8D82', '#FFFFFF'];
+    let s = 31337;
+    const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+    for (let i = 0; i < 420; i++) {
+      ctx.fillStyle = chips[i % chips.length];
+      ctx.beginPath();
+      ctx.arc(rnd() * size, rnd() * size, 4 + rnd() * 14, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    bCtx.fillStyle = '#dcdcdc';
+    bCtx.fillRect(0, 0, size, size);
+    rCtx.fillStyle = '#b4b4b4';
     rCtx.fillRect(0, 0, size, size);
   } else if (style === 'beige_stone') {
     ctx.fillStyle = '#C9BDA4';
@@ -632,7 +697,10 @@ function createRugTexture(style = 'sage_oval', size = 512) {
   const palettes = {
     sage_oval: ['#5B9F87', '#82BBA6', '#EDE1C9', '#AED4C3', 'rgba(72, 130, 109, 0.82)'],
     peach_woven: ['#D47E66', '#E5A184', '#F2E3CE', '#ECC2AB', 'rgba(170, 92, 68, 0.82)'],
-    sky_cloud: ['#64A4CE', '#91C4E8', '#E7F1F8', '#BFE0F5', 'rgba(72, 126, 170, 0.82)']
+    sky_cloud: ['#64A4CE', '#91C4E8', '#E7F1F8', '#BFE0F5', 'rgba(72, 126, 170, 0.82)'],
+    lavender_petal: ['#8D79B3', '#B4A4D4', '#F0ECF8', '#D3C7E8', 'rgba(104, 86, 146, 0.82)'],
+    butter_tuft: ['#CFA84F', '#E2C579', '#F8F0D8', '#EFDB9E', 'rgba(156, 120, 42, 0.82)'],
+    rose_braid: ['#BA6F82', '#D89AA8', '#F8EAEE', '#EAC2CC', 'rgba(146, 72, 92, 0.82)']
   };
   const [c1, c2, c3, c4, dash] = palettes[style] || palettes.sage_oval;
 
@@ -995,11 +1063,11 @@ export class LabRoom {
     this.controls.enablePan = true;
     this.controls.panSpeed = 0.65;
     this.controls.minDistance = 2.6;
-    this.controls.maxDistance = 10.6;
-    this.controls.minPolarAngle = Math.PI * 0.22;
-    this.controls.maxPolarAngle = Math.PI * 0.47;
-    this.controls.minAzimuthAngle = -Math.PI * 0.46;
-    this.controls.maxAzimuthAngle = Math.PI * 0.46;
+    this.controls.maxDistance = 11.8;
+    this.controls.minPolarAngle = Math.PI * 0.14;
+    this.controls.maxPolarAngle = Math.PI * 0.46;
+    this.controls.minAzimuthAngle = -Infinity;
+    this.controls.maxAzimuthAngle = Infinity;
     this.controls.screenSpacePanning = false;
     this.controls.update();
 
@@ -1149,14 +1217,15 @@ export class LabRoom {
     if (!this.controls || this.cinematic?.isDollying) return;
     const sx = this.gridW / 10;
     const sz = this.gridD / 10;
+    const span = Math.max(sx, sz);
     const t = this.controls.target;
     t.x = Math.max(-3.0 * sx, Math.min(3.0 * sx, t.x));
     t.y = Math.max(0.40, Math.min(2.20, t.y));
-    t.z = Math.max(-3.6 * sz, Math.min(2.6 * sz, t.z));
-    // Clamp camera strictly inside enclosed lab interior walls & ceiling
-    this.camera.position.x = Math.max(-4.45 * sx, Math.min(4.45 * sx, this.camera.position.x));
-    this.camera.position.y = Math.max(0.95, Math.min(4.55 * Math.max(1, Math.max(sx, sz) * 0.96), this.camera.position.y));
-    this.camera.position.z = Math.max(-4.15 * sz, Math.min(9.05 * sz, this.camera.position.z));
+    t.z = Math.max(-3.0 * sz, Math.min(3.0 * sz, t.z));
+    // Full 360° camera orbit around the lab interior with cutaway walls
+    this.camera.position.x = Math.max(-9.2 * sx, Math.min(9.2 * sx, this.camera.position.x));
+    this.camera.position.y = Math.max(1.10, Math.min(6.2 * span, this.camera.position.y));
+    this.camera.position.z = Math.max(-9.2 * sz, Math.min(9.2 * sz, this.camera.position.z));
   }
 
   isViewModified() {
@@ -1315,6 +1384,7 @@ export class LabRoom {
   _registerShellMaterials(root) {
     this.shellMaterials = { wall: [], floor: [], trim: [], plinth: [], wood: [], sky: [], led: [], pt: [], cork: [], rug: [] };
     this.styleAccentGroups = new Map();
+    this.wallGroups = { front: [], back: [], left: [], right: [], ceiling: [] };
     this.rugMesh = null;
     this.loungeMesh = null;
     const shadowCastNames = new Set([
@@ -1331,6 +1401,12 @@ export class LabRoom {
         }
       }
       if (!o.isMesh) return;
+      const n = o.name || '';
+      if (n === 'FrontWall') this.wallGroups.front.push(o);
+      else if (n === 'BackWall' || n === 'BackCrownTrim' || n === 'BackBaseboard') this.wallGroups.back.push(o);
+      else if (n === 'LeftWall' || n === 'LeftCrownTrim' || n === 'LeftBaseboard' || n === 'FallbackWallX' || n.startsWith('Window')) this.wallGroups.left.push(o);
+      else if (n === 'RightWall' || n === 'RightCrownTrim' || n === 'RightBaseboard' || n.startsWith('Door') || n === 'ExitBeacon' || n === 'ExitThreshold') this.wallGroups.right.push(o);
+      else if (n === 'LabCeiling') this.wallGroups.ceiling.push(o);
       if (o.name === 'CozyRug') this.rugMesh = o;
       if (o.name === 'LoungeMat') { this.loungeMesh = o; o.visible = false; }
       o.receiveShadow = true;
@@ -1963,7 +2039,23 @@ export class LabRoom {
     return nextOn;
   }
 
+  _updateCutawayWalls() {
+    if (!this.wallGroups || !this.controls) return;
+    const dx = this.camera.position.x - this.controls.target.x;
+    const dz = this.camera.position.z - this.controls.target.z;
+    const hideFront = dz > 0.3;
+    const hideBack = dz < -this.gridD * 0.36;
+    const hideLeft = dx < -this.gridW * 0.36;
+    const hideRight = dx > this.gridW * 0.36;
+    for (const o of this.wallGroups.front) o.visible = !hideFront;
+    for (const o of this.wallGroups.back) o.visible = !hideBack;
+    for (const o of this.wallGroups.left) o.visible = !hideLeft;
+    for (const o of this.wallGroups.right) o.visible = !hideRight;
+    for (const o of this.wallGroups.ceiling) o.visible = false;
+  }
+
   update(dt) {
+    this._updateCutawayWalls();
     if (this.lightTransition) {
       const tr = this.lightTransition;
       tr.elapsed += dt;

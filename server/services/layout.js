@@ -1,22 +1,34 @@
 import { assertAllowedFields } from '../http.js';
 import { ApiError } from './transactions.js';
 import { getPlacementObb, obbBounds, obbIntersects, pointInsideObb } from '../../client/src/pathing.js';
-import { getMaxBenchesForLevel, getRoomDimensions, ROOM_SIZE_BY_ID, ROOM_SHAPE_BY_ID } from '../../config/gameConfig.js';
+import {
+  COAT_COLOR_CHOICES,
+  COAT_STYLE_CHOICES,
+  FLOOR_STYLE_CHOICES,
+  HAIR_COLOR_CHOICES,
+  HAIR_STYLE_CHOICES,
+  ROOM_SHAPE_BY_ID,
+  ROOM_SIZE_BY_ID,
+  RUG_STYLE_CHOICES,
+  WALL_STYLE_CHOICES,
+  getMaxBenchesForLevel,
+  getRoomDimensions
+} from '../../config/gameConfig.js';
 
 export const GRID_SIZE = 10;
 export const ENTRANCE_CELL = [9, 9];
 
 const VALID_AVATAR_SLOTS = new Set(['Head', 'Face', 'Body', 'Back']);
-const VALID_HAIR_STYLES = new Set(['bob', 'ponytail', 'bun', 'wavy', 'pigtails', 'braid']);
-const VALID_HAIR_COLORS = new Set(['chestnut', 'espresso', 'honey', 'matcha', 'berry', 'slate', 'sakura', 'lavender']);
-const VALID_COAT_STYLES = new Set(['classic', 'ribbon', 'cardigan', 'blazer']);
-const VALID_COAT_COLORS = new Set(['ivory_mint', 'blush_sakura', 'lavender_mist', 'sky_sailor', 'butter_honey', 'sage_botanic', 'berry_velvet', 'navy_academy']);
+const VALID_HAIR_STYLES = new Set(HAIR_STYLE_CHOICES.map(([id]) => id));
+const VALID_HAIR_COLORS = new Set(HAIR_COLOR_CHOICES.map(([id]) => id));
+const VALID_COAT_STYLES = new Set(COAT_STYLE_CHOICES.map(([id]) => id));
+const VALID_COAT_COLORS = new Set(COAT_COLOR_CHOICES.map((c) => c.id));
 
 export const VALID_STARTER_STYLES = new Set(['classic', 'greenhouse', 'cleanroom', 'apothecary', 'observatory', 'marine']);
-export const VALID_WALL_STYLES = new Set(['cream_plaster', 'mint_tile', 'vintage_brick', 'starry_navy']);
-export const VALID_FLOOR_STYLES = new Set(['warm_oak', 'checkered_tile', 'beige_stone', 'terrazzo']);
+export const VALID_WALL_STYLES = new Set(WALL_STYLE_CHOICES.map(([id]) => id));
+export const VALID_FLOOR_STYLES = new Set(FLOOR_STYLE_CHOICES.map(([id]) => id));
 export const VALID_WALL_ARTS = new Set(['periodic_classic', 'neon_molecules', 'botanical_lab', 'dse_formulas']);
-export const VALID_RUG_STYLES = new Set(['sage_oval', 'peach_woven', 'sky_cloud', 'none']);
+export const VALID_RUG_STYLES = new Set(RUG_STYLE_CHOICES.map(([id]) => id));
 
 const SURFACE_HOST_ITEMS = new Set(['bench', 'bench_extra', 'titrate', 'f09', 'shelf', 'cabinet', 'sink']);
 const VALID_WALL_SLOTS = new Set(['back_left', 'back_right', 'left_front']);

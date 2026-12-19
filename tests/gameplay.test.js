@@ -75,11 +75,26 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
     let s4 = await loginAndActivate(app, 'student04', 'student04', 'StudentPass04!');
     let s5 = await loginAndActivate(app, 'student05', 'student05', 'StudentPass05!');
 
-    // 1. Starter pack & default cupboard placement
+    // 1. Starter pack & default cupboard placement + claim 2 free apparatus (f02 + filter_set)
     const lab1 = (await app.inject({ method: 'GET', url: '/api/v1/me/lab', headers: { cookie: s1.cookie } })).json();
     assert.ok(lab1.placements.some((p) => p.item_id === 'bench'));
     assert.ok(lab1.placements.some((p) => p.item_id === 'tap'));
     assert.ok(lab1.placements.some((p) => p.item_id === 'cupboard'), 'Default cupboard must be placed');
+
+    for (const [uname, hdrs] of [['student01', s1], ['student02', s2], ['student03', s3], ['student04', s4], ['student05', s5]]) {
+      const cf1 = await app.inject({ method: 'POST', url: '/api/v1/me/free', headers: hdrs.headers(), payload: { item_id: 'f02', variant_id: 'f02_1' } });
+      assert.equal(cf1.statusCode, 201, `f02 free claim failed for ${uname}`);
+      const cf2 = await app.inject({ method: 'POST', url: '/api/v1/me/free', headers: hdrs.headers(), payload: { item_id: 'filter_set', variant_id: 'filter_set_1' } });
+      assert.equal(cf2.statusCode, 201, `filter_set free claim failed for ${uname}`);
+      const sRowId = db.prepare('SELECT id FROM students WHERE username = ?').get(uname).id;
+      creditStudent(db, sRowId, `test:seed_buy:${uname}`, 20, 0, nowSec);
+      const buyF06 = await app.inject({ method: 'POST', url: '/api/v1/me/purchases', headers: hdrs.headers(), payload: { item_id: 'f06', variant_id: 'f06_1' } });
+      assert.equal(buyF06.statusCode, 201, `f06 purchase failed for ${uname}`);
+    }
+
+    // Buying a repeat copy of a free-claimable item with CHEM coins succeeds
+    const buyRepeat = await app.inject({ method: 'POST', url: '/api/v1/me/purchases', headers: s1.headers(), payload: { item_id: 'f02', variant_id: 'f02_1' } });
+    assert.equal(buyRepeat.statusCode, 201);
 
     const ls1 = (await app.inject({ method: 'GET', url: '/api/v1/me/lab-state', headers: { cookie: s1.cookie } })).json();
     assert.equal(ls1.materials.mat_distilled, 4);
@@ -194,22 +209,44 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
     assert.equal(colRes.mol, Math.round(12 * 1.4));
     assert.equal(colRes.exp, Math.round(25 * 1.4));
 
-    // Verify used apparatus f06 is now DIRTY
-    const lsDirty = (await app.inject({ method: 'GET', url: '/api/v1/me/lab-state', headers: { cookie: s1.cookie } })).json();
-    const f06 = lsDirty.apparatus.find((a) => a.item_id === 'f06');
-    assert.equal(f06.state, 'dirty');
+    // Verify Bunsen burner (f06) stays CLEAN (non-washable!)
+    const lsAfterFlame = (await app.inject({ method: 'GET', url: '/api/v1/me/lab-state', headers: { cookie: s1.cookie } })).json();
+    const f06 = lsAfterFlame.apparatus.find((a) => a.item_id === 'f06');
+    assert.equal(colRes.dirtyCount, 0);
+    assert.equal(f06.state, 'clean');
 
-    // 8. Start washing f06 at default tap (6h duration, 2 slots)
+    // Reject washing a non-washable Bunsen burner
+    const badWash = await app.inject({ method: 'POST', url: '/api/v1/washing/start', headers: s1.headers(), payload: { apparatusIds: [f06.id] } });
+    assert.equal(badWash.statusCode, 409);
+    assert.equal(badWash.json().error.code, 'APPARATUS_NOT_WASHABLE');
+
+    // Run Gravity Filtration -> f02 & filter_set become DIRTY and washable!
+    const filtStart = (await app.inject({
+      method: 'POST',
+      url: '/api/v1/experiments/start',
+      headers: s1.headers(),
+      payload: { benchInvId, expId: 'filtration' }
+    })).json();
+    nowSec += 12 * 3600 + 5;
+    s1 = await loginAndActivate(app, 'student01', 'StudentPass01!', 'StudentPass01!');
+    const filtCol = (await app.inject({ method: 'POST', url: `/api/v1/experiments/${filtStart.id}/collect`, headers: s1.headers(), payload: {} })).json();
+    assert.equal(filtCol.dirtyCount, 2);
+
+    const lsDirty = (await app.inject({ method: 'GET', url: '/api/v1/me/lab-state', headers: { cookie: s1.cookie } })).json();
+    const dirtyFilter = lsDirty.apparatus.find((a) => a.item_id === 'filter_set' && a.state === 'dirty');
+    assert.ok(dirtyFilter);
+
+    // 8. Start washing filter_set at default tap (6h duration, 2 slots)
     const washStart = (await app.inject({
       method: 'POST',
       url: '/api/v1/washing/start',
       headers: s1.headers(),
-      payload: { apparatusIds: [f06.id] }
+      payload: { apparatusIds: [dirtyFilter.id] }
     })).json();
     assert.equal(washStart.hours, 6);
     assert.equal(washStart.slots, 2);
 
-    // Advance 6h -> f06 automatically becomes CLEAN again
+    // Advance 6h -> filter_set automatically becomes CLEAN again
     nowSec += 6 * 3600 + 5;
     s1 = await loginAndActivate(app, 'student01', 'StudentPass01!', 'StudentPass01!');
     s2 = await loginAndActivate(app, 'student02', 'StudentPass02!', 'StudentPass02!');
@@ -217,7 +254,7 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
     s4 = await loginAndActivate(app, 'student04', 'StudentPass04!', 'StudentPass04!');
     s5 = await loginAndActivate(app, 'student05', 'StudentPass05!', 'StudentPass05!');
     const lsClean = (await app.inject({ method: 'GET', url: '/api/v1/me/lab-state', headers: { cookie: s1.cookie } })).json();
-    assert.equal(lsClean.apparatus.find((a) => a.id === f06.id).state, 'clean');
+    assert.equal(lsClean.apparatus.find((a) => a.id === dirtyFilter.id).state, 'clean');
 
     // 9. Buy raw material with mol
     const matBuy = await app.inject({
@@ -280,36 +317,56 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
     assert.equal(blocked.statusCode, 409);
     assert.equal(blocked.json().error.code, 'DAILY_CLASSMATE_VISIT_LIMIT');
 
-    // 12. Solo Basic Practice strictly 5/day, EXP only, NEVER repeating across days
+    // 12. Solo Daily Practice strictly 1/day, EXP only, NEVER repeating across days (06:00 HKT reset)
     const seenBasicQids = new Set();
-    for (let i = 0; i < 5; i++) {
-      const bp = (await app.inject({ method: 'POST', url: '/api/v1/practice/basic', headers: s1.headers(), payload: {} })).json();
-      const row = db.prepare('SELECT b.qid, q.payload FROM basic_practice_runs b JOIN questions_sample q ON q.qid = b.qid AND q.version = b.version WHERE b.id = ?').get(bp.id);
-      assert.equal(seenBasicQids.has(row.qid), false, `Repeated basic question ${row.qid} on Day 1`);
-      seenBasicQids.add(row.qid);
-      const bq = JSON.parse(row.payload);
-      const bAns = (await app.inject({ method: 'POST', url: `/api/v1/practice/basic/${bp.id}/answer`, headers: s1.headers(), payload: { choice: bq.answer } })).json();
-      assert.equal(bAns.correct, true);
-      assert.equal(bAns.exp, 8);
-      assert.equal(bAns.countToday, i + 1);
-    }
-    const sixth = await app.inject({ method: 'POST', url: '/api/v1/practice/basic', headers: s1.headers(), payload: {} });
-    assert.equal(sixth.statusCode, 409);
-    assert.equal(sixth.json().error.code, 'BASIC_DAILY_LIMIT');
+    const bp1 = (await app.inject({ method: 'POST', url: '/api/v1/practice/basic', headers: s1.headers(), payload: {} })).json();
+    const row1 = db.prepare('SELECT b.qid, q.payload FROM basic_practice_runs b JOIN questions_sample q ON q.qid = b.qid AND q.version = b.version WHERE b.id = ?').get(bp1.id);
+    seenBasicQids.add(row1.qid);
+    const bAns1 = (await app.inject({ method: 'POST', url: `/api/v1/practice/basic/${bp1.id}/answer`, headers: s1.headers(), payload: { choice: JSON.parse(row1.payload).answer } })).json();
+    assert.equal(bAns1.correct, true);
+    assert.equal(bAns1.exp, 8);
+    assert.equal(bAns1.countToday, 1);
+    assert.equal(bAns1.dailyCap, 1);
 
-    // Advance 24h to Day 2 -> 5 completely different basic questions (10 unique total)
+    const secondSameDay = await app.inject({ method: 'POST', url: '/api/v1/practice/basic', headers: s1.headers(), payload: {} });
+    assert.equal(secondSameDay.statusCode, 409);
+    assert.equal(secondSameDay.json().error.code, 'BASIC_DAILY_LIMIT');
+
+    // Advance 24h past 06:00 HKT -> completely different basic question
     nowSec += 24 * 3600;
     s1 = await loginAndActivate(app, 'student01', 'StudentPass01!', 'StudentPass01!');
-    for (let i = 0; i < 5; i++) {
-      const bp = (await app.inject({ method: 'POST', url: '/api/v1/practice/basic', headers: s1.headers(), payload: {} })).json();
-      const row = db.prepare('SELECT b.qid, q.payload FROM basic_practice_runs b JOIN questions_sample q ON q.qid = b.qid AND q.version = b.version WHERE b.id = ?').get(bp.id);
-      assert.equal(seenBasicQids.has(row.qid), false, `Repeated basic question ${row.qid} on Day 2`);
-      seenBasicQids.add(row.qid);
-      const bq = JSON.parse(row.payload);
-      const bAns = (await app.inject({ method: 'POST', url: `/api/v1/practice/basic/${bp.id}/answer`, headers: s1.headers(), payload: { choice: bq.answer } })).json();
-      assert.equal(bAns.correct, true);
-    }
-    assert.equal(seenBasicQids.size, 10);
+    const bp2 = (await app.inject({ method: 'POST', url: '/api/v1/practice/basic', headers: s1.headers(), payload: {} })).json();
+    const row2 = db.prepare('SELECT b.qid, q.payload FROM basic_practice_runs b JOIN questions_sample q ON q.qid = b.qid AND q.version = b.version WHERE b.id = ?').get(bp2.id);
+    assert.equal(seenBasicQids.has(row2.qid), false, `Repeated basic question ${row2.qid} on Day 2`);
+    const bAns2 = (await app.inject({ method: 'POST', url: `/api/v1/practice/basic/${bp2.id}/answer`, headers: s1.headers(), payload: { choice: JSON.parse(row2.payload).answer } })).json();
+    assert.equal(bAns2.correct, true);
+
+    // 12b. Greet classmate (+10 EXP) & teacher (+15 EXP), plus send challenge to lab owner -> accept & earn +8 CHEM coins / +14 EXP!
+    s2 = await loginAndActivate(app, 'student02', 'StudentPass02!', 'StudentPass02!');
+    const vGreet = (await app.inject({ method: 'POST', url: '/api/v1/visits', headers: s2.headers(), payload: { hostId: s1Id } })).json();
+    const greetRes = await app.inject({ method: 'POST', url: `/api/v1/visits/${vGreet.id}/greet`, headers: s2.headers(), payload: {} });
+    assert.equal(greetRes.statusCode, 200);
+    assert.equal(greetRes.json().exp, 10);
+    const greetDup = await app.inject({ method: 'POST', url: `/api/v1/visits/${vGreet.id}/greet`, headers: s2.headers(), payload: {} });
+    assert.equal(greetDup.statusCode, 409);
+
+    const tGreetVisit = (await app.inject({ method: 'POST', url: '/api/v1/visits', headers: s2.headers(), payload: { hostId: teacherId } })).json();
+    const tGreet = await app.inject({ method: 'POST', url: `/api/v1/visits/${tGreetVisit.id}/greet`, headers: s2.headers(), payload: {} });
+    assert.equal(tGreet.statusCode, 200);
+    assert.equal(tGreet.json().exp, 15);
+
+    const sendChal = await app.inject({ method: 'POST', url: `/api/v1/visits/${vGreet.id}/challenge-owner`, headers: s2.headers(), payload: {} });
+    assert.equal(sendChal.statusCode, 201);
+    const chalId = sendChal.json().id;
+    const inbox = (await app.inject({ method: 'GET', url: '/api/v1/me/challenges', headers: { cookie: s1.cookie } })).json();
+    assert.ok(inbox.pending.some((c) => c.id === chalId));
+
+    const acc = (await app.inject({ method: 'POST', url: `/api/v1/challenges/${chalId}/accept`, headers: s1.headers(), payload: {} })).json();
+    const cQ = JSON.parse(db.prepare('SELECT payload FROM lab_challenges lc JOIN questions_sample q ON q.qid = lc.qid AND q.version = lc.version WHERE lc.id = ?').get(chalId).payload);
+    const cAns = (await app.inject({ method: 'POST', url: `/api/v1/challenges/${chalId}/answer`, headers: s1.headers(), payload: { rev: acc.rev, choice: cQ.answer } })).json();
+    assert.equal(cAns.correct, true);
+    assert.equal(cAns.token, 8);
+    assert.equal(cAns.exp, 14);
 
     // 13. Extra bench tiered purchase (Lv.2 -> 25 mol)
     const buyBench = await app.inject({

@@ -212,9 +212,9 @@ test('01 Baseline: production path checks, question validation, and HK countdown
   assert.match(examCountdown('2027-03-21', '2027-04-20').milestone, /30 days left/);
   assert.equal(examCountdown('2027-04-20', '2027-04-20').milestone, 'Exam Day — good luck!');
   assert.equal(examCountdown('2027-04-21', '2027-04-20').milestone, 'Exam completed — well done!');
-  // HK midnight rollover: 2027-01-10T16:00:00Z is 2027-01-11 00:00:00+08:00
-  assert.equal(hkDay(Date.UTC(2027, 0, 10, 15, 59, 59) / 1000), '2027-01-10');
-  assert.equal(hkDay(Date.UTC(2027, 0, 10, 16, 0, 0) / 1000), '2027-01-11');
+  // HK 06:00 daily rollover: 2027-01-10T21:59:59Z is 2027-01-11 05:59:59+08:00 (still game day 2027-01-10)
+  assert.equal(hkDay(Date.UTC(2027, 0, 10, 21, 59, 59) / 1000), '2027-01-10');
+  assert.equal(hkDay(Date.UTC(2027, 0, 10, 22, 0, 0) / 1000), '2027-01-11');
 });
 
 test('02 Identity: 30+1 accounts, password change, nickname rules, static isolation', async () => {
@@ -464,8 +464,8 @@ test('03 Study: state machine, rewards, idempotency, extension rubric, and skill
 
 test('04-07 Shop concurrency, layout validation, visits, checkins, sims, quests, and backup/restore', async () => {
   const env = createTempEnv();
-  // 2027-01-10 23:59:00 HKT = 2027-01-10 15:59:00 UTC
-  let nowSec = Math.floor(Date.UTC(2027, 0, 10, 15, 59, 0) / 1000);
+  // 2027-01-10 05:59:00 HKT = 2027-01-09 21:59:00 UTC (1 min before 06:00 HKT reset)
+  let nowSec = Math.floor(Date.UTC(2027, 0, 9, 21, 59, 0) / 1000);
   const db = openDatabase(env.dbPath);
   const accounts = await provisionClassroom(db, { now: nowSec, studentCount: 5 });
   const app = await buildApp({ db, questionDbPath: env.qPath, now: () => nowSec, quiet: true });
@@ -479,21 +479,25 @@ test('04-07 Shop concurrency, layout validation, visits, checkins, sims, quests,
     const s2 = await loginAs(app, s2Cred.username, s2Cred.password, { newPassword: 'StudentTwoPass123!' });
     const teacher = await loginAs(app, tCred.username, tCred.password, { newPassword: 'TeacherPass2027!' });
 
-    // 20 concurrent free claims -> exactly 4 succeed
+    // 10 concurrent free claims on f02 -> exactly 1 succeeds (no repeat free claims)
     const freeResults = await Promise.all(
-      Array.from({ length: 20 }, () =>
+      Array.from({ length: 10 }, () =>
         app.inject({
           method: 'POST',
           url: '/api/v1/me/free',
           headers: s1.headers(),
-          payload: { item_id: 'f01', variant_id: 'f01_1' }
+          payload: { item_id: 'f02', variant_id: 'f02_1' }
         })
       )
     );
     const okCount = freeResults.filter((r) => r.statusCode === 201).length;
     const limitCount = freeResults.filter((r) => r.statusCode === 409).length;
-    assert.equal(okCount, 4);
-    assert.equal(limitCount, 16);
+    assert.equal(okCount, 1);
+    assert.equal(limitCount, 9);
+    const secondFree = await app.inject({ method: 'POST', url: '/api/v1/me/free', headers: s1.headers(), payload: { item_id: 'filter_set', variant_id: 'filter_set_1' } });
+    assert.equal(secondFree.statusCode, 201);
+    const thirdFree = await app.inject({ method: 'POST', url: '/api/v1/me/free', headers: s1.headers(), payload: { item_id: 'f02', variant_id: 'f02_1' } });
+    assert.equal(thirdFree.statusCode, 409);
 
     // Check-in + sim across HK midnight (23:59 -> 00:01 still cooldown!)
     const chk1 = await app.inject({ method: 'POST', url: '/api/v1/me/checkins', headers: s1.headers(), payload: {} });
@@ -538,9 +542,9 @@ test('04-07 Shop concurrency, layout validation, visits, checkins, sims, quests,
     assert.equal(goodRot.statusCode, 200);
     assert.equal(goodRot.json().revision, 1);
 
-    // Place an already-claimed 1x1 f01 prop onto bench surface layer
+    // Place an already-claimed 1x1 f02 prop onto bench surface layer
     const invBefore = await app.inject({ method: 'GET', url: '/api/v1/me/inventory', headers: { cookie: s1.cookie } });
-    const propInvId = invBefore.json().items.find((i) => i.item_id === 'f01').id;
+    const propInvId = invBefore.json().items.find((i) => i.item_id === 'f02').id;
     const surfaceSave = await app.inject({
       method: 'PUT',
       url: '/api/v1/me/lab',
@@ -550,7 +554,7 @@ test('04-07 Shop concurrency, layout validation, visits, checkins, sims, quests,
         theme_id: null,
         placements: [
           { id: benchInvId, item_id: 'bench', variant_id: 'bench_1', x: 3, z: 2, rotation: 90, w: 1, d: 2 },
-          { id: propInvId, item_id: 'f01', variant_id: 'f01_1', x: 3, z: 2, rotation: 0, w: 1, d: 1, layer: 'surface', hostId: benchInvId }
+          { id: propInvId, item_id: 'f02', variant_id: 'f02_1', x: 3, z: 2, rotation: 0, w: 1, d: 1, layer: 'surface', hostId: benchInvId }
         ]
       }
     });
@@ -581,7 +585,7 @@ test('04-07 Shop concurrency, layout validation, visits, checkins, sims, quests,
         placements: [
           { id: benchInvId, item_id: 'bench', variant_id: 'bench_1', x: 2.64, z: 2.38, rotation: 15, w: 2, d: 1 },
           { id: tapInvId, item_id: 'tap', variant_id: 'tap_1', x: 7.45, z: 1.15, rotation: 45, w: 1, d: 1 },
-          { id: propInvId, item_id: 'f01', variant_id: 'f01_1', x: 5.15, z: 2.45, rotation: 30, w: 1, d: 1 }
+          { id: propInvId, item_id: 'f02', variant_id: 'f02_1', x: 5.15, z: 2.45, rotation: 30, w: 1, d: 1 }
         ]
       }
     });
@@ -604,7 +608,7 @@ test('04-07 Shop concurrency, layout validation, visits, checkins, sims, quests,
         theme_id: null,
         placements: [
           { id: benchInvId, item_id: 'bench', variant_id: 'bench_1', x: 2.64, z: 2.38, rotation: 15, w: 2, d: 1 },
-          { id: propInvId, item_id: 'f01', variant_id: 'f01_1', x: 3.10, z: 2.40, rotation: 0, w: 1, d: 1 }
+          { id: propInvId, item_id: 'f02', variant_id: 'f02_1', x: 3.10, z: 2.40, rotation: 0, w: 1, d: 1 }
         ]
       }
     });
@@ -764,7 +768,8 @@ test('04-07 Shop concurrency, layout validation, visits, checkins, sims, quests,
       payload: { rev: 0, stage: 'visit', choice: 'B' }
     });
     assert.equal(chAns.statusCode, 200);
-    assert.equal(chAns.json().exp, 3);
+    assert.equal(chAns.json().exp, 14);
+    assert.equal(chAns.json().token, 8);
 
     const visitors = (await app.inject({ method: 'GET', url: '/api/v1/me/visitors', headers: { cookie: s1.cookie } })).json();
     assert.equal(visitors.rows.length, 1);
@@ -907,7 +912,7 @@ test('08 Edge cases: 7-day checkin wrap, 4+ main retries = 1 token, expired sim,
       })).json();
       visitExps.push(ans.exp);
     }
-    assert.deepEqual(visitExps, [3, 3, 3, 0]);
+    assert.deepEqual(visitExps, [14, 14, 14, 0]);
 
     // Accuracy quest: cannot claim before ends, eligible after ends if trial=1 accuracy >= target & >= min_n
     const freshTeacher = await loginAs(app, tCred.username, 'TeacherPass2027!');

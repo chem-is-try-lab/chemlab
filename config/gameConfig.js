@@ -9,6 +9,6 @@ export const lighting={ // sky, ground, hemi, key, key intensity, local, exposur
  dusk:['#D8ECFF','#E4C7A3',0.64,'#FFF0D6',2.15,'#FFD79E',0.98],
  night:['#D8ECFF','#E4C7A3',0.64,'#FFF0D6',2.15,'#FFD79E',0.98]
 };
-export const caps={simulation:[3,600,2,3],visit:[3,0,0,3]}; // count, cooldown sec, mol, EXP
+export const caps={simulation:[3,600,2,3],visit:[3,0,8,14]}; // count, cooldown sec, CHEM coins, EXP
 export const reward=n=>[Math.max(1,5-n),Math.max(2,6-n)]; // legacy main question reward
 export const bonus=(hit,total)=>hit*5>=total*4?2:hit*2>=total?1:0;

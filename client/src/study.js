@@ -1,13 +1,12 @@
 import { api } from './api.js';
 import { el } from './drawer.js';
-import { svgIcon } from './icons.js';
+import { chemCoinIcon, svgIcon } from './icons.js';
 import { sound } from './sound.js';
-import { matchVideoForTopic, openVideoTheater } from './videos.js';
 
 const MASCOT_CHEERS = [
   'Crisp reasoning! Keep that streak burning!',
   'Chem Lab Wizard! Watch the atoms click together!',
-  'First-try accuracy unlocks bonus mol!'
+  'First-try accuracy unlocks bonus CHEM coins!'
 ];
 
 function buildProgressBar(phase) {
@@ -25,7 +24,7 @@ function buildMascotBanner(phase, combo, customMsg = null) {
     (phase === 'concept'
       ? 'No rush! Check the core concept first, then retry the main question.'
       : phase === 'extension'
-        ? 'Bonus round! Include key DSE marking terms for +1 to +2 extra mol.'
+        ? 'Bonus round! Include key DSE marking terms for +1 to +2 extra CHEM coins.'
         : combo >= 2
           ? `${combo}× Combo Streak! You’re on fire!`
           : MASCOT_CHEERS[combo % MASCOT_CHEERS.length]);
@@ -107,12 +106,8 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
               el('strong', { text: 'All available main questions completed!' }),
               el('p', {
                 class: 'muted',
-                text: 'Check back when your teacher adds more questions, or watch studio experiment videos and challenge classmates.'
-              }),
-              el('button', {
-                class: 'btn amber',
-                onClick: () => openVideoTheater({ drawer, initialId: 'flame_test', showToast })
-              }, [svgIcon('video', 16), ' Watch Experiment Videos'])
+                text: 'Check back when your teacher adds more questions, or visit classmates to greet & trade challenges!'
+              })
             ])
           );
           return;
@@ -120,14 +115,12 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
 
         const prevLevel = state.boot?.me?.level || 1;
         const combo = state.combo || 0;
-        const videoId = matchVideoForTopic(`${cur.unit || ''} ${cur.stem || ''}`);
-
         const phaseLabel =
           cur.phase === 'main'
             ? `Main · Attempt #${cur.trial || 1}`
             : cur.phase === 'concept'
               ? 'Concept Check (solve to retry main)'
-              : 'Extension Thinking (bonus mol)';
+              : 'Extension Thinking (bonus CHEM coins)';
 
         bodyWrap.appendChild(buildProgressBar(cur.phase));
         bodyWrap.appendChild(
@@ -135,15 +128,7 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
             el('div', { class: 'row', style: 'gap:6px;' }, [
               el('span', { class: 'badge', text: cur.unit || 'DSE Chemistry' }),
               el('span', { class: 'badge amber', text: phaseLabel })
-            ]),
-            el('button', {
-              class: 'tab-btn',
-              style: 'min-height:34px;padding:4px 10px;font-size:12px;',
-              onClick: () => {
-                sound.playClick();
-                openVideoTheater({ drawer, initialId: videoId, showToast });
-              }
-            }, [svgIcon('video', 14), ' Watch Experiment Video'])
+            ])
           ])
         );
 
@@ -235,7 +220,7 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
                       showDone(body, res);
                     } else if (res.phase === 'extension') {
                       onCelebration?.('#41EECE');
-                      showToast(`First-try correct! +${res.token} mol · +${res.exp} EXP`);
+                      showToast(`First-try correct! +${res.token} CHEM coins · +${res.exp} EXP`);
                       render({ ...cur, ...res });
                     } else if (cur.phase === 'main' && !res.correct) {
                       showToast('Let’s check the underlying concept first!');
@@ -263,7 +248,7 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
           bodyWrap.appendChild(ta);
           bodyWrap.appendChild(
             el('div', { class: 'row' }, [
-              el('span', { class: 'muted', text: '≥80% = +2 mol · ≥50% = +1 mol' }),
+              el('span', { class: 'muted', text: '≥80% = +2 CHEM coins · ≥50% = +1 CHEM coin' }),
               el('button', {
                 class: 'btn primary',
                 text: 'Submit Explanation',
@@ -303,7 +288,7 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
     wrap.appendChild(
       el('div', { class: 'card' }, [
         el('strong', { text: 'Question Complete!' }),
-        el('p', { text: `Rewards earned: +${res.token || 0} mol, +${res.exp || 0} EXP` })
+        el('p', { text: `Rewards earned: +${res.token || 0} CHEM coins, +${res.exp || 0} EXP` })
       ])
     );
     wrap.appendChild(
@@ -312,11 +297,7 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
           class: 'btn primary',
           text: 'Next Question',
           onClick: triggerNextQuestion
-        }),
-        el('button', {
-          class: 'btn',
-          onClick: () => openVideoTheater({ drawer, initialId: matchVideoForTopic(`${run.unit || ''} ${run.stem || ''}`), showToast })
-        }, [svgIcon('video', 15), ' Watch Lab Video'])
+        })
       ])
     );
   };
@@ -328,7 +309,7 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
     wrap.appendChild(
       el('div', { class: 'row' }, [
         el('span', { class: 'badge', text: `Key Points Hit: ${res.percent}%` }),
-        el('span', { class: 'badge amber', text: `Extension Bonus +${res.token} mol` })
+        el('span', { class: 'badge amber', text: `Extension Bonus +${res.token} CHEM coins` })
       ])
     );
     wrap.appendChild(
@@ -432,10 +413,139 @@ export async function openVisitChallengeDrawer({
 /**
  * Daily Solo Basic Practice (strictly 5 very basic questions/day, extra EXP only).
  */
+export async function openIncomingChallengeDrawer({
+  drawer,
+  challenge,
+  refreshUser,
+  showToast,
+  onCelebration,
+  state,
+  onDone = null
+}) {
+  const title = el('span', { class: 'icon-label' }, [
+    chemCoinIcon(18),
+    `Challenge from ${challenge.sender_name}`
+  ]);
+  const opts = { fullscreen: true };
+  drawer.open('incoming_challenge', title, (body) => {
+    body.appendChild(el('p', { class: 'muted', text: 'Loading challenge question…' }));
+  }, null, opts);
+
+  let hintText = null;
+  const renderChal = (cur) => {
+    drawer.open('incoming_challenge', title, (body) => {
+      const wrap = el('div', { class: 'study-fullscreen-wrap' });
+      body.appendChild(wrap);
+      wrap.appendChild(
+        el('div', { class: 'row' }, [
+          el('span', { class: 'badge', text: cur.unit || 'Lab Challenge' }),
+          el('span', { class: 'badge amber', text: `Sent by ${cur.senderName || challenge.sender_name} · +8 CHEM coins / +14 EXP` })
+        ])
+      );
+      if (cur.phase === 'main') {
+        wrap.appendChild(el('div', { class: 'card' }, [el('strong', { text: cur.stem })]));
+        if (hintText) {
+          wrap.appendChild(
+            el('div', { class: 'card', style: 'background:#fdecd8;' }, [
+              el('strong', { text: 'Hint: ' }),
+              el('span', { text: hintText })
+            ])
+          );
+        }
+        const list = el('div', { style: 'display:flex;flex-direction:column;gap:10px;' });
+        for (const [k, t] of Object.entries(cur.choices || {})) {
+          list.appendChild(
+            el('button', {
+              class: 'btn choice-btn',
+              text: `${k}. ${t}`,
+              onClick: async () => {
+                try {
+                  const res = await api.answerChallenge(cur.id, cur.rev, k);
+                  if (!res.correct) {
+                    sound.playWrong();
+                    hintText = res.hint;
+                    showToast('Not quite — read the hint and try again!');
+                    renderChal({ ...cur, rev: res.rev, trials: res.trials });
+                    return;
+                  }
+                  sound.playCorrect(res.trials === 1 ? 2 : 1);
+                  onCelebration?.('#41EECE');
+                  state?.playerAvatar?.say(`+${res.token} CHEM coins!`);
+                  if (res.balance) await refreshUser();
+                  if (res.phase === 'extension') {
+                    showToast(`1st-try! +${res.token} CHEM coins · +${res.exp} EXP — Bonus round unlocked!`);
+                    renderChal({ ...cur, rev: res.rev, phase: 'extension', stem: res.stem, lastCoins: res.token, lastExp: res.exp });
+                  } else {
+                    await onDone?.();
+                    drawer.open('incoming_challenge', title, (doneBody) => {
+                      const dw = el('div', { class: 'study-fullscreen-wrap' });
+                      dw.appendChild(
+                        el('div', { class: 'card' }, [
+                          el('strong', { text: 'Challenge Accepted & Cleared!' }),
+                          el('p', { text: `Earned +${res.token} CHEM coins and +${res.exp} EXP!` })
+                        ])
+                      );
+                      doneBody.appendChild(dw);
+                    }, null, opts);
+                  }
+                } catch (err) {
+                  showToast(err.message);
+                }
+              }
+            })
+          );
+        }
+        wrap.appendChild(list);
+      } else if (cur.phase === 'extension') {
+        wrap.appendChild(
+          el('div', { class: 'card', style: 'background:#ecfdf5;' }, [
+            el('strong', { text: 'Bonus Explanation Round!' }),
+            el('p', { class: 'muted', text: `Earned +${cur.lastCoins || 0} CHEM coins · +${cur.lastExp || 0} EXP so far. Explain to earn up to +4 extra CHEM coins!` })
+          ])
+        );
+        wrap.appendChild(el('div', { class: 'card' }, [el('strong', { text: cur.stem })]));
+        const ta = el('textarea', { class: 'textarea', maxlength: '600', placeholder: 'Write your explanation…' });
+        wrap.appendChild(ta);
+        wrap.appendChild(
+          el('button', {
+            class: 'btn primary',
+            text: 'Submit Bonus Explanation',
+            onClick: async () => {
+              try {
+                const res = await api.submitChallengeExtension(cur.id, cur.rev, ta.value);
+                if (res.balance) await refreshUser();
+                await onDone?.();
+                onCelebration?.('#FFD464');
+                drawer.open('incoming_challenge', title, (doneBody) => {
+                  const dw = el('div', { class: 'study-fullscreen-wrap' });
+                  dw.appendChild(el('span', { class: 'badge amber', text: `Bonus +${res.token} CHEM coins · ${res.percent}% matched` }));
+                  dw.appendChild(el('div', { class: 'card' }, [el('strong', { text: 'Model Answer' }), el('p', { text: res.reference })]));
+                  doneBody.appendChild(dw);
+                }, null, opts);
+              } catch (err) {
+                showToast(err.message);
+              }
+            }
+          })
+        );
+      }
+    }, null, opts);
+  };
+
+  try {
+    const data = await api.acceptChallenge(challenge.id);
+    renderChal(data);
+  } catch (err) {
+    drawer.open('incoming_challenge', title, (body) => {
+      body.appendChild(el('p', { text: err.message }));
+    }, null, opts);
+  }
+}
+
 export async function openBasicPracticeDrawer({ drawer, state, refreshUser, showToast, onCelebration }) {
   const fsOpts = { fullscreen: true };
   const renderLoad = () => {
-    drawer.open('basic_practice', 'Daily Basic Practice (5/day)', (body) => {
+    drawer.open('basic_practice', 'Daily Practice (1/day)', (body) => {
       body.appendChild(el('div', { class: 'study-fullscreen-wrap' }, [el('p', { class: 'muted', text: 'Loading basic chemistry question…' })]));
     }, null, fsOpts);
   };
@@ -450,7 +560,7 @@ export async function openBasicPracticeDrawer({ drawer, state, refreshUser, show
         fsWrap.appendChild(
           el('div', { class: 'row' }, [
             el('span', { class: 'badge', text: cur.unit || 'Fundamentals' }),
-            el('span', { class: 'badge amber', text: `${cur.countToday || 0} / ${cur.dailyCap || 5} solved today · EXP only` })
+            el('span', { class: 'badge amber', text: `${cur.countToday || 0} / ${cur.dailyCap || 1} solved today · resets 06:00 HKT` })
           ])
         );
         fsWrap.appendChild(
@@ -499,7 +609,7 @@ export async function openBasicPracticeDrawer({ drawer, state, refreshUser, show
                         }),
                         el('p', {
                           class: 'muted',
-                          text: 'Tip: To earn mol, run 12h Bench Experiments or visit classmates & the Teacher lab to assist setups!'
+                          text: 'Tip: To earn CHEM coins, run 12h Bench Experiments, visit classmates to trade challenges, or greet them for EXP!'
                         })
                       ])
                     );
@@ -590,7 +700,7 @@ export async function openBenchAssistDrawer({
           el('span', {
             class: 'badge amber',
             text: isTeacherHost
-              ? 'Harder Question · Higher mol & EXP'
+              ? 'Harder Question · Higher CHEM coins & EXP'
               : `Attempt #${(cur.trials || 0) + 1} · Host gets +20% bonus!`
           })
         ])
@@ -630,7 +740,7 @@ export async function openBenchAssistDrawer({
                   await onAssistDone?.();
 
                   if (res.phase === 'extension') {
-                    showToast(`Direct 1st-try! +${res.mol} mol · +${res.exp} EXP — Bonus question unlocked!`);
+                    showToast(`Direct 1st-try! +${res.mol} CHEM coins · +${res.exp} EXP — Bonus question unlocked!`);
                     renderAssist({ ...cur, rev: res.rev, phase: 'extension', stem: res.stem, lastMol: res.mol, lastExp: res.exp });
                   } else {
                     drawer.open('bench_assist', title, (doneBody) => {
@@ -638,7 +748,7 @@ export async function openBenchAssistDrawer({
                         el('div', { class: 'card' }, [
                           el('strong', { text: 'Bench Assist Complete!' }),
                           el('p', {
-                            text: `Earned +${res.mol} mol and +${res.exp} EXP (Attempt #${res.trials}).`
+                            text: `Earned +${res.mol} CHEM coins and +${res.exp} EXP (Attempt #${res.trials}).`
                           }),
                           el('p', {
                             class: 'muted',
@@ -662,19 +772,19 @@ export async function openBenchAssistDrawer({
         aWrap.appendChild(
           el('div', { class: 'card', style: 'background:#ecfdf5;' }, [
             el('strong', { text: 'Direct 1st-Try Bonus Unlocked!' }),
-            el('p', { class: 'muted', text: `Already earned +${cur.lastMol || 0} mol · +${cur.lastExp || 0} EXP. Complete this thought-sequence question for extra mol!` })
+            el('p', { class: 'muted', text: `Already earned +${cur.lastMol || 0} CHEM coins · +${cur.lastExp || 0} EXP. Complete this thought-sequence question for extra CHEM coins!` })
           ])
         );
         aWrap.appendChild(el('div', { class: 'card' }, [el('strong', { text: cur.stem })]));
         const ta = el('textarea', {
           class: 'textarea',
           maxlength: '600',
-          placeholder: 'Explain the reasoning sequence clearly to earn bonus mol…'
+          placeholder: 'Explain the reasoning sequence clearly to earn bonus CHEM coins…'
         });
         aWrap.appendChild(ta);
         aWrap.appendChild(
           el('div', { class: 'row' }, [
-            el('span', { class: 'muted', text: isTeacherHost ? 'Up to +8 bonus mol' : 'Up to +4 bonus mol' }),
+            el('span', { class: 'muted', text: isTeacherHost ? 'Up to +8 bonus CHEM coins' : 'Up to +4 bonus CHEM coins' }),
             el('button', {
               class: 'btn primary',
               text: 'Submit Bonus Explanation',
@@ -690,7 +800,7 @@ export async function openBenchAssistDrawer({
                     doneBody.appendChild(
                       el('div', { class: 'row' }, [
                         el('span', { class: 'badge', text: `Key Points Hit: ${res.percent}%` }),
-                        el('span', { class: 'badge amber', text: `Bonus +${res.mol} mol` })
+                        el('span', { class: 'badge amber', text: `Bonus +${res.mol} CHEM coins` })
                       ])
                     );
                     doneBody.appendChild(

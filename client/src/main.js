@@ -1,6 +1,6 @@
 import './styles.css';
 import { api, setCsrfToken } from './api.js';
-import { svgIcon } from './icons.js';
+import { chemCoinIcon, svgIcon } from './icons.js';
 import { LabRoom } from './room.js';
 import { LabAvatar } from './avatar.js';
 import { RoomInput } from './input.js';
@@ -9,12 +9,12 @@ import { DrawerController, el } from './drawer.js';
 import {
   openBasicPracticeDrawer,
   openBenchAssistDrawer,
+  openIncomingChallengeDrawer,
   openStudyDrawer,
   openVisitChallengeDrawer
 } from './study.js';
 import { ShopPreviewStage } from './preview.js';
 import { sound } from './sound.js';
-import { openVideoTheater } from './videos.js';
 import { getPlacementObb, obbBounds, obbIntersects, pointInsideObb } from './pathing.js';
 import { STARTER_LABS, STARTER_LABS_BY_ID } from '../../config/starterLabs.js';
 import {
@@ -25,20 +25,26 @@ import {
   EXPERIMENTS,
   EXPERIMENTS_BY_ID,
   EXTRA_BENCH_TIERS,
+  FLOOR_STYLE_CHOICES,
+  FREE_CLAIM_LIMIT,
   FUTURE_APPARATUS_IDS,
   FUTURE_APPARATUS_NOTES,
+  GREET_REWARD,
   HAIR_COLOR_CHOICES,
   HAIR_STYLE_CHOICES,
   RAW_MATERIALS,
   RAW_MATERIALS_BY_ID,
   ROOM_SHAPE_OPTIONS,
   ROOM_SIZE_TIERS,
+  RUG_STYLE_CHOICES,
   SHOP_APPARATUS_IDS,
   SHOP_BENCH_TAP_IDS,
   STYLE_PACKAGE_SWITCH_PRICE,
   TAP_WASH_SPECS,
+  WALL_STYLE_CHOICES,
   getMaxBenchesForLevel,
-  getRoomDimensions
+  getRoomDimensions,
+  isWashableApparatus
 } from '../../config/gameRules.js';
 
 const appEl = document.getElementById('app');
@@ -166,29 +172,11 @@ const WALL_SLOT_CHOICES = [
   ['back_right', 'Back Wall Right'],
   ['left_front', 'Left Wall Front']
 ];
-const WALL_STYLE_CHOICES = [
-  ['cream_plaster', 'Cream Plaster', '#FAF4E7'],
-  ['mint_tile', 'Mint Ceramic', '#D9EFE4'],
-  ['vintage_brick', 'Warm Brick', '#DFB89A'],
-  ['starry_navy', 'Starry Navy', '#2F3F6B']
-];
-const FLOOR_STYLE_CHOICES = [
-  ['warm_oak', 'Warm Oak', '#D8B382'],
-  ['checkered_tile', 'Checkered Tile', '#DCEEE5'],
-  ['beige_stone', 'Beige Stone', '#E2D6BE'],
-  ['terrazzo', 'Terrazzo', '#F2E8D6']
-];
 const WALL_ART_CHOICES = [
   ['periodic_classic', 'Periodic Table'],
   ['neon_molecules', 'Neon Molecules'],
   ['botanical_lab', 'Green Chem'],
   ['dse_formulas', 'DSE Formulas']
-];
-const RUG_STYLE_CHOICES = [
-  ['sage_oval', 'Mint Rug'],
-  ['peach_woven', 'Peach Rug'],
-  ['sky_cloud', 'Cloud Rug'],
-  ['none', 'No Rug']
 ];
 const DECOR_ITEM_SET = new Set(DECOR_ITEM_IDS);
 const ROOM_PRESETS = [
@@ -532,6 +520,8 @@ function updateHud() {
         ? 'DSE Chemistry · Complete'
         : `DSE Chemistry · ${state.boot.days}d left`;
 
+  const pendingChallenges = state.labState?.pendingChallengesCount || 0;
+  const topStack = el('div', { class: 'hud-top-stack' });
   const topBar = el('div', { class: 'hud-top' }, [
     el('div', { class: 'hud-pill' }, [
       el('strong', { text: dayText }),
@@ -542,7 +532,7 @@ function updateHud() {
             el('span', { class: 'exp-mini-fill', style: `width:${expPct}%` })
           ])
         ]),
-        el('span', { class: 'badge amber' }, [svgIcon('coin', 14), `${me.tokens} mol`]),
+        el('span', { class: 'badge amber chem-coin-inline', title: 'CHEM coins' }, [chemCoinIcon(16), `${me.tokens} CHEM coins`]),
         el('button', {
           class: 'badge hud-pill-btn',
           title: 'View who visited your lab and assisted your setups',
@@ -551,6 +541,16 @@ function updateHud() {
             openVisitsDrawer('log');
           }
         }, [svgIcon('users', 13), ` ${vs.totalVisits}v · ${vs.totalAssists}a`]),
+        pendingChallenges > 0
+          ? el('button', {
+              class: 'badge amber hud-pill-btn',
+              title: 'Accept incoming classmate challenges!',
+              onClick: () => {
+                sound.playClick();
+                openVisitsDrawer('challenges');
+              }
+            }, [svgIcon('award', 13), ` ${pendingChallenges} Challenge${pendingChallenges > 1 ? 's' : ''}`])
+          : null,
         activeExps.length > 0
           ? el('button', {
               class: `badge hud-pill-btn ${readyCount > 0 ? 'amber' : ''}`,
@@ -575,24 +575,6 @@ function updateHud() {
       ])
     ]),
     el('div', { class: 'hud-actions' }, [
-      el('button', {
-        class: 'icon-btn',
-        title: 'Experiment Video Theater',
-        onClick: () => {
-          sound.playClick();
-          openVideoTheater({ drawer, initialId: 'flame_test', showToast });
-        }
-      }, [svgIcon('video', 15), ' Videos']),
-      el('button', {
-        class: `icon-btn ${state.showAll ? 'active' : ''}`,
-        title: 'Toggle furniture occlusion fade',
-        onClick: () => {
-          sound.playClick();
-          state.showAll = !state.showAll;
-          state.room?.setShowAll(state.showAll);
-          updateHud();
-        }
-      }, state.showAll ? [svgIcon('eye', 15), ' Show All'] : [svgIcon('eye', 15), ' X-Ray']),
       el('button', {
         class: `icon-btn ${state.qualityMode === 'high' ? 'active' : ''}`,
         title: `Graphics quality (${state.qualityPref} → ${state.qualityMode})`,
@@ -645,15 +627,15 @@ function updateHud() {
       }, [svgIcon('settings', 16)])
     ])
   ]);
-  hudRoot.appendChild(topBar);
+  topStack.appendChild(topBar);
 
-  // Contextual top-of-screen "Next Step" hint strip (own lab, unobstructed play mode)
+  // Contextual top-of-screen "Next Step" hint strip stacked cleanly below .hud-top (never overlaps)
   if (!state.visiting && !state.editMode && !drawer.currentName && loginRoot.children.length === 0) {
     const hints = computeNextStepHints();
     if (hints.length > 0) {
       const idx = Math.abs(state.hintIndex || 0) % hints.length;
       const cur = hints[idx];
-      hudRoot.appendChild(
+      topStack.appendChild(
         el('div', { class: 'hint-strip', role: 'status' }, [
           el('span', { class: 'hint-strip-tag', text: 'Hint' }),
           el('button', {
@@ -678,15 +660,72 @@ function updateHud() {
       );
     }
   }
+  hudRoot.appendChild(topStack);
 
   if (state.visiting) {
     const v = state.visiting;
+    const isTeacher = v.host.role === 'teacher';
+    const greetExp = isTeacher ? GREET_REWARD.teacherExp : GREET_REWARD.classmateExp;
     hudRoot.appendChild(
-      el('div', { class: 'visit-banner' }, [
+      el('div', { class: 'visit-banner visit-hud-bar' }, [
         el('span', {
-          text: (v.lab?.experiments || []).length > 0
-            ? `Visiting: ${v.host.display_name} · ${(v.lab.experiments || []).length} active bench setup — click bench to Assist!`
-            : `Visiting: ${v.host.display_name} (tap avatar to challenge)`
+          style: 'font-weight:700;',
+          text: `Visiting ${v.host.display_name}`
+        }),
+        el('button', {
+          class: `btn ${v.greetedToday ? '' : 'primary'}`,
+          style: 'min-height:34px;padding:4px 10px',
+          disabled: Boolean(v.greetedToday),
+          onClick: async () => {
+            try {
+              const res = await api.greetHost(v.visitId);
+              v.greetedToday = true;
+              sound.playWave();
+              state.playerAvatar?.triggerWave();
+              state.hostAvatar?.triggerWave();
+              state.hostAvatar?.say(`Nice to see you!`, 3200);
+              triggerCelebration('#38BDF8');
+              showToast(`Greeted ${res.hostName}! +${res.exp} EXP`);
+              await refreshUserData();
+              updateHud();
+            } catch (err) {
+              showToast(err.message);
+            }
+          }
+        }, [svgIcon('wave', 15), v.greetedToday ? ' Greeted' : ` Greet (+${greetExp} EXP)`]),
+        el('button', {
+          class: 'btn amber',
+          style: 'min-height:34px;padding:4px 10px',
+          text: 'Challenge Lab (+8)',
+          onClick: () => {
+            openVisitChallengeDrawer({
+              drawer,
+              visitId: v.visitId,
+              hostName: v.host.display_name,
+              refreshUser: refreshUserData,
+              showToast,
+              onCelebration: triggerCelebration,
+              state
+            });
+          }
+        }),
+        el('button', {
+          class: `btn ${v.challengedOwnerToday ? '' : ''}`,
+          style: 'min-height:34px;padding:4px 10px',
+          disabled: Boolean(v.challengedOwnerToday),
+          text: v.challengedOwnerToday ? 'Challenge Sent' : `Send Challenge`,
+          onClick: async () => {
+            try {
+              const res = await api.challengeOwner(v.visitId);
+              v.challengedOwnerToday = true;
+              sound.playPop();
+              state.hostAvatar?.say('Challenge accepted! I will try it soon!', 3200);
+              showToast(`Sent a ${res.unit} challenge to ${res.recipientName}!`);
+              updateHud();
+            } catch (err) {
+              showToast(err.message);
+            }
+          }
         }),
         el('button', {
           class: `btn ${v.liked ? 'amber' : ''}`,
@@ -699,7 +738,7 @@ function updateHud() {
                 sound.playHeart();
                 state.room?.spawnCelebrationBurst(state.hostAvatar?.group.position, '#F472B6');
                 state.hostAvatar?.triggerWave();
-                state.hostAvatar?.say('Thanks for the like! Cozy lab vibes!', 3200);
+                state.hostAvatar?.say('Thanks for the like!', 3200);
               } else {
                 sound.playClick();
               }
@@ -735,7 +774,7 @@ function updateHud() {
         }),
         el('button', {
           class: 'btn',
-          text: `Rotate ${state.placeRotation}°`,
+          text: `Rotate`,
           onClick: () => {
             state.placeRotation = (state.placeRotation + 15) % 360;
             if (state.selectedPlacedId) {
@@ -758,11 +797,12 @@ function updateHud() {
         }),
         el('span', {
           class: `auto-save-pill ${state.autoSaving ? 'saving' : ''}`,
-          text: state.autoSaving ? 'Saving…' : 'Auto-saved'
+          text: state.autoSaving ? 'Saving…' : 'Tap floor to move'
         }),
         el('button', {
-          class: 'btn primary',
-          text: 'Done',
+          class: 'icon-btn',
+          title: 'Close Decor',
+          'aria-label': 'Close Decor',
           onClick: async () => {
             await state.autoSaveQueue;
             state.editMode = false;
@@ -774,7 +814,7 @@ function updateHud() {
             updateHud();
             await refreshScene();
           }
-        })
+        }, [svgIcon('x', 16)])
       ])
     );
   }
@@ -791,7 +831,7 @@ function updateHud() {
           showToast,
           onCelebration: triggerCelebration
         })
-    }, [svgIcon('flask', 16), ` Practice (${basicDone}/5)`]),
+    }, [svgIcon('flask', 16), ` Practice (${basicDone}/1)`]),
     el('button', {
       class: `nav-btn ${drawer.currentName === 'shop' ? 'active' : ''}`,
       onClick: () => openShopDrawer('free')
@@ -971,19 +1011,27 @@ function computeNextStepHints() {
   const ls = state.labState;
   if (!me) return hints;
 
+  const pendingChal = ls?.pendingChallengesCount || 0;
+  if (pendingChal > 0) {
+    hints.push({
+      icon: 'award',
+      text: `Accept ${pendingChal} incoming challenge${pendingChal > 1 ? 's' : ''} for CHEM coins & EXP!`,
+      action: () => openVisitsDrawer('challenges')
+    });
+  }
   const activeExps = ls?.experiments || [];
   const readyExp = activeExps.find((e) => e.isReady);
   if (readyExp) {
     hints.push({
       icon: 'sparkles',
-      text: `Collect ${readyExp.name} (+${readyExp.projected_mol} mol)!`,
+      text: `Collect ${readyExp.name} (+${readyExp.projected_mol} CHEM coins)!`,
       action: () => openBenchExperimentDrawer(readyExp.bench_inv_id)
     });
   }
   if (!me.checkedInToday) {
     hints.push({
       icon: 'gift',
-      text: 'Open your Daily Check-In Gift Box for free mol & reagents',
+      text: 'Open your Daily Check-In Gift Box for free CHEM coins & reagents',
       action: () => openQuestsDrawer('quests')
     });
   }
@@ -1005,15 +1053,15 @@ function computeNextStepHints() {
   if (idleBench) {
     hints.push({
       icon: 'beaker',
-      text: 'Set up a 12h experiment on your clear bench to earn mol',
+      text: 'Set up a 12h experiment on your clear bench to earn CHEM coins',
       action: () => openBenchExperimentDrawer(idleBench.id)
     });
   }
   const basicDone = ls?.basicPractice?.countToday ?? me.basicCountToday ?? 0;
-  if (basicDone < 5) {
+  if (basicDone < 1) {
     hints.push({
       icon: 'flask',
-      text: `Do the daily basic quiz (${basicDone}/5) for extra EXP`,
+      text: `Do today's daily question (${basicDone}/1) for extra EXP`,
       action: () =>
         openBasicPracticeDrawer({
           drawer,
@@ -1029,14 +1077,14 @@ function computeNextStepHints() {
   if (cmDone < 3) {
     hints.push({
       icon: 'users',
-      text: `Visit classmates (${cmDone}/3) & assist bench setups for mol`,
+      text: `Visit classmates (${cmDone}/3) — greet for EXP & trade challenges`,
       action: () => openVisitsDrawer('peers')
     });
   }
   if (!(vq?.teacherVisitedToday ?? me.teacherVisitedToday)) {
     hints.push({
       icon: 'grad',
-      text: 'Visit Chem Teacher’s lab for a harder challenge (higher mol)',
+      text: 'Visit Chem Teacher’s lab to greet (+15 EXP) & challenge',
       action: () => openVisitsDrawer('peers')
     });
   }
@@ -1049,7 +1097,7 @@ function computeNextStepHints() {
   } else if (me.tokens >= 8) {
     hints.push({
       icon: 'shop',
-      text: `Spend ${me.tokens} mol on new apparatus or stylized lab decor`,
+      text: `Spend ${me.tokens} CHEM coins on apparatus or stylized lab decor`,
       action: () => openShopDrawer(me.tokens >= 24 ? 'decor' : 'furniture')
     });
   }
@@ -1114,19 +1162,19 @@ function renderWardrobeEditor({ body, render, onStageReady }) {
     ))
   );
 
-  body.appendChild(el('strong', { text: 'Hair Color (8)' }));
+  body.appendChild(el('strong', { text: `Hair Color (${HAIR_COLOR_CHOICES.length})` }));
   body.appendChild(
-    el('div', { class: 'style-chip-grid' }, HAIR_COLOR_CHOICES.map(([id, label, hex]) =>
+    el('div', { class: 'color-dot-grid' }, HAIR_COLOR_CHOICES.map(([id, label, hex]) =>
       el('button', {
-        class: `style-chip ${curColor === id ? 'active' : ''}`,
+        class: `color-dot-btn ${curColor === id ? 'active' : ''}`,
+        style: `background:${hex};`,
+        title: label,
+        'aria-label': label,
         onClick: async () => {
           draftAvatar.hairColor = id;
-          await saveDraftAvatar(`Hair color: ${label}`);
+          await saveDraftAvatar('Updated hair color');
         }
-      }, [
-        el('span', { class: 'style-swatch-dot', style: `background:${hex};` }),
-        el('span', { text: label })
-      ])
+      })
     ))
   );
 
@@ -1146,22 +1194,19 @@ function renderWardrobeEditor({ body, render, onStageReady }) {
     ))
   );
 
-  body.appendChild(el('strong', { text: 'Lab Coat & Outfit Palette (8)' }));
+  body.appendChild(el('strong', { text: `Outfit Palette (${COAT_COLOR_CHOICES.length})` }));
   body.appendChild(
-    el('div', { class: 'style-chip-grid' }, COAT_COLOR_CHOICES.map((pal) =>
+    el('div', { class: 'color-dot-grid' }, COAT_COLOR_CHOICES.map((pal) =>
       el('button', {
-        class: `style-chip ${curCoatColor === pal.id ? 'active' : ''}`,
+        class: `color-dot-btn ${curCoatColor === pal.id ? 'active' : ''}`,
+        style: `background:linear-gradient(135deg, ${pal.coat} 50%, ${pal.sweater} 50%);`,
+        title: pal.name,
+        'aria-label': pal.name,
         onClick: async () => {
           draftAvatar.coatColor = pal.id;
-          await saveDraftAvatar(`Outfit Palette: ${pal.name}`);
+          await saveDraftAvatar('Updated outfit palette');
         }
-      }, [
-        el('span', {
-          class: 'coat-palette-dot',
-          style: `background:linear-gradient(135deg, ${pal.coat} 50%, ${pal.sweater} 50%);`
-        }),
-        el('span', { text: pal.name })
-      ])
+      })
     ))
   );
 }
@@ -1266,7 +1311,7 @@ function openShopDrawer(initialTab = 'apparatus') {
       await refreshUserData();
       await refreshScene({ respawn: true });
       render();
-      showToast(res.price > 0 ? `Applied ${label} (-${res.price} mol)!` : `Switched to ${label}!`);
+      showToast(res.price > 0 ? `Applied ${label} (-${res.price} CHEM coins)!` : `Switched to ${label}!`);
     } catch (err) {
       showToast(err.message);
     }
@@ -1296,7 +1341,7 @@ function openShopDrawer(initialTab = 'apparatus') {
 
     drawer.open(
       'shop',
-      el('span', { class: 'icon-label' }, [svgIcon('shop', 18), `Lab Shop · ${me.tokens} mol · Free ${me.free_items_claimed}/4`]),
+      el('span', { class: 'icon-label' }, [chemCoinIcon(18), `Lab Shop · ${me.tokens} CHEM coins · Free ${me.free_items_claimed}/${FREE_CLAIM_LIMIT}`]),
       (body) => {
         // Primary 3-Pillar Tabs
         body.appendChild(
@@ -1379,7 +1424,7 @@ function openShopDrawer(initialTab = 'apparatus') {
                   el('button', {
                     class: 'btn amber',
                     disabled: locked || me.tokens < mat.price,
-                    text: locked ? `Lv.${mat.min_level}` : `Buy ×1 (${mat.price} mol)`,
+                    text: locked ? `Lv.${mat.min_level}` : `Buy ×1 (${mat.price} CHEM)`,
                     onClick: async (e) => {
                       e.stopPropagation();
                       try {
@@ -1395,7 +1440,7 @@ function openShopDrawer(initialTab = 'apparatus') {
                   el('button', {
                     class: 'btn',
                     disabled: locked || me.tokens < mat.price * 5,
-                    text: `×5 (${mat.price * 5} mol)`,
+                    text: `×5 (${mat.price * 5} CHEM)`,
                     onClick: async (e) => {
                       e.stopPropagation();
                       try {
@@ -1434,8 +1479,8 @@ function openShopDrawer(initialTab = 'apparatus') {
             el('p', {
               class: 'muted',
               text: alreadyChosen
-                ? `Your initial full-package architecture is active. Switching to another full architectural package costs ${STYLE_PACKAGE_SWITCH_PRICE} mol.`
-                : 'Pick your first full-package lab architecture for FREE! Subsequent full-package switches cost 5 mol.'
+                ? `Your initial full-package architecture is active. Switching to another full architectural package costs ${STYLE_PACKAGE_SWITCH_PRICE} CHEM coins.`
+                : 'Pick your first full-package lab architecture for FREE! Subsequent full-package switches cost 5 CHEM coins.'
             })
           );
           const grid = el('div', { class: 'starter-style-grid' });
@@ -1457,7 +1502,7 @@ function openShopDrawer(initialTab = 'apparatus') {
                   text: isCur
                     ? 'Active Style'
                     : alreadyChosen
-                      ? `Switch (${STYLE_PACKAGE_SWITCH_PRICE} mol)`
+                      ? `Switch (${STYLE_PACKAGE_SWITCH_PRICE} CHEM)`
                       : 'Choose Free',
                   onClick: () => performRoomUpgrade('style_package', st.id, st.name)
                 })
@@ -1497,7 +1542,7 @@ function openShopDrawer(initialTab = 'apparatus') {
                       ? 'Apply Size (Free)'
                       : locked
                         ? `Needs Lv.${tier.min_level}`
-                        : `Expand (${tier.price} mol)`,
+                        : `Expand (${tier.price} CHEM)`,
                   onClick: () => performRoomUpgrade('room_size', tier.id, tier.name)
                 })
               ])
@@ -1536,7 +1581,7 @@ function openShopDrawer(initialTab = 'apparatus') {
                       ? 'Apply Shape (Free)'
                       : locked
                         ? `Needs Lv.${opt.min_level}`
-                        : `Unlock (${opt.price} mol)`,
+                        : `Unlock (${opt.price} CHEM)`,
                   onClick: () => performRoomUpgrade('room_shape', opt.id, opt.name)
                 })
               ])
@@ -1554,28 +1599,28 @@ function openShopDrawer(initialTab = 'apparatus') {
             wallArt: 'periodic_classic',
             rugStyle: 'sage_oval'
           };
-          body.appendChild(el('strong', { text: 'Walls (Instant · Free)' }));
+          body.appendChild(el('strong', { text: `Walls (${WALL_STYLE_CHOICES.length})` }));
           body.appendChild(
-            el('div', { class: 'style-chip-grid' }, WALL_STYLE_CHOICES.map(([id, label, hex]) =>
+            el('div', { class: 'color-dot-grid' }, WALL_STYLE_CHOICES.map(([id, label, hex]) =>
               el('button', {
-                class: `style-chip ${curShell.wallStyle === id ? 'active' : ''}`,
-                onClick: () => saveShellChangeInstant({ ...curShell, wallStyle: id }, `Wall: ${label}`)
-              }, [
-                el('span', { class: 'style-swatch-dot', style: `background:${hex};` }),
-                el('span', { text: label })
-              ])
+                class: `color-dot-btn ${curShell.wallStyle === id ? 'active' : ''}`,
+                style: `background:${hex};`,
+                title: label,
+                'aria-label': label,
+                onClick: () => saveShellChangeInstant({ ...curShell, wallStyle: id }, 'Updated wall finish')
+              })
             ))
           );
-          body.appendChild(el('strong', { text: 'Flooring (Instant · Free)' }));
+          body.appendChild(el('strong', { text: `Flooring (${FLOOR_STYLE_CHOICES.length})` }));
           body.appendChild(
-            el('div', { class: 'style-chip-grid' }, FLOOR_STYLE_CHOICES.map(([id, label, hex]) =>
+            el('div', { class: 'color-dot-grid' }, FLOOR_STYLE_CHOICES.map(([id, label, hex]) =>
               el('button', {
-                class: `style-chip ${curShell.floorStyle === id ? 'active' : ''}`,
-                onClick: () => saveShellChangeInstant({ ...curShell, floorStyle: id }, `Floor: ${label}`)
-              }, [
-                el('span', { class: 'style-swatch-dot', style: `background:${hex};` }),
-                el('span', { text: label })
-              ])
+                class: `color-dot-btn ${curShell.floorStyle === id ? 'active' : ''}`,
+                style: `background:${hex};`,
+                title: label,
+                'aria-label': label,
+                onClick: () => saveShellChangeInstant({ ...curShell, floorStyle: id }, 'Updated floor finish')
+              })
             ))
           );
           body.appendChild(el('strong', { text: 'Wall Poster' }));
@@ -1588,13 +1633,17 @@ function openShopDrawer(initialTab = 'apparatus') {
               })
             ))
           );
-          body.appendChild(el('strong', { text: 'Area Rug' }));
+          body.appendChild(el('strong', { text: `Area Rug (${RUG_STYLE_CHOICES.length})` }));
           body.appendChild(
-            el('div', { class: 'style-chip-grid' }, RUG_STYLE_CHOICES.map(([id, label]) =>
+            el('div', { class: 'color-dot-grid' }, RUG_STYLE_CHOICES.map(([id, label, hex]) =>
               el('button', {
-                class: `style-chip ${curShell.rugStyle === id ? 'active' : ''}`,
-                text: label,
-                onClick: () => saveShellChangeInstant({ ...curShell, rugStyle: id }, `Rug: ${label}`)
+                class: `color-dot-btn ${curShell.rugStyle === id ? 'active' : ''}`,
+                style: id === 'none'
+                  ? 'background:repeating-linear-gradient(45deg,#eee,#eee 5px,#ccc 5px,#ccc 10px);'
+                  : `background:${hex};`,
+                title: label,
+                'aria-label': label,
+                onClick: () => saveShellChangeInstant({ ...curShell, rugStyle: id }, id === 'none' ? 'Removed rug' : 'Updated rug')
               })
             ))
           );
@@ -1612,7 +1661,7 @@ function openShopDrawer(initialTab = 'apparatus') {
             el('div', { class: 'shop-preview-box' }, [
               previewCanvas,
               el('div', { class: 'shop-preview-meta' }, [
-                el('strong', { text: `${previewItem.name} — ${previewVar?.name || ''}` }),
+                el('strong', { text: previewItem.name }),
                 el('span', {
                   class: 'badge',
                   text: futureNote
@@ -1621,7 +1670,9 @@ function openShopDrawer(initialTab = 'apparatus') {
                       ? `Used in: ${expsUsing.slice(0, 3).join(', ')}${expsUsing.length > 3 ? ` +${expsUsing.length - 3}` : ''}`
                       : previewItem.kind === 'wear'
                         ? `Slot: ${previewItem.slot}`
-                        : `${previewItem.footprint[0]}×${previewItem.footprint[1]} · Tier ${previewItem.heightTier}`
+                        : isWashableApparatus(previewItem.item_id) || !SHOP_APPARATUS_SET.has(previewItem.item_id)
+                          ? 'Drag to rotate'
+                          : 'No washing required'
                 })
               ])
             ])
@@ -1649,7 +1700,7 @@ function openShopDrawer(initialTab = 'apparatus') {
                     ? 'Transforms room walls, flooring, trim, and warm studio atmosphere in one click.'
                     : 'Single-use chemistry boost card usable during main practice questions.'
                 }),
-                el('span', { class: 'badge amber', style: 'align-self:flex-start;', text: `Lv.${previewItem.min_level} · ${previewItem.price} mol` })
+                el('span', { class: 'badge amber', style: 'align-self:flex-start;', text: `Lv.${previewItem.min_level} · ${previewItem.price} CHEM coins` })
               ])
             ])
           );
@@ -1673,8 +1724,9 @@ function openShopDrawer(initialTab = 'apparatus') {
             benchMaxed ||
             (item.kind === 'wear' && state.inventory.some((x) => x.item_id === item.item_id && x.variant_id === curVar.variant_id)) ||
             (item.kind === 'theme' && state.inventory.some((x) => x.item_id === item.item_id));
-          const cantAfford = !item.is_free && me.tokens < effectivePrice;
-          const freeExhausted = item.is_free && me.free_items_claimed >= 4;
+          const alreadyClaimedFreeItem = item.is_free && state.inventory.some((x) => x.item_id === item.item_id && x.source === 'free');
+          const canClaimFree = item.is_free && !alreadyClaimedFreeItem && me.free_items_claimed < FREE_CLAIM_LIMIT;
+          const cantAfford = !canClaimFree && me.tokens < effectivePrice;
 
           const swatchRow = el('div', { class: 'swatches' });
           if (item.variants.length > 1) {
@@ -1703,14 +1755,18 @@ function openShopDrawer(initialTab = 'apparatus') {
           const sizeText = tapPerk
             ? `Wash ${tapPerk.hours}h · ${tapPerk.slots} slots`
             : isExtraBench
-              ? `Benches ${1 + ownedExtraCount}/${getMaxBenchesForLevel(me.level)} (max 5)`
+              ? `Benches ${1 + ownedExtraCount}/${getMaxBenchesForLevel(me.level)}`
               : isFutureApp
                 ? 'Future Experiment Prep'
                 : expsUsing.length > 0 && subTab === 'exp_apparatus'
-                  ? `${expsUsing.length} exp${expsUsing.length > 1 ? 's' : ''} · ${curVar?.name || ''}`
-                  : item.kind === 'furniture'
-                    ? `${item.footprint[0]}×${item.footprint[1]} · ${item.heightTier}`
-                    : item.slot || (item.kind === 'theme' ? 'Theme' : 'Skill');
+                  ? `${expsUsing.length} exp${expsUsing.length > 1 ? 's' : ''}${isWashableApparatus(item.item_id) ? ' · Washable' : ' · No wash'}`
+                  : item.kind === 'wear'
+                    ? item.slot
+                    : item.kind === 'theme'
+                      ? 'Theme'
+                      : item.kind === 'skill'
+                        ? 'Skill Card'
+                        : '';
 
           const ownedTapInv =
             isTapItem(item.item_id) && item.item_id !== 'tap'
@@ -1801,28 +1857,26 @@ function openShopDrawer(initialTab = 'apparatus') {
                       }
                     })
                   : el('button', {
-                      class: `btn ${item.is_free ? 'primary' : 'amber'}`,
-                      disabled: locked || alreadyOwnedSingle || cantAfford || freeExhausted,
+                      class: `btn ${canClaimFree ? 'primary' : 'amber'}`,
+                      disabled: locked || alreadyOwnedSingle || cantAfford,
                       text: benchMaxed
                         ? 'Max 5/5 Benches'
                         : locked
                           ? `Needs Lv.${effectiveMinLevel}`
                           : alreadyOwnedSingle
                             ? 'Owned'
-                            : item.is_free
-                              ? freeExhausted
-                                ? 'Limit 4/4'
-                                : 'Claim Free'
-                              : `Buy (${effectivePrice} mol)`,
+                            : canClaimFree
+                              ? 'Claim Free'
+                              : `Buy (${effectivePrice} CHEM)`,
                       onClick: async (e) => {
                         e.stopPropagation();
                         try {
-                          if (item.is_free) {
+                          if (canClaimFree) {
                             await api.claimFree(item.item_id, curVar.variant_id);
-                            showToast(`Claimed ${item.name}`);
+                            showToast(`Claimed free ${item.name}`);
                           } else {
                             const bought = await api.purchase(item.item_id, curVar.variant_id);
-                            showToast(`Purchased ${item.name} (${curVar.name})`);
+                            showToast(`Purchased ${item.name}`);
                             await refreshUserData();
                             if (isTapItem(item.item_id) && item.item_id !== 'tap' && bought?.id) {
                               await equipTapDesign({ id: bought.id, item_id: item.item_id, variant_id: curVar.variant_id });
@@ -2075,7 +2129,7 @@ function openStarterStyleModal({ firstTime = false, onApplied = null } = {}) {
       onApplied?.();
       showToast(
         res.price > 0
-          ? `Switched to ${styleObj.name} (-${res.price} mol)!`
+          ? `Switched to ${styleObj.name} (-${res.price} CHEM coins)!`
           : `Welcome to your ${styleObj.name}!`
       );
     } catch (err) {
@@ -2121,7 +2175,7 @@ function openStarterStyleModal({ firstTime = false, onApplied = null } = {}) {
                   ? (isSelected ? 'Enter This Lab (Free)' : 'Select Style (Free)')
                   : curId === st.id && alreadyChosen
                     ? 'Active Style'
-                    : `Switch Style (${STYLE_PACKAGE_SWITCH_PRICE} mol)`,
+                    : `Switch Style (${STYLE_PACKAGE_SWITCH_PRICE} CHEM)`,
                 disabled: curId === st.id && alreadyChosen,
                 onClick: (e) => {
                   e.stopPropagation();
@@ -2263,7 +2317,6 @@ function openLayoutDrawer(initialTab = 'place') {
                   })
                 ]),
                 el('strong', { text: item.name }),
-                el('span', { class: 'muted', text: `${v?.name || ''} · ${item.footprint[0]}×${item.footprint[1]} ${item.heightTier}` }),
                 ...actionRow
               ])
             );
@@ -2280,8 +2333,8 @@ function openLayoutDrawer(initialTab = 'place') {
             el('div', { class: 'shop-preview-box' }, [
               pvCanvas,
               el('div', { class: 'shop-preview-meta' }, [
-                el('strong', { text: `${pvItem.name} — ${pvVar?.name || ''}` }),
-                el('span', { class: 'badge', text: `Live 3D Preview · Drag to rotate` })
+                el('strong', { text: pvItem.name }),
+                el('span', { class: 'badge', text: 'Drag to rotate' })
               ])
             ])
           );
@@ -2294,12 +2347,7 @@ function openLayoutDrawer(initialTab = 'place') {
         const grid = el('div', { class: 'grid-cards' });
         for (const p of state.editDraft.placements) {
           const item = state.catalogById.get(p.item_id);
-          const locText =
-            p.layer === 'wall'
-              ? `Wall (${p.wallSlot})`
-              : p.layer === 'surface'
-                ? `Tabletop · Host #${p.hostId}`
-                : `Pos (${p.x.toFixed(1)}, ${p.z.toFixed(1)}) · ${p.w}×${p.d} · ${p.rotation}°`;
+          const locText = p.layer === 'wall' ? 'Wall-mounted' : p.layer === 'surface' ? 'Tabletop' : '';
           grid.appendChild(
             el('div', {
               class: `card ${pvP?.id === p.id ? 'selected' : ''}`,
@@ -2392,29 +2440,29 @@ function openLayoutDrawer(initialTab = 'place') {
           ))
         );
 
-        body.appendChild(el('strong', { text: 'Walls' }));
+        body.appendChild(el('strong', { text: `Walls (${WALL_STYLE_CHOICES.length})` }));
         body.appendChild(
-          el('div', { class: 'style-chip-grid' }, WALL_STYLE_CHOICES.map(([id, label, hex]) =>
+          el('div', { class: 'color-dot-grid' }, WALL_STYLE_CHOICES.map(([id, label, hex]) =>
             el('button', {
-              class: `style-chip ${curShell.wallStyle === id ? 'active' : ''}`,
+              class: `color-dot-btn ${curShell.wallStyle === id ? 'active' : ''}`,
+              style: `background:${hex};`,
+              title: label,
+              'aria-label': label,
               onClick: () => setShellField('wallStyle', id)
-            }, [
-              el('span', { class: 'style-swatch-dot', style: `background:${hex};` }),
-              el('span', { text: label })
-            ])
+            })
           ))
         );
 
-        body.appendChild(el('strong', { text: 'Flooring' }));
+        body.appendChild(el('strong', { text: `Flooring (${FLOOR_STYLE_CHOICES.length})` }));
         body.appendChild(
-          el('div', { class: 'style-chip-grid' }, FLOOR_STYLE_CHOICES.map(([id, label, hex]) =>
+          el('div', { class: 'color-dot-grid' }, FLOOR_STYLE_CHOICES.map(([id, label, hex]) =>
             el('button', {
-              class: `style-chip ${curShell.floorStyle === id ? 'active' : ''}`,
+              class: `color-dot-btn ${curShell.floorStyle === id ? 'active' : ''}`,
+              style: `background:${hex};`,
+              title: label,
+              'aria-label': label,
               onClick: () => setShellField('floorStyle', id)
-            }, [
-              el('span', { class: 'style-swatch-dot', style: `background:${hex};` }),
-              el('span', { text: label })
-            ])
+            })
           ))
         );
 
@@ -2429,12 +2477,16 @@ function openLayoutDrawer(initialTab = 'place') {
           ))
         );
 
-        body.appendChild(el('strong', { text: 'Area Rug' }));
+        body.appendChild(el('strong', { text: `Area Rug (${RUG_STYLE_CHOICES.length})` }));
         body.appendChild(
-          el('div', { class: 'style-chip-grid' }, RUG_STYLE_CHOICES.map(([id, label]) =>
+          el('div', { class: 'color-dot-grid' }, RUG_STYLE_CHOICES.map(([id, label, hex]) =>
             el('button', {
-              class: `style-chip ${curShell.rugStyle === id ? 'active' : ''}`,
-              text: label,
+              class: `color-dot-btn ${curShell.rugStyle === id ? 'active' : ''}`,
+              style: id === 'none'
+                ? 'background:repeating-linear-gradient(45deg,#eee,#eee 5px,#ccc 5px,#ccc 10px);'
+                : `background:${hex};`,
+              title: label,
+              'aria-label': label,
               onClick: () => setShellField('rugStyle', id)
             })
           ))
@@ -2521,19 +2573,19 @@ function openLayoutDrawer(initialTab = 'place') {
           ))
         );
 
-        body.appendChild(el('strong', { text: 'Hair Color (8)' }));
+        body.appendChild(el('strong', { text: `Hair Color (${HAIR_COLOR_CHOICES.length})` }));
         body.appendChild(
-          el('div', { class: 'style-chip-grid' }, HAIR_COLOR_CHOICES.map(([id, label, hex]) =>
+          el('div', { class: 'color-dot-grid' }, HAIR_COLOR_CHOICES.map(([id, label, hex]) =>
             el('button', {
-              class: `style-chip ${curColor === id ? 'active' : ''}`,
+              class: `color-dot-btn ${curColor === id ? 'active' : ''}`,
+              style: `background:${hex};`,
+              title: label,
+              'aria-label': label,
               onClick: async () => {
                 draftAvatar.hairColor = id;
-                await saveDraftAvatar(`Hair color: ${label}`);
+                await saveDraftAvatar('Updated hair color');
               }
-            }, [
-              el('span', { class: 'style-swatch-dot', style: `background:${hex};` }),
-              el('span', { text: label })
-            ])
+            })
           ))
         );
 
@@ -2557,22 +2609,19 @@ function openLayoutDrawer(initialTab = 'place') {
           ))
         );
 
-        body.appendChild(el('strong', { text: 'Lab Coat & Outfit Palette (8)' }));
+        body.appendChild(el('strong', { text: `Outfit Palette (${COAT_COLOR_CHOICES.length})` }));
         body.appendChild(
-          el('div', { class: 'style-chip-grid' }, COAT_COLOR_CHOICES.map((pal) =>
+          el('div', { class: 'color-dot-grid' }, COAT_COLOR_CHOICES.map((pal) =>
             el('button', {
-              class: `style-chip ${curCoatColor === pal.id ? 'active' : ''}`,
+              class: `color-dot-btn ${curCoatColor === pal.id ? 'active' : ''}`,
+              style: `background:linear-gradient(135deg, ${pal.coat} 50%, ${pal.sweater} 50%);`,
+              title: pal.name,
+              'aria-label': pal.name,
               onClick: async () => {
                 draftAvatar.coatColor = pal.id;
-                await saveDraftAvatar(`Outfit Palette: ${pal.name}`);
+                await saveDraftAvatar('Updated outfit palette');
               }
-            }, [
-              el('span', {
-                class: 'coat-palette-dot',
-                style: `background:linear-gradient(135deg, ${pal.coat} 50%, ${pal.sweater} 50%);`
-              }),
-              el('span', { text: pal.name })
-            ])
+            })
           ))
         );
 
@@ -2870,7 +2919,7 @@ function openBenchExperimentDrawer(benchInvId) {
             ]),
             el('div', { class: 'stat-summary-grid' }, [
               el('div', { class: 'stat-box' }, [
-                el('div', { class: 'stat-num', text: `${runningExp.projected_mol} mol` }),
+                el('div', { class: 'stat-num', text: `${runningExp.projected_mol} CHEM` }),
                 el('div', { class: 'stat-lbl', text: runningExp.bonusPct > 0 ? `Base ${runningExp.base_mol} (+${runningExp.bonusPct}%)` : '12h Reward' })
               ]),
               el('div', { class: 'stat-box' }, [
@@ -2891,7 +2940,7 @@ function openBenchExperimentDrawer(benchInvId) {
                 : el('div', {
                     class: 'muted',
                     style: 'font-size:12.5px;',
-                    text: 'Invite classmates to visit & assist this setup for +20% bonus mol & EXP each (up to +100%)!'
+                    text: 'Invite classmates to visit & assist this setup for +20% bonus CHEM coins & EXP each (up to +100%)!'
                   })
             ])
           ]);
@@ -2906,7 +2955,7 @@ function openBenchExperimentDrawer(benchInvId) {
                     const res = await api.collectExperiment(runningExp.id);
                     sound.playLevelUp();
                     triggerCelebration('#FFD464');
-                    showToast(`Collected +${res.mol} mol & +${res.exp} EXP${res.bonusPct > 0 ? ` (+${res.bonusPct}% assist bonus!)` : ''}! Carry dirty glassware to the sink to wash.`);
+                    showToast(`Collected +${res.mol} CHEM coins & +${res.exp} EXP${res.bonusPct > 0 ? ` (+${res.bonusPct}% assist bonus!)` : ''}!${res.dirtyCount > 0 ? ' Carry dirty glassware to the sink to wash.' : ''}`);
                     await refreshUserData();
                     await refreshScene();
                     render();
@@ -2914,7 +2963,7 @@ function openBenchExperimentDrawer(benchInvId) {
                     showToast(err.message);
                   }
                 }
-              }, [svgIcon('sparkles', 15), ` Collect +${runningExp.projected_mol} mol`])
+              }, [svgIcon('sparkles', 15), ` Collect +${runningExp.projected_mol} CHEM coins`])
             );
           } else if (ls?.fastForwardEnabled || state.boot?.fastForwardEnabled) {
             actions.appendChild(
@@ -2934,12 +2983,6 @@ function openBenchExperimentDrawer(benchInvId) {
               })
             );
           }
-          actions.appendChild(
-            el('button', {
-              class: 'btn',
-              onClick: () => openVideoTheater({ drawer, initialId: 'titration', showToast })
-            }, [svgIcon('video', 15), ' Watch Lab Videos'])
-          );
           right.appendChild(actions);
           grid.append(left, right);
           body.appendChild(grid);
@@ -2999,7 +3042,7 @@ function openBenchExperimentDrawer(benchInvId) {
                 el('strong', { text: exp.name }),
                 el('span', { class: `badge ${ready ? '' : 'amber'}`, text: locked ? `Lv.${exp.min_level}` : ready ? 'Ready' : 'Short' })
               ]),
-              el('span', { class: 'muted', style: 'font-size:12px;', text: `+${exp.rewardMol} mol · +${exp.rewardExp} EXP · 12h` })
+              el('span', { class: 'muted', style: 'font-size:12px;', text: `+${exp.rewardMol} CHEM coins · +${exp.rewardExp} EXP · 12h` })
             ])
           );
         }
@@ -3025,7 +3068,7 @@ function openBenchExperimentDrawer(benchInvId) {
 
           rightPane.appendChild(
             el('div', { class: 'row' }, [
-              el('span', { class: 'badge amber', text: `Lv.${selectedExp.min_level} · +${selectedExp.rewardMol} mol · +${selectedExp.rewardExp} EXP · 12h` }),
+              el('span', { class: 'badge amber', text: `Lv.${selectedExp.min_level} · +${selectedExp.rewardMol} CHEM coins · +${selectedExp.rewardExp} EXP · 12h` }),
               el('span', { class: 'muted', style: 'font-size:12.5px;', text: selectedExp.equation })
             ])
           );
@@ -3297,6 +3340,27 @@ async function openVisitsDrawer(initialTab = 'peers') {
   let logRows = [];
   let logSummary = null;
   let nextCursor = null;
+  let chalLoaded = false;
+  let chalLoading = false;
+  let chalPending = [];
+  let chalDone = [];
+
+  const loadChallenges = async () => {
+    chalLoading = true;
+    render();
+    try {
+      const res = await api.getMyChallenges();
+      chalPending = res.pending || [];
+      chalDone = res.completed || [];
+      if (state.labState) state.labState.pendingChallengesCount = chalPending.length;
+      chalLoaded = true;
+    } catch (err) {
+      showToast(err.message);
+    } finally {
+      chalLoading = false;
+      render();
+    }
+  };
 
   const loadLogFirst = async () => {
     logLoading = true;
@@ -3318,7 +3382,8 @@ async function openVisitsDrawer(initialTab = 'peers') {
   };
 
   const render = () => {
-    drawer.open('visits', 'Visits & Visitor Log', (body) => {
+    const pCount = state.labState?.pendingChallengesCount || chalPending.length;
+    drawer.open('visits', 'Visits & Challenges', (body) => {
       body.appendChild(
         el('div', { class: 'tabs' }, [
           el('button', {
@@ -3327,6 +3392,15 @@ async function openVisitsDrawer(initialTab = 'peers') {
             onClick: () => {
               activeTab = 'peers';
               render();
+            }
+          }),
+          el('button', {
+            class: `tab-btn ${activeTab === 'challenges' ? 'active' : ''}`,
+            text: pCount > 0 ? `Challenges (${pCount})` : 'Challenges',
+            onClick: () => {
+              activeTab = 'challenges';
+              if (!chalLoaded && !chalLoading) loadChallenges();
+              else render();
             }
           }),
           el('button', {
@@ -3343,6 +3417,59 @@ async function openVisitsDrawer(initialTab = 'peers') {
           })
         ])
       );
+
+      if (activeTab === 'challenges') {
+        if (chalLoading && !chalLoaded) {
+          body.appendChild(el('p', { class: 'muted', text: 'Loading challenges…' }));
+          return;
+        }
+        if (chalPending.length === 0) {
+          body.appendChild(el('p', { class: 'muted', text: 'No pending challenges yet. Visit classmates and send each other chemistry challenges!' }));
+        } else {
+          body.appendChild(el('strong', { text: `Pending Challenges (${chalPending.length})` }));
+          for (const c of chalPending) {
+            body.appendChild(
+              el('div', { class: 'card' }, [
+                el('div', { class: 'row' }, [
+                  el('strong', { text: `Challenge from ${c.sender_name}` }),
+                  el('span', { class: 'badge amber', text: `${c.unit} · +8 CHEM coins` })
+                ]),
+                el('button', {
+                  class: 'btn primary',
+                  text: 'Accept Challenge',
+                  onClick: () =>
+                    openIncomingChallengeDrawer({
+                      drawer,
+                      challenge: c,
+                      refreshUser: refreshUserData,
+                      showToast,
+                      onCelebration: triggerCelebration,
+                      state,
+                      onDone: async () => {
+                        await refreshUserData();
+                        chalLoaded = false;
+                      }
+                    })
+                })
+              ])
+            );
+          }
+        }
+        if (chalDone.length > 0) {
+          body.appendChild(el('strong', { text: `Completed (${chalDone.length})` }));
+          for (const c of chalDone.slice(0, 8)) {
+            body.appendChild(
+              el('div', { class: 'card' }, [
+                el('div', { class: 'row' }, [
+                  el('span', { text: `${c.sender_name} · ${c.unit}` }),
+                  el('span', { class: 'badge', text: `+${c.coins_awarded} CHEM coins · +${c.exp_awarded} EXP` })
+                ])
+              ])
+            );
+          }
+        }
+        return;
+      }
 
       if (activeTab === 'peers') {
         const members = state.boot.members || [];
@@ -3381,7 +3508,7 @@ async function openVisitsDrawer(initialTab = 'peers') {
               el('div', { class: 'row' }, [
                 el('div', {}, [
                   el('strong', { class: 'icon-label' }, [svgIcon('grad', 16), ` ${teacher.display_name}`]),
-                  el('div', { class: 'muted', style: 'font-size:12px;', text: 'Separate daily visit · Harder DSE questions · Higher mol & EXP' })
+                  el('div', { class: 'muted', style: 'font-size:12px;', text: 'Separate daily visit · Greet (+15 EXP) · Harder challenge' })
                 ]),
                 el('button', {
                   class: 'btn amber',
@@ -3490,6 +3617,8 @@ async function openVisitsDrawer(initialTab = 'peers') {
 
   if (activeTab === 'log') {
     await loadLogFirst();
+  } else if (activeTab === 'challenges') {
+    await loadChallenges();
   } else {
     render();
   }
@@ -3504,7 +3633,9 @@ async function enterVisit(hostId) {
       visitId: res.id,
       host: res.host,
       lab: res.lab,
-      liked: false
+      liked: false,
+      greetedToday: Boolean(res.greetedToday),
+      challengedOwnerToday: Boolean(res.challengedOwnerToday)
     };
     state.needsRespawn = true;
     drawer.close();
@@ -3521,38 +3652,7 @@ async function enterVisit(hostId) {
 
 function openBenchHub(invId) {
   sound.playClick();
-  drawer.open('bench_hub', 'Experiment Bench Station', (body) => {
-    body.appendChild(
-      el('p', {
-        class: 'muted',
-        text: 'Choose a hands-on 3D chemistry activity at your bench:'
-      })
-    );
-    body.appendChild(
-      el('div', { style: 'display:flex;flex-direction:column;gap:10px;' }, [
-        el('button', {
-          class: 'btn primary',
-          onClick: () => openSimulationModal(invId)
-        }, [svgIcon('flame', 16), ' Start Flame Test Simulation (Earn mol & EXP)']),
-        el('button', {
-          class: 'btn amber',
-          onClick: () => openVideoTheater({ drawer, initialId: 'flame_test', showToast })
-        }, [svgIcon('video', 16), ' Open Experiment Video Theater (4 Studio Clips)']),
-        el('button', {
-          class: 'btn',
-          onClick: () =>
-            openStudyDrawer({
-              drawer,
-              state,
-              refreshUser: refreshUserData,
-              showToast,
-              onCelebration: triggerCelebration,
-              makeSkipBtn: makeSkipFxBtn
-            })
-        }, [svgIcon('flask', 16), ' Launch Chemistry Practice Run'])
-      ])
-    );
-  });
+  openBenchExperimentDrawer(invId);
 }
 
 // ---------- Daily Check-in, Simulation, Quests & Teacher Overview ----------
@@ -3631,7 +3731,7 @@ async function openSimulationModal(invId) {
                       el('strong', { text: res.passed ? 'Correct Flame Colour!' : 'Incorrect Flame Colour' }),
                       el('p', {
                         text: res.passed
-                          ? `Earned +${res.token} mol and +${res.exp} EXP (${res.remaining} remaining today)`
+                          ? `Earned +${res.token} CHEM coins and +${res.exp} EXP (${res.remaining} remaining today)`
                           : `${res.remaining} remaining today (10-minute cooldown applies)`
                       })
                     ])
@@ -3765,7 +3865,7 @@ async function openQuestsDrawer(initialTab = 'quests') {
           el('div', { class: 'row' }, [
             el('div', {}, [
               el('strong', { class: 'icon-label' }, [svgIcon('gift', 16), ` Daily Check-In Gift Box (Streak: ${me.streakCount}d)`]),
-              el('div', { class: 'muted', text: 'Grants mol, EXP, and free consumable raw materials every day! Day 7 adds a Concept Hint Card.' })
+              el('div', { class: 'muted', text: 'Grants CHEM coins, EXP, and free consumable raw materials every day! Day 7 adds a Concept Hint Card.' })
             ]),
             el('button', {
               class: 'btn primary',
@@ -3778,7 +3878,7 @@ async function openQuestsDrawer(initialTab = 'quests') {
                     .join(', ');
                   sound.playLevelUp();
                   triggerCelebration('#FFD464');
-                  showToast(`Gift Box opened! +${res.token} mol, +${res.exp} EXP${matParts ? `, ${matParts}` : ''}${res.gift ? ' + Hint Card!' : ''}`, 4200);
+                  showToast(`Gift Box opened! +${res.token} CHEM coins, +${res.exp} EXP${matParts ? `, ${matParts}` : ''}${res.gift ? ' + Hint Card!' : ''}`, 4200);
                   await refreshUserData();
                   openQuestsDrawer('quests');
                 } catch (err) {
@@ -3870,7 +3970,7 @@ async function openQuestsDrawer(initialTab = 'quests') {
             el('div', { class: 'card' }, [
               el('div', { class: 'row' }, [
                 el('strong', { text: q.title }),
-                el('span', { class: 'badge amber', text: `+${q.reward} mol` })
+                el('span', { class: 'badge amber', text: `+${q.reward} CHEM coins` })
               ]),
               el('div', { class: 'row' }, [
                 el('span', { class: 'muted', text: `Progress: ${progText}` }),
@@ -3880,7 +3980,7 @@ async function openQuestsDrawer(initialTab = 'quests') {
                   onClick: async () => {
                     try {
                       const res = await api.claimQuest(q.id);
-                      showToast(`Claimed +${res.token} mol`);
+                      showToast(`Claimed +${res.token} CHEM coins`);
                       await refreshUserData();
                       openQuestsDrawer('quests');
                     } catch (err) {
@@ -4182,7 +4282,15 @@ async function initSession() {
           }
         } else if (id === 'titrate') {
           if (state.visiting) {
-            openVideoTheater({ drawer, initialId: 'titration', showToast });
+            openVisitChallengeDrawer({
+              drawer,
+              visitId: state.visiting.visitId,
+              hostName: state.visiting.host.display_name,
+              refreshUser: refreshUserData,
+              showToast,
+              onCelebration: triggerCelebration,
+              state
+            });
           } else {
             openBenchHub(entry.placement.id);
           }
@@ -4260,9 +4368,17 @@ async function initSession() {
           updateHud();
           await refreshScene();
           const msg = host
-            ? `Snapped & saved ${item.name} onto ${state.catalogById.get(host.item_id)?.name || 'surface'}`
+            ? `Moved & saved ${item.name}`
             : `Moved & saved ${item.name}`;
           await autoSaveEditDraft(msg);
+          state.editMode = false;
+          state.editDraft = null;
+          state.selectedInvToPlace = null;
+          state.selectedPlacedId = null;
+          state.room.setEditMode(false);
+          state.room.setSelectedTile(null);
+          updateHud();
+          await refreshScene();
           return;
         }
         const hit = state.editDraft.placements.find(
@@ -4317,14 +4433,19 @@ document.addEventListener('visibilitychange', () => {
 function scheduleHkMidnightRefresh() {
   const now = new Date();
   const hkTime = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Hong_Kong' }));
-  const msUntilMidnight =
-    ((23 - hkTime.getHours()) * 3600 + (59 - hkTime.getMinutes()) * 60 + (62 - hkTime.getSeconds())) * 1000;
+  // Target next 06:00:02 HKT daily reset
+  const nextReset = new Date(hkTime.getTime());
+  nextReset.setHours(6, 0, 2, 0);
+  if (nextReset.getTime() <= hkTime.getTime()) {
+    nextReset.setDate(nextReset.getDate() + 1);
+  }
+  const msUntilReset = nextReset.getTime() - hkTime.getTime();
   setTimeout(() => {
     if (state.boot && !state.boot.me?.must_change) {
       refreshUserData().catch(() => {});
     }
     scheduleHkMidnightRefresh();
-  }, Math.max(5000, msUntilMidnight));
+  }, Math.max(5000, msUntilReset));
 }
 scheduleHkMidnightRefresh();
 

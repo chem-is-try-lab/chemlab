@@ -108,3 +108,23 @@ git revert <commit-sha>
   - `node --test tests/gameplay.test.js tests/server.test.js tests/stage08.test.js`: **13/13 PASS** (includes 10 unique non-repeating basic questions across 2 days, paid `5 mol` style switch + `PUT` bypass rejection, `wide` shape + `12×12` expansion + furniture placement at `x = 11.5`, free switch back to unlocked size).
   - Live demo DB `/tmp/chemlab_demo/class.sqlite`: `user_version = 9`, `foreign_key_check = []`, `40` basic questions (`51` total).
   - Browser audit (`http://127.0.0.1:3100/`, `1440×900` & `1024×768`): `0` console errors, `0` failed requests/`CSRF_INVALID`, `0` broken images, `0` emojis; visually inspected `v9_1`–`v9_8` plus `v9_polish_setup.png` and `v9_polish_room_shape.png` (confirming zero scrollbar above the fold in Setup Studio and zero title truncation in Room Shape).
+
+## `CHEM coins` Logo, 06:00 HKT Reset, 360° Cutaway Orbit, One-Click Relocation, Greet & Challenges (`v10`, 2026-12-19)
+- **One-Click Relocation (No `Done` Button)**: Clicking an item and clicking a new floor/surface spot auto-saves via `PUT /api/v1/me/lab` and exits edit mode immediately.
+- **Selective Washing Rules**: Only washable glassware/apparatus (`!['f06','f07','hood']`) become `dirty` after experiments. Burners (`f06`), balances (`f07`), and fume hoods (`hood`) stay `clean` and reject `/washing/start` with `409 APPARATUS_NOT_WASHABLE`.
+- **360° Camera Orbit with Dynamic Cutaway Walls**: Unlocked `minAzimuthAngle = -Infinity`, `maxAzimuthAngle = Infinity`, symmetric `_clampTarget()`, and dynamic outer-wall cutaway (`_updateCutawayWalls()`) for unobstructed 360° viewing.
+- **HUD Cleanup (Zero Videos / Zero X-Ray / Zero Overlap)**: Removed `Videos` and `X-Ray` buttons plus video theater links/simulation triggers across HUD & drawers; wrapped top bar and Smart Hint strip inside `.hud-top-stack` so both `1440×900` and `1024×768` render in clean non-overlapping single rows.
+- **`06:00 HKT` Daily Reset & `1/day` Daily Practice**: Shifted `hkDay()` and `hkDayStartSec()` by `6h` (`06:00:00 HKT` daily rollover); set `BASIC_PRACTICE_RULES.dailyCap = 1` (non-repeating across all days).
+- **`CHEM coins` Branding & Custom SVG Logo**: Renamed `mol` currency to **`CHEM coins`** with bespoke golden hexagonal-medallion flask SVG (`chemCoinIcon()` in `client/src/icons.js`).
+- **Social Greeting & Owner Challenges (`lab_challenges`)**:
+  - `POST /visits/:id/greet`: `+10 EXP` classmate / `+15 EXP` teacher (once per host per game day).
+  - `POST /visits/:id/challenge-owner`: sends a slightly difficult question to the lab owner.
+  - `GET /me/challenges`, `POST /challenges/:id/accept`, `/answer`, `/extension`: incoming Challenges tab & fullscreen solver awarding **`+8 CHEM coins` / `+14 EXP`** (matching visiting lab challenge `caps.visit = [3, 0, 8, 14]`).
+- **Limited Free Claims (`2` Max, No Free Repeats)**: Only `f02` (`Beaker & Cylinder Set`) and `filter_set` (`Glass Funnel & Filter Stand`) are claimable free once (`FREE_CLAIM_LIMIT = 2`, unique index `one_free_per_item`); repeat copies & all other items require **CHEM coins**.
+- **Expanded Minimalist Color Dots**: Added **14** hair colors, **14** outfit palettes, **10** wall finishes, **8** floor styles, and **7** rug styles rendered as clean `.color-dot-btn` swatches (zero cluttered color text names or position/geometry strings).
+- **Verification**:
+  - `npm run build`: PASS (`180ms`, `40` modules, `dist/assets/index-Bea7YUF4.css`, `index-CSSPfGmG.js`).
+  - `npm test` (`tests/check.js`): PASS (`55` items, `2` free: `f02`, `filter_set`, `one_free_per_item`, `FREE_LIMIT = 2`, `beakers_1 = #f6dbac`).
+  - `node --test tests/gameplay.test.js tests/server.test.js tests/stage08.test.js`: **13/13 PASS** (includes `06:00 HKT` rollover, `f06` non-washable stay-clean + `Gravity Filtration` `dirtyCount = 2`, `1/day` non-repeating practice, `greet` `+10/+15 EXP`, and `challenge-owner` → `accept` → `answer` `+8 CHEM coins / +14 EXP`).
+  - Live demo DB `/tmp/chemlab_demo/class.sqlite`: `user_version = 10`, `foreign_key_check = []`, `free_items = ['f02','filter_set']`, `dirty_non_wash = 0`, `lab_challenges_ok = true`.
+  - Browser audit (`http://127.0.0.1:3100/`, `1440×900` & `1024×768`): `0` console errors, `0` failed requests/`CSRF_INVALID`, `0` broken images, `0` emojis; visually inspected `v10_1`–`v10_7` confirming hexagonal CHEM coin logo, zero `Videos`/`X-Ray`, non-overlapping `1440×900` & `1024×768` top stacks, 360° rear cutaway view, one-click bench relocation, Greet + Send Challenge to `Student 03`, `Free 1/2` apparatus shop, and clean 14-dot color swatches.

@@ -184,3 +184,33 @@ export function iconLabel(iconName, text, size = 15) {
   }
   return wrap;
 }
+
+/**
+ * Custom CHEM Coin logo SVG: hexagonal golden medallion with embossed Erlenmeyer flask emblem.
+ */
+export function chemCoinIcon(size = 18) {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('width', String(size));
+  svg.setAttribute('height', String(size));
+  svg.setAttribute('viewBox', '0 0 28 28');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', 'chem-coin-logo');
+  svg.innerHTML =
+    '<defs>' +
+    '<linearGradient id="chemGoldRim" x1="0" y1="0" x2="1" y2="1">' +
+    '<stop offset="0%" stop-color="#FFE68C"/>' +
+    '<stop offset="52%" stop-color="#F2A92C"/>' +
+    '<stop offset="100%" stop-color="#B96A12"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="chemGoldCore" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0%" stop-color="#FFF2B8"/>' +
+    '<stop offset="100%" stop-color="#E7941D"/>' +
+    '</linearGradient>' +
+    '</defs>' +
+    '<polygon points="14,1.5 24.8,7.7 24.8,20.3 14,26.5 3.2,20.3 3.2,7.7" fill="url(#chemGoldRim)" stroke="#8F4C08" stroke-width="1.2"/>' +
+    '<polygon points="14,4.3 22.4,9.1 22.4,18.9 14,23.7 5.6,18.9 5.6,9.1" fill="url(#chemGoldCore)" stroke="#FFF7D4" stroke-width="0.8"/>' +
+    '<path d="M11.6 8.2h4.8M12.5 8.2v4.3l-3.4 5.5a1.2 1.2 0 0 0 1 1.8h7.8a1.2 1.2 0 0 0 1-1.8l-3.4-5.5V8.2" fill="none" stroke="#7A3E06" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<path d="M10.1 16.5h7.8l1 1.6a0.8 0.8 0 0 1-.7 1.2H9.8a0.8 0.8 0 0 1-.7-1.2l1-1.6Z" fill="#2CB598"/>' +
+    '<circle cx="19.5" cy="7.5" r="1.15" fill="#FFFFFF" opacity="0.9"/>';
+  return svg;
+}

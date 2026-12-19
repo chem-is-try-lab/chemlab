@@ -41,8 +41,8 @@
     "name": "Laboratory Stool",
     "kind": "furniture",
     "min_level": 1,
-    "price": 0,
-    "is_free": true,
+    "price": 8,
+    "is_free": false,
     "footprint": [
       1,
       1
@@ -136,7 +136,7 @@
     "name": "Beaker & Cylinder Set",
     "kind": "furniture",
     "min_level": 1,
-    "price": 0,
+    "price": 8,
     "is_free": true,
     "footprint": [
       1,
@@ -231,8 +231,8 @@
     "name": "Test Tube Rack (6-Tube)",
     "kind": "furniture",
     "min_level": 1,
-    "price": 0,
-    "is_free": true,
+    "price": 10,
+    "is_free": false,
     "footprint": [
       1,
       1
@@ -326,8 +326,8 @@
     "name": "Porcelain Mortar & Pestle",
     "kind": "furniture",
     "min_level": 1,
-    "price": 0,
-    "is_free": true,
+    "price": 10,
+    "is_free": false,
     "footprint": [
       1,
       1
@@ -421,8 +421,8 @@
     "name": "Potted Lab Succulent",
     "kind": "furniture",
     "min_level": 1,
-    "price": 0,
-    "is_free": true,
+    "price": 6,
+    "is_free": false,
     "footprint": [
       1,
       1
@@ -516,8 +516,8 @@
     "name": "Bunsen / Spirit Burner & Tripod",
     "kind": "furniture",
     "min_level": 1,
-    "price": 0,
-    "is_free": true,
+    "price": 10,
+    "is_free": false,
     "footprint": [
       1,
       1
@@ -611,8 +611,8 @@
     "name": "Digital Analytical Balance",
     "kind": "furniture",
     "min_level": 1,
-    "price": 0,
-    "is_free": true,
+    "price": 14,
+    "is_free": false,
     "footprint": [
       1,
       1
@@ -706,8 +706,8 @@
     "name": "Standing Periodic Easel",
     "kind": "furniture",
     "min_level": 1,
-    "price": 0,
-    "is_free": true,
+    "price": 10,
+    "is_free": false,
     "footprint": [
       2,
       1
@@ -801,8 +801,8 @@
     "name": "Reagent Drawer Sideboard",
     "kind": "furniture",
     "min_level": 1,
-    "price": 0,
-    "is_free": true,
+    "price": 12,
+    "is_free": false,
     "footprint": [
       2,
       1
@@ -896,8 +896,8 @@
     "name": "Brass Sand Timer",
     "kind": "furniture",
     "min_level": 1,
-    "price": 0,
-    "is_free": true,
+    "price": 8,
+    "is_free": false,
     "footprint": [
       1,
       1
@@ -991,8 +991,8 @@
     "name": "Braided Lab Rug & Pouf",
     "kind": "furniture",
     "min_level": 1,
-    "price": 0,
-    "is_free": true,
+    "price": 8,
+    "is_free": false,
     "footprint": [
       2,
       1
@@ -1086,8 +1086,8 @@
     "name": "Reagent Dropper Bottles",
     "kind": "furniture",
     "min_level": 1,
-    "price": 0,
-    "is_free": true,
+    "price": 8,
+    "is_free": false,
     "footprint": [
       1,
       1
@@ -4420,7 +4420,7 @@
     "kind": "furniture",
     "min_level": 1,
     "price": 8,
-    "is_free": false,
+    "is_free": true,
     "footprint": [
       1,
       1

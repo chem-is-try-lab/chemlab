@@ -4,6 +4,7 @@ import { ApiError, runIdempotentTx } from '../services/transactions.js';
 import {
   APPARATUS_IDS,
   EXTRA_BENCH_TIERS,
+  FREE_CLAIM_LIMIT,
   STYLE_PACKAGE_SWITCH_PRICE,
   ROOM_SIZE_BY_ID,
   ROOM_SHAPE_BY_ID,
@@ -80,8 +81,15 @@ export default async function labRoutes(fastify) {
       { studentId: auth.user.id, key, method: req.method, path: req.url, body: req.body },
       (db) => {
         const stu = db.prepare('SELECT level, free_items_claimed FROM students WHERE id = ?').get(auth.user.id);
-        if (stu.free_items_claimed >= 4) {
+        if (stu.free_items_claimed >= FREE_CLAIM_LIMIT) {
           throw new ApiError(409, 'FREE_LIMIT', { claimed: stu.free_items_claimed });
+        }
+
+        const alreadyClaimedFree = db
+          .prepare("SELECT 1 FROM inventory WHERE student_id = ? AND item_id = ? AND source = 'free'")
+          .get(auth.user.id, item_id);
+        if (alreadyClaimedFree) {
+          throw new ApiError(409, 'ALREADY_CLAIMED_FREE');
         }
 
         const cat = db
@@ -107,7 +115,10 @@ export default async function labRoutes(fastify) {
             .run(auth.user.id, item_id, variant_id, now);
         } catch (err) {
           if (String(err.message).includes('FREE_LIMIT')) {
-            throw new ApiError(409, 'FREE_LIMIT', { claimed: 4 });
+            throw new ApiError(409, 'FREE_LIMIT', { claimed: FREE_CLAIM_LIMIT });
+          }
+          if (String(err.message).includes('UNIQUE')) {
+            throw new ApiError(409, 'ALREADY_CLAIMED_FREE');
           }
           throw err;
         }
@@ -154,7 +165,7 @@ export default async function labRoutes(fastify) {
           )
           .get(item_id, variant_id);
 
-        if (!cat || cat.price <= 0 || cat.is_free !== 0 || cat.kind === 'starter') {
+        if (!cat || cat.price <= 0 || cat.kind === 'starter') {
           throw new ApiError(422, 'INVALID_CATALOG_ITEM');
         }
 

@@ -6,9 +6,10 @@ import {
   resolvePublicAvatar
 } from '../http.js';
 import { samplePeers } from './classroom.js';
-import { ApiError, runIdempotentTx } from '../services/transactions.js';
+import { ApiError, creditStudent, runIdempotentTx } from '../services/transactions.js';
+import { gradeExtension } from '../services/grading.js';
 import { hkDay } from '../services/clock.js';
-import { ASSIST_RULES, EXPERIMENTS_BY_ID } from '../../config/gameConfig.js';
+import { ASSIST_RULES, CHALLENGE_REWARD, EXPERIMENTS_BY_ID, GREET_REWARD } from '../../config/gameConfig.js';
 import {
   ensureTeacherDemoExperiment,
   getHostActiveExperiments,
@@ -83,11 +84,21 @@ export default async function visitRoutes(fastify) {
         const daily = db
           .prepare('SELECT classmate_visits, teacher_visited FROM daily_logs WHERE student_id = ? AND day = ?')
           .get(auth.user.id, today);
+        const greetedToday = Boolean(
+          db.prepare('SELECT 1 FROM ledger WHERE student_id = ? AND event = ?')
+            .get(auth.user.id, `greet:${today}:${hostId}`)
+        );
+        const challengedOwnerToday = Boolean(
+          db.prepare('SELECT 1 FROM lab_challenges WHERE sender_id = ? AND recipient_id = ? AND day = ?')
+            .get(auth.user.id, hostId, today)
+        );
 
         return {
           status: 201,
           body: {
             id: Number(ins.lastInsertRowid),
+            greetedToday,
+            challengedOwnerToday,
             host: {
               id: host.id,
               role: host.role,
@@ -294,6 +305,334 @@ export default async function visitRoutes(fastify) {
             unit: q.unit,
             stem: q.stem,
             choices: q.choices
+          }
+        };
+      }
+    );
+
+    return reply.code(outcome.status).send(outcome.body);
+  });
+
+  // -------- Greet Classmate or Teacher for EXP (once per host per 06:00 HKT game day) --------
+  fastify.post('/visits/:id/greet', async (req, reply) => {
+    const auth = authenticate(fastify.db, req);
+    const visitId = Number(req.params.id);
+    if (!Number.isInteger(visitId) || visitId < 1) throw new ApiError(400, 'INVALID_VISIT_ID');
+    assertAllowedFields(req.body ?? {}, []);
+
+    const key = req.headers['idempotency-key'];
+    const now = fastify.now();
+
+    const outcome = runIdempotentTx(
+      fastify.db,
+      { studentId: auth.user.id, key, method: req.method, path: req.url, body: req.body ?? {} },
+      (db) => {
+        const visit = db.prepare('SELECT id, visitor_id, host_id FROM visit_logs WHERE id = ?').get(visitId);
+        if (!visit) throw new ApiError(404, 'VISIT_NOT_FOUND');
+        if (visit.visitor_id !== auth.user.id) throw new ApiError(403, 'FORBIDDEN');
+        const host = db.prepare('SELECT id, username, display_name, role FROM students WHERE id = ?').get(visit.host_id);
+        if (!host) throw new ApiError(404, 'HOST_NOT_FOUND');
+
+        const today = hkDay(now);
+        const eventKey = `greet:${today}:${host.id}`;
+        const exists = db.prepare('SELECT 1 FROM ledger WHERE student_id = ? AND event = ?').get(auth.user.id, eventKey);
+        if (exists) throw new ApiError(409, 'ALREADY_GREETED_TODAY');
+
+        const isTeacher = host.role === 'teacher';
+        const expGain = isTeacher ? GREET_REWARD.teacherExp : GREET_REWARD.classmateExp;
+        const balance = creditStudent(db, auth.user.id, eventKey, 0, expGain, now);
+        const dupes = getDuplicateDisplayNames(db);
+        return {
+          status: 200,
+          body: {
+            greeted: true,
+            isTeacher,
+            exp: expGain,
+            hostName: publicDisplayName(host.username, host.display_name, dupes),
+            balance
+          }
+        };
+      }
+    );
+
+    return reply.code(outcome.status).send(outcome.body);
+  });
+
+  // -------- Send a slightly difficult challenge question to the Lab Owner --------
+  fastify.post('/visits/:id/challenge-owner', async (req, reply) => {
+    const auth = authenticate(fastify.db, req);
+    const visitId = Number(req.params.id);
+    if (!Number.isInteger(visitId) || visitId < 1) throw new ApiError(400, 'INVALID_VISIT_ID');
+    assertAllowedFields(req.body ?? {}, []);
+
+    const key = req.headers['idempotency-key'];
+    const now = fastify.now();
+
+    const outcome = runIdempotentTx(
+      fastify.db,
+      { studentId: auth.user.id, key, method: req.method, path: req.url, body: req.body ?? {} },
+      (db) => {
+        const visit = db.prepare('SELECT id, visitor_id, host_id FROM visit_logs WHERE id = ?').get(visitId);
+        if (!visit) throw new ApiError(404, 'VISIT_NOT_FOUND');
+        if (visit.visitor_id !== auth.user.id) throw new ApiError(403, 'FORBIDDEN');
+        const host = db.prepare('SELECT id, username, display_name FROM students WHERE id = ?').get(visit.host_id);
+        if (!host) throw new ApiError(404, 'HOST_NOT_FOUND');
+
+        const today = hkDay(now);
+        const dup = db
+          .prepare('SELECT id FROM lab_challenges WHERE sender_id = ? AND recipient_id = ? AND day = ?')
+          .get(auth.user.id, host.id, today);
+        if (dup) throw new ApiError(409, 'ALREADY_CHALLENGED_OWNER_TODAY');
+
+        const nextQ = db
+          .prepare(
+            `SELECT q.qid, q.version, q.unit
+             FROM questions_sample q
+             WHERE q.pool IN ('visit', 'teacher', 'main')
+               AND q.qid NOT IN (SELECT qid FROM lab_challenges WHERE recipient_id = ?)
+             ORDER BY CASE WHEN q.pool = 'visit' THEN 0 WHEN q.pool = 'main' THEN 1 ELSE 2 END, random()
+             LIMIT 1`
+          )
+          .get(host.id) || db
+          .prepare(
+            `SELECT q.qid, q.version, q.unit
+             FROM questions_sample q
+             WHERE q.pool IN ('visit', 'teacher', 'main')
+             ORDER BY random() LIMIT 1`
+          )
+          .get();
+
+        if (!nextQ) throw new ApiError(404, 'NO_VISIT_QUESTIONS');
+
+        const ins = db
+          .prepare(
+            `INSERT INTO lab_challenges(sender_id, recipient_id, visit_id, day, qid, version, status, phase, trials, rev, created_at)
+             VALUES(?, ?, ?, ?, ?, ?, 'pending', 'main', 0, 0, ?)`
+          )
+          .run(auth.user.id, host.id, visit.id, today, nextQ.qid, nextQ.version, now);
+
+        const dupes = getDuplicateDisplayNames(db);
+        return {
+          status: 201,
+          body: {
+            id: Number(ins.lastInsertRowid),
+            recipientName: publicDisplayName(host.username, host.display_name, dupes),
+            unit: nextQ.unit
+          }
+        };
+      }
+    );
+
+    return reply.code(outcome.status).send(outcome.body);
+  });
+
+  // -------- Incoming Lab Challenges Inbox & Accept/Answer/Extension --------
+  fastify.get('/me/challenges', async (req) => {
+    const auth = authenticate(fastify.db, req);
+    const dupes = getDuplicateDisplayNames(fastify.db);
+    const rows = fastify.db
+      .prepare(
+        `SELECT c.*, s.username, s.display_name, q.unit
+         FROM lab_challenges c
+         JOIN students s ON s.id = c.sender_id
+         JOIN questions_sample q ON q.qid = c.qid AND q.version = c.version
+         WHERE c.recipient_id = ?
+         ORDER BY CASE WHEN c.status = 'pending' THEN 0 ELSE 1 END, c.id DESC
+         LIMIT 40`
+      )
+      .all(auth.user.id);
+
+    const mapped = rows.map((r) => ({
+      id: r.id,
+      sender_id: r.sender_id,
+      sender_name: publicDisplayName(r.username, r.display_name, dupes),
+      unit: r.unit,
+      status: r.status,
+      phase: r.phase,
+      coins_awarded: r.coins_awarded + r.ext_coins,
+      exp_awarded: r.exp_awarded,
+      created_at: r.created_at,
+      completed_at: r.completed_at
+    }));
+    return {
+      pending: mapped.filter((x) => x.status === 'pending'),
+      completed: mapped.filter((x) => x.status === 'completed')
+    };
+  });
+
+  fastify.post('/challenges/:id/accept', async (req, reply) => {
+    const auth = authenticate(fastify.db, req);
+    const chalId = Number(req.params.id);
+    if (!Number.isInteger(chalId) || chalId < 1) throw new ApiError(400, 'INVALID_CHALLENGE_ID');
+    assertAllowedFields(req.body ?? {}, []);
+
+    const row = fastify.db
+      .prepare(
+        `SELECT c.*, s.username, s.display_name, q.payload, q.unit
+         FROM lab_challenges c
+         JOIN students s ON s.id = c.sender_id
+         JOIN questions_sample q ON q.qid = c.qid AND q.version = c.version
+         WHERE c.id = ? AND c.recipient_id = ?`
+      )
+      .get(chalId, auth.user.id);
+    if (!row) throw new ApiError(404, 'CHALLENGE_NOT_FOUND');
+    if (row.status === 'completed') throw new ApiError(409, 'CHALLENGE_ALREADY_COMPLETED');
+
+    const dupes = getDuplicateDisplayNames(fastify.db);
+    const q = JSON.parse(row.payload);
+    if (row.phase === 'extension' && q.extension) {
+      return reply.code(200).send({
+        id: row.id,
+        rev: row.rev,
+        phase: 'extension',
+        senderName: publicDisplayName(row.username, row.display_name, dupes),
+        unit: row.unit,
+        stem: q.extension.stem
+      });
+    }
+    return reply.code(200).send({
+      id: row.id,
+      rev: row.rev,
+      phase: 'main',
+      trials: row.trials,
+      senderName: publicDisplayName(row.username, row.display_name, dupes),
+      unit: row.unit,
+      stem: q.stem,
+      choices: q.choices
+    });
+  });
+
+  fastify.post('/challenges/:id/answer', async (req, reply) => {
+    const auth = authenticate(fastify.db, req);
+    const chalId = Number(req.params.id);
+    if (!Number.isInteger(chalId) || chalId < 1) throw new ApiError(400, 'INVALID_CHALLENGE_ID');
+    assertAllowedFields(req.body, ['rev', 'choice']);
+    const { rev, choice } = req.body;
+    if (!Number.isInteger(rev) || rev < 0) throw new ApiError(400, 'INVALID_REV');
+    if (typeof choice !== 'string') throw new ApiError(422, 'INVALID_CHOICE');
+
+    const key = req.headers['idempotency-key'];
+    const now = fastify.now();
+
+    const outcome = runIdempotentTx(
+      fastify.db,
+      { studentId: auth.user.id, key, method: req.method, path: req.url, body: req.body },
+      (db) => {
+        const row = db
+          .prepare(
+            `SELECT c.*, q.payload
+             FROM lab_challenges c
+             JOIN questions_sample q ON q.qid = c.qid AND q.version = c.version
+             WHERE c.id = ? AND c.recipient_id = ?`
+          )
+          .get(chalId, auth.user.id);
+        if (!row) throw new ApiError(404, 'CHALLENGE_NOT_FOUND');
+        if (row.status === 'completed') throw new ApiError(409, 'CHALLENGE_ALREADY_COMPLETED');
+        if (row.rev !== rev) throw new ApiError(409, 'STALE_REV', { rev: row.rev, phase: row.phase });
+        if (row.phase !== 'main') throw new ApiError(422, 'INVALID_STAGE');
+
+        const q = JSON.parse(row.payload);
+        if (!Object.prototype.hasOwnProperty.call(q.choices, choice)) {
+          throw new ApiError(422, 'INVALID_CHOICE');
+        }
+
+        const nextTrials = row.trials + 1;
+        const nextRev = row.rev + 1;
+        if (choice !== q.answer) {
+          db.prepare('UPDATE lab_challenges SET trials = ?, rev = ? WHERE id = ?').run(nextTrials, nextRev, chalId);
+          return {
+            status: 200,
+            body: {
+              correct: false,
+              phase: 'main',
+              rev: nextRev,
+              trials: nextTrials,
+              hint: q.hint || 'Think carefully through the chemistry principle and try again!'
+            }
+          };
+        }
+
+        const [coins, exp] = CHALLENGE_REWARD.rewardByTrial(nextTrials);
+        const balance = creditStudent(db, auth.user.id, `lab_chal:${chalId}`, coins, exp, now);
+        if (nextTrials === 1 && q.extension) {
+          db.prepare(
+            "UPDATE lab_challenges SET phase = 'extension', trials = ?, rev = ?, coins_awarded = ?, exp_awarded = ? WHERE id = ?"
+          ).run(nextTrials, nextRev, coins, exp, chalId);
+          return {
+            status: 200,
+            body: {
+              correct: true,
+              phase: 'extension',
+              rev: nextRev,
+              token: coins,
+              exp,
+              stem: q.extension.stem,
+              balance
+            }
+          };
+        }
+
+        db.prepare(
+          "UPDATE lab_challenges SET status = 'completed', phase = 'done', trials = ?, rev = ?, coins_awarded = ?, exp_awarded = ?, completed_at = ? WHERE id = ?"
+        ).run(nextTrials, nextRev, coins, exp, now, chalId);
+        return {
+          status: 200,
+          body: { correct: true, phase: 'done', rev: nextRev, token: coins, exp, balance }
+        };
+      }
+    );
+
+    return reply.code(outcome.status).send(outcome.body);
+  });
+
+  fastify.post('/challenges/:id/extension', async (req, reply) => {
+    const auth = authenticate(fastify.db, req);
+    const chalId = Number(req.params.id);
+    if (!Number.isInteger(chalId) || chalId < 1) throw new ApiError(400, 'INVALID_CHALLENGE_ID');
+    assertAllowedFields(req.body, ['rev', 'text']);
+    const { rev, text } = req.body;
+    if (!Number.isInteger(rev) || rev < 0) throw new ApiError(400, 'INVALID_REV');
+    if (typeof text !== 'string' || text.length > 600) throw new ApiError(422, 'INVALID_EXTENSION');
+
+    const key = req.headers['idempotency-key'];
+    const now = fastify.now();
+
+    const outcome = runIdempotentTx(
+      fastify.db,
+      { studentId: auth.user.id, key, method: req.method, path: req.url, body: req.body },
+      (db) => {
+        const row = db
+          .prepare(
+            `SELECT c.*, q.payload
+             FROM lab_challenges c
+             JOIN questions_sample q ON q.qid = c.qid AND q.version = c.version
+             WHERE c.id = ? AND c.recipient_id = ?`
+          )
+          .get(chalId, auth.user.id);
+        if (!row) throw new ApiError(404, 'CHALLENGE_NOT_FOUND');
+        if (row.rev !== rev || row.phase !== 'extension') throw new ApiError(409, 'STALE_REV');
+
+        const q = JSON.parse(row.payload);
+        const graded = gradeExtension(text, q.extension);
+        const extCoins = CHALLENGE_REWARD.extensionBonus(graded.hits, graded.total);
+        const balance = extCoins > 0
+          ? creditStudent(db, auth.user.id, `lab_chal_ext:${chalId}`, extCoins, 0, now)
+          : db.prepare('SELECT tokens, exp, level FROM students WHERE id = ?').get(auth.user.id);
+
+        db.prepare(
+          "UPDATE lab_challenges SET status = 'completed', phase = 'done', rev = rev + 1, ext_coins = ?, completed_at = ? WHERE id = ?"
+        ).run(extCoins, now, chalId);
+
+        return {
+          status: 200,
+          body: {
+            token: extCoins,
+            hits: graded.hits,
+            total: graded.total,
+            percent: graded.percent,
+            points: graded.points,
+            reference: q.extension.reference,
+            balance
           }
         };
       }

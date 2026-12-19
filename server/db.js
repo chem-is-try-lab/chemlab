@@ -4,7 +4,7 @@ import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { seed, items as catalogItems } from './catalog.js';
 import { getPlacementObb, obbIntersects } from '../client/src/pathing.js';
-import { APPARATUS_IDS, STARTER_PACK } from '../config/gameConfig.js';
+import { APPARATUS_IDS, NON_WASHABLE_APPARATUS_IDS, STARTER_PACK } from '../config/gameConfig.js';
 
 const SCHEMA_PATH = fileURLToPath(new URL('./schema.sql', import.meta.url));
 
@@ -29,7 +29,7 @@ export function openDatabase(dbPath) {
   if (!hasStudents) {
     db.exec(readFileSync(SCHEMA_PATH, 'utf8'));
     seed(db);
-    db.exec('PRAGMA user_version = 9;');
+    db.exec('PRAGMA user_version = 10;');
   } else {
     migrate(db);
   }
@@ -569,5 +569,143 @@ export function migrate(db) {
       throw err;
     }
     version = 9;
+  }
+  if (version < 10) {
+    db.exec('PRAGMA foreign_keys = OFF;');
+    db.exec('BEGIN IMMEDIATE;');
+    try {
+      db.exec('DROP TRIGGER IF EXISTS grant_check;');
+      db.exec('DROP TRIGGER IF EXISTS free_count;');
+
+      // Rebuild students with free_items_claimed capped at 2
+      db.exec(`
+        CREATE TABLE students_v10(
+          id INTEGER PRIMARY KEY, username TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL,
+          must_change INTEGER NOT NULL DEFAULT 1 CHECK(must_change IN(0,1)),
+          display_name TEXT NOT NULL CHECK(length(display_name) BETWEEN 1 AND 24),
+          role TEXT NOT NULL DEFAULT 'student' CHECK(role IN('student','teacher')),
+          free_items_claimed INTEGER NOT NULL DEFAULT 0 CHECK(free_items_claimed BETWEEN 0 AND 2),
+          level INTEGER NOT NULL DEFAULT 1 CHECK(level BETWEEN 1 AND 20),
+          exp INTEGER NOT NULL DEFAULT 0 CHECK(exp>=0),tokens INTEGER NOT NULL DEFAULT 0 CHECK(tokens>=0),
+          avatar TEXT NOT NULL DEFAULT '{}' CHECK(json_type(avatar)='object'), avatar_rev INTEGER NOT NULL DEFAULT 0
+        ) STRICT;
+        INSERT INTO students_v10
+          SELECT id, username, password_hash, must_change, display_name, role,
+                 MIN(2, free_items_claimed), level, exp, tokens, avatar, avatar_rev
+          FROM students;
+        DROP TABLE students;
+        ALTER TABLE students_v10 RENAME TO students;
+        CREATE UNIQUE INDEX IF NOT EXISTS teacher_only ON students(role) WHERE role='teacher';
+      `);
+
+      // Rebuild catalog_items allowing price > 0 on free-claimable items (for repeat coin purchases)
+      db.exec(`
+        CREATE TABLE catalog_items_v10(
+          item_id TEXT PRIMARY KEY,name TEXT NOT NULL,kind TEXT NOT NULL CHECK(kind IN('starter','furniture','wear','theme','skill')),
+          min_level INTEGER NOT NULL CHECK(min_level BETWEEN 1 AND 20),price INTEGER NOT NULL CHECK(price>=0),
+          is_free INTEGER NOT NULL CHECK(is_free IN(0,1)), w INTEGER NOT NULL CHECK(w BETWEEN 1 AND 8),
+          d INTEGER NOT NULL CHECK(d BETWEEN 1 AND 8),height_tier TEXT NOT NULL CHECK(height_tier IN('L','M','H')),
+          slot TEXT,glb_url TEXT, CHECK((kind='starter' AND price=0 AND is_free=0) OR
+          (kind!='starter' AND price>0))
+        ) STRICT;
+        INSERT INTO catalog_items_v10
+          SELECT item_id, name, kind, min_level,
+                 CASE WHEN kind != 'starter' AND price = 0 THEN 8 ELSE price END,
+                 is_free, w, d, height_tier, slot, glb_url
+          FROM catalog_items;
+        DROP TABLE catalog_items;
+        ALTER TABLE catalog_items_v10 RENAME TO catalog_items;
+      `);
+
+      // Reclassify duplicate legacy free claims (keep earliest per student/item as 'free')
+      db.exec(`
+        UPDATE inventory SET source = 'buy'
+        WHERE source = 'free' AND id NOT IN (
+          SELECT MIN(id) FROM inventory WHERE source = 'free' GROUP BY student_id, item_id
+        );
+      `);
+      // Recreate inventory triggers (cap 2 free items) & one-free-per-item unique index
+      db.exec(`
+        CREATE UNIQUE INDEX IF NOT EXISTS one_free_per_item ON inventory(student_id,item_id) WHERE source='free';
+        CREATE TRIGGER grant_check BEFORE INSERT ON inventory BEGIN
+          SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM catalog_items c WHERE c.item_id=NEW.item_id AND
+          ((NEW.source='free' AND c.is_free=1) OR (NEW.source='seed' AND c.kind='starter') OR
+          (NEW.source='buy' AND c.price>0) OR (NEW.source='gift' AND c.kind='skill')))
+          THEN RAISE(ABORT,'SOURCE') END;
+          SELECT CASE WHEN NEW.source='free' AND (SELECT free_items_claimed FROM students WHERE id=NEW.student_id)>=2
+          THEN RAISE(ABORT,'FREE_LIMIT') END;
+        END;
+        CREATE TRIGGER free_count AFTER INSERT ON inventory WHEN NEW.source='free' BEGIN
+          UPDATE students SET free_items_claimed=MIN(2, free_items_claimed+1) WHERE id=NEW.student_id;
+        END;
+      `);
+
+      // Upsert updated catalog items (only f02 & filter_set are free)
+      const upsertItem = db.prepare(
+        'INSERT INTO catalog_items(item_id, name, kind, min_level, price, is_free, w, d, height_tier, slot, glb_url) ' +
+        'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ' +
+        'ON CONFLICT(item_id) DO UPDATE SET name=excluded.name, kind=excluded.kind, min_level=excluded.min_level, ' +
+        'price=excluded.price, is_free=excluded.is_free, w=excluded.w, d=excluded.d, ' +
+        'height_tier=excluded.height_tier, slot=excluded.slot, glb_url=excluded.glb_url'
+      );
+      const upsertVar = db.prepare(
+        'INSERT INTO item_variants(variant_id, item_id, name, overrides) VALUES (?, ?, ?, ?) ' +
+        'ON CONFLICT(variant_id) DO UPDATE SET name = excluded.name, overrides = excluded.overrides'
+      );
+      for (const it of catalogItems) {
+        upsertItem.run(
+          it.item_id, it.name, it.kind, it.min_level, it.price, it.is_free ? 1 : 0,
+          it.footprint[0], it.footprint[1], it.heightTier, it.slot ?? null, it.glbUrl ?? null
+        );
+        for (const v of it.variants) {
+          upsertVar.run(v.variant_id, it.item_id, v.name, JSON.stringify(v.variantMaterialOverrides));
+        }
+      }
+
+      // Reset any dirty/washing non-washable items (e.g. Bunsen burner, balance, fume hood) to clean
+      const updNonWash = db.prepare(
+        "UPDATE student_apparatus SET state = 'clean', wash_started_at = NULL, wash_ready_at = NULL " +
+        "WHERE item_id = ? AND state IN ('dirty', 'washing')"
+      );
+      for (const id of NON_WASHABLE_APPARATUS_IDS) updNonWash.run(id);
+
+      // Create incoming lab challenges table
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS lab_challenges(
+          id INTEGER PRIMARY KEY,
+          sender_id INTEGER NOT NULL REFERENCES students,
+          recipient_id INTEGER NOT NULL REFERENCES students,
+          visit_id INTEGER REFERENCES visit_logs,
+          day TEXT NOT NULL,
+          qid TEXT NOT NULL,
+          version INTEGER NOT NULL,
+          status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN('pending','completed')),
+          phase TEXT NOT NULL DEFAULT 'main' CHECK(phase IN('main','extension','done')),
+          trials INTEGER NOT NULL DEFAULT 0,
+          rev INTEGER NOT NULL DEFAULT 0,
+          coins_awarded INTEGER NOT NULL DEFAULT 0,
+          exp_awarded INTEGER NOT NULL DEFAULT 0,
+          ext_coins INTEGER NOT NULL DEFAULT 0,
+          created_at INTEGER NOT NULL,
+          completed_at INTEGER,
+          UNIQUE(sender_id,recipient_id,day),
+          CHECK(sender_id!=recipient_id)
+        ) STRICT;
+        CREATE INDEX IF NOT EXISTS lab_chal_recip ON lab_challenges(recipient_id,status,id DESC);
+      `);
+
+      db.exec('PRAGMA user_version = 10;');
+      db.exec('COMMIT;');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      db.exec('PRAGMA foreign_keys = ON;');
+      throw err;
+    }
+    db.exec('PRAGMA foreign_keys = ON;');
+    const fkIssues = db.prepare('PRAGMA foreign_key_check').all();
+    if (fkIssues.length > 0) {
+      throw new Error(`Foreign key check failed after migration v10: ${JSON.stringify(fkIssues.slice(0, 5))}`);
+    }
+    version = 10;
   }
 }

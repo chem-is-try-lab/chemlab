@@ -47,8 +47,26 @@ export const RAW_MATERIALS=[
 export const RAW_MATERIALS_BY_ID=new Map(RAW_MATERIALS.map(m=>[m.id,m]));
 
 export const STARTER_PACK={
- apparatus:['f06','f02','f03','filter_set','f12'],
+ apparatus:[],
  materials:{mat_distilled:4,mat_salt_mix:4,mat_indicator:2}
+};
+export const FREE_CLAIM_LIMIT=2;
+export const NON_WASHABLE_APPARATUS_IDS=['f06','f07','hood'];
+const NON_WASHABLE_SET=new Set(NON_WASHABLE_APPARATUS_IDS);
+export const isWashableApparatus=itemId=>!NON_WASHABLE_SET.has(itemId);
+
+export const GREET_REWARD={classmateExp:10,teacherExp:15};
+export const CHALLENGE_REWARD={
+ baseCoins:8,
+ baseExp:14,
+ rewardByTrial:trial=>{
+  const scale=trial<=1?1.0:trial===2?0.6:trial===3?0.35:0.15;
+  return [Math.max(1,Math.round(8*scale)),Math.max(2,Math.round(14*scale))];
+ },
+ extensionBonus:(hits,total)=>{
+  if(total<=0||hits<=0)return 0;
+  return Math.max(1,Math.round((hits/total)*4));
+ }
 };
 
 export const DAILY_GIFT_MATERIALS=[
@@ -102,7 +120,7 @@ export const ASSIST_RULES={
 };
 
 export const BASIC_PRACTICE_RULES={
- dailyCap:5,
+ dailyCap:1,
  expByTrial:trial=>Math.max(2,10-Math.max(1,trial)*2)
 };
 
@@ -123,7 +141,13 @@ export const HAIR_COLOR_CHOICES=[
  ['berry','Berry Rose','#A8586B'],
  ['slate','Slate Blue','#5D6B82'],
  ['sakura','Sakura Pink','#D98AA0'],
- ['lavender','Lilac Mist','#9B86BD']
+ ['lavender','Lilac Mist','#9B86BD'],
+ ['rosegold','Rose Gold','#D89A8E'],
+ ['ashblonde','Ash Blonde','#D8C59E'],
+ ['navy','Midnight Navy','#2E3A59'],
+ ['cocoa','Cocoa Truffle','#54392D'],
+ ['peach','Peach Coral','#E59882'],
+ ['mintfrost','Mint Frost','#7FBAA9']
 ];
 export const HAIR_COLOR_HEX=Object.fromEntries(HAIR_COLOR_CHOICES.map(([id,,hex])=>[id,hex]));
 
@@ -142,9 +166,47 @@ export const COAT_COLOR_CHOICES=[
  {id:'butter_honey',name:'Honey Cream',coat:'#FDF6E7',sweater:'#D8A24A',tie:'#B86843',accent:'#C8923E',skirt:'#6B5138'},
  {id:'sage_botanic',name:'Botanical Sage',coat:'#EEF5EE',sweater:'#649675',tie:'#C96F56',accent:'#558766',skirt:'#3F5447'},
  {id:'berry_velvet',name:'Berry Velvet',coat:'#F9EEF2',sweater:'#9E4B68',tie:'#E0B05B',accent:'#8B3B56',skirt:'#4D2C3A'},
- {id:'navy_academy',name:'Navy Academy',coat:'#F4F1EA',sweater:'#34496E',tie:'#C85A5A',accent:'#2B3F66',skirt:'#25324C'}
+ {id:'navy_academy',name:'Navy Academy',coat:'#F4F1EA',sweater:'#34496E',tie:'#C85A5A',accent:'#2B3F66',skirt:'#25324C'},
+ {id:'rose_quartz',name:'Rose Quartz',coat:'#FCEEF0',sweater:'#CE7D88',tie:'#9D4E5A',accent:'#C26E79',skirt:'#5C3B42'},
+ {id:'mint_sorbet',name:'Mint Sorbet',coat:'#EDF8F4',sweater:'#5CB49F',tie:'#E28E63',accent:'#4AA38E',skirt:'#37544E'},
+ {id:'cream_caramel',name:'Cream Caramel',coat:'#FAF2E6',sweater:'#B87E4C',tie:'#7F4B2B',accent:'#A66D3E',skirt:'#4F3626'},
+ {id:'cobalt_prep',name:'Cobalt Prep',coat:'#F1F4FC',sweater:'#3E5EA8',tie:'#D6A44A',accent:'#335096',skirt:'#263354'},
+ {id:'olive_botanic',name:'Olive Botanic',coat:'#F2F4E8',sweater:'#7E8D54',tie:'#C2734D',accent:'#6E7D45',skirt:'#414930'},
+ {id:'lilac_cream',name:'Lilac Cream',coat:'#F8F2FA',sweater:'#A97EB5',tie:'#D68BA5',accent:'#9668A3',skirt:'#4E3856'}
 ];
 export const COAT_COLOR_BY_ID=new Map(COAT_COLOR_CHOICES.map(c=>[c.id,c]));
+
+export const WALL_STYLE_CHOICES=[
+ ['cream_plaster','Cream Plaster','#E5D7BF'],
+ ['mint_tile','Mint Tile','#B2DBD0'],
+ ['vintage_brick','Vintage Brick','#B87758'],
+ ['starry_navy','Starry Navy','#253257'],
+ ['sage_mist','Sage Mist','#B7CBB8'],
+ ['dusty_rose','Dusty Rose','#DFBCC1'],
+ ['powder_blue','Powder Blue','#BBD2E4'],
+ ['buttercream','Buttercream','#EFE0AC'],
+ ['warm_terracotta','Terracotta','#CFA082'],
+ ['slate_studio','Slate Studio','#9EAAB8']
+];
+export const FLOOR_STYLE_CHOICES=[
+ ['warm_oak','Warm Oak','#A87242'],
+ ['checkered_tile','Checkered Tile','#97C0B0'],
+ ['beige_stone','Beige Stone','#C4B69C'],
+ ['terrazzo','Terrazzo','#D9CFC0'],
+ ['honey_herringbone','Herringbone','#BD8C54'],
+ ['walnut_parquet','Walnut Parquet','#6D4C34'],
+ ['cream_marble','Cream Marble','#E4DDD0'],
+ ['mint_terrazzo','Mint Terrazzo','#B5D4CA']
+];
+export const RUG_STYLE_CHOICES=[
+ ['sage_oval','Sage Oval','#68A18D'],
+ ['peach_woven','Peach Woven','#DC997B'],
+ ['sky_cloud','Cloud Rug','#7DAECA'],
+ ['lavender_petal','Lavender Petal','#A693C4'],
+ ['butter_tuft','Butter Tuft','#DFBE6E'],
+ ['rose_braid','Rose Braid','#C98492'],
+ ['none','No Rug','#D5C9B6']
+];
 
 export const FUTURE_APPARATUS_IDS=['scope','f10'];
 export const FUTURE_APPARATUS_NOTES={

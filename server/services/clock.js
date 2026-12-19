@@ -1,9 +1,10 @@
 import { examDate as DEFAULT_EXAM_DATE, zone as DEFAULT_ZONE } from '../../config/gameConfig.js';
 
 const MS_PER_DAY = 86_400_000;
+export const GAME_DAY_OFFSET_SEC = 6 * 3600; // Daily reset at 06:00 HKT
 
 /**
- * Format Unix seconds as YYYY-MM-DD in Asia/Hong_Kong timezone.
+ * Format Unix seconds as YYYY-MM-DD game day in Asia/Hong_Kong timezone (resets at 06:00 HKT).
  */
 export function hkDay(unixSec = Math.floor(Date.now() / 1000), zone = DEFAULT_ZONE) {
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -11,7 +12,7 @@ export function hkDay(unixSec = Math.floor(Date.now() / 1000), zone = DEFAULT_ZO
     year: 'numeric',
     month: '2-digit',
     day: '2-digit'
-  }).formatToParts(new Date(unixSec * 1000));
+  }).formatToParts(new Date((unixSec - GAME_DAY_OFFSET_SEC) * 1000));
   const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
   return `${map.year}-${map.month}-${map.day}`;
 }

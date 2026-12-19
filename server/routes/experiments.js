@@ -9,7 +9,8 @@ import {
   EXTRA_BENCH_TIERS,
   RAW_MATERIALS_BY_ID,
   TAP_WASH_SPECS,
-  getMaxBenchesForLevel
+  getMaxBenchesForLevel,
+  isWashableApparatus
 } from '../../config/gameConfig.js';
 
 export function completeDueWashes(db, studentId, now) {
@@ -55,7 +56,8 @@ export function getVisitorSummary(db, hostId, todayStartSec) {
 export function hkDayStartSec(nowSec) {
   const day = hkDay(nowSec);
   const [y, m, d] = day.split('-').map(Number);
-  return Math.floor(Date.UTC(y, m - 1, d, 0, 0, 0) / 1000) - 8 * 3600;
+  // 06:00:00 HKT (UTC+8) = 22:00:00 UTC previous day = 00:00 UTC minus 2h
+  return Math.floor(Date.UTC(y, m - 1, d, 0, 0, 0) / 1000) - 2 * 3600;
 }
 
 /**
@@ -193,6 +195,9 @@ function buildLabStatePayload(db, user, now) {
       nextTier: nextBenchTier
     },
     visitorSummary: getVisitorSummary(db, user.id, todayStart),
+    pendingChallengesCount: db
+      .prepare("SELECT COUNT(*) AS n FROM lab_challenges WHERE recipient_id = ? AND status = 'pending'")
+      .get(user.id).n,
     basicPractice: {
       countToday: daily?.basic_count ?? 0,
       dailyCap: BASIC_PRACTICE_RULES.dailyCap
@@ -347,10 +352,21 @@ export default async function experimentRoutes(fastify) {
         db.prepare("UPDATE bench_experiments SET status = 'collected', collected_at = ? WHERE id = ?")
           .run(now, benchExpId);
 
-        // Transition used apparatus to dirty (must be washed at Washing Tap)
-        const dirtyRes = db
-          .prepare("UPDATE student_apparatus SET state = 'dirty', bench_exp_id = NULL WHERE student_id = ? AND bench_exp_id = ?")
-          .run(auth.user.id, benchExpId);
+        // Only washable glassware/apparatus become dirty; burners, balances, fume hoods stay clean
+        const usedRows = db
+          .prepare('SELECT id, item_id FROM student_apparatus WHERE student_id = ? AND bench_exp_id = ?')
+          .all(auth.user.id, benchExpId);
+        const setDirty = db.prepare("UPDATE student_apparatus SET state = 'dirty', bench_exp_id = NULL WHERE id = ?");
+        const setClean = db.prepare("UPDATE student_apparatus SET state = 'clean', bench_exp_id = NULL WHERE id = ?");
+        let dirtyCount = 0;
+        for (const r of usedRows) {
+          if (isWashableApparatus(r.item_id)) {
+            setDirty.run(r.id);
+            dirtyCount++;
+          } else {
+            setClean.run(r.id);
+          }
+        }
 
         const balance = creditStudent(db, auth.user.id, `exp:${benchExpId}`, finalMol, finalExp, now);
 
@@ -364,7 +380,7 @@ export default async function experimentRoutes(fastify) {
             baseExp: exp.base_exp,
             assistCount: exp.assist_count,
             bonusPct,
-            dirtyCount: Number(dirtyRes.changes),
+            dirtyCount,
             balance
           }
         };
@@ -404,10 +420,11 @@ export default async function experimentRoutes(fastify) {
           });
         }
 
-        const checkStmt = db.prepare('SELECT id, state FROM student_apparatus WHERE id = ? AND student_id = ?');
+        const checkStmt = db.prepare('SELECT id, item_id, state FROM student_apparatus WHERE id = ? AND student_id = ?');
         for (const id of uniqueIds) {
           const row = checkStmt.get(id, auth.user.id);
           if (!row) throw new ApiError(404, 'APPARATUS_NOT_FOUND');
+          if (!isWashableApparatus(row.item_id)) throw new ApiError(409, 'APPARATUS_NOT_WASHABLE');
           if (row.state !== 'dirty') throw new ApiError(409, 'APPARATUS_NOT_DIRTY');
         }
 

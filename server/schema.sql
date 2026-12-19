@@ -7,7 +7,7 @@ CREATE TABLE students(
  must_change INTEGER NOT NULL DEFAULT 1 CHECK(must_change IN(0,1)),
  display_name TEXT NOT NULL CHECK(length(display_name) BETWEEN 1 AND 24),
  role TEXT NOT NULL DEFAULT 'student' CHECK(role IN('student','teacher')),
- free_items_claimed INTEGER NOT NULL DEFAULT 0 CHECK(free_items_claimed BETWEEN 0 AND 4),
+ free_items_claimed INTEGER NOT NULL DEFAULT 0 CHECK(free_items_claimed BETWEEN 0 AND 2),
  level INTEGER NOT NULL DEFAULT 1 CHECK(level BETWEEN 1 AND 20),
  exp INTEGER NOT NULL DEFAULT 0 CHECK(exp>=0),tokens INTEGER NOT NULL DEFAULT 0 CHECK(tokens>=0),
  avatar TEXT NOT NULL DEFAULT '{}' CHECK(json_type(avatar)='object'), avatar_rev INTEGER NOT NULL DEFAULT 0
@@ -21,8 +21,8 @@ CREATE TABLE catalog_items(
  min_level INTEGER NOT NULL CHECK(min_level BETWEEN 1 AND 20),price INTEGER NOT NULL CHECK(price>=0),
  is_free INTEGER NOT NULL CHECK(is_free IN(0,1)), w INTEGER NOT NULL CHECK(w BETWEEN 1 AND 8),
  d INTEGER NOT NULL CHECK(d BETWEEN 1 AND 8),height_tier TEXT NOT NULL CHECK(height_tier IN('L','M','H')),
- slot TEXT,glb_url TEXT, CHECK((price>0 AND is_free=0 AND kind!='starter') OR
- (price=0 AND ((kind='starter' AND is_free=0) OR (kind='furniture' AND is_free=1))))
+ slot TEXT,glb_url TEXT, CHECK((kind='starter' AND price=0 AND is_free=0) OR
+ (kind!='starter' AND price>0))
 ) STRICT;
 CREATE TABLE item_variants(
  variant_id TEXT PRIMARY KEY,item_id TEXT NOT NULL REFERENCES catalog_items,name TEXT NOT NULL,
@@ -35,12 +35,13 @@ CREATE TABLE inventory(
 ) STRICT;
 CREATE INDEX owned ON inventory(student_id,item_id,variant_id);
 CREATE UNIQUE INDEX one_seed ON inventory(student_id,item_id) WHERE source='seed';
+CREATE UNIQUE INDEX one_free_per_item ON inventory(student_id,item_id) WHERE source='free';
 CREATE TRIGGER grant_check BEFORE INSERT ON inventory BEGIN
  SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM catalog_items c WHERE c.item_id=NEW.item_id AND
  ((NEW.source='free' AND c.is_free=1) OR (NEW.source='seed' AND c.kind='starter') OR
  (NEW.source='buy' AND c.price>0) OR (NEW.source='gift' AND c.kind='skill')))
  THEN RAISE(ABORT,'SOURCE') END;
- SELECT CASE WHEN NEW.source='free' AND (SELECT free_items_claimed FROM students WHERE id=NEW.student_id)>=4
+ SELECT CASE WHEN NEW.source='free' AND (SELECT free_items_claimed FROM students WHERE id=NEW.student_id)>=2
  THEN RAISE(ABORT,'FREE_LIMIT') END;
 END;
 CREATE TRIGGER free_count AFTER INSERT ON inventory WHEN NEW.source='free' BEGIN
@@ -170,4 +171,25 @@ CREATE TABLE basic_practice_runs(
  solved_at INTEGER
 ) STRICT;
 CREATE INDEX basic_prac_day ON basic_practice_runs(student_id,day);
+CREATE TABLE lab_challenges(
+ id INTEGER PRIMARY KEY,
+ sender_id INTEGER NOT NULL REFERENCES students,
+ recipient_id INTEGER NOT NULL REFERENCES students,
+ visit_id INTEGER REFERENCES visit_logs,
+ day TEXT NOT NULL,
+ qid TEXT NOT NULL,
+ version INTEGER NOT NULL,
+ status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN('pending','completed')),
+ phase TEXT NOT NULL DEFAULT 'main' CHECK(phase IN('main','extension','done')),
+ trials INTEGER NOT NULL DEFAULT 0,
+ rev INTEGER NOT NULL DEFAULT 0,
+ coins_awarded INTEGER NOT NULL DEFAULT 0,
+ exp_awarded INTEGER NOT NULL DEFAULT 0,
+ ext_coins INTEGER NOT NULL DEFAULT 0,
+ created_at INTEGER NOT NULL,
+ completed_at INTEGER,
+ UNIQUE(sender_id,recipient_id,day),
+ CHECK(sender_id!=recipient_id)
+) STRICT;
+CREATE INDEX lab_chal_recip ON lab_challenges(recipient_id,status,id DESC);
 COMMIT;
