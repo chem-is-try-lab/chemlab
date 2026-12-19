@@ -84,11 +84,14 @@ export function pointInsideObb(px, pz, obb, margin = 0) {
 }
 
 /**
- * Push a circular avatar (world coords in [-5, 5]) smoothly outside any floor furniture OBBs.
+ * Push a circular avatar (world coords in [-gridW/2, gridW/2] x [-gridD/2, gridD/2])
+ * smoothly outside any floor furniture OBBs.
  */
-export function resolveContinuousCollision(worldX, worldZ, placements, radius = 0.28) {
-  let gx = worldX + 5;
-  let gz = worldZ + 5;
+export function resolveContinuousCollision(worldX, worldZ, placements, radius = 0.28, gridW = GRID_SIZE, gridD = GRID_SIZE) {
+  const halfW = gridW / 2;
+  const halfD = gridD / 2;
+  let gx = worldX + halfW;
+  let gz = worldZ + halfD;
   for (const p of placements || []) {
     if (p.layer === 'surface' || p.layer === 'wall') continue;
     const obb = getPlacementObb(p);
@@ -122,21 +125,23 @@ export function resolveContinuousCollision(worldX, worldZ, placements, radius = 
       gz += pushLx * obb.axZ + pushLz * obb.bxZ;
     }
   }
+  const padX = Math.max(0.42, halfW - 0.65 > 0 ? 0.65 : 0.42);
+  const padZ = Math.max(0.42, halfD - 0.65 > 0 ? 0.65 : 0.42);
   return [
-    Math.max(-4.35, Math.min(4.35, gx - 5)),
-    Math.max(-4.35, Math.min(4.35, gz - 5))
+    Math.max(-(halfW - padX), Math.min(halfW - padX, gx - halfW)),
+    Math.max(-(halfD - padZ), Math.min(halfD - padZ, gz - halfD))
   ];
 }
 
-export function buildWalkableGrid(placements, gridSize = GRID_SIZE) {
-  const blocked = Array.from({ length: gridSize }, () => Array(gridSize).fill(false));
+export function buildWalkableGrid(placements, gridW = GRID_SIZE, gridD = gridW) {
+  const blocked = Array.from({ length: gridD }, () => Array(gridW).fill(false));
   const obbs = [];
   for (const p of placements) {
     if (p.layer === 'surface' || p.layer === 'wall') continue;
     obbs.push(getPlacementObb(p));
   }
-  for (let gz = 0; gz < gridSize; gz++) {
-    for (let gx = 0; gx < gridSize; gx++) {
+  for (let gz = 0; gz < gridD; gz++) {
+    for (let gx = 0; gx < gridW; gx++) {
       const cx = gx + 0.5;
       const cz = gz + 0.5;
       for (const obb of obbs) {
@@ -150,12 +155,13 @@ export function buildWalkableGrid(placements, gridSize = GRID_SIZE) {
   return blocked;
 }
 
-export function bfsAllReachable(blocked, start = [blocked.length - 1, blocked.length - 1]) {
-  const size = blocked.length;
-  const visited = Array.from({ length: size }, () => Array(size).fill(false));
+export function bfsAllReachable(blocked, start = [(blocked[0]?.length || 1) - 1, blocked.length - 1]) {
+  const h = blocked.length;
+  const w = blocked[0]?.length || h;
+  const visited = Array.from({ length: h }, () => Array(w).fill(false));
   const parent = new Map();
   const key = (x, z) => `${x},${z}`;
-  if (blocked[start[1]][start[0]]) return { cells: [start], parent };
+  if (!blocked[start[1]] || blocked[start[1]][start[0]]) return { cells: [start], parent };
 
   const queue = [start];
   visited[start[1]][start[0]] = true;
@@ -165,7 +171,7 @@ export function bfsAllReachable(blocked, start = [blocked.length - 1, blocked.le
     const [cx, cz] = queue.shift();
     cells.push([cx, cz]);
     for (const [nx, nz] of [[cx + 1, cz], [cx - 1, cz], [cx, cz + 1], [cx, cz - 1]]) {
-      if (nx < 0 || nx >= size || nz < 0 || nz >= size) continue;
+      if (nx < 0 || nx >= w || nz < 0 || nz >= h) continue;
       if (blocked[nz][nx] || visited[nz][nx]) continue;
       visited[nz][nx] = true;
       parent.set(key(nx, nz), [cx, cz]);
@@ -176,8 +182,13 @@ export function bfsAllReachable(blocked, start = [blocked.length - 1, blocked.le
 }
 
 export function shortestPath(blocked, fromCell, toCell) {
-  const size = blocked.length;
-  const visited = Array.from({ length: size }, () => Array(size).fill(false));
+  const h = blocked.length;
+  const w = blocked[0]?.length || h;
+  if (
+    fromCell[0] < 0 || fromCell[0] >= w || fromCell[1] < 0 || fromCell[1] >= h ||
+    toCell[0] < 0 || toCell[0] >= w || toCell[1] < 0 || toCell[1] >= h
+  ) return [];
+  const visited = Array.from({ length: h }, () => Array(w).fill(false));
   const parent = new Map();
   const key = (x, z) => `${x},${z}`;
   const queue = [fromCell];
@@ -195,7 +206,7 @@ export function shortestPath(blocked, fromCell, toCell) {
       return path;
     }
     for (const [nx, nz] of [[cx + 1, cz], [cx - 1, cz], [cx, cz + 1], [cx, cz - 1]]) {
-      if (nx < 0 || nx >= size || nz < 0 || nz >= size) continue;
+      if (nx < 0 || nx >= w || nz < 0 || nz >= h) continue;
       if (blocked[nz][nx] || visited[nz][nx]) continue;
       visited[nz][nx] = true;
       parent.set(key(nx, nz), [cx, cz]);

@@ -123,11 +123,20 @@ export class LabAvatar {
     this.activeClip = null;
 
     this.moveInput = { x: 0, y: 0 };
+    this.gridW = 10;
+    this.gridD = 10;
     this.boxes = [];
-    this.blocked = buildWalkableGrid([]);
+    this.blocked = buildWalkableGrid([], 10, 10);
     this.reachable = [[9, 9]];
     this.currentCell = [9, 9];
     this.path = [];
+    this.scriptedWaypoints = null;
+    this.scriptedResolve = null;
+    this.scriptedSpeed = 2.65;
+    this.scriptedStopDist = 0.72;
+    this.carryGroup = this._buildCarryTray();
+    this.carryGroup.visible = false;
+    this.group.add(this.carryGroup);
     this.pauseTimer = 1.5;
     this.waveTimer = 0;
     this.jumpTimer = 0;
@@ -315,36 +324,112 @@ export class LabAvatar {
     this.group.position.set(sx, 0, sz);
   }
 
-  updatePlacements(placements) {
+  _buildCarryTray() {
+    const grp = new T.Group();
+    grp.position.set(0, 0.56, 0.38);
+    const wood = new T.MeshStandardMaterial({ color: '#9E683B', roughness: 0.65 });
+    const glass = new T.MeshPhysicalMaterial({ color: '#d8c3a5', roughness: 0.25, transparent: true, opacity: 0.68 });
+    const liq = new T.MeshStandardMaterial({ color: '#a8845a', roughness: 0.35 });
+    const tray = new T.Mesh(new T.BoxGeometry(0.46, 0.028, 0.28), wood);
+    const f1 = new T.Mesh(new T.CylinderGeometry(0.055, 0.058, 0.14, 12), glass);
+    f1.position.set(-0.1, 0.085, 0);
+    const l1 = new T.Mesh(new T.CylinderGeometry(0.046, 0.048, 0.04, 12), liq);
+    l1.position.set(-0.1, 0.04, 0);
+    const f2 = new T.Mesh(new T.ConeGeometry(0.068, 0.15, 12), glass);
+    f2.position.set(0.09, 0.09, 0);
+    const l2 = new T.Mesh(new T.CylinderGeometry(0.04, 0.058, 0.036, 12), liq);
+    l2.position.set(0.09, 0.038, 0);
+    grp.add(tray, f1, l1, f2, l2);
+    return grp;
+  }
+
+  setCarryingApparatus(active, label = '') {
+    if (this.carryGroup) this.carryGroup.visible = Boolean(active);
+    if (label) this.say(label);
+  }
+
+  walkToWorldPoint(targetX, targetZ, { speed = 2.65, stopDist = 0.72 } = {}) {
+    if (this.scriptedResolve) {
+      const prev = this.scriptedResolve;
+      this.scriptedResolve = null;
+      this.scriptedWaypoints = null;
+      prev(false);
+    }
+    if (this.reducedMotion) {
+      const [rx, rz] = resolveContinuousCollision(targetX, targetZ, this.placements, this.radius, this.gridW, this.gridD);
+      this.group.position.x = rx;
+      this.group.position.z = rz;
+      return Promise.resolve(true);
+    }
+    const halfW = this.gridW / 2;
+    const halfD = this.gridD / 2;
+    const curCell = [
+      Math.max(0, Math.min(this.gridW - 1, Math.floor(this.group.position.x + halfW))),
+      Math.max(0, Math.min(this.gridD - 1, Math.floor(this.group.position.z + halfD)))
+    ];
+    let goalCell = [
+      Math.max(0, Math.min(this.gridW - 1, Math.floor(targetX + halfW))),
+      Math.max(0, Math.min(this.gridD - 1, Math.floor(targetZ + halfD)))
+    ];
+    if (this.blocked[goalCell[1]]?.[goalCell[0]]) {
+      let best = goalCell;
+      let bestD = Infinity;
+      for (const [cx, cz] of this.reachable) {
+        const d = Math.hypot(cx + 0.5 - halfW - targetX, cz + 0.5 - halfD - targetZ);
+        if (d < bestD) { bestD = d; best = [cx, cz]; }
+      }
+      goalCell = best;
+    }
+    const cellPath = shortestPath(this.blocked, curCell, goalCell);
+    const waypoints = cellPath.map(([cx, cz]) => [cx + 0.5 - halfW, cz + 0.5 - halfD]);
+    if (waypoints.length === 0) waypoints.push([targetX, targetZ]);
+    else waypoints[waypoints.length - 1] = [goalCell[0] + 0.5 - halfW, goalCell[1] + 0.5 - halfD];
+
+    this.scriptedWaypoints = waypoints;
+    this.scriptedSpeed = speed;
+    this.scriptedStopDist = stopDist;
+    return new Promise((resolve) => {
+      this.scriptedResolve = resolve;
+    });
+  }
+
+  updatePlacements(placements, gridW = this.gridW || 10, gridD = this.gridD || 10) {
+    this.gridW = gridW;
+    this.gridD = gridD;
+    const halfW = gridW / 2;
+    const halfD = gridD / 2;
     this.placements = placements || [];
     this.boxes = this.placements
       .filter((p) => p.layer !== 'surface' && p.layer !== 'wall')
       .map((p) => ({
-        minX: p.x - 5 + 0.04,
-        maxX: p.x + p.w - 5 - 0.04,
-        minZ: p.z - 5 + 0.04,
-        maxZ: p.z + p.d - 5 - 0.04
+        minX: p.x - halfW + 0.04,
+        maxX: p.x + p.w - halfW - 0.04,
+        minZ: p.z - halfD + 0.04,
+        maxZ: p.z + p.d - halfD - 0.04
       }));
-    this.blocked = buildWalkableGrid(this.placements, 10);
-    const { cells } = bfsAllReachable(this.blocked, [9, 9]);
-    this.reachable = cells.length > 0 ? cells : [[9, 9]];
+    this.blocked = buildWalkableGrid(this.placements, gridW, gridD);
+    const { cells } = bfsAllReachable(this.blocked, [gridW - 1, gridD - 1]);
+    this.reachable = cells.length > 0 ? cells : [[gridW - 1, gridD - 1]];
 
     if (this.mode === 'npc') {
       if (this.blocked[this.currentCell[1]]?.[this.currentCell[0]]) {
-        const fallback = this.reachable.find(([cx, cz]) => cx >= 1 && cx <= 8 && cz >= 1 && cz <= 8) || this.reachable[0] || [8, 8];
+        const fallback = this.reachable.find(([cx, cz]) => cx >= 1 && cx <= gridW - 2 && cz >= 1 && cz <= gridD - 2) || this.reachable[0] || [gridW - 2, gridD - 2];
         this.currentCell = fallback;
-        const [hx, hz] = clampInterior(fallback[0] - 4.5, fallback[1] - 4.5);
+        const hx = Math.max(-(halfW - 0.55), Math.min(halfW - 0.55, fallback[0] + 0.5 - halfW));
+        const hz = Math.max(-(halfD - 0.55), Math.min(halfD - 0.55, fallback[1] + 0.5 - halfD));
         this.group.position.set(hx, 0, hz);
         this.path = [];
       } else if (this.path.some(([px, pz]) => this.blocked[pz]?.[px])) {
         this.path = [];
       }
     } else {
-      const [nx, nz] = resolveCircleVsBoxes(
+      const [nx, nz] = resolveContinuousCollision(
         this.group.position.x,
         this.group.position.z,
+        this.placements,
         this.radius,
-        this.boxes
+        gridW,
+        gridD
       );
       this.group.position.x = nx;
       this.group.position.z = nz;
@@ -420,6 +505,12 @@ export class LabAvatar {
     }
 
     if (mag > 0.05) {
+      if (this.scriptedResolve) {
+        const done = this.scriptedResolve;
+        this.scriptedResolve = null;
+        this.scriptedWaypoints = null;
+        done(false);
+      }
       if (this.isSitting) this.setSitting(false);
       // Derive screen-space walking direction dynamically from current camera orientation
       const camForwardXZ = new T.Vector3();
@@ -440,7 +531,7 @@ export class LabAvatar {
       const nextX = this.group.position.x + wx * speed * dt;
       const nextZ = this.group.position.z + wz * speed * dt;
 
-      const [rx, rz] = resolveContinuousCollision(nextX, nextZ, this.placements, this.radius);
+      const [rx, rz] = resolveContinuousCollision(nextX, nextZ, this.placements, this.radius, this.gridW, this.gridD);
       this.group.position.x = rx;
       this.group.position.z = rz;
 
@@ -449,6 +540,38 @@ export class LabAvatar {
       this.group.quaternion.slerp(targetQuat, Math.min(1, dt / 0.14));
 
       if (this.waveTimer <= 0) this.playClip('Walk');
+    } else if (this.scriptedWaypoints && this.scriptedWaypoints.length > 0) {
+      if (this.isSitting) this.setSitting(false);
+      const [wx, wz] = this.scriptedWaypoints[0];
+      const dx = wx - this.group.position.x;
+      const dz = wz - this.group.position.z;
+      const dist = Math.hypot(dx, dz);
+      const isLast = this.scriptedWaypoints.length === 1;
+      const arriveDist = isLast ? this.scriptedStopDist : 0.22;
+      if (dist <= arriveDist) {
+        this.scriptedWaypoints.shift();
+        if (this.scriptedWaypoints.length === 0) {
+          this.scriptedWaypoints = null;
+          const done = this.scriptedResolve;
+          this.scriptedResolve = null;
+          if (this.waveTimer <= 0) this.playClip('Idle');
+          done?.(true);
+        }
+      } else {
+        const step = Math.min(dist, this.scriptedSpeed * dt);
+        const nx = this.group.position.x + (dx / dist) * step;
+        const nz = this.group.position.z + (dz / dist) * step;
+        const [rx, rz] = resolveContinuousCollision(nx, nz, this.placements, this.radius, this.gridW, this.gridD);
+        this.group.position.x = rx;
+        this.group.position.z = rz;
+        const targetYaw = Math.atan2(dx, dz);
+        const targetQuat = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), targetYaw);
+        this.group.quaternion.slerp(targetQuat, Math.min(1, dt / 0.12));
+        if (this.carryGroup?.visible) {
+          this.carryGroup.position.y = 0.56 + Math.sin(this.breathClock * 9.5) * 0.018;
+        }
+        if (this.waveTimer <= 0) this.playClip('Walk');
+      }
     } else if (this.waveTimer <= 0) {
       this.playClip('Idle');
     }

@@ -29,7 +29,7 @@ export function openDatabase(dbPath) {
   if (!hasStudents) {
     db.exec(readFileSync(SCHEMA_PATH, 'utf8'));
     seed(db);
-    db.exec('PRAGMA user_version = 8;');
+    db.exec('PRAGMA user_version = 9;');
   } else {
     migrate(db);
   }
@@ -550,5 +550,24 @@ export function migrate(db) {
       throw err;
     }
     version = 8;
+  }
+  if (version < 9) {
+    const samplePath = fileURLToPath(new URL('../data/questions_sample.json', import.meta.url));
+    const sampleQuestions = JSON.parse(readFileSync(samplePath, 'utf8'));
+    const upsertQ = db.prepare(
+      'INSERT OR REPLACE INTO questions_sample(qid, version, unit, pool, payload) VALUES(?, ?, ?, ?, ?)'
+    );
+    db.exec('BEGIN IMMEDIATE;');
+    try {
+      for (const q of sampleQuestions) {
+        upsertQ.run(q.id, q.version, q.unit, q.pool, JSON.stringify(q));
+      }
+      db.exec('PRAGMA user_version = 9;');
+      db.exec('COMMIT;');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
+    version = 9;
   }
 }

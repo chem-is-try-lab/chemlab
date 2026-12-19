@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { model } from '../models.js';
 import { applyAvatarAppearance } from './avatar.js';
+import { buildExperimentRig } from './benchSim.js';
 
 function disposeObjectMaterials(root) {
   root.traverse((o) => {
@@ -53,6 +54,8 @@ function ensureSharedStage() {
     renderer,
     turntable,
     currentModel: null,
+    activeSimAnims: [],
+    simClock: 0,
     loadSeq: 0,
     rafId: 0,
     lastTs: performance.now(),
@@ -124,6 +127,10 @@ export class ShopPreviewStage {
       }
       const dt = Math.min(0.1, (ts - s.lastTs) / 1000);
       s.lastTs = ts;
+      if (s.activeSimAnims.length > 0 && !s.reducedMotion) {
+        s.simClock += dt;
+        for (const fn of s.activeSimAnims) fn(s.simClock);
+      }
       if (!s.reducedMotion && !this.isDragging) {
         this.dragYaw += dt * 0.55;
         s.turntable.rotation.y = this.dragYaw;
@@ -158,6 +165,7 @@ export class ShopPreviewStage {
       disposeObjectMaterials(s.currentModel);
       s.currentModel = null;
     }
+    s.activeSimAnims = [];
 
     const box = new T.Box3().setFromObject(obj);
     const size = box.getSize(new T.Vector3());
@@ -207,6 +215,7 @@ export class ShopPreviewStage {
       disposeObjectMaterials(s.currentModel);
       s.currentModel = null;
     }
+    s.activeSimAnims = [];
 
     const box = new T.Box3().setFromObject(obj);
     const size = box.getSize(new T.Vector3());
@@ -220,6 +229,45 @@ export class ShopPreviewStage {
     const dist = Math.max(2.15, size.y * 1.95);
     s.camera.position.set(0.32, size.y * 0.62, dist);
     s.camera.lookAt(0, size.y * 0.50, 0);
+  }
+
+  showExperimentSim(expId) {
+    if (this.disposed || !expId) return;
+    const s = this.shared;
+    ++s.loadSeq;
+    if (s.currentModel) {
+      s.turntable.remove(s.currentModel);
+      disposeObjectMaterials(s.currentModel);
+      s.currentModel = null;
+    }
+    s.activeSimAnims = [];
+
+    const wrap = new T.Group();
+    const benchTop = new T.Mesh(
+      new T.BoxGeometry(1.48, 0.08, 0.86),
+      new T.MeshStandardMaterial({ color: '#A87447', roughness: 0.62 })
+    );
+    benchTop.position.set(0, 0.04, 0);
+    const mat = new T.Mesh(
+      new T.BoxGeometry(1.22, 0.012, 0.64),
+      new T.MeshStandardMaterial({ color: '#2F434A', roughness: 0.78 })
+    );
+    mat.position.set(0, 0.086, 0);
+    wrap.add(benchTop, mat);
+
+    const rig = buildExperimentRig(expId);
+    rig.group.position.set(0, 0.092, 0);
+    wrap.add(rig.group);
+    s.activeSimAnims = rig.anims || [];
+    s.simClock = 0;
+
+    s.turntable.add(wrap);
+    s.currentModel = wrap;
+    this.dragYaw = 0.28;
+    s.turntable.rotation.y = this.dragYaw;
+
+    s.camera.position.set(1.25, 1.05, 1.65);
+    s.camera.lookAt(0, 0.34, 0);
   }
 
   destroy() {
@@ -240,6 +288,7 @@ export class ShopPreviewStage {
       disposeObjectMaterials(s.currentModel);
       s.currentModel = null;
     }
+    s.activeSimAnims = [];
     if (this.canvas.parentNode) {
       this.canvas.parentNode.removeChild(this.canvas);
     }

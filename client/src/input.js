@@ -28,9 +28,13 @@ export class RoomInput {
     this._setNdc(e);
     const pt = new T.Vector3();
     if (!this.raycaster.ray.intersectPlane(this.room.floorHitPlane, pt)) return null;
-    const gx = Math.max(0, Math.min(10, pt.x + 5));
-    const gz = Math.max(0, Math.min(10, pt.z + 5));
-    if (pt.x < -5.15 || pt.x > 5.15 || pt.z < -5.15 || pt.z > 5.15) return null;
+    const gw = this.room.gridW || 10;
+    const gd = this.room.gridD || 10;
+    const hw = gw / 2;
+    const hd = gd / 2;
+    if (pt.x < -(hw + 0.15) || pt.x > hw + 0.15 || pt.z < -(hd + 0.15) || pt.z > hd + 0.15) return null;
+    const gx = Math.max(0, Math.min(gw, pt.x + hw));
+    const gz = Math.max(0, Math.min(gd, pt.z + hd));
     return { x: roundStep(gx), z: roundStep(gz) };
   }
 

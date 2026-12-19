@@ -156,7 +156,7 @@ function addParticleSpheres(g, count, radius, colorHex, opacity = 0.88) {
   return { arr, mat };
 }
 
-function buildExperimentRig(expId) {
+export function buildExperimentRig(expId) {
   const g = new T.Group();
   const anims = [];
 
@@ -455,6 +455,70 @@ export class BenchSimulationManager {
       item.badgeEl?.remove();
     }
     this.activeRigs.clear();
+    this.clearDirtyTray();
+  }
+
+  clearDirtyTray() {
+    if (this.dirtyTray) {
+      this.root.remove(this.dirtyTray.group);
+      disposeGroup(this.dirtyTray.group);
+      this.dirtyTray.badgeEl?.remove();
+      this.dirtyTray = null;
+    }
+  }
+
+  syncDirtyBenchIndicator(labState, placedEntries, { onCarryClick } = {}) {
+    const dirtyItems = (labState?.apparatus || []).filter((a) => a.state === 'dirty');
+    const runningBenchIds = new Set((labState?.experiments || []).map((e) => e.bench_inv_id));
+    const freeBench = (placedEntries || []).find(
+      (e) => (e.item?.item_id === 'bench' || e.item?.item_id === 'bench_extra') && !runningBenchIds.has(e.placement?.id)
+    );
+    if (dirtyItems.length === 0 || !freeBench) {
+      this.clearDirtyTray();
+      return;
+    }
+    const pos = freeBench.root.position;
+    if (!this.dirtyTray) {
+      const grp = new T.Group();
+      const trayMat = makeWoodMat('#8B5E3C');
+      const tray = makeMesh(new T.BoxGeometry(0.56, 0.032, 0.36), trayMat, 0, 0.016, 0);
+      const rimF = makeMesh(new T.BoxGeometry(0.56, 0.06, 0.02), trayMat, 0, 0.04, 0.17);
+      const rimB = makeMesh(new T.BoxGeometry(0.56, 0.06, 0.02), trayMat, 0, 0.04, -0.17);
+      const murkyGlass = makeGlassMat('#cbb79c', 0.62);
+      const b1 = makeMesh(new T.CylinderGeometry(0.065, 0.068, 0.15, 16), murkyGlass, -0.14, 0.105, 0.01);
+      const r1 = makeMesh(new T.CylinderGeometry(0.056, 0.058, 0.045, 14), makeLiqMat('#a3835d', 0.15), -0.14, 0.055, 0.01);
+      const b2 = makeMesh(new T.ConeGeometry(0.078, 0.17, 16), murkyGlass, 0.05, 0.115, -0.02);
+      const r2 = makeMesh(new T.CylinderGeometry(0.048, 0.068, 0.04, 14), makeLiqMat('#90795f', 0.12), 0.05, 0.052, -0.02);
+      const b3 = makeMesh(new T.CylinderGeometry(0.036, 0.036, 0.18, 12), murkyGlass, 0.19, 0.12, 0.03);
+      const ringMat = new T.MeshBasicMaterial({ color: '#f59e0b', transparent: true, opacity: 0.65, side: T.DoubleSide });
+      const ring = new T.Mesh(new T.RingGeometry(0.32, 0.36, 32), ringMat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.008;
+      grp.add(tray, rimF, rimB, b1, r1, b2, r2, b3, ring);
+
+      const badgeEl = document.createElement('button');
+      badgeEl.type = 'button';
+      badgeEl.className = 'bench-float-badge dirty';
+      badgeEl.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        this.dirtyTray?.onCarryClick?.(freeBench);
+      });
+      this.layer?.appendChild(badgeEl);
+      this.root.add(grp);
+      this.dirtyTray = {
+        group: grp,
+        badgeEl,
+        ringMat,
+        anchorPos: new T.Vector3(pos.x, 1.48, pos.z),
+        onCarryClick,
+        lastLabel: ''
+      };
+    }
+    this.dirtyTray.group.position.set(pos.x, 0.802, pos.z);
+    this.dirtyTray.group.rotation.y = freeBench.root.rotation.y;
+    this.dirtyTray.anchorPos.set(pos.x, 1.48, pos.z);
+    this.dirtyTray.onCarryClick = onCarryClick;
+    this.dirtyTray.dirtyCount = dirtyItems.length;
   }
 
   sync(placedEntries, experiments = [], onBadgeClick = null) {
@@ -527,11 +591,31 @@ export class BenchSimulationManager {
   }
 
   update(dt) {
-    if (this.activeRigs.size === 0) return;
+    if (this.activeRigs.size === 0 && !this.dirtyTray) return;
     this.clock += dt;
     const elapsedSec = Math.floor((Date.now() - this.syncedAtMs) / 1000);
     const cw = this.room.canvas.clientWidth || 1;
     const ch = this.room.canvas.clientHeight || 1;
+
+    if (this.dirtyTray) {
+      this.dirtyTray.ringMat.opacity = 0.42 + 0.32 * Math.sin(this.clock * 3.8);
+      if (this.dirtyTray.badgeEl) {
+        this._projVec.copy(this.dirtyTray.anchorPos).project(this.room.camera);
+        if (this._projVec.z < -1 || this._projVec.z > 1) {
+          this.dirtyTray.badgeEl.hidden = true;
+        } else {
+          const sx = (this._projVec.x * 0.5 + 0.5) * cw;
+          const sy = (-this._projVec.y * 0.5 + 0.5) * ch;
+          this.dirtyTray.badgeEl.hidden = false;
+          this.dirtyTray.badgeEl.style.transform = `translate(-50%, -100%) translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`;
+          const label = `Dirty Apparatus (${this.dirtyTray.dirtyCount}) · Carry to Sink`;
+          if (label !== this.dirtyTray.lastLabel) {
+            this.dirtyTray.lastLabel = label;
+            this.dirtyTray.badgeEl.textContent = label;
+          }
+        }
+      }
+    }
 
     for (const item of this.activeRigs.values()) {
       const rem = Math.max(0, (item.exp.remainingSec ?? 0) - elapsedSec);

@@ -547,19 +547,12 @@ export default async function experimentRoutes(fastify) {
              INNER JOIN (
                SELECT qid, MAX(version) AS max_ver FROM questions_sample WHERE pool = 'basic' GROUP BY qid
              ) latest ON latest.qid = q.qid AND latest.max_ver = q.version
-             WHERE q.qid NOT IN (SELECT qid FROM basic_practice_runs WHERE student_id = ? AND day = ?)
+             WHERE q.qid NOT IN (SELECT DISTINCT qid FROM basic_practice_runs WHERE student_id = ?)
              ORDER BY random() LIMIT 1`
           )
-          .get(auth.user.id, today) || db
-          .prepare(
-            `SELECT q.qid, q.version, q.payload
-             FROM questions_sample q
-             WHERE q.pool = 'basic'
-             ORDER BY random() LIMIT 1`
-          )
-          .get();
+          .get(auth.user.id);
 
-        if (!nextQ) throw new ApiError(404, 'NO_BASIC_QUESTIONS');
+        if (!nextQ) throw new ApiError(409, 'BASIC_BANK_EXHAUSTED');
 
         const ins = db
           .prepare(

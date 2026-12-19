@@ -9,6 +9,7 @@ import { model, setGlassQuality } from '../models.js';
 import { CinematicLabController } from './cinematic.js';
 import { BenchSimulationManager } from './benchSim.js';
 import { CupboardDisplayManager } from './cupboardDisplay.js';
+import { getRoomDimensions } from '../../config/gameRules.js';
 
 const THEMES = {
   default: { wall: '#FFFFFF', floor: '#FFFFFF', trim: '#9E683B', plinth: '#522E1A', wood: '#B07744' },
@@ -952,6 +953,12 @@ export class LabRoom {
 
     this.roomGroup = new T.Group();
     this.scene.add(this.roomGroup);
+    this.gridW = 10;
+    this.gridD = 10;
+    this.roomShape = 'square';
+    this.bayArchitectureGroup = this._buildBayArchitecture();
+    this.bayArchitectureGroup.visible = false;
+    this.scene.add(this.bayArchitectureGroup);
     this.floorHitPlane = new T.Plane(new T.Vector3(0, 1, 0), 0);
     this.shellMaterials = { wall: [], floor: [], trim: [], plinth: [], wood: [], sky: [], led: [] };
     this._buildFallbackShell();
@@ -1094,16 +1101,62 @@ export class LabRoom {
     return { pref: this.qualityPref, mode: this.qualityMode };
   }
 
+  _buildBayArchitecture() {
+    const grp = new T.Group();
+    const timberMat = new T.MeshStandardMaterial({ color: '#6E4224', roughness: 0.62, metalness: 0.05 });
+    const plasterMat = new T.MeshStandardMaterial({ color: '#E8DEC8', roughness: 0.88, metalness: 0.0 });
+    const brassMat = new T.MeshStandardMaterial({ color: '#C99A4E', roughness: 0.30, metalness: 0.82 });
+    const corners = [
+      [-1, -1, Math.PI * 0.25],
+      [1, -1, -Math.PI * 0.25],
+      [-1, 1, Math.PI * 0.75],
+      [1, 1, -Math.PI * 0.75]
+    ];
+    grp.userData.cornerGroups = [];
+    for (const [sx, sz, rotY] of corners) {
+      const c = new T.Group();
+      c.userData = { sx, sz };
+      const column = new T.Mesh(new T.BoxGeometry(1.15, 3.22, 0.42), plasterMat);
+      column.position.set(0, 1.61, 0.14);
+      column.castShadow = true;
+      column.receiveShadow = true;
+      const trimTop = new T.Mesh(new T.BoxGeometry(1.26, 0.14, 0.50), timberMat);
+      trimTop.position.set(0, 3.12, 0.16);
+      const trimMid = new T.Mesh(new T.BoxGeometry(1.22, 0.09, 0.48), timberMat);
+      trimMid.position.set(0, 1.05, 0.16);
+      const brassBand = new T.Mesh(new T.BoxGeometry(1.24, 0.035, 0.49), brassMat);
+      brassBand.position.set(0, 1.11, 0.16);
+      const ledge = new T.Mesh(new T.BoxGeometry(1.08, 0.07, 0.34), timberMat);
+      ledge.position.set(0, 1.0, 0.34);
+      c.add(column, trimTop, trimMid, brassBand, ledge);
+      c.rotation.y = rotY;
+      grp.add(c);
+      grp.userData.cornerGroups.push(c);
+    }
+    return grp;
+  }
+
+  _positionBayArchitecture() {
+    if (!this.bayArchitectureGroup?.userData?.cornerGroups) return;
+    const hw = this.gridW / 2 - 0.18;
+    const hd = this.gridD / 2 - 0.18;
+    for (const c of this.bayArchitectureGroup.userData.cornerGroups) {
+      c.position.set(c.userData.sx * hw, 0, c.userData.sz * hd);
+    }
+  }
+
   _clampTarget() {
     if (!this.controls || this.cinematic?.isDollying) return;
+    const sx = this.gridW / 10;
+    const sz = this.gridD / 10;
     const t = this.controls.target;
-    t.x = Math.max(-3.0, Math.min(3.0, t.x));
+    t.x = Math.max(-3.0 * sx, Math.min(3.0 * sx, t.x));
     t.y = Math.max(0.40, Math.min(2.20, t.y));
-    t.z = Math.max(-3.6, Math.min(2.6, t.z));
-    // Clamp camera strictly inside extended enclosed lab interior walls & ceiling
-    this.camera.position.x = Math.max(-4.45, Math.min(4.45, this.camera.position.x));
-    this.camera.position.y = Math.max(0.95, Math.min(4.55, this.camera.position.y));
-    this.camera.position.z = Math.max(-4.15, Math.min(9.05, this.camera.position.z));
+    t.z = Math.max(-3.6 * sz, Math.min(2.6 * sz, t.z));
+    // Clamp camera strictly inside enclosed lab interior walls & ceiling
+    this.camera.position.x = Math.max(-4.45 * sx, Math.min(4.45 * sx, this.camera.position.x));
+    this.camera.position.y = Math.max(0.95, Math.min(4.55 * Math.max(1, Math.max(sx, sz) * 0.96), this.camera.position.y));
+    this.camera.position.z = Math.max(-4.15 * sz, Math.min(9.05 * sz, this.camera.position.z));
   }
 
   isViewModified() {
@@ -1451,13 +1504,34 @@ export class LabRoom {
   }
 
   setShellStyle(shellStyle = {}) {
+    const dims = getRoomDimensions(shellStyle);
     const next = {
       starterStyle: STARTER_STYLE_IDS.includes(shellStyle?.starterStyle) ? shellStyle.starterStyle : 'classic',
       wallStyle: shellStyle?.wallStyle || 'cream_plaster',
       floorStyle: shellStyle?.floorStyle || 'warm_oak',
       wallArt: shellStyle?.wallArt || 'periodic_classic',
-      rugStyle: shellStyle?.rugStyle || 'sage_oval'
+      rugStyle: shellStyle?.rugStyle || 'sage_oval',
+      roomSize: dims.sizeId,
+      roomShape: dims.shapeId
     };
+    const sizeChanged = this.gridW !== dims.gridW || this.gridD !== dims.gridD;
+    this.gridW = dims.gridW;
+    this.gridD = dims.gridD;
+    this.roomShape = dims.shapeId;
+    this.roomGroup.scale.set(this.gridW / 10, 1, this.gridD / 10);
+    if (this.bayArchitectureGroup) {
+      this.bayArchitectureGroup.visible = this.roomShape === 'bay';
+      this._positionBayArchitecture();
+    }
+    if (this.controls) {
+      const spanScale = Math.max(this.gridW, this.gridD) / 10;
+      this.controls.maxDistance = Math.min(14.8, 10.6 * spanScale);
+      if (sizeChanged) {
+        const defaultPos = DEFAULT_CAM_POS.clone().multiply(new T.Vector3(this.gridW / 10, Math.max(1, spanScale * 0.96), this.gridD / 10));
+        this.camera.position.copy(defaultPos);
+        this.controls.update();
+      }
+    }
     this.currentShellStyle = next;
 
     for (const [key, grp] of this.styleAccentGroups || []) {
@@ -1484,6 +1558,11 @@ export class LabRoom {
       m.map = floorTex.map;
       m.bumpMap = floorTex.bumpMap;
       m.roughnessMap = floorTex.roughnessMap;
+      if (floorTex.map?.repeat) {
+        floorTex.map.repeat.set(this.gridW / 10, this.gridD / 10);
+        floorTex.bumpMap?.repeat?.set(this.gridW / 10, this.gridD / 10);
+        floorTex.roughnessMap?.repeat?.set(this.gridW / 10, this.gridD / 10);
+      }
       if (next.floorStyle !== 'warm_oak') m.color.set('#ffffff');
       m.needsUpdate = true;
     }
@@ -1637,6 +1716,8 @@ export class LabRoom {
     }
     this.placedEntries = [];
 
+    const halfW = this.gridW / 2;
+    const halfD = this.gridD / 2;
     const placementById = new Map(placements.map((p) => [p.id, p]));
     const loaded = await Promise.all(
       placements.map(async (p) => {
@@ -1648,13 +1729,13 @@ export class LabRoom {
 
         if (p.layer === 'wall') {
           const [wx, wy, wz, wry] = WALL_SLOT_TRANSFORMS[p.wallSlot || 'back_left'] || WALL_SLOT_TRANSFORMS.back_left;
-          obj.position.set(wx, wy, wz);
+          obj.position.set(wx * (this.gridW / 10), wy, wz * (this.gridD / 10));
           obj.rotation.y = wry;
         } else if (p.layer === 'surface' && p.hostId !== undefined) {
           const host = placementById.get(p.hostId);
           if (host) {
-            const hx = host.x + host.w / 2 - 5;
-            const hz = host.z + host.d / 2 - 5;
+            const hx = host.x + host.w / 2 - halfW;
+            const hz = host.z + host.d / 2 - halfD;
             const hy = SURFACE_HEIGHTS[host.item_id] ?? 0.80;
             const siblings = placements.filter((x) => x.layer === 'surface' && x.hostId === p.hostId);
             const idx = Math.max(0, siblings.findIndex((x) => x.id === p.id));
@@ -1664,11 +1745,11 @@ export class LabRoom {
             obj.rotation.y = (-p.rotation * Math.PI) / 180;
           } else {
             obj.rotation.y = (-p.rotation * Math.PI) / 180;
-            obj.position.set(p.x + p.w / 2 - 5, 0, p.z + p.d / 2 - 5);
+            obj.position.set(p.x + p.w / 2 - halfW, 0, p.z + p.d / 2 - halfD);
           }
         } else {
           obj.rotation.y = (-p.rotation * Math.PI) / 180;
-          obj.position.set(p.x + p.w / 2 - 5, 0, p.z + p.d / 2 - 5);
+          obj.position.set(p.x + p.w / 2 - halfW, 0, p.z + p.d / 2 - halfD);
         }
 
         obj.userData.placement = p;
@@ -1823,7 +1904,7 @@ export class LabRoom {
     const obj = await model(item, variant?.variantMaterialOverrides || {});
     const py = extra?.layer === 'surface' ? (extra.surfaceY ?? 0.80) : 0.02;
     obj.rotation.y = (-rotation * Math.PI) / 180;
-    obj.position.set(x + w / 2 - 5, py, z + d / 2 - 5);
+    obj.position.set(x + w / 2 - this.gridW / 2, py, z + d / 2 - this.gridD / 2);
     obj.traverse((o) => {
       if (!o.isMesh) return;
       for (const mat of [o.material].flat()) {

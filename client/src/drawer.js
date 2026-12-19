@@ -87,7 +87,7 @@ export class DrawerController {
     ]);
 
     const card = el('div', {
-      class: `drawer-card ${options.fullscreen ? 'fullscreen' : ''}`,
+      class: `drawer-card ${options.fullscreen ? 'fullscreen' : ''} ${options.wide ? 'wide' : ''}`,
       role: 'dialog',
       'aria-label': titleText
     }, [
@@ -101,7 +101,7 @@ export class DrawerController {
     const backdrop = el(
       'div',
       {
-        class: `drawer-backdrop ${options.cinematic ? 'cinematic' : ''} ${options.fullscreen ? 'fullscreen' : ''}`,
+        class: `drawer-backdrop ${options.cinematic ? 'cinematic' : ''} ${options.fullscreen ? 'fullscreen' : ''} ${options.wide ? 'wide' : ''}`,
         onClick: (e) => {
           if (e.target === backdrop) this.close();
         }

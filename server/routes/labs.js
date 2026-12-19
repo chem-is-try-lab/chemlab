@@ -1,7 +1,16 @@
 import { assertAllowedFields, authenticate } from '../http.js';
 import { validateAvatarSlots, validateLabPlacements, validateShellStyle } from '../services/layout.js';
 import { ApiError, runIdempotentTx } from '../services/transactions.js';
-import { APPARATUS_IDS, EXTRA_BENCH_TIERS } from '../../config/gameConfig.js';
+import {
+  APPARATUS_IDS,
+  EXTRA_BENCH_TIERS,
+  STYLE_PACKAGE_SWITCH_PRICE,
+  ROOM_SIZE_BY_ID,
+  ROOM_SHAPE_BY_ID,
+  getRoomDimensions
+} from '../../config/gameConfig.js';
+import { STARTER_LABS_BY_ID } from '../../config/starterLabs.js';
+import { getPlacementObb, obbBounds, obbIntersects } from '../../client/src/pathing.js';
 
 const APPARATUS_SET = new Set(APPARATUS_IDS);
 
@@ -255,20 +264,210 @@ export default async function labRoutes(fastify) {
           throw new ApiError(409, 'REVISION_CONFLICT', { revision: current.revision });
         }
 
-        const normalized = validateLabPlacements(db, auth.user.id, { theme_id, placements });
-        const nextShellStyle =
-          shell_style !== undefined ? JSON.stringify(validateShellStyle(shell_style)) : current.shell_style || '{}';
+        const prevShell = JSON.parse(current.shell_style || '{}');
+        const unlockedSizes = [...new Set(['standard', ...(prevShell.unlockedSizes || [])])];
+        const unlockedShapes = [...new Set(['square', ...(prevShell.unlockedShapes || [])])];
+
+        let mergedShell = prevShell;
+        if (shell_style !== undefined) {
+          const cleanShell = validateShellStyle(shell_style);
+          if (
+            prevShell.styleChosen === true &&
+            cleanShell.starterStyle !== undefined &&
+            cleanShell.starterStyle !== (prevShell.starterStyle || 'classic')
+          ) {
+            throw new ApiError(409, 'STYLE_SWITCH_REQUIRES_UPGRADE', { price: STYLE_PACKAGE_SWITCH_PRICE });
+          }
+          const reqSize = cleanShell.roomSize ?? prevShell.roomSize ?? 'standard';
+          const reqShape = cleanShell.roomShape ?? prevShell.roomShape ?? 'square';
+          if (!unlockedSizes.includes(reqSize)) {
+            throw new ApiError(409, 'UPGRADE_REQUIRED', { type: 'room_size', value: reqSize });
+          }
+          if (!unlockedShapes.includes(reqShape)) {
+            throw new ApiError(409, 'UPGRADE_REQUIRED', { type: 'room_shape', value: reqShape });
+          }
+          mergedShell = {
+            ...prevShell,
+            ...cleanShell,
+            roomSize: reqSize,
+            roomShape: reqShape,
+            unlockedSizes,
+            unlockedShapes
+          };
+        }
+
+        const normalized = validateLabPlacements(db, auth.user.id, {
+          theme_id,
+          placements,
+          shell_style: mergedShell
+        });
         const upd = db
           .prepare(
             'UPDATE lab_layouts SET revision = revision + 1, theme_id = ?, placements = ?, shell_style = ?, updated_at = ? WHERE student_id = ? AND revision = ?'
           )
-          .run(theme_id, JSON.stringify(normalized), nextShellStyle, now, auth.user.id, revision);
+          .run(theme_id, JSON.stringify(normalized), JSON.stringify(mergedShell), now, auth.user.id, revision);
 
         if (Number(upd.changes) !== 1) {
           throw new ApiError(409, 'REVISION_CONFLICT');
         }
 
-        return { status: 200, body: { revision: revision + 1 } };
+        return { status: 200, body: { revision: revision + 1, shell_style: mergedShell } };
+      }
+    );
+
+    return reply.code(outcome.status).send(outcome.body);
+  });
+
+  fastify.post('/me/room-upgrade', async (req, reply) => {
+    const auth = authenticate(fastify.db, req);
+    assertAllowedFields(req.body, ['type', 'value']);
+    const { type, value } = req.body;
+    if (typeof type !== 'string' || typeof value !== 'string') {
+      throw new ApiError(400, 'INVALID_UPGRADE');
+    }
+
+    const key = req.headers['idempotency-key'];
+    const now = fastify.now();
+
+    const clampPlacementsToRoom = (rawList, gridW, gridD) => {
+      const list = rawList.map((p) => ({ ...p }));
+      const entranceObb = getPlacementObb({ x: gridW - 1, z: gridD - 1, w: 1, d: 1, rotation: 0 });
+      const placedObbs = [];
+      const floorById = new Map();
+      const round2 = (v) => Math.round(v * 100) / 100;
+
+      for (const p of list) {
+        if (p.layer === 'surface' || p.layer === 'wall') continue;
+        const w = Number(p.w) || 1;
+        const d = Number(p.d) || 1;
+        let x = round2(Math.max(0.08, Math.min(gridW - w - 0.08, Number(p.x) || 0)));
+        let z = round2(Math.max(0.08, Math.min(gridD - d - 0.08, Number(p.z) || 0)));
+        let candidate = { ...p, x, z };
+        let obb = getPlacementObb(candidate);
+        let conflict = obbIntersects(obb, entranceObb) || placedObbs.some((o) => obbIntersects(obb, o));
+        if (conflict) {
+          outer: for (let gz = 0.2; gz <= gridD - d - 0.1; gz += 0.6) {
+            for (let gx = 0.2; gx <= gridW - w - 0.1; gx += 0.6) {
+              const rx = round2(gx);
+              const rz = round2(gz);
+              const testObb = getPlacementObb({ ...p, x: rx, z: rz });
+              const b = obbBounds(testObb);
+              if (b.minX < 0 || b.maxX > gridW || b.minZ < 0 || b.maxZ > gridD) continue;
+              if (obbIntersects(testObb, entranceObb)) continue;
+              if (placedObbs.some((o) => obbIntersects(testObb, o))) continue;
+              x = rx;
+              z = rz;
+              obb = testObb;
+              break outer;
+            }
+          }
+        }
+        p.x = x;
+        p.z = z;
+        placedObbs.push(obb);
+        floorById.set(p.id, p);
+      }
+      for (const p of list) {
+        if (p.layer === 'surface' && floorById.has(p.hostId)) {
+          const host = floorById.get(p.hostId);
+          p.x = host.x;
+          p.z = host.z;
+        }
+      }
+      return list;
+    };
+
+    const outcome = runIdempotentTx(
+      fastify.db,
+      { studentId: auth.user.id, key, method: req.method, path: req.url, body: req.body },
+      (db) => {
+        const stu = db.prepare('SELECT level, tokens FROM students WHERE id = ?').get(auth.user.id);
+        const layout = db.prepare('SELECT revision, theme_id, placements, shell_style FROM lab_layouts WHERE student_id = ?').get(auth.user.id);
+        if (!layout) throw new ApiError(404, 'LAB_NOT_FOUND');
+        const prevShell = JSON.parse(layout.shell_style || '{}');
+        let nextShell = {
+          ...prevShell,
+          unlockedSizes: [...new Set(['standard', ...(prevShell.unlockedSizes || [])])],
+          unlockedShapes: [...new Set(['square', ...(prevShell.unlockedShapes || [])])]
+        };
+        let nextPlacements = JSON.parse(layout.placements || '[]');
+        let nextThemeId = layout.theme_id;
+        let price = 0;
+
+        if (type === 'style_package') {
+          const st = STARTER_LABS_BY_ID.get(value);
+          if (!st) throw new ApiError(422, 'INVALID_SHELL_STYLE');
+          const alreadyChosen = prevShell.styleChosen === true;
+          const isSame = (prevShell.starterStyle || 'classic') === value;
+          if (alreadyChosen && !isSame) {
+            price = STYLE_PACKAGE_SWITCH_PRICE;
+            const updTok = db.prepare('UPDATE students SET tokens = tokens - ? WHERE id = ? AND tokens >= ?').run(price, auth.user.id, price);
+            if (Number(updTok.changes) !== 1) throw new ApiError(409, 'INSUFFICIENT_TOKENS');
+            db.prepare('INSERT INTO ledger(student_id, event, dt, dx, created_at) VALUES(?, ?, ?, 0, ?)')
+              .run(auth.user.id, `style_pkg:${value}:${now}:${key}`, -price, now);
+          }
+          nextShell = {
+            ...nextShell,
+            ...st.shell_style,
+            starterStyle: value,
+            styleChosen: true
+          };
+          nextThemeId = null;
+        } else if (type === 'room_size') {
+          const tier = ROOM_SIZE_BY_ID.get(value);
+          if (!tier) throw new ApiError(422, 'INVALID_SHELL_STYLE');
+          if (!nextShell.unlockedSizes.includes(value)) {
+            if (stu.level < tier.min_level) throw new ApiError(409, 'LEVEL_TOO_LOW', { min_level: tier.min_level });
+            price = tier.price;
+            if (price > 0) {
+              const updTok = db.prepare('UPDATE students SET tokens = tokens - ? WHERE id = ? AND tokens >= ?').run(price, auth.user.id, price);
+              if (Number(updTok.changes) !== 1) throw new ApiError(409, 'INSUFFICIENT_TOKENS');
+              db.prepare('INSERT INTO ledger(student_id, event, dt, dx, created_at) VALUES(?, ?, ?, 0, ?)')
+                .run(auth.user.id, `room_size:${value}`, -price, now);
+            }
+            nextShell.unlockedSizes.push(value);
+          }
+          nextShell.roomSize = value;
+          const { gridW, gridD } = getRoomDimensions(nextShell);
+          nextPlacements = clampPlacementsToRoom(nextPlacements, gridW, gridD);
+        } else if (type === 'room_shape') {
+          const opt = ROOM_SHAPE_BY_ID.get(value);
+          if (!opt) throw new ApiError(422, 'INVALID_SHELL_STYLE');
+          if (!nextShell.unlockedShapes.includes(value)) {
+            if (stu.level < opt.min_level) throw new ApiError(409, 'LEVEL_TOO_LOW', { min_level: opt.min_level });
+            price = opt.price;
+            if (price > 0) {
+              const updTok = db.prepare('UPDATE students SET tokens = tokens - ? WHERE id = ? AND tokens >= ?').run(price, auth.user.id, price);
+              if (Number(updTok.changes) !== 1) throw new ApiError(409, 'INSUFFICIENT_TOKENS');
+              db.prepare('INSERT INTO ledger(student_id, event, dt, dx, created_at) VALUES(?, ?, ?, 0, ?)')
+                .run(auth.user.id, `room_shape:${value}`, -price, now);
+            }
+            nextShell.unlockedShapes.push(value);
+          }
+          nextShell.roomShape = value;
+          const { gridW, gridD } = getRoomDimensions(nextShell);
+          nextPlacements = clampPlacementsToRoom(nextPlacements, gridW, gridD);
+        } else {
+          throw new ApiError(400, 'INVALID_UPGRADE_TYPE');
+        }
+
+        const nextRev = layout.revision + 1;
+        db.prepare(
+          'UPDATE lab_layouts SET revision = ?, theme_id = ?, placements = ?, shell_style = ?, updated_at = ? WHERE student_id = ?'
+        ).run(nextRev, nextThemeId, JSON.stringify(nextPlacements), JSON.stringify(nextShell), now, auth.user.id);
+
+        const after = db.prepare('SELECT tokens FROM students WHERE id = ?').get(auth.user.id);
+        return {
+          status: 200,
+          body: {
+            revision: nextRev,
+            shell_style: nextShell,
+            placements: nextPlacements,
+            theme_id: nextThemeId,
+            price,
+            tokens: after.tokens
+          }
+        };
       }
     );
 

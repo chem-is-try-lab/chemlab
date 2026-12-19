@@ -146,8 +146,44 @@ export const COAT_COLOR_CHOICES=[
 ];
 export const COAT_COLOR_BY_ID=new Map(COAT_COLOR_CHOICES.map(c=>[c.id,c]));
 
+export const FUTURE_APPARATUS_IDS=['scope','f10'];
+export const FUTURE_APPARATUS_NOTES={
+ scope:'Prepared for upcoming Crystal & Microscopy experiments',
+ f10:'Prepared for upcoming Rate of Reaction experiments'
+};
+export const SHOP_APPARATUS_IDS=[...APPARATUS_IDS,...FUTURE_APPARATUS_IDS];
+export const SHOP_BENCH_TAP_IDS=['bench_extra','tap_brass','tap_sensor','tap_copper','tap_crystal','sink'];
+
 export const DECOR_ITEM_IDS=[
  'decor_arch_lamp','decor_terrarium','decor_neon_dna','decor_plush_chair',
  'decor_globe','decor_jelly_tank','decor_library','decor_tea_cart',
- 'sofa','shelf','cabinet','trolley','observatory'
+ 'sofa','shelf','cabinet','trolley','observatory',
+ 'f01','f05','f08','f09','f11'
 ];
+
+export const STYLE_PACKAGE_SWITCH_PRICE=5;
+
+export const ROOM_SIZE_TIERS=[
+ {id:'standard',name:'Standard Lab (10×10)',base:10,min_level:1,price:0,desc:'Cozy 10×10m school chemistry lab.'},
+ {id:'expanded',name:'Expanded Studio (12×12)',base:12,min_level:3,price:35,desc:'+44% floor space for extra benches and display zones.'},
+ {id:'grand',name:'Grand Academy (14×14)',base:14,min_level:7,price:80,desc:'+96% floor space for multi-bench research setups.'}
+];
+export const ROOM_SIZE_BY_ID=new Map(ROOM_SIZE_TIERS.map(t=>[t.id,t]));
+
+export const ROOM_SHAPE_OPTIONS=[
+ {id:'square',name:'Classic Square',dw:0,dd:0,min_level:1,price:0,desc:'Balanced square studio proportions.'},
+ {id:'wide',name:'Wide Panorama',dw:2,dd:-1,min_level:1,price:20,desc:'Panoramic extra-wide wall span for long bench rows.'},
+ {id:'conservatory',name:'Deep Conservatory',dw:-1,dd:2,min_level:1,price:20,desc:'Extended sunlit window wall & deep laboratory gallery.'},
+ {id:'bay',name:'Chamfered Bay Gallery',dw:0,dd:0,min_level:2,price:30,desc:'Sculpted chamfered bay corners with warm timber pilasters & display alcoves.'}
+];
+export const ROOM_SHAPE_BY_ID=new Map(ROOM_SHAPE_OPTIONS.map(s=>[s.id,s]));
+
+export function getRoomDimensions(shellStyle={}){
+ const sizeId=ROOM_SIZE_BY_ID.has(shellStyle?.roomSize)?shellStyle.roomSize:'standard';
+ const shapeId=ROOM_SHAPE_BY_ID.has(shellStyle?.roomShape)?shellStyle.roomShape:'square';
+ const base=ROOM_SIZE_BY_ID.get(sizeId).base;
+ const shape=ROOM_SHAPE_BY_ID.get(shapeId);
+ const gridW=Math.max(8,Math.min(18,base+shape.dw));
+ const gridD=Math.max(8,Math.min(18,base+shape.dd));
+ return {gridW,gridD,sizeId,shapeId};
+}

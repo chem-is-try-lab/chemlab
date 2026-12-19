@@ -1,7 +1,7 @@
 import { assertAllowedFields } from '../http.js';
 import { ApiError } from './transactions.js';
 import { getPlacementObb, obbBounds, obbIntersects, pointInsideObb } from '../../client/src/pathing.js';
-import { getMaxBenchesForLevel } from '../../config/gameConfig.js';
+import { getMaxBenchesForLevel, getRoomDimensions, ROOM_SIZE_BY_ID, ROOM_SHAPE_BY_ID } from '../../config/gameConfig.js';
 
 export const GRID_SIZE = 10;
 export const ENTRANCE_CELL = [9, 9];
@@ -25,13 +25,16 @@ const ENTRANCE_OBB = getPlacementObb({ x: 9, z: 9, w: 1, d: 1, rotation: 0 });
 const round2 = (v) => Math.round(v * 100) / 100;
 
 /**
- * Validate custom room shell style selections (starter style, walls, floor, wall art, rug).
+ * Validate custom room shell style selections (starter style, walls, floor, wall art, rug, room size & shape).
  */
 export function validateShellStyle(style) {
   if (!style || typeof style !== 'object' || Array.isArray(style)) {
     throw new ApiError(422, 'INVALID_SHELL_STYLE');
   }
-  assertAllowedFields(style, ['starterStyle', 'styleChosen', 'wallStyle', 'floorStyle', 'wallArt', 'rugStyle']);
+  assertAllowedFields(style, [
+    'starterStyle', 'styleChosen', 'wallStyle', 'floorStyle', 'wallArt', 'rugStyle',
+    'roomSize', 'roomShape', 'unlockedSizes', 'unlockedShapes'
+  ]);
   const out = {};
   if (style.starterStyle !== undefined) {
     if (!VALID_STARTER_STYLES.has(style.starterStyle)) throw new ApiError(422, 'INVALID_SHELL_STYLE');
@@ -57,27 +60,47 @@ export function validateShellStyle(style) {
     if (!VALID_RUG_STYLES.has(style.rugStyle)) throw new ApiError(422, 'INVALID_SHELL_STYLE');
     out.rugStyle = style.rugStyle;
   }
+  if (style.roomSize !== undefined) {
+    if (!ROOM_SIZE_BY_ID.has(style.roomSize)) throw new ApiError(422, 'INVALID_SHELL_STYLE');
+    out.roomSize = style.roomSize;
+  }
+  if (style.roomShape !== undefined) {
+    if (!ROOM_SHAPE_BY_ID.has(style.roomShape)) throw new ApiError(422, 'INVALID_SHELL_STYLE');
+    out.roomShape = style.roomShape;
+  }
+  if (style.unlockedSizes !== undefined) {
+    if (!Array.isArray(style.unlockedSizes) || !style.unlockedSizes.every((id) => ROOM_SIZE_BY_ID.has(id))) {
+      throw new ApiError(422, 'INVALID_SHELL_STYLE');
+    }
+    out.unlockedSizes = [...new Set(style.unlockedSizes)];
+  }
+  if (style.unlockedShapes !== undefined) {
+    if (!Array.isArray(style.unlockedShapes) || !style.unlockedShapes.every((id) => ROOM_SHAPE_BY_ID.has(id))) {
+      throw new ApiError(422, 'INVALID_SHELL_STYLE');
+    }
+    out.unlockedShapes = [...new Set(style.unlockedShapes)];
+  }
   return out;
 }
 
 /**
- * Count 4-connected unoccupied cells reachable from entrance (9,9) via BFS.
+ * Count 4-connected unoccupied cells reachable from entrance (gridW-1, gridD-1) via BFS.
  */
-export function countReachableFromEntrance(occupiedMask, gridSize = GRID_SIZE) {
-  const entranceIdx = gridSize * gridSize - 1;
+export function countReachableFromEntrance(occupiedMask, gridW = GRID_SIZE, gridD = gridW) {
+  const entranceIdx = gridW * gridD - 1;
   const entranceBit = 1n << BigInt(entranceIdx);
   if ((occupiedMask & entranceBit) !== 0n) return 0;
 
   let visited = entranceBit;
-  const queue = [[gridSize - 1, gridSize - 1]];
+  const queue = [[gridW - 1, gridD - 1]];
   let count = 0;
 
   while (queue.length > 0) {
     const [cx, cz] = queue.shift();
     count++;
     for (const [nx, nz] of [[cx + 1, cz], [cx - 1, cz], [cx, cz + 1], [cx, cz - 1]]) {
-      if (nx < 0 || nx >= gridSize || nz < 0 || nz >= gridSize) continue;
-      const bit = 1n << BigInt(nz * gridSize + nx);
+      if (nx < 0 || nx >= gridW || nz < 0 || nz >= gridD) continue;
+      const bit = 1n << BigInt(nz * gridW + nx);
       if ((occupiedMask & bit) !== 0n || (visited & bit) !== 0n) continue;
       visited |= bit;
       queue.push([nx, nz]);
@@ -87,10 +110,12 @@ export function countReachableFromEntrance(occupiedMask, gridSize = GRID_SIZE) {
 }
 
 /**
- * Validate entire lab layout (theme ownership, furniture ownership, 10x10 bitset collisions,
+ * Validate entire lab layout (theme ownership, furniture ownership, rectangular gridW×gridD collisions,
  * wall constraint for heightTier H, surface/wall layers, entrance freedom, and >=6 reachable cells).
  */
-export function validateLabPlacements(db, studentId, { theme_id, placements }) {
+export function validateLabPlacements(db, studentId, { theme_id, placements, shell_style = null }) {
+  const { gridW, gridD } = getRoomDimensions(shell_style || {});
+  const entranceObb = getPlacementObb({ x: gridW - 1, z: gridD - 1, w: 1, d: 1, rotation: 0 });
   if (theme_id !== null) {
     if (!Number.isInteger(theme_id) || theme_id < 1) {
       throw new ApiError(422, 'INVALID_THEME');
@@ -166,19 +191,19 @@ export function validateLabPlacements(db, studentId, { theme_id, placements }) {
 
     const px = round2(p.x);
     const pz = round2(p.z);
-    if (px < -0.5 || px > GRID_SIZE + 0.5 || pz < -0.5 || pz > GRID_SIZE + 0.5) {
+    if (px < -0.5 || px > gridW + 0.5 || pz < -0.5 || pz > gridD + 0.5) {
       throw new ApiError(422, 'OUT_OF_BOUNDS');
     }
 
     const obb = getPlacementObb({ x: px, z: pz, w, d, rotation: p.rotation });
     const bounds = obbBounds(obb);
-    if (bounds.minX < 0 || bounds.maxX > GRID_SIZE || bounds.minZ < 0 || bounds.maxZ > GRID_SIZE) {
+    if (bounds.minX < 0 || bounds.maxX > gridW || bounds.minZ < 0 || bounds.maxZ > gridD) {
       throw new ApiError(422, 'OUT_OF_BOUNDS');
     }
-    if (inv.height_tier === 'H' && bounds.minX > 0.45 && bounds.minZ > 0.45 && bounds.maxX < GRID_SIZE - 0.45) {
+    if (inv.height_tier === 'H' && bounds.minX > 0.45 && bounds.minZ > 0.45 && bounds.maxX < gridW - 0.45) {
       throw new ApiError(422, 'HIGH_ITEM_NOT_ON_WALL');
     }
-    if (obbIntersects(obb, ENTRANCE_OBB)) {
+    if (obbIntersects(obb, entranceObb)) {
       throw new ApiError(422, 'ENTRANCE_BLOCKED');
     }
     for (const existing of placedObbs) {
@@ -260,23 +285,23 @@ export function validateLabPlacements(db, studentId, { theme_id, placements }) {
   }
 
   let occupiedMask = 0n;
-  for (let gz = 0; gz < GRID_SIZE; gz++) {
-    for (let gx = 0; gx < GRID_SIZE; gx++) {
+  for (let gz = 0; gz < gridD; gz++) {
+    for (let gx = 0; gx < gridW; gx++) {
       const cx = gx + 0.5;
       const cz = gz + 0.5;
       for (const obb of placedObbs) {
         if (pointInsideObb(cx, cz, obb, 0.02)) {
-          occupiedMask |= 1n << BigInt(gz * GRID_SIZE + gx);
+          occupiedMask |= 1n << BigInt(gz * gridW + gx);
           break;
         }
       }
     }
   }
-  const entranceBit = 1n << BigInt(GRID_SIZE * GRID_SIZE - 1);
+  const entranceBit = 1n << BigInt(gridW * gridD - 1);
   if ((occupiedMask & entranceBit) !== 0n) {
     throw new ApiError(422, 'ENTRANCE_BLOCKED');
   }
-  const reachable = countReachableFromEntrance(occupiedMask, GRID_SIZE);
+  const reachable = countReachableFromEntrance(occupiedMask, gridW, gridD);
   if (reachable < 6) {
     throw new ApiError(422, 'INSUFFICIENT_WALKABLE_SPACE', { reachable });
   }

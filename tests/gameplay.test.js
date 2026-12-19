@@ -280,10 +280,14 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
     assert.equal(blocked.statusCode, 409);
     assert.equal(blocked.json().error.code, 'DAILY_CLASSMATE_VISIT_LIMIT');
 
-    // 12. Solo Basic Practice strictly 5/day, EXP only
+    // 12. Solo Basic Practice strictly 5/day, EXP only, NEVER repeating across days
+    const seenBasicQids = new Set();
     for (let i = 0; i < 5; i++) {
       const bp = (await app.inject({ method: 'POST', url: '/api/v1/practice/basic', headers: s1.headers(), payload: {} })).json();
-      const bq = JSON.parse(db.prepare('SELECT payload FROM basic_practice_runs b JOIN questions_sample q ON q.qid = b.qid AND q.version = b.version WHERE b.id = ?').get(bp.id).payload);
+      const row = db.prepare('SELECT b.qid, q.payload FROM basic_practice_runs b JOIN questions_sample q ON q.qid = b.qid AND q.version = b.version WHERE b.id = ?').get(bp.id);
+      assert.equal(seenBasicQids.has(row.qid), false, `Repeated basic question ${row.qid} on Day 1`);
+      seenBasicQids.add(row.qid);
+      const bq = JSON.parse(row.payload);
       const bAns = (await app.inject({ method: 'POST', url: `/api/v1/practice/basic/${bp.id}/answer`, headers: s1.headers(), payload: { choice: bq.answer } })).json();
       assert.equal(bAns.correct, true);
       assert.equal(bAns.exp, 8);
@@ -292,6 +296,20 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
     const sixth = await app.inject({ method: 'POST', url: '/api/v1/practice/basic', headers: s1.headers(), payload: {} });
     assert.equal(sixth.statusCode, 409);
     assert.equal(sixth.json().error.code, 'BASIC_DAILY_LIMIT');
+
+    // Advance 24h to Day 2 -> 5 completely different basic questions (10 unique total)
+    nowSec += 24 * 3600;
+    s1 = await loginAndActivate(app, 'student01', 'StudentPass01!', 'StudentPass01!');
+    for (let i = 0; i < 5; i++) {
+      const bp = (await app.inject({ method: 'POST', url: '/api/v1/practice/basic', headers: s1.headers(), payload: {} })).json();
+      const row = db.prepare('SELECT b.qid, q.payload FROM basic_practice_runs b JOIN questions_sample q ON q.qid = b.qid AND q.version = b.version WHERE b.id = ?').get(bp.id);
+      assert.equal(seenBasicQids.has(row.qid), false, `Repeated basic question ${row.qid} on Day 2`);
+      seenBasicQids.add(row.qid);
+      const bq = JSON.parse(row.payload);
+      const bAns = (await app.inject({ method: 'POST', url: `/api/v1/practice/basic/${bp.id}/answer`, headers: s1.headers(), payload: { choice: bq.answer } })).json();
+      assert.equal(bAns.correct, true);
+    }
+    assert.equal(seenBasicQids.size, 10);
 
     // 13. Extra bench tiered purchase (Lv.2 -> 25 mol)
     const buyBench = await app.inject({
@@ -347,7 +365,7 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
     assert.equal(afterLegacy.avatar.coatColor, 'sage_botanic');
 
     // 15. Purchase a new stylized Lab Decor item (top up mol first since bench_extra was just bought)
-    creditStudent(db, s1Id, 'test:decor_bonus', 30, 0, nowSec);
+    creditStudent(db, s1Id, 'test:decor_bonus', 120, 120, nowSec);
     const buyDecor = await app.inject({
       method: 'POST',
       url: '/api/v1/me/purchases',
@@ -356,6 +374,87 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
     });
     assert.equal(buyDecor.statusCode, 201);
     assert.equal(buyDecor.json().price, 24);
+    const decorInvId = buyDecor.json().id;
+
+    // 16. Full-package style switch: 1st free (0 mol), subsequent costs 5 mol, direct PUT bypass rejected
+    const firstStyle = await app.inject({
+      method: 'POST',
+      url: '/api/v1/me/room-upgrade',
+      headers: s1.headers(),
+      payload: { type: 'style_package', value: 'greenhouse' }
+    });
+    assert.equal(firstStyle.statusCode, 200);
+    assert.equal(firstStyle.json().price, 0);
+
+    const bypass = await app.inject({
+      method: 'PUT',
+      url: '/api/v1/me/lab',
+      headers: s1.headers(),
+      payload: {
+        revision: firstStyle.json().revision,
+        theme_id: null,
+        placements: firstStyle.json().placements,
+        shell_style: { ...firstStyle.json().shell_style, starterStyle: 'marine' }
+      }
+    });
+    assert.equal(bypass.statusCode, 409);
+    assert.equal(bypass.json().error.code, 'STYLE_SWITCH_REQUIRES_UPGRADE');
+
+    const secondStyle = await app.inject({
+      method: 'POST',
+      url: '/api/v1/me/room-upgrade',
+      headers: s1.headers(),
+      payload: { type: 'style_package', value: 'marine' }
+    });
+    assert.equal(secondStyle.statusCode, 200);
+    assert.equal(secondStyle.json().price, 5);
+    assert.equal(secondStyle.json().shell_style.starterStyle, 'marine');
+
+    // 17. Room Shape ('wide' = 20 mol) & Size ('expanded' 12x12 = 35 mol, Lv.3+) + place item in expanded zone
+    const unlockShape = await app.inject({
+      method: 'POST',
+      url: '/api/v1/me/room-upgrade',
+      headers: s1.headers(),
+      payload: { type: 'room_shape', value: 'wide' }
+    });
+    assert.equal(unlockShape.statusCode, 200);
+    assert.equal(unlockShape.json().price, 20);
+
+    const unlockSize = await app.inject({
+      method: 'POST',
+      url: '/api/v1/me/room-upgrade',
+      headers: s1.headers(),
+      payload: { type: 'room_size', value: 'expanded' }
+    });
+    assert.equal(unlockSize.statusCode, 200);
+    assert.equal(unlockSize.json().price, 35);
+    // expanded (12) + wide (+2, -1) => 14x11m
+    const expandedPlacements = [
+      ...unlockSize.json().placements,
+      { id: decorInvId, item_id: 'decor_arch_lamp', variant_id: 'decor_arch_lamp_1', x: 11.5, z: 2.0, rotation: 0, w: 1, d: 1 }
+    ];
+    const placeExp = await app.inject({
+      method: 'PUT',
+      url: '/api/v1/me/lab',
+      headers: s1.headers(),
+      payload: {
+        revision: unlockSize.json().revision,
+        theme_id: null,
+        placements: expandedPlacements,
+        shell_style: unlockSize.json().shell_style
+      }
+    });
+    assert.equal(placeExp.statusCode, 200);
+
+    // Switching back to unlocked standard size is FREE
+    const switchFree = await app.inject({
+      method: 'POST',
+      url: '/api/v1/me/room-upgrade',
+      headers: s1.headers(),
+      payload: { type: 'room_size', value: 'standard' }
+    });
+    assert.equal(switchFree.statusCode, 200);
+    assert.equal(switchFree.json().price, 0);
   } finally {
     await app.close();
     rmSync(dir, { recursive: true, force: true });

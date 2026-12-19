@@ -163,6 +163,306 @@
     "hint": "In HKDSE, standard r.t.p. molar volume is 24.0 dm³ mol⁻¹."
   },
   {
+    "id": "basic11",
+    "version": 1,
+    "unit": "Periodic Table",
+    "pool": "basic",
+    "stem": "Which chemical symbol represents the element Iron?",
+    "choices": { "A": "Ir", "B": "Fe", "C": "In", "D": "Io" },
+    "answer": "B",
+    "hint": "Its symbol comes from the Latin word ferrum."
+  },
+  {
+    "id": "basic12",
+    "version": 1,
+    "unit": "Periodic Table",
+    "pool": "basic",
+    "stem": "What is the atomic number of Carbon (C)?",
+    "choices": { "A": "4", "B": "6", "C": "8", "D": "12" },
+    "answer": "B",
+    "hint": "Carbon has 6 protons; 12 is its mass number."
+  },
+  {
+    "id": "basic13",
+    "version": 1,
+    "unit": "Periodic Table",
+    "pool": "basic",
+    "stem": "Elements in the same horizontal Period of the Periodic Table share the same number of:",
+    "choices": { "A": "Outermost electrons", "B": "Protons", "C": "Occupied electron shells", "D": "Neutrons" },
+    "answer": "C",
+    "hint": "Period number equals the number of occupied electron shells."
+  },
+  {
+    "id": "basic14",
+    "version": 1,
+    "unit": "Periodic Table",
+    "pool": "basic",
+    "stem": "Which element belongs to Group VII (the Halogens)?",
+    "choices": { "A": "Argon", "B": "Chlorine", "C": "Calcium", "D": "Sodium" },
+    "answer": "B",
+    "hint": "Halogens include F, Cl, Br, and I."
+  },
+  {
+    "id": "basic15",
+    "version": 1,
+    "unit": "Periodic Table",
+    "pool": "basic",
+    "stem": "Which chemical symbol represents the element Silver?",
+    "choices": { "A": "Si", "B": "Sv", "C": "Ag", "D": "Au" },
+    "answer": "C",
+    "hint": "From Latin argentum; Au is gold."
+  },
+  {
+    "id": "basic16",
+    "version": 1,
+    "unit": "Periodic Table",
+    "pool": "basic",
+    "stem": "Which chemical symbol represents the element Copper?",
+    "choices": { "A": "Co", "B": "Cp", "C": "Cr", "D": "Cu" },
+    "answer": "D",
+    "hint": "From Latin cuprum; Co is cobalt."
+  },
+  {
+    "id": "basic17",
+    "version": 1,
+    "unit": "Units & Mole",
+    "pool": "basic",
+    "stem": "What is the approximate value of Avogadro's constant (L)?",
+    "choices": { "A": "6.02 × 10²⁰ mol⁻¹", "B": "6.02 × 10²³ mol⁻¹", "C": "3.00 × 10⁸ mol⁻¹", "D": "1.60 × 10⁻¹⁹ mol⁻¹" },
+    "answer": "B",
+    "hint": "One mole contains about 602 sextillion particles."
+  },
+  {
+    "id": "basic18",
+    "version": 1,
+    "unit": "Units & Mole",
+    "pool": "basic",
+    "stem": "How many moles of O₂ gas are present in 12.0 dm³ at r.t.p. (molar volume = 24.0 dm³ mol⁻¹)?",
+    "choices": { "A": "0.25 mol", "B": "0.50 mol", "C": "1.0 mol", "D": "2.0 mol" },
+    "answer": "B",
+    "hint": "Divide volume (12.0 dm³) by molar volume (24.0 dm³ mol⁻¹)."
+  },
+  {
+    "id": "basic19",
+    "version": 1,
+    "unit": "Units & Mole",
+    "pool": "basic",
+    "stem": "What is the molar mass of carbon dioxide (CO₂)? (C = 12.0, O = 16.0)",
+    "choices": { "A": "28.0 g mol⁻¹", "B": "32.0 g mol⁻¹", "C": "44.0 g mol⁻¹", "D": "56.0 g mol⁻¹" },
+    "answer": "C",
+    "hint": "Calculate 12.0 + (2 × 16.0)."
+  },
+  {
+    "id": "basic20",
+    "version": 1,
+    "unit": "Units & Mole",
+    "pool": "basic",
+    "stem": "Which formula calculates molarity (concentration in mol dm⁻³)?",
+    "choices": { "A": "mass ÷ volume", "B": "moles ÷ volume (in dm³)", "C": "moles × volume", "D": "volume ÷ moles" },
+    "answer": "B",
+    "hint": "Check the unit itself: mol per dm³."
+  },
+  {
+    "id": "basic21",
+    "version": 1,
+    "unit": "Units & Mole",
+    "pool": "basic",
+    "stem": "What is the equivalent of 250 cm³ expressed in dm³?",
+    "choices": { "A": "0.025 dm³", "B": "0.25 dm³", "C": "2.5 dm³", "D": "25 dm³" },
+    "answer": "B",
+    "hint": "Divide cm³ by 1000 to convert to dm³."
+  },
+  {
+    "id": "basic22",
+    "version": 1,
+    "unit": "Units & Mole",
+    "pool": "basic",
+    "stem": "How many moles are in 4.0 g of NaOH? (Na = 23.0, O = 16.0, H = 1.0)",
+    "choices": { "A": "0.05 mol", "B": "0.10 mol", "C": "0.20 mol", "D": "1.0 mol" },
+    "answer": "B",
+    "hint": "First find molar mass of NaOH = 40.0 g mol⁻¹."
+  },
+  {
+    "id": "basic23",
+    "version": 1,
+    "unit": "Lab Apparatus",
+    "pool": "basic",
+    "stem": "Which glassware is best for preparing a standard solution of exact volume (e.g. 250.0 cm³)?",
+    "choices": { "A": "Beaker", "B": "Volumetric flask", "C": "Conical flask", "D": "Watch glass" },
+    "answer": "B",
+    "hint": "It has a long narrow neck with a single etched calibration mark."
+  },
+  {
+    "id": "basic24",
+    "version": 1,
+    "unit": "Lab Apparatus",
+    "pool": "basic",
+    "stem": "Which piece of apparatus transfers a fixed, accurate volume (e.g. 25.0 cm³) into a conical flask?",
+    "choices": { "A": "Dropper", "B": "Pipette", "C": "Funnel", "D": "Measuring cylinder" },
+    "answer": "B",
+    "hint": "Used together with a pipette filler in titration."
+  },
+  {
+    "id": "basic25",
+    "version": 1,
+    "unit": "Lab Apparatus",
+    "pool": "basic",
+    "stem": "Why is a conical flask used instead of a beaker during titration?",
+    "choices": { "A": "It is cheaper", "B": "It prevents splashing when swirling", "C": "It holds higher pressure", "D": "It resists melting" },
+    "answer": "B",
+    "hint": "Its sloping sides keep liquid inside while mixing."
+  },
+  {
+    "id": "basic26",
+    "version": 1,
+    "unit": "Lab Apparatus",
+    "pool": "basic",
+    "stem": "Which apparatus separates an insoluble solid from a liquid mixture?",
+    "choices": { "A": "Filter funnel & filter paper", "B": "Burette", "C": "Crucible", "D": "Liebig condenser" },
+    "answer": "A",
+    "hint": "Residue stays on the paper; filtrate passes through."
+  },
+  {
+    "id": "basic27",
+    "version": 1,
+    "unit": "Lab Safety",
+    "pool": "basic",
+    "stem": "What does a flame-shaped hazard warning symbol on a reagent bottle mean?",
+    "choices": { "A": "Corrosive", "B": "Flammable", "C": "Toxic", "D": "Oxidising" },
+    "answer": "B",
+    "hint": "Keep these substances (like ethanol) away from open Bunsen flames."
+  },
+  {
+    "id": "basic28",
+    "version": 1,
+    "unit": "Lab Safety",
+    "pool": "basic",
+    "stem": "Which Bunsen burner flame is hottest for heating?",
+    "choices": { "A": "Luminous yellow flame (air hole closed)", "B": "Non-luminous roaring blue flame (air hole open)", "C": "Smoking orange flame", "D": "Pilot candle flame" },
+    "answer": "B",
+    "hint": "Complete combustion occurs when the air hole is fully open."
+  },
+  {
+    "id": "basic29",
+    "version": 1,
+    "unit": "Acids & Bases",
+    "pool": "basic",
+    "stem": "What is the pH of pure water at 25 °C?",
+    "choices": { "A": "1", "B": "5", "C": "7", "D": "14" },
+    "answer": "C",
+    "hint": "Neutral solutions sit in the exact middle of the 0–14 scale."
+  },
+  {
+    "id": "basic30",
+    "version": 1,
+    "unit": "Acids & Bases",
+    "pool": "basic",
+    "stem": "Which colour does blue litmus paper turn when dipped into dilute hydrochloric acid?",
+    "choices": { "A": "Red", "B": "Green", "C": "Yellow", "D": "Remains blue" },
+    "answer": "A",
+    "hint": "Acids turn blue litmus red."
+  },
+  {
+    "id": "basic31",
+    "version": 1,
+    "unit": "Acids & Bases",
+    "pool": "basic",
+    "stem": "Which ion is present in excess in every aqueous alkali?",
+    "choices": { "A": "H⁺(aq)", "B": "OH⁻(aq)", "C": "Cl⁻(aq)", "D": "SO₄²⁻(aq)" },
+    "answer": "B",
+    "hint": "Think of NaOH(aq) dissociating in water."
+  },
+  {
+    "id": "basic32",
+    "version": 1,
+    "unit": "Acids & Bases",
+    "pool": "basic",
+    "stem": "What gas is evolved when dilute HCl reacts with calcium carbonate (CaCO₃)?",
+    "choices": { "A": "Hydrogen", "B": "Oxygen", "C": "Carbon dioxide", "D": "Nitrogen" },
+    "answer": "C",
+    "hint": "Acid + carbonate → salt + water + this gas (turns limewater milky)."
+  },
+  {
+    "id": "basic33",
+    "version": 1,
+    "unit": "Atomic Structure",
+    "pool": "basic",
+    "stem": "Which subatomic particle carries a negative electrical charge?",
+    "choices": { "A": "Proton", "B": "Neutron", "C": "Electron", "D": "Nucleus" },
+    "answer": "C",
+    "hint": "It orbits outside the dense positively charged nucleus."
+  },
+  {
+    "id": "basic34",
+    "version": 1,
+    "unit": "Atomic Structure",
+    "pool": "basic",
+    "stem": "What are isotopes?",
+    "choices": { "A": "Atoms with same neutrons, different protons", "B": "Atoms of same element with different neutrons", "C": "Ions with opposite charges", "D": "Compounds with identical formulae" },
+    "answer": "B",
+    "hint": "Same atomic number, different mass number."
+  },
+  {
+    "id": "basic35",
+    "version": 1,
+    "unit": "Bonding",
+    "pool": "basic",
+    "stem": "What type of chemical bond holds Na⁺ and Cl⁻ ions together in solid sodium chloride?",
+    "choices": { "A": "Covalent bond", "B": "Ionic bond", "C": "Metallic bond", "D": "Hydrogen bond" },
+    "answer": "B",
+    "hint": "Electrostatic attraction between oppositely charged metal and non-metal ions."
+  },
+  {
+    "id": "basic36",
+    "version": 1,
+    "unit": "Bonding",
+    "pool": "basic",
+    "stem": "What type of bond is formed when two non-metal atoms share a pair of electrons?",
+    "choices": { "A": "Ionic bond", "B": "Covalent bond", "C": "Metallic bond", "D": "Van der Waals force" },
+    "answer": "B",
+    "hint": "Think of H₂O, CO₂, and CH₄."
+  },
+  {
+    "id": "basic37",
+    "version": 1,
+    "unit": "Metals & Reactivity",
+    "pool": "basic",
+    "stem": "Which of these metals is the MOST reactive?",
+    "choices": { "A": "Copper", "B": "Iron", "C": "Potassium", "D": "Silver" },
+    "answer": "C",
+    "hint": "Group I alkali metals sit right at the top of the reactivity series."
+  },
+  {
+    "id": "basic38",
+    "version": 1,
+    "unit": "Metals & Reactivity",
+    "pool": "basic",
+    "stem": "What positive test confirms the presence of hydrogen gas (H₂)?",
+    "choices": { "A": "Turns limewater milky", "B": "Relights a glowing splint", "C": "Gives a 'pop' sound with a burning splint", "D": "Bleaches moist litmus paper" },
+    "answer": "C",
+    "hint": "Small H₂-air mixture ignites rapidly with a sharp sound."
+  },
+  {
+    "id": "basic39",
+    "version": 1,
+    "unit": "Organic Chemistry",
+    "pool": "basic",
+    "stem": "Which functional group is present in all alcohols such as ethanol (CH₃CH₂OH)?",
+    "choices": { "A": "–COOH", "B": "–OH (hydroxyl)", "C": "–C=C–", "D": "–COO–" },
+    "answer": "B",
+    "hint": "Notice the two-atom group at the end of CH₃CH₂OH."
+  },
+  {
+    "id": "basic40",
+    "version": 1,
+    "unit": "Organic Chemistry",
+    "pool": "basic",
+    "stem": "Which functional group is characteristic of carboxylic acids like ethanoic acid?",
+    "choices": { "A": "–OH", "B": "–COOH (carboxyl)", "C": "–CHO", "D": "–NH₂" },
+    "answer": "B",
+    "hint": "Written at the end of CH₃COOH."
+  },
+  {
     "id": "visit_flame01",
     "version": 1,
     "unit": "Analytical Chemistry",
