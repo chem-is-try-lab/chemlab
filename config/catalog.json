@@ -19,11 +19,11 @@
         "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#D8AC6E",
+            "color": "#DF9C3C",
             "roughness": 0.6
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -38,7 +38,7 @@
   },
   {
     "item_id": "f01",
-    "name": "Round Stool",
+    "name": "Laboratory Stool",
     "kind": "furniture",
     "min_level": 1,
     "price": 0,
@@ -56,7 +56,7 @@
         "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#D8A86C",
+            "color": "#E0963A",
             "roughness": 0.62
           },
           "mat_accent": {
@@ -75,11 +75,11 @@
         "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7EA38A",
+            "color": "#609C73",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -95,11 +95,11 @@
         "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7CA0BE",
+            "color": "#558DBC",
             "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#8EA4BA",
+            "color": "#6A8FB3",
             "metalness": 0.82,
             "roughness": 0.28
           },
@@ -115,7 +115,7 @@
         "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C76B52",
+            "color": "#C94D2C",
             "roughness": 0.64
           },
           "mat_accent": {
@@ -133,7 +133,7 @@
   },
   {
     "item_id": "f02",
-    "name": "Pen Cup",
+    "name": "Beaker & Cylinder Set",
     "kind": "furniture",
     "min_level": 1,
     "price": 0,
@@ -151,11 +151,11 @@
         "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7EA38A",
+            "color": "#609C73",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -171,11 +171,11 @@
         "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7CA0BE",
+            "color": "#558DBC",
             "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#8EA4BA",
+            "color": "#6A8FB3",
             "metalness": 0.82,
             "roughness": 0.28
           },
@@ -191,7 +191,7 @@
         "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C76B52",
+            "color": "#C94D2C",
             "roughness": 0.64
           },
           "mat_accent": {
@@ -210,7 +210,7 @@
         "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#D8A86C",
+            "color": "#E0963A",
             "roughness": 0.62
           },
           "mat_accent": {
@@ -228,7 +228,7 @@
   },
   {
     "item_id": "f03",
-    "name": "Test Tube Rack",
+    "name": "Test Tube Rack (6-Tube)",
     "kind": "furniture",
     "min_level": 1,
     "price": 0,
@@ -246,11 +246,11 @@
         "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7CA0BE",
+            "color": "#558DBC",
             "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#8EA4BA",
+            "color": "#6A8FB3",
             "metalness": 0.82,
             "roughness": 0.28
           },
@@ -266,7 +266,7 @@
         "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C76B52",
+            "color": "#C94D2C",
             "roughness": 0.64
           },
           "mat_accent": {
@@ -285,7 +285,7 @@
         "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#D8A86C",
+            "color": "#E0963A",
             "roughness": 0.62
           },
           "mat_accent": {
@@ -304,11 +304,11 @@
         "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7EA38A",
+            "color": "#609C73",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -323,7 +323,7 @@
   },
   {
     "item_id": "f04",
-    "name": "Tea & Coaster Set",
+    "name": "Porcelain Mortar & Pestle",
     "kind": "furniture",
     "min_level": 1,
     "price": 0,
@@ -341,7 +341,7 @@
         "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C76B52",
+            "color": "#C94D2C",
             "roughness": 0.64
           },
           "mat_accent": {
@@ -360,7 +360,7 @@
         "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#D8A86C",
+            "color": "#E0963A",
             "roughness": 0.62
           },
           "mat_accent": {
@@ -379,11 +379,11 @@
         "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7EA38A",
+            "color": "#609C73",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -399,11 +399,11 @@
         "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7CA0BE",
+            "color": "#558DBC",
             "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#8EA4BA",
+            "color": "#6A8FB3",
             "metalness": 0.82,
             "roughness": 0.28
           },
@@ -418,7 +418,7 @@
   },
   {
     "item_id": "f05",
-    "name": "Sprout Pot",
+    "name": "Potted Lab Succulent",
     "kind": "furniture",
     "min_level": 1,
     "price": 0,
@@ -436,7 +436,7 @@
         "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#D8A86C",
+            "color": "#E0963A",
             "roughness": 0.62
           },
           "mat_accent": {
@@ -455,11 +455,11 @@
         "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7EA38A",
+            "color": "#609C73",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -475,11 +475,11 @@
         "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7CA0BE",
+            "color": "#558DBC",
             "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#8EA4BA",
+            "color": "#6A8FB3",
             "metalness": 0.82,
             "roughness": 0.28
           },
@@ -495,7 +495,7 @@
         "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C76B52",
+            "color": "#C94D2C",
             "roughness": 0.64
           },
           "mat_accent": {
@@ -513,7 +513,7 @@
   },
   {
     "item_id": "f06",
-    "name": "Ceramic Mug",
+    "name": "Spirit Burner & Tripod",
     "kind": "furniture",
     "min_level": 1,
     "price": 0,
@@ -531,11 +531,11 @@
         "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7EA38A",
+            "color": "#609C73",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -551,11 +551,11 @@
         "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7CA0BE",
+            "color": "#558DBC",
             "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#8EA4BA",
+            "color": "#6A8FB3",
             "metalness": 0.82,
             "roughness": 0.28
           },
@@ -571,7 +571,7 @@
         "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C76B52",
+            "color": "#C94D2C",
             "roughness": 0.64
           },
           "mat_accent": {
@@ -590,7 +590,7 @@
         "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#D8A86C",
+            "color": "#E0963A",
             "roughness": 0.62
           },
           "mat_accent": {
@@ -608,7 +608,7 @@
   },
   {
     "item_id": "f07",
-    "name": "Lab Notebook",
+    "name": "Digital Analytical Balance",
     "kind": "furniture",
     "min_level": 1,
     "price": 0,
@@ -626,11 +626,11 @@
         "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7CA0BE",
+            "color": "#558DBC",
             "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#8EA4BA",
+            "color": "#6A8FB3",
             "metalness": 0.82,
             "roughness": 0.28
           },
@@ -646,7 +646,7 @@
         "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C76B52",
+            "color": "#C94D2C",
             "roughness": 0.64
           },
           "mat_accent": {
@@ -665,7 +665,7 @@
         "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#D8A86C",
+            "color": "#E0963A",
             "roughness": 0.62
           },
           "mat_accent": {
@@ -684,11 +684,11 @@
         "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7EA38A",
+            "color": "#609C73",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -703,7 +703,7 @@
   },
   {
     "item_id": "f08",
-    "name": "Mini Chalkboard",
+    "name": "Standing Periodic Easel",
     "kind": "furniture",
     "min_level": 1,
     "price": 0,
@@ -721,7 +721,7 @@
         "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C76B52",
+            "color": "#C94D2C",
             "roughness": 0.64
           },
           "mat_accent": {
@@ -740,7 +740,7 @@
         "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#D8A86C",
+            "color": "#E0963A",
             "roughness": 0.62
           },
           "mat_accent": {
@@ -759,11 +759,11 @@
         "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7EA38A",
+            "color": "#609C73",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -779,11 +779,11 @@
         "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7CA0BE",
+            "color": "#558DBC",
             "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#8EA4BA",
+            "color": "#6A8FB3",
             "metalness": 0.82,
             "roughness": 0.28
           },
@@ -798,7 +798,7 @@
   },
   {
     "item_id": "f09",
-    "name": "Low Wood Cabinet",
+    "name": "Reagent Drawer Sideboard",
     "kind": "furniture",
     "min_level": 1,
     "price": 0,
@@ -816,7 +816,7 @@
         "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#D8A86C",
+            "color": "#E0963A",
             "roughness": 0.62
           },
           "mat_accent": {
@@ -835,11 +835,11 @@
         "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7EA38A",
+            "color": "#609C73",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -855,11 +855,11 @@
         "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7CA0BE",
+            "color": "#558DBC",
             "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#8EA4BA",
+            "color": "#6A8FB3",
             "metalness": 0.82,
             "roughness": 0.28
           },
@@ -875,7 +875,7 @@
         "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C76B52",
+            "color": "#C94D2C",
             "roughness": 0.64
           },
           "mat_accent": {
@@ -893,7 +893,7 @@
   },
   {
     "item_id": "f10",
-    "name": "Hourglass",
+    "name": "Brass Sand Timer",
     "kind": "furniture",
     "min_level": 1,
     "price": 0,
@@ -911,11 +911,11 @@
         "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7EA38A",
+            "color": "#609C73",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -931,11 +931,11 @@
         "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7CA0BE",
+            "color": "#558DBC",
             "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#8EA4BA",
+            "color": "#6A8FB3",
             "metalness": 0.82,
             "roughness": 0.28
           },
@@ -951,7 +951,7 @@
         "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C76B52",
+            "color": "#C94D2C",
             "roughness": 0.64
           },
           "mat_accent": {
@@ -970,7 +970,7 @@
         "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#D8A86C",
+            "color": "#E0963A",
             "roughness": 0.62
           },
           "mat_accent": {
@@ -988,7 +988,7 @@
   },
   {
     "item_id": "f11",
-    "name": "Woven Rug & Pouf",
+    "name": "Braided Lab Rug & Pouf",
     "kind": "furniture",
     "min_level": 1,
     "price": 0,
@@ -1006,11 +1006,11 @@
         "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7CA0BE",
+            "color": "#558DBC",
             "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#8EA4BA",
+            "color": "#6A8FB3",
             "metalness": 0.82,
             "roughness": 0.28
           },
@@ -1026,7 +1026,7 @@
         "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C76B52",
+            "color": "#C94D2C",
             "roughness": 0.64
           },
           "mat_accent": {
@@ -1045,7 +1045,7 @@
         "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#D8A86C",
+            "color": "#E0963A",
             "roughness": 0.62
           },
           "mat_accent": {
@@ -1064,11 +1064,11 @@
         "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7EA38A",
+            "color": "#609C73",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -1083,7 +1083,7 @@
   },
   {
     "item_id": "f12",
-    "name": "Dropper Bottles",
+    "name": "Reagent Dropper Bottles",
     "kind": "furniture",
     "min_level": 1,
     "price": 0,
@@ -1101,7 +1101,7 @@
         "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C76B52",
+            "color": "#C94D2C",
             "roughness": 0.64
           },
           "mat_accent": {
@@ -1120,7 +1120,7 @@
         "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#D8A86C",
+            "color": "#E0963A",
             "roughness": 0.62
           },
           "mat_accent": {
@@ -1139,11 +1139,11 @@
         "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7EA38A",
+            "color": "#609C73",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -1159,11 +1159,11 @@
         "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7CA0BE",
+            "color": "#558DBC",
             "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#8EA4BA",
+            "color": "#6A8FB3",
             "metalness": 0.82,
             "roughness": 0.28
           },
@@ -1178,7 +1178,7 @@
   },
   {
     "item_id": "beakers",
-    "name": "Glowing Beakers",
+    "name": "Volumetric Flask Set",
     "kind": "furniture",
     "min_level": 1,
     "price": 12,
@@ -1200,7 +1200,7 @@
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -1216,11 +1216,11 @@
         "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7EA38A",
+            "color": "#609C73",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -1236,11 +1236,11 @@
         "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7CA0BE",
+            "color": "#558DBC",
             "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#9EB3C8",
+            "color": "#779CC0",
             "metalness": 0.82,
             "roughness": 0.28
           },
@@ -1256,7 +1256,7 @@
         "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C76B52",
+            "color": "#C94D2C",
             "roughness": 0.64
           },
           "mat_accent": {
@@ -1279,7 +1279,7 @@
             "roughness": 0.52
           },
           "mat_accent": {
-            "color": "#D4A85B",
+            "color": "#DE9C2A",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -1299,7 +1299,7 @@
             "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -1314,7 +1314,7 @@
   },
   {
     "item_id": "lamp",
-    "name": "Mushroom Lamp",
+    "name": "Conical Flask Set",
     "kind": "furniture",
     "min_level": 1,
     "price": 16,
@@ -1332,11 +1332,11 @@
         "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#D8AC6E",
+            "color": "#DF9C3C",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -1352,11 +1352,11 @@
         "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7EA38A",
+            "color": "#609C73",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -1372,11 +1372,11 @@
         "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7CA0BE",
+            "color": "#558DBC",
             "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#9EB3C8",
+            "color": "#779CC0",
             "metalness": 0.82,
             "roughness": 0.28
           },
@@ -1392,7 +1392,7 @@
         "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C76B52",
+            "color": "#C94D2C",
             "roughness": 0.64
           },
           "mat_accent": {
@@ -1415,7 +1415,7 @@
             "roughness": 0.52
           },
           "mat_accent": {
-            "color": "#D4A85B",
+            "color": "#DE9C2A",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -1435,7 +1435,7 @@
             "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -1450,7 +1450,7 @@
   },
   {
     "item_id": "trolley",
-    "name": "Reagent Trolley",
+    "name": "Rolling Apparatus Trolley",
     "kind": "furniture",
     "min_level": 2,
     "price": 25,
@@ -1468,11 +1468,11 @@
         "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#D8AC6E",
+            "color": "#DF9C3C",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -1488,11 +1488,11 @@
         "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7EA38A",
+            "color": "#609C73",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -1508,11 +1508,11 @@
         "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7CA0BE",
+            "color": "#558DBC",
             "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#9EB3C8",
+            "color": "#779CC0",
             "metalness": 0.82,
             "roughness": 0.28
           },
@@ -1528,7 +1528,7 @@
         "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C76B52",
+            "color": "#C94D2C",
             "roughness": 0.64
           },
           "mat_accent": {
@@ -1551,7 +1551,7 @@
             "roughness": 0.52
           },
           "mat_accent": {
-            "color": "#D4A85B",
+            "color": "#DE9C2A",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -1571,7 +1571,7 @@
             "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -1586,7 +1586,7 @@
   },
   {
     "item_id": "scope",
-    "name": "Microscope",
+    "name": "Binocular Microscope",
     "kind": "furniture",
     "min_level": 2,
     "price": 32,
@@ -1604,11 +1604,11 @@
         "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#D8AC6E",
+            "color": "#DF9C3C",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -1624,11 +1624,11 @@
         "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7EA38A",
+            "color": "#609C73",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -1644,11 +1644,11 @@
         "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7CA0BE",
+            "color": "#558DBC",
             "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#9EB3C8",
+            "color": "#779CC0",
             "metalness": 0.82,
             "roughness": 0.28
           },
@@ -1664,7 +1664,7 @@
         "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C76B52",
+            "color": "#C94D2C",
             "roughness": 0.64
           },
           "mat_accent": {
@@ -1687,7 +1687,7 @@
             "roughness": 0.52
           },
           "mat_accent": {
-            "color": "#D4A85B",
+            "color": "#DE9C2A",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -1707,7 +1707,7 @@
             "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -1722,7 +1722,7 @@
   },
   {
     "item_id": "titrate",
-    "name": "Titration Stand",
+    "name": "Burette Titration Station",
     "kind": "furniture",
     "min_level": 3,
     "price": 40,
@@ -1740,11 +1740,11 @@
         "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#D8AC6E",
+            "color": "#DF9C3C",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -1760,11 +1760,11 @@
         "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7EA38A",
+            "color": "#609C73",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -1780,11 +1780,11 @@
         "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7CA0BE",
+            "color": "#558DBC",
             "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#9EB3C8",
+            "color": "#779CC0",
             "metalness": 0.82,
             "roughness": 0.28
           },
@@ -1800,7 +1800,7 @@
         "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C76B52",
+            "color": "#C94D2C",
             "roughness": 0.64
           },
           "mat_accent": {
@@ -1823,7 +1823,7 @@
             "roughness": 0.52
           },
           "mat_accent": {
-            "color": "#D4A85B",
+            "color": "#DE9C2A",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -1843,7 +1843,7 @@
             "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -1858,7 +1858,7 @@
   },
   {
     "item_id": "sink",
-    "name": "Ceramic Sink",
+    "name": "Double-Basin Lab Sink",
     "kind": "furniture",
     "min_level": 3,
     "price": 46,
@@ -1876,11 +1876,11 @@
         "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#D8AC6E",
+            "color": "#DF9C3C",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -1896,11 +1896,11 @@
         "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7EA38A",
+            "color": "#609C73",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -1916,11 +1916,11 @@
         "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7CA0BE",
+            "color": "#558DBC",
             "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#9EB3C8",
+            "color": "#779CC0",
             "metalness": 0.82,
             "roughness": 0.28
           },
@@ -1936,7 +1936,7 @@
         "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C76B52",
+            "color": "#C94D2C",
             "roughness": 0.64
           },
           "mat_accent": {
@@ -1959,7 +1959,7 @@
             "roughness": 0.52
           },
           "mat_accent": {
-            "color": "#D4A85B",
+            "color": "#DE9C2A",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -1979,7 +1979,7 @@
             "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -1994,7 +1994,7 @@
   },
   {
     "item_id": "shelf",
-    "name": "Specimen Shelf",
+    "name": "Glassware Display Shelf",
     "kind": "furniture",
     "min_level": 4,
     "price": 60,
@@ -2012,11 +2012,11 @@
         "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#D8AC6E",
+            "color": "#DF9C3C",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -2032,11 +2032,11 @@
         "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7EA38A",
+            "color": "#609C73",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -2052,11 +2052,11 @@
         "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7CA0BE",
+            "color": "#558DBC",
             "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#9EB3C8",
+            "color": "#779CC0",
             "metalness": 0.82,
             "roughness": 0.28
           },
@@ -2072,7 +2072,7 @@
         "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C76B52",
+            "color": "#C94D2C",
             "roughness": 0.64
           },
           "mat_accent": {
@@ -2095,7 +2095,7 @@
             "roughness": 0.52
           },
           "mat_accent": {
-            "color": "#D4A85B",
+            "color": "#DE9C2A",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -2115,7 +2115,7 @@
             "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -2130,7 +2130,7 @@
   },
   {
     "item_id": "sofa",
-    "name": "Cloud Sofa",
+    "name": "Lab Study Sofa",
     "kind": "furniture",
     "min_level": 5,
     "price": 72,
@@ -2148,11 +2148,11 @@
         "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#D8AC6E",
+            "color": "#DF9C3C",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -2168,11 +2168,11 @@
         "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7EA38A",
+            "color": "#609C73",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -2188,11 +2188,11 @@
         "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7CA0BE",
+            "color": "#558DBC",
             "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#9EB3C8",
+            "color": "#779CC0",
             "metalness": 0.82,
             "roughness": 0.28
           },
@@ -2208,7 +2208,7 @@
         "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C76B52",
+            "color": "#C94D2C",
             "roughness": 0.64
           },
           "mat_accent": {
@@ -2231,7 +2231,7 @@
             "roughness": 0.52
           },
           "mat_accent": {
-            "color": "#D4A85B",
+            "color": "#DE9C2A",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -2251,7 +2251,7 @@
             "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -2266,7 +2266,7 @@
   },
   {
     "item_id": "cabinet",
-    "name": "Reagent Cabinet",
+    "name": "Glass Reagent Cabinet",
     "kind": "furniture",
     "min_level": 6,
     "price": 90,
@@ -2284,11 +2284,11 @@
         "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#D8AC6E",
+            "color": "#DF9C3C",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -2304,11 +2304,11 @@
         "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7EA38A",
+            "color": "#609C73",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -2324,11 +2324,11 @@
         "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7CA0BE",
+            "color": "#558DBC",
             "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#9EB3C8",
+            "color": "#779CC0",
             "metalness": 0.82,
             "roughness": 0.28
           },
@@ -2344,7 +2344,7 @@
         "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C76B52",
+            "color": "#C94D2C",
             "roughness": 0.64
           },
           "mat_accent": {
@@ -2367,7 +2367,7 @@
             "roughness": 0.52
           },
           "mat_accent": {
-            "color": "#D4A85B",
+            "color": "#DE9C2A",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -2387,7 +2387,7 @@
             "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -2402,7 +2402,7 @@
   },
   {
     "item_id": "prism",
-    "name": "Spectrometer",
+    "name": "Liebig Distillation Rig",
     "kind": "furniture",
     "min_level": 7,
     "price": 110,
@@ -2420,11 +2420,11 @@
         "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#D8AC6E",
+            "color": "#DF9C3C",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -2440,11 +2440,11 @@
         "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7EA38A",
+            "color": "#609C73",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -2460,11 +2460,11 @@
         "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7CA0BE",
+            "color": "#558DBC",
             "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#9EB3C8",
+            "color": "#779CC0",
             "metalness": 0.82,
             "roughness": 0.28
           },
@@ -2480,7 +2480,7 @@
         "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C76B52",
+            "color": "#C94D2C",
             "roughness": 0.64
           },
           "mat_accent": {
@@ -2503,7 +2503,7 @@
             "roughness": 0.52
           },
           "mat_accent": {
-            "color": "#D4A85B",
+            "color": "#DE9C2A",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -2523,7 +2523,7 @@
             "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -2538,7 +2538,7 @@
   },
   {
     "item_id": "hood",
-    "name": "Fume Hood",
+    "name": "Laboratory Fume Hood",
     "kind": "furniture",
     "min_level": 8,
     "price": 145,
@@ -2556,11 +2556,11 @@
         "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#D8AC6E",
+            "color": "#DF9C3C",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -2576,11 +2576,11 @@
         "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7EA38A",
+            "color": "#609C73",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -2596,11 +2596,11 @@
         "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7CA0BE",
+            "color": "#558DBC",
             "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#9EB3C8",
+            "color": "#779CC0",
             "metalness": 0.82,
             "roughness": 0.28
           },
@@ -2616,7 +2616,7 @@
         "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C76B52",
+            "color": "#C94D2C",
             "roughness": 0.64
           },
           "mat_accent": {
@@ -2639,7 +2639,7 @@
             "roughness": 0.52
           },
           "mat_accent": {
-            "color": "#D4A85B",
+            "color": "#DE9C2A",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -2659,7 +2659,7 @@
             "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -2674,7 +2674,7 @@
   },
   {
     "item_id": "observatory",
-    "name": "Star Observatory",
+    "name": "Molecular Orbital Orrery",
     "kind": "furniture",
     "min_level": 10,
     "price": 210,
@@ -2692,11 +2692,11 @@
         "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#D8AC6E",
+            "color": "#DF9C3C",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -2712,11 +2712,11 @@
         "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7EA38A",
+            "color": "#609C73",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -2732,11 +2732,11 @@
         "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7CA0BE",
+            "color": "#558DBC",
             "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#9EB3C8",
+            "color": "#779CC0",
             "metalness": 0.82,
             "roughness": 0.28
           },
@@ -2752,7 +2752,7 @@
         "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C76B52",
+            "color": "#C94D2C",
             "roughness": 0.64
           },
           "mat_accent": {
@@ -2775,7 +2775,7 @@
             "roughness": 0.52
           },
           "mat_accent": {
-            "color": "#D4A85B",
+            "color": "#DE9C2A",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -2795,7 +2795,7 @@
             "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -2828,11 +2828,11 @@
         "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#D8AC6E",
+            "color": "#DF9C3C",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -2848,11 +2848,11 @@
         "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7EA38A",
+            "color": "#609C73",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -2868,11 +2868,11 @@
         "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7CA0BE",
+            "color": "#558DBC",
             "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#9EB3C8",
+            "color": "#779CC0",
             "metalness": 0.82,
             "roughness": 0.28
           },
@@ -2888,7 +2888,7 @@
         "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C76B52",
+            "color": "#C94D2C",
             "roughness": 0.64
           },
           "mat_accent": {
@@ -2911,7 +2911,7 @@
             "roughness": 0.52
           },
           "mat_accent": {
-            "color": "#D4A85B",
+            "color": "#DE9C2A",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -2931,7 +2931,7 @@
             "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -2964,11 +2964,11 @@
         "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#D8AC6E",
+            "color": "#DF9C3C",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -2984,11 +2984,11 @@
         "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7EA38A",
+            "color": "#609C73",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -3004,11 +3004,11 @@
         "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7CA0BE",
+            "color": "#558DBC",
             "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#9EB3C8",
+            "color": "#779CC0",
             "metalness": 0.82,
             "roughness": 0.28
           },
@@ -3024,7 +3024,7 @@
         "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C76B52",
+            "color": "#C94D2C",
             "roughness": 0.64
           },
           "mat_accent": {
@@ -3047,7 +3047,7 @@
             "roughness": 0.52
           },
           "mat_accent": {
-            "color": "#D4A85B",
+            "color": "#DE9C2A",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -3067,7 +3067,7 @@
             "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -3100,11 +3100,11 @@
         "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#D8AC6E",
+            "color": "#DF9C3C",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -3120,11 +3120,11 @@
         "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7EA38A",
+            "color": "#609C73",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -3140,11 +3140,11 @@
         "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7CA0BE",
+            "color": "#558DBC",
             "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#9EB3C8",
+            "color": "#779CC0",
             "metalness": 0.82,
             "roughness": 0.28
           },
@@ -3160,7 +3160,7 @@
         "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C76B52",
+            "color": "#C94D2C",
             "roughness": 0.64
           },
           "mat_accent": {
@@ -3183,7 +3183,7 @@
             "roughness": 0.52
           },
           "mat_accent": {
-            "color": "#D4A85B",
+            "color": "#DE9C2A",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -3203,7 +3203,7 @@
             "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -3236,11 +3236,11 @@
         "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#D8AC6E",
+            "color": "#DF9C3C",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -3256,11 +3256,11 @@
         "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7EA38A",
+            "color": "#609C73",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -3276,11 +3276,11 @@
         "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7CA0BE",
+            "color": "#558DBC",
             "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#9EB3C8",
+            "color": "#779CC0",
             "metalness": 0.82,
             "roughness": 0.28
           },
@@ -3296,7 +3296,7 @@
         "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C76B52",
+            "color": "#C94D2C",
             "roughness": 0.64
           },
           "mat_accent": {
@@ -3319,7 +3319,7 @@
             "roughness": 0.52
           },
           "mat_accent": {
-            "color": "#D4A85B",
+            "color": "#DE9C2A",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -3339,7 +3339,7 @@
             "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -3372,11 +3372,11 @@
         "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#D8AC6E",
+            "color": "#DF9C3C",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -3392,11 +3392,11 @@
         "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7EA38A",
+            "color": "#609C73",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -3412,11 +3412,11 @@
         "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7CA0BE",
+            "color": "#558DBC",
             "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#9EB3C8",
+            "color": "#779CC0",
             "metalness": 0.82,
             "roughness": 0.28
           },
@@ -3432,7 +3432,7 @@
         "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C76B52",
+            "color": "#C94D2C",
             "roughness": 0.64
           },
           "mat_accent": {
@@ -3455,7 +3455,7 @@
             "roughness": 0.52
           },
           "mat_accent": {
-            "color": "#D4A85B",
+            "color": "#DE9C2A",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -3475,7 +3475,7 @@
             "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -3508,11 +3508,11 @@
         "name": "Warm Oak Brass",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#D8AC6E",
+            "color": "#DF9C3C",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -3528,11 +3528,11 @@
         "name": "Sage Green",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7EA38A",
+            "color": "#609C73",
             "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -3548,11 +3548,11 @@
         "name": "Mist Blue",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#7CA0BE",
+            "color": "#558DBC",
             "roughness": 0.58
           },
           "mat_accent": {
-            "color": "#9EB3C8",
+            "color": "#779CC0",
             "metalness": 0.82,
             "roughness": 0.28
           },
@@ -3568,7 +3568,7 @@
         "name": "Terracotta Red",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#C76B52",
+            "color": "#C94D2C",
             "roughness": 0.64
           },
           "mat_accent": {
@@ -3591,7 +3591,7 @@
             "roughness": 0.52
           },
           "mat_accent": {
-            "color": "#D4A85B",
+            "color": "#DE9C2A",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -3611,7 +3611,7 @@
             "roughness": 0.64
           },
           "mat_accent": {
-            "color": "#C89B54",
+            "color": "#CB8D2C",
             "metalness": 0.85,
             "roughness": 0.28
           },
@@ -3753,6 +3753,511 @@
         "variant_id": "unit_1",
         "name": "Unit Conversion Card",
         "variantMaterialOverrides": {}
+      }
+    ]
+  },
+  {
+    "item_id": "tap",
+    "name": "Standard Lab Washing Tap",
+    "kind": "starter",
+    "min_level": 1,
+    "price": 0,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "slot": null,
+    "glbUrl": "/assets/models/tap.glb",
+    "variants": [
+      {
+        "variant_id": "tap_1",
+        "name": "Chrome & Slate Basin",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#465869",
+            "roughness": 0.42
+          },
+          "mat_accent": {
+            "color": "#B9C8D6",
+            "metalness": 0.88,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#28A9E0",
+            "emissive": "#1675A8",
+            "emissiveIntensity": 0.34
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "tap_brass",
+    "name": "Swan-Neck Brass Lab Tap",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 18,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "slot": null,
+    "glbUrl": "/assets/models/tap_brass.glb",
+    "variants": [
+      {
+        "variant_id": "tap_brass_1",
+        "name": "Walnut & Burnished Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#6E4528",
+            "roughness": 0.42
+          },
+          "mat_accent": {
+            "color": "#D1A04B",
+            "metalness": 0.88,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#27A8D8",
+            "emissive": "#127196",
+            "emissiveIntensity": 0.34
+          }
+        }
+      },
+      {
+        "variant_id": "tap_brass_2",
+        "name": "Forest Slate & Gold",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#3E6054",
+            "roughness": 0.42
+          },
+          "mat_accent": {
+            "color": "#C99B49",
+            "metalness": 0.88,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#33C3B0",
+            "emissive": "#1A8577",
+            "emissiveIntensity": 0.34
+          }
+        }
+      },
+      {
+        "variant_id": "tap_brass_3",
+        "name": "Oxford Ivory & Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#B69E7F",
+            "roughness": 0.42
+          },
+          "mat_accent": {
+            "color": "#CE9A44",
+            "metalness": 0.88,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#2FA9E0",
+            "emissive": "#1572A1",
+            "emissiveIntensity": 0.34
+          }
+        }
+      },
+      {
+        "variant_id": "tap_brass_4",
+        "name": "Navy Cabinet & Chrome",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#2F4668",
+            "roughness": 0.42
+          },
+          "mat_accent": {
+            "color": "#C4D2DE",
+            "metalness": 0.88,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#44C0F5",
+            "emissive": "#1B82B8",
+            "emissiveIntensity": 0.34
+          }
+        }
+      },
+      {
+        "variant_id": "tap_brass_5",
+        "name": "Burgundy & Antique Gold",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#5E2E36",
+            "roughness": 0.42
+          },
+          "mat_accent": {
+            "color": "#C99B49",
+            "metalness": 0.88,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#33C3D8",
+            "emissive": "#157B8C",
+            "emissiveIntensity": 0.34
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "tap_sensor",
+    "name": "Cleanroom Sensor Wash Tap",
+    "kind": "furniture",
+    "min_level": 2,
+    "price": 32,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "slot": null,
+    "glbUrl": "/assets/models/tap_sensor.glb",
+    "variants": [
+      {
+        "variant_id": "tap_sensor_1",
+        "name": "Steel & Cyan Sensor",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#55697A",
+            "roughness": 0.42
+          },
+          "mat_accent": {
+            "color": "#C4D4E2",
+            "metalness": 0.88,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#18D1F0",
+            "emissive": "#0F8DA8",
+            "emissiveIntensity": 0.34
+          }
+        }
+      },
+      {
+        "variant_id": "tap_sensor_2",
+        "name": "Glacier White & Chrome",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#9FB5C4",
+            "roughness": 0.42
+          },
+          "mat_accent": {
+            "color": "#DCE6F0",
+            "metalness": 0.88,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#35B8F5",
+            "emissive": "#1577AD",
+            "emissiveIntensity": 0.34
+          }
+        }
+      },
+      {
+        "variant_id": "tap_sensor_3",
+        "name": "Carbon Lab & Emerald",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#2E3A46",
+            "roughness": 0.42
+          },
+          "mat_accent": {
+            "color": "#9FB0BF",
+            "metalness": 0.88,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#25D19A",
+            "emissive": "#138C66",
+            "emissiveIntensity": 0.34
+          }
+        }
+      },
+      {
+        "variant_id": "tap_sensor_4",
+        "name": "Sage Lab & Silver",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#4C7268",
+            "roughness": 0.42
+          },
+          "mat_accent": {
+            "color": "#CBD7DF",
+            "metalness": 0.88,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#24C7D9",
+            "emissive": "#128594",
+            "emissiveIntensity": 0.34
+          }
+        }
+      },
+      {
+        "variant_id": "tap_sensor_5",
+        "name": "Cobalt Lab & Titanium",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#2A426E",
+            "roughness": 0.42
+          },
+          "mat_accent": {
+            "color": "#BACAD9",
+            "metalness": 0.88,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#3BE0FF",
+            "emissive": "#1289A8",
+            "emissiveIntensity": 0.34
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "tap_copper",
+    "name": "Apothecary Copper Tap",
+    "kind": "furniture",
+    "min_level": 3,
+    "price": 48,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "slot": null,
+    "glbUrl": "/assets/models/tap_copper.glb",
+    "variants": [
+      {
+        "variant_id": "tap_copper_1",
+        "name": "Mahogany & Antique Copper",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#5E3224",
+            "roughness": 0.42
+          },
+          "mat_accent": {
+            "color": "#C7784C",
+            "metalness": 0.88,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#28B4CC",
+            "emissive": "#167D91",
+            "emissiveIntensity": 0.34
+          }
+        }
+      },
+      {
+        "variant_id": "tap_copper_2",
+        "name": "Espresso & Rose Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#3F2B26",
+            "roughness": 0.42
+          },
+          "mat_accent": {
+            "color": "#CF8870",
+            "metalness": 0.88,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#3DC2B6",
+            "emissive": "#1B857C",
+            "emissiveIntensity": 0.34
+          }
+        }
+      },
+      {
+        "variant_id": "tap_copper_3",
+        "name": "Moss Green & Bronze",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#3F5C44",
+            "roughness": 0.42
+          },
+          "mat_accent": {
+            "color": "#B58045",
+            "metalness": 0.88,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#2EA9D8",
+            "emissive": "#157096",
+            "emissiveIntensity": 0.34
+          }
+        }
+      },
+      {
+        "variant_id": "tap_copper_4",
+        "name": "Terracotta & Aged Copper",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#8F4934",
+            "roughness": 0.42
+          },
+          "mat_accent": {
+            "color": "#D1895E",
+            "metalness": 0.88,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#24B0C9",
+            "emissive": "#117488",
+            "emissiveIntensity": 0.34
+          }
+        }
+      },
+      {
+        "variant_id": "tap_copper_5",
+        "name": "Charcoal & Satin Copper",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#2F363D",
+            "roughness": 0.42
+          },
+          "mat_accent": {
+            "color": "#C97B4D",
+            "metalness": 0.88,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#28C9B5",
+            "emissive": "#138275",
+            "emissiveIntensity": 0.34
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "tap_crystal",
+    "name": "Deionised Twin-Spout Tap",
+    "kind": "furniture",
+    "min_level": 4,
+    "price": 70,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "slot": null,
+    "glbUrl": "/assets/models/tap_crystal.glb",
+    "variants": [
+      {
+        "variant_id": "tap_crystal_1",
+        "name": "Deep Indigo & Chrome",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#2C3F66",
+            "roughness": 0.42
+          },
+          "mat_accent": {
+            "color": "#C8D8E6",
+            "metalness": 0.88,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#26D7F5",
+            "emissive": "#108FB0",
+            "emissiveIntensity": 0.34
+          }
+        }
+      },
+      {
+        "variant_id": "tap_crystal_2",
+        "name": "Emerald Resin & Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#2D5950",
+            "roughness": 0.42
+          },
+          "mat_accent": {
+            "color": "#D1A452",
+            "metalness": 0.88,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#2EE0AC",
+            "emissive": "#139972",
+            "emissiveIntensity": 0.34
+          }
+        }
+      },
+      {
+        "variant_id": "tap_crystal_3",
+        "name": "Quartz Grey & Steel",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#4E5B6B",
+            "roughness": 0.42
+          },
+          "mat_accent": {
+            "color": "#B8CBD9",
+            "metalness": 0.88,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#42BFFF",
+            "emissive": "#177EB8",
+            "emissiveIntensity": 0.34
+          }
+        }
+      },
+      {
+        "variant_id": "tap_crystal_4",
+        "name": "Royal Plum & Gold",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#4E3963",
+            "roughness": 0.42
+          },
+          "mat_accent": {
+            "color": "#D4A85B",
+            "metalness": 0.88,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#8C8CFF",
+            "emissive": "#5149C2",
+            "emissiveIntensity": 0.34
+          }
+        }
+      },
+      {
+        "variant_id": "tap_crystal_5",
+        "name": "Slate Teal & Brushed Gold",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#2F525C",
+            "roughness": 0.42
+          },
+          "mat_accent": {
+            "color": "#D1A452",
+            "metalness": 0.88,
+            "roughness": 0.24
+          },
+          "mat_liquid": {
+            "color": "#35DBFF",
+            "emissive": "#148FA8",
+            "emissiveIntensity": 0.34
+          }
+        }
       }
     ]
   }

@@ -86,6 +86,21 @@ export class RoomInput {
         }
       }
     } else {
+      if (!this.callbacks.hasActiveSelection?.()) {
+        const visibleMeshes = [];
+        for (const entry of this.room.placedEntries) {
+          for (const m of entry.meshes) visibleMeshes.push(m.mesh);
+        }
+        const furnHits = this.raycaster.intersectObjects(visibleMeshes, false);
+        if (furnHits.length > 0) {
+          const hitMesh = furnHits[0].object;
+          const entry = this.room.placedEntries.find((en) => en.meshes.some((m) => m.mesh === hitMesh));
+          if (entry && this.callbacks.onEditFurnitureClick) {
+            this.callbacks.onEditFurnitureClick(entry);
+            return;
+          }
+        }
+      }
       const pt = this._hitFloorPoint(e);
       if (pt) {
         this.callbacks.onGridTap?.(pt);

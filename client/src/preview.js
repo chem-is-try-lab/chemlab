@@ -60,8 +60,17 @@ function ensureSharedStage() {
   return sharedStage;
 }
 
+const HAIR_COLORS = {
+  chestnut: '#6E422C',
+  espresso: '#3B2820',
+  honey: '#C79252',
+  matcha: '#538A74',
+  berry: '#A8586B',
+  slate: '#5D6B82'
+};
+
 /**
- * Persistent single-context 3D turntable preview stage for the Shop drawer.
+ * Persistent single-context 3D turntable preview stage for Shop items and Avatar style previews.
  * Reuses one WebGLRenderer across every tab switch and swatch click so
  * browsers never hit MAX_WEBGL_CONTEXTS or blank the main lab canvas.
  */
@@ -69,6 +78,30 @@ export class ShopPreviewStage {
   constructor(mountOrCanvas) {
     this.shared = ensureSharedStage();
     this.canvas = this.shared.canvas;
+    this.isDragging = false;
+    this.lastDragX = 0;
+    this.dragYaw = 0;
+    this.onPointerDown = (e) => {
+      this.isDragging = true;
+      this.lastDragX = e.clientX;
+      this.canvas.setPointerCapture?.(e.pointerId);
+    };
+    this.onPointerMove = (e) => {
+      if (!this.isDragging) return;
+      const dx = e.clientX - this.lastDragX;
+      this.lastDragX = e.clientX;
+      this.dragYaw += dx * 0.012;
+      this.shared.turntable.rotation.y = this.dragYaw;
+    };
+    this.onPointerUp = () => {
+      this.isDragging = false;
+    };
+    this.canvas.style.cursor = 'grab';
+    this.canvas.addEventListener('pointerdown', this.onPointerDown);
+    this.canvas.addEventListener('pointermove', this.onPointerMove);
+    this.canvas.addEventListener('pointerup', this.onPointerUp);
+    this.canvas.addEventListener('pointercancel', this.onPointerUp);
+
     if (mountOrCanvas && mountOrCanvas.tagName === 'CANVAS' && mountOrCanvas.parentNode) {
       mountOrCanvas.parentNode.replaceChild(this.canvas, mountOrCanvas);
     } else if (mountOrCanvas && mountOrCanvas.tagName !== 'CANVAS') {
@@ -90,8 +123,9 @@ export class ShopPreviewStage {
       }
       const dt = Math.min(0.1, (ts - s.lastTs) / 1000);
       s.lastTs = ts;
-      if (!s.reducedMotion) {
-        s.turntable.rotation.y += dt * 0.7;
+      if (!s.reducedMotion && !this.isDragging) {
+        this.dragYaw += dt * 0.55;
+        s.turntable.rotation.y = this.dragYaw;
       }
       s.renderer.render(s.scene, s.camera);
       s.rafId = requestAnimationFrame(tick);
@@ -138,9 +172,75 @@ export class ShopPreviewStage {
     s.camera.lookAt(0, size.y * 0.48, 0);
   }
 
+  async showAvatar(avatarVariantMap = {}, catalogById) {
+    if (this.disposed) return;
+    const s = this.shared;
+    const seq = ++s.loadSeq;
+    const obj = await model({ actor: true, glbUrl: '/assets/models/host.glb' });
+    if (this.disposed || seq !== s.loadSeq) {
+      disposeObjectMaterials(obj);
+      return;
+    }
+
+    const chosenHair = avatarVariantMap?.hairStyle || 'bob';
+    const chosenColorHex = HAIR_COLORS[avatarVariantMap?.hairColor] || HAIR_COLORS.chestnut;
+    obj.traverse((o) => {
+      if (o.name?.startsWith('HairStyle_')) {
+        o.visible = o.name === `HairStyle_${chosenHair}`;
+      }
+      if (o.isMesh) {
+        for (const mat of [o.material].flat()) {
+          if (mat?.name === 'mat_hair' && mat.color) {
+            mat.color.set(chosenColorHex);
+          }
+        }
+      }
+    });
+
+    for (const [slot, variantId] of Object.entries(avatarVariantMap || {})) {
+      if (!variantId || slot === 'hairStyle' || slot === 'hairColor') continue;
+      const itemId = String(variantId).split('_')[0];
+      const item = catalogById?.get(itemId);
+      if (!item) continue;
+      const variant = item.variants?.find((v) => v.variant_id === variantId) || item.variants?.[0];
+      const sock = obj.getObjectByName(`Socket_${slot}`);
+      if (!sock) continue;
+      const acc = await model(item, variant?.variantMaterialOverrides || {});
+      if (this.disposed || seq !== s.loadSeq) {
+        disposeObjectMaterials(acc);
+        disposeObjectMaterials(obj);
+        return;
+      }
+      sock.add(acc);
+    }
+
+    if (s.currentModel) {
+      s.turntable.remove(s.currentModel);
+      disposeObjectMaterials(s.currentModel);
+      s.currentModel = null;
+    }
+
+    const box = new T.Box3().setFromObject(obj);
+    const size = box.getSize(new T.Vector3());
+    const center = box.getCenter(new T.Vector3());
+    obj.position.set(-center.x, -box.min.y, -center.z);
+    s.turntable.add(obj);
+    s.currentModel = obj;
+    this.dragYaw = 0.25;
+    s.turntable.rotation.y = this.dragYaw;
+
+    const dist = Math.max(2.15, size.y * 1.95);
+    s.camera.position.set(0.32, size.y * 0.62, dist);
+    s.camera.lookAt(0, size.y * 0.50, 0);
+  }
+
   destroy() {
     if (this.disposed) return;
     this.disposed = true;
+    this.canvas.removeEventListener('pointerdown', this.onPointerDown);
+    this.canvas.removeEventListener('pointermove', this.onPointerMove);
+    this.canvas.removeEventListener('pointerup', this.onPointerUp);
+    this.canvas.removeEventListener('pointercancel', this.onPointerUp);
     const s = this.shared;
     s.loadSeq++;
     if (s.rafId) {

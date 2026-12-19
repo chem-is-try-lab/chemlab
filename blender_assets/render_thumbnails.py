@@ -9,6 +9,7 @@ Run from project root:
 """
 import json
 import math
+import os
 import bpy
 from mathutils import Vector
 from pathlib import Path
@@ -48,7 +49,7 @@ def setup_render_engine(scene):
     scene.render.image_settings.file_format = 'PNG'
     scene.render.image_settings.color_mode = 'RGBA'
     scene.view_settings.view_transform = 'AgX' if 'AgX' in [i.identifier for i in scene.view_settings.bl_rna.properties['view_transform'].enum_items] else 'Standard'
-    scene.view_settings.exposure = -0.12
+    scene.view_settings.exposure = -0.22
 
     used_gpu = False
     try:
@@ -171,7 +172,7 @@ def apply_variant_overrides(overrides):
         if 'emissive' in props and 'Emission Color' in bsdf.inputs:
             bsdf.inputs['Emission Color'].default_value = hex_to_linear_rgba(props['emissive'])
         if 'emissiveIntensity' in props and 'Emission Strength' in bsdf.inputs:
-            bsdf.inputs['Emission Strength'].default_value = float(props['emissiveIntensity']) * 0.65
+            bsdf.inputs['Emission Strength'].default_value = float(props['emissiveIntensity']) * 0.28
         if 'roughness' in props and 'Roughness' in bsdf.inputs:
             bsdf.inputs['Roughness'].default_value = float(props['roughness'])
         if 'metalness' in props and 'Metallic' in bsdf.inputs:
@@ -180,8 +181,12 @@ def apply_variant_overrides(overrides):
 
 def main():
     items = json.loads(CATALOG_PATH.read_text('utf-8'))
+    only_raw = os.environ.get('ONLY_ITEMS', '').strip()
+    only_set = {x.strip() for x in only_raw.split(',') if x.strip()} if only_raw else None
     rendered = 0
     for item in items:
+        if only_set is not None and item['item_id'] not in only_set:
+            continue
         glb_rel = item.get('glbUrl')
         if not glb_rel:
             continue

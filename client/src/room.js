@@ -33,10 +33,18 @@ const LED_COVE_COLORS = {
   night: '#FFE2A4'
 };
 
-const DEFAULT_CAM_POS = new T.Vector3(0.0, 4.10, 7.25);
-const DEFAULT_TARGET = new T.Vector3(0.0, 0.92, -1.15);
+const DEFAULT_CAM_POS = new T.Vector3(0.0, 4.48, 8.65);
+const DEFAULT_TARGET = new T.Vector3(0.0, 0.88, -0.85);
 const DEFAULT_CAM_DIST = DEFAULT_CAM_POS.distanceTo(DEFAULT_TARGET);
 const STARTER_STYLE_IDS = ['classic', 'greenhouse', 'cleanroom', 'apothecary', 'observatory', 'marine'];
+const STYLE_TRIM_PALETTES = {
+  classic: { trim: '#6E4224', wood: '#8F5B32', plinth: '#422616' },
+  greenhouse: { trim: '#526F4F', wood: '#698A65', plinth: '#384D36' },
+  cleanroom: { trim: '#526A7C', wood: '#6C879B', plinth: '#354857' },
+  apothecary: { trim: '#452819', wood: '#5E3923', plinth: '#2E1A10' },
+  observatory: { trim: '#605485', wood: '#3E3960', plinth: '#221E38' },
+  marine: { trim: '#3F6578', wood: '#5D8092', plinth: '#2A4554' }
+};
 const ZERO_MAT = new T.Matrix4().makeScale(0, 0, 0);
 const tmpObj = new T.Object3D();
 const tmpCol = new T.Color();
@@ -81,7 +89,7 @@ function createWoodFloorTextures(size = 2048, anisotropy = 4) {
   roughCanvas.height = size;
   const rCtx = roughCanvas.getContext('2d');
 
-  ctx.fillStyle = '#AD7544';
+  ctx.fillStyle = '#996234';
   ctx.fillRect(0, 0, size, size);
   bCtx.fillStyle = '#dcdcdc';
   bCtx.fillRect(0, 0, size, size);
@@ -90,7 +98,7 @@ function createWoodFloorTextures(size = 2048, anisotropy = 4) {
 
   const rows = 24;
   const plankH = size / rows;
-  const tones = ['#B27A48', '#A66E3E', '#BC8452', '#9B6436', '#AD7544'];
+  const tones = ['#9E683A', '#8F5A2E', '#A87041', '#855228', '#996234'];
   let seed = 4219;
   const rand = () => {
     seed = (seed * 1664525 + 1013904223) >>> 0;
@@ -163,13 +171,13 @@ function createWallStyleTexture(style = 'cream_plaster', size = 1024) {
   const ctx = c.getContext('2d');
 
   if (style === 'mint_tile') {
-    ctx.fillStyle = '#CCE4D7';
+    ctx.fillStyle = '#A6CEBB';
     ctx.fillRect(0, 0, size, size);
     const cols = 12;
     const rows = 12;
     const tw = size / cols;
     const th = size / rows;
-    const tones = ['#CCE4D7', '#C3DDD0', '#D4EBDF', '#C7E0D3'];
+    const tones = ['#A6CEBB', '#9CC6B2', '#B1D6C4', '#A0C9B5'];
     for (let r = 0; r < rows; r++) {
       const off = (r % 2) * (tw * 0.5);
       for (let col = -1; col <= cols; col++) {
@@ -186,13 +194,13 @@ function createWallStyleTexture(style = 'cream_plaster', size = 1024) {
       ctx.stroke();
     }
   } else if (style === 'vintage_brick') {
-    ctx.fillStyle = '#DFC3A6';
+    ctx.fillStyle = '#B88968';
     ctx.fillRect(0, 0, size, size);
     const cols = 8;
     const rows = 16;
     const bw = size / cols;
     const bh = size / rows;
-    const tones = ['#C99674', '#D3A483', '#BE8B69', '#CE9D7B'];
+    const tones = ['#A86D4B', '#B57956', '#9A603E', '#AE7350'];
     for (let r = 0; r < rows; r++) {
       const off = (r % 2) * (bw * 0.5);
       for (let col = -1; col <= cols; col++) {
@@ -222,8 +230,8 @@ function createWallStyleTexture(style = 'cream_plaster', size = 1024) {
     }
   } else {
     const g = ctx.createLinearGradient(0, 0, 0, size);
-    g.addColorStop(0.0, '#E6D9C3');
-    g.addColorStop(1.0, '#D8C7AC');
+    g.addColorStop(0.0, '#D2C2A8');
+    g.addColorStop(1.0, '#C2AE90');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, size, size);
   }
@@ -318,9 +326,9 @@ function createFloorStyleTextures(style = 'warm_oak', size = 2048, anisotropy = 
     const step = size / cells;
     for (let row = 0; row < cells; row++) {
       for (let col = 0; col < cells; col++) {
-        ctx.fillStyle = (row + col) % 2 === 0 ? '#F8F1E1' : '#CBE5D9';
+        ctx.fillStyle = (row + col) % 2 === 0 ? '#DDD3BE' : '#96C0B0';
         ctx.fillRect(col * step, row * step, step, step);
-        ctx.strokeStyle = 'rgba(130, 146, 138, 0.24)';
+        ctx.strokeStyle = 'rgba(72, 92, 84, 0.28)';
         ctx.lineWidth = Math.max(2, size / 400);
         ctx.strokeRect(col * step, row * step, step, step);
       }
@@ -330,13 +338,13 @@ function createFloorStyleTextures(style = 'warm_oak', size = 2048, anisotropy = 
     rCtx.fillStyle = '#a8a8a8';
     rCtx.fillRect(0, 0, size, size);
   } else if (style === 'beige_stone') {
-    ctx.fillStyle = '#E8DEC9';
+    ctx.fillStyle = '#C9BDA4';
     ctx.fillRect(0, 0, size, size);
     const cols = 5;
     const rows = 5;
     const sw = size / cols;
     const sh = size / rows;
-    const tones = ['#E8DEC9', '#E2D6BE', '#EFE6D4', '#DDD0B6'];
+    const tones = ['#C9BDA4', '#C0B297', '#D3C7B0', '#B9AA8E'];
     for (let row = 0; row < rows; row++) {
       const off = (row % 2) * (sw * 0.5);
       for (let col = -1; col <= cols; col++) {
@@ -349,15 +357,15 @@ function createFloorStyleTextures(style = 'warm_oak', size = 2048, anisotropy = 
     rCtx.fillStyle = '#cccccc';
     rCtx.fillRect(0, 0, size, size);
   } else {
-    // terrazzo
-    ctx.fillStyle = '#F6F0E4';
+    // terrazzo (clearer mid-tone stone with vivid mineral flecks)
+    ctx.fillStyle = '#DCD3C3';
     ctx.fillRect(0, 0, size, size);
     let seed = 3117;
     const rand = () => {
       seed = (seed * 1664525 + 1013904223) >>> 0;
       return seed / 4294967296;
     };
-    const chips = ['#84C6AF', '#E6A96E', '#8DBCE0', '#E89B96', '#D2C5AE'];
+    const chips = ['#4D9E83', '#C97F3A', '#4D88B8', '#C9655E', '#A8977D'];
     for (let i = 0; i < 900; i++) {
       ctx.save();
       ctx.translate(rand() * size, rand() * size);
@@ -382,6 +390,116 @@ function createFloorStyleTextures(style = 'warm_oak', size = 2048, anisotropy = 
   const roughnessMap = new T.CanvasTexture(r);
   roughnessMap.colorSpace = T.NoColorSpace;
   return { map, bumpMap, roughnessMap };
+}
+
+function createObsChartTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  const cx = 256;
+  const cy = 256;
+  const g = ctx.createRadialGradient(cx, cy, 18, cx, cy, 250);
+  g.addColorStop(0.0, '#1C366B');
+  g.addColorStop(0.65, '#102044');
+  g.addColorStop(1.0, '#091229');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Orbital rings
+  ctx.strokeStyle = 'rgba(125, 211, 252, 0.55)';
+  ctx.lineWidth = 2.5;
+  for (const r of [68, 122, 178, 224]) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(251, 191, 36, 0.58)';
+  ctx.save();
+  ctx.translate(cx, cy);
+  for (const ang of [0.35, -0.55, 1.2]) {
+    ctx.save();
+    ctx.rotate(ang);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 195, 76, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // Central glowing nucleus + orbiting electron stars
+  ctx.fillStyle = '#FCD34D';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+  ctx.fill();
+  let seed = 4421;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  for (let i = 0; i < 90; i++) {
+    ctx.fillStyle = i % 5 === 0 ? '#7DD3FC' : '#FEF3C7';
+    ctx.beginPath();
+    ctx.arc(rand() * 512, rand() * 512, 1.2 + rand() * 2.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const tex = new T.CanvasTexture(c);
+  tex.colorSpace = T.SRGBColorSpace;
+  return tex;
+}
+
+function createAquariumTexture() {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 0, 512);
+  g.addColorStop(0.0, '#1CA3C4');
+  g.addColorStop(0.55, '#0F6E8C');
+  g.addColorStop(1.0, '#093B52');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 1024, 512);
+
+  // Diagonal caustic light rays
+  for (let i = 0; i < 6; i++) {
+    const x = 110 + i * 165;
+    const rg = ctx.createLinearGradient(x, 0, x + 90, 460);
+    rg.addColorStop(0, 'rgba(186, 230, 253, 0.28)');
+    rg.addColorStop(1, 'rgba(186, 230, 253, 0.0)');
+    ctx.fillStyle = rg;
+    ctx.beginPath();
+    ctx.moveTo(x - 30, 0);
+    ctx.lineTo(x + 45, 0);
+    ctx.lineTo(x + 150, 512);
+    ctx.lineTo(x + 35, 512);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // Subtle electrolysis bubble streams around electrodes
+  let seed = 8821;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  for (const bx of [225, 795]) {
+    for (let i = 0; i < 55; i++) {
+      const px = bx + (rand() - 0.5) * 85;
+      const py = 60 + rand() * 410;
+      const r = 3 + rand() * 11;
+      ctx.strokeStyle = `rgba(224, 242, 254, ${0.35 + rand() * 0.45})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+  ctx.fillStyle = 'rgba(224, 242, 254, 0.72)';
+  ctx.font = 'bold 28px -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('ELECTROLYSIS · CuSO4 (aq) CELL', 512, 62);
+  const tex = new T.CanvasTexture(c);
+  tex.colorSpace = T.SRGBColorSpace;
+  return tex;
 }
 
 function createWallArtTexture(art = 'periodic_classic') {
@@ -736,7 +854,7 @@ export class LabRoom {
     this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.outputColorSpace = T.SRGBColorSpace;
     this.renderer.toneMapping = T.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 0.92;
+    this.renderer.toneMappingExposure = 0.90;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = T.PCFSoftShadowMap;
     this.canvas = canvas;
@@ -749,7 +867,7 @@ export class LabRoom {
     this.pmrem = new T.PMREMGenerator(this.renderer);
     this.envRT = this.pmrem.fromScene(new RoomEnvironment(), 0.04);
     this.scene.environment = this.envRT.texture;
-    this.scene.environmentIntensity = 0.36;
+    this.scene.environmentIntensity = 0.30;
 
     this.bgCanvas = document.createElement('canvas');
     this.bgCanvas.width = 512;
@@ -790,6 +908,8 @@ export class LabRoom {
     this.ptBoardTex = createWallArtTexture('periodic_classic');
     this.styleTexCache.art.set('periodic_classic', this.ptBoardTex);
     this.corkBoardTex = createCorkBoardTexture();
+    this.obsChartTex = createObsChartTexture();
+    this.aquariumTex = createAquariumTexture();
 
     // 2-Layer Crisp Key + Cozy Fill Lighting Rig
     this.hemi = new T.HemisphereLight('#D8ECFF', '#EED6BA', 0.72);
@@ -855,18 +975,21 @@ export class LabRoom {
     this.previewGroup = new T.Group();
     this.scene.add(this.previewGroup);
 
-    // Enclosed interior PerspectiveCamera OrbitControls (zero outbound area visible)
+    // Free-drag enclosed interior PerspectiveCamera OrbitControls (zero outbound area visible)
     this.controls = new OrbitControls(this.camera, this.canvas);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
     this.controls.target.copy(DEFAULT_TARGET);
-    this.controls.minDistance = 3.2;
-    this.controls.maxDistance = 9.2;
-    this.controls.minPolarAngle = Math.PI * 0.33;
-    this.controls.maxPolarAngle = Math.PI * 0.44;
-    this.controls.minAzimuthAngle = -0.34;
-    this.controls.maxAzimuthAngle = 0.34;
+    this.controls.enableRotate = true;
+    this.controls.rotateSpeed = 0.78;
     this.controls.enablePan = true;
+    this.controls.panSpeed = 0.65;
+    this.controls.minDistance = 2.6;
+    this.controls.maxDistance = 10.6;
+    this.controls.minPolarAngle = Math.PI * 0.22;
+    this.controls.maxPolarAngle = Math.PI * 0.47;
+    this.controls.minAzimuthAngle = -Math.PI * 0.46;
+    this.controls.maxAzimuthAngle = Math.PI * 0.46;
     this.controls.screenSpacePanning = false;
     this.controls.update();
 
@@ -969,13 +1092,13 @@ export class LabRoom {
   _clampTarget() {
     if (!this.controls || this.cinematic?.isDollying) return;
     const t = this.controls.target;
-    t.x = Math.max(-2.4, Math.min(2.4, t.x));
-    t.y = Math.max(0.45, Math.min(1.80, t.y));
-    t.z = Math.max(-3.2, Math.min(2.2, t.z));
-    // Clamp camera strictly inside enclosed lab interior walls & ceiling
-    this.camera.position.x = Math.max(-4.35, Math.min(4.35, this.camera.position.x));
-    this.camera.position.y = Math.max(1.15, Math.min(4.22, this.camera.position.y));
-    this.camera.position.z = Math.max(-3.8, Math.min(7.45, this.camera.position.z));
+    t.x = Math.max(-3.0, Math.min(3.0, t.x));
+    t.y = Math.max(0.40, Math.min(2.20, t.y));
+    t.z = Math.max(-3.6, Math.min(2.6, t.z));
+    // Clamp camera strictly inside extended enclosed lab interior walls & ceiling
+    this.camera.position.x = Math.max(-4.45, Math.min(4.45, this.camera.position.x));
+    this.camera.position.y = Math.max(0.95, Math.min(4.55, this.camera.position.y));
+    this.camera.position.z = Math.max(-4.15, Math.min(9.05, this.camera.position.z));
   }
 
   isViewModified() {
@@ -1264,9 +1387,25 @@ export class LabRoom {
           mat.map = this.winSkyTex;
           mat.emissiveMap = this.winSkyTex;
           mat.needsUpdate = true;
+        } else if (mat.name === 'mat_obs_chart') {
+          mat.map = this.obsChartTex;
+          mat.emissiveMap = this.obsChartTex;
+          mat.emissive.set('#ffffff');
+          mat.emissiveIntensity = 0.72;
+          mat.color.set('#ffffff');
+          mat.roughness = 0.35;
+          mat.needsUpdate = true;
+        } else if (mat.name === 'mat_aquarium') {
+          mat.map = this.aquariumTex;
+          mat.emissiveMap = this.aquariumTex;
+          mat.emissive.set('#ffffff');
+          mat.emissiveIntensity = 0.65;
+          mat.color.set('#ffffff');
+          mat.roughness = 0.20;
+          mat.needsUpdate = true;
         } else if (mat.name === 'mat_led') {
           this.shellMaterials.led.push(mat);
-          mat.emissiveIntensity = 0.65;
+          mat.emissiveIntensity = 0.62;
           mat.needsUpdate = true;
         } else if (mat.name === 'mat_exit') {
           mat.metalness = 0.82;
@@ -1389,6 +1528,13 @@ export class LabRoom {
         }
       }
     }
+
+    const sp = STYLE_TRIM_PALETTES[next.starterStyle] || STYLE_TRIM_PALETTES.classic;
+    if (this.currentTheme === 'default' || !this.currentTheme) {
+      for (const m of this.shellMaterials.trim) m.color.set(sp.trim);
+      for (const m of this.shellMaterials.plinth) m.color.set(sp.plinth);
+      for (const m of this.shellMaterials.wood) m.color.set(sp.wood);
+    }
   }
 
   setTheme(themeVariant) {
@@ -1398,20 +1544,21 @@ export class LabRoom {
     const isCustomFloor = this.currentShellStyle?.floorStyle && this.currentShellStyle.floorStyle !== 'warm_oak';
     for (const m of this.shellMaterials.wall) m.color.set(isCustomWall && this.currentTheme === 'default' ? '#ffffff' : pal.wall);
     for (const m of this.shellMaterials.floor) m.color.set(isCustomFloor && this.currentTheme === 'default' ? '#ffffff' : pal.floor);
-    for (const m of this.shellMaterials.trim) m.color.set(pal.trim);
-    for (const m of this.shellMaterials.plinth) m.color.set(pal.plinth);
-    for (const m of this.shellMaterials.wood) m.color.set(pal.wood);
+    const sp = STYLE_TRIM_PALETTES[this.currentShellStyle?.starterStyle] || STYLE_TRIM_PALETTES.classic;
+    for (const m of this.shellMaterials.trim) m.color.set(this.currentTheme === 'default' ? sp.trim : pal.trim);
+    for (const m of this.shellMaterials.plinth) m.color.set(this.currentTheme === 'default' ? sp.plinth : pal.plinth);
+    for (const m of this.shellMaterials.wood) m.color.set(this.currentTheme === 'default' ? sp.wood : pal.wood);
   }
 
   applyLightingMode(mode = 'morning', instant = true) {
     this.lightMode = 'morning';
-    const sky = '#D8ECFF';
-    const ground = '#E4C7A3';
-    const hemiInt = 0.64;
-    const keyColor = '#FFF0D6';
-    const keyInt = 2.15;
+    const sky = '#C8E0F8';
+    const ground = '#D4AD84';
+    const hemiInt = 0.50;
+    const keyColor = '#FFEBD0';
+    const keyInt = 1.95;
     const localColor = '#FFD79E';
-    const exposure = 0.98;
+    const exposure = 0.90;
     const bgHexes = STUDIO_GRADIENTS.morning;
     const winHexes = WINDOW_SKY_PALETTES.morning;
     const ledColor = new T.Color(LED_COVE_COLORS.morning);
@@ -1460,18 +1607,18 @@ export class LabRoom {
 
     const aspect = w / h;
     this.camera.aspect = aspect;
-    this.camera.fov = aspect < 0.85 ? 48 : aspect < 1.35 ? 42 : 39;
+    this.camera.fov = aspect < 0.85 ? 52 : aspect < 1.35 ? 46 : 43;
     this.camera.updateProjectionMatrix();
     this.controls?.update();
   }
 
   setZoom(nextZoom) {
-    this.zoom = Math.max(0.95, Math.min(2.6, nextZoom));
+    this.zoom = Math.max(0.85, Math.min(2.8, nextZoom));
     const tgt = this.controls?.target || DEFAULT_TARGET;
     const dir = this.camera.position.clone().sub(tgt);
     if (dir.lengthSq() < 1e-4) dir.copy(DEFAULT_CAM_POS).sub(DEFAULT_TARGET);
     dir.normalize();
-    const targetDist = Math.max(3.2, Math.min(9.2, DEFAULT_CAM_DIST / this.zoom));
+    const targetDist = Math.max(2.6, Math.min(10.6, DEFAULT_CAM_DIST / this.zoom));
     this.camera.position.copy(tgt).addScaledVector(dir, targetDist);
     this._clampTarget();
     this.camera.updateProjectionMatrix();

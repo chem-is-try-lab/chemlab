@@ -496,6 +496,8 @@ test('04-07 Shop concurrency, layout validation, visits, checkins, sims, quests,
 
     const lab1 = (await app.inject({ method: 'GET', url: '/api/v1/me/lab', headers: { cookie: s1.cookie } })).json();
     const benchInvId = lab1.placements[0].id;
+    const tapInvId = lab1.placements.find((p) => p.item_id === 'tap')?.id;
+    assert.ok(tapInvId, 'Default seeded washing tap must be placed in every new lab');
 
     // Invalid placement: block entrance (9,9)
     const badEntrance = await app.inject({
@@ -572,6 +574,7 @@ test('04-07 Shop concurrency, layout validation, visits, checkins, sims, quests,
         },
         placements: [
           { id: benchInvId, item_id: 'bench', variant_id: 'bench_1', x: 2.64, z: 2.38, rotation: 15, w: 2, d: 1 },
+          { id: tapInvId, item_id: 'tap', variant_id: 'tap_1', x: 7.45, z: 1.15, rotation: 45, w: 1, d: 1 },
           { id: propInvId, item_id: 'f01', variant_id: 'f01_1', x: 5.15, z: 2.45, rotation: 30, w: 1, d: 1 }
         ]
       }
@@ -582,6 +585,8 @@ test('04-07 Shop concurrency, layout validation, visits, checkins, sims, quests,
     assert.equal(freeLab.shell_style.styleChosen, true);
     assert.equal(freeLab.placements[0].x, 2.64);
     assert.equal(freeLab.placements[0].rotation, 15);
+    assert.equal(freeLab.placements.find((p) => p.item_id === 'tap')?.x, 7.45);
+    assert.equal(freeLab.placements.find((p) => p.item_id === 'tap')?.rotation, 45);
 
     // Overlapping freeform OBBs must reject with 422 TILE_COLLISION
     const overlapBad = await app.inject({

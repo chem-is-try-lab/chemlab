@@ -34,7 +34,7 @@ CREATE TABLE inventory(
  FOREIGN KEY(item_id,variant_id) REFERENCES item_variants(item_id,variant_id)
 ) STRICT;
 CREATE INDEX owned ON inventory(student_id,item_id,variant_id);
-CREATE UNIQUE INDEX one_seed ON inventory(student_id) WHERE source='seed';
+CREATE UNIQUE INDEX one_seed ON inventory(student_id,item_id) WHERE source='seed';
 CREATE TRIGGER grant_check BEFORE INSERT ON inventory BEGIN
  SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM catalog_items c WHERE c.item_id=NEW.item_id AND
  ((NEW.source='free' AND c.is_free=1) OR (NEW.source='seed' AND c.kind='starter') OR

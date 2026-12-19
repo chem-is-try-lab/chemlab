@@ -801,8 +801,12 @@ function openAccountDrawer() {
 }
 
 // ---------- Shop with Live 3D Model Preview ----------
-function openShopDrawer() {
-  let activeTab = 'free';
+const TAP_ITEM_IDS = new Set(['tap', 'tap_brass', 'tap_sensor', 'tap_copper', 'tap_crystal']);
+const isTapItem = (id) => TAP_ITEM_IDS.has(id);
+const isWashStationItem = (id) => TAP_ITEM_IDS.has(id) || id === 'sink';
+
+function openShopDrawer(initialTab = 'free') {
+  let activeTab = initialTab || 'free';
   let previewStage = null;
   let previewItemId = null;
   const selectedVariantByItem = new Map();
@@ -810,7 +814,8 @@ function openShopDrawer() {
   const getTabItems = () =>
     state.catalog.filter((i) => {
       if (activeTab === 'free') return i.is_free;
-      if (activeTab === 'furniture') return i.kind === 'furniture' && !i.is_free;
+      if (activeTab === 'taps') return isWashStationItem(i.item_id) && i.item_id !== 'tap';
+      if (activeTab === 'furniture') return i.kind === 'furniture' && !i.is_free && !isTapItem(i.item_id);
       return i.kind === activeTab;
     });
 
@@ -842,7 +847,8 @@ function openShopDrawer() {
       (body) => {
         const tabs = [
           ['free', `Free (${me.free_items_claimed}/4)`],
-          ['furniture', 'Furniture'],
+          ['furniture', 'Apparatus & Lab'],
+          ['taps', 'Washing Taps'],
           ['wear', 'Wearables'],
           ['theme', 'Themes'],
           ['skill', 'Skill Cards']
@@ -932,6 +938,59 @@ function openShopDrawer() {
               ? `${item.footprint[0]}×${item.footprint[1]} · ${item.heightTier}`
               : item.slot || (item.kind === 'theme' ? 'Theme' : 'Skill');
 
+          const ownedTapInv =
+            isTapItem(item.item_id) && item.item_id !== 'tap'
+              ? state.inventory.find((x) => x.item_id === item.item_id && x.variant_id === curVar.variant_id)
+              : null;
+          const isTapCurrentlyPlaced =
+            Boolean(ownedTapInv && state.lab?.placements?.some((p) => p.id === ownedTapInv.id));
+
+          const equipTapDesign = async (tapInv) => {
+            try {
+              const nextPlacements = structuredClone(state.lab?.placements || []);
+              const curTapIdx = nextPlacements.findIndex((p) => isTapItem(p.item_id) && (!p.layer || p.layer === 'floor'));
+              if (curTapIdx >= 0) {
+                const curTap = nextPlacements[curTapIdx];
+                nextPlacements[curTapIdx] = {
+                  id: tapInv.id,
+                  item_id: tapInv.item_id,
+                  variant_id: tapInv.variant_id,
+                  x: curTap.x,
+                  z: curTap.z,
+                  rotation: curTap.rotation || 0,
+                  w: 1,
+                  d: 1,
+                  layer: 'floor'
+                };
+              } else {
+                nextPlacements.push({
+                  id: tapInv.id,
+                  item_id: tapInv.item_id,
+                  variant_id: tapInv.variant_id,
+                  x: 7.4,
+                  z: 0.65,
+                  rotation: 0,
+                  w: 1,
+                  d: 1,
+                  layer: 'floor'
+                });
+              }
+              const res = await api.saveLab({
+                revision: state.lab.revision,
+                theme_id: state.lab.theme_id,
+                placements: nextPlacements,
+                shell_style: state.lab.shell_style || {}
+              });
+              state.lab.revision = res.revision;
+              state.lab.placements = nextPlacements;
+              await refreshScene();
+              render();
+              showToast(`Equipped ${item.name} on your lab washing tap!`);
+            } catch (err) {
+              showToast(err.message);
+            }
+          };
+
           const cardEl = el(
             'div',
             {
@@ -956,35 +1015,50 @@ function openShopDrawer() {
               ]),
               el('span', { class: 'muted', text: `${sizeText} · ${curVar?.name || ''}` }),
               item.variants.length > 1 ? swatchRow : null,
-              el('button', {
-                class: `btn ${item.is_free ? 'primary' : 'amber'}`,
-                disabled: locked || alreadyOwnedSingle || cantAfford || freeExhausted,
-                text: locked
-                  ? `Needs Lv.${item.min_level}`
-                  : alreadyOwnedSingle
-                    ? 'Owned'
-                    : item.is_free
-                      ? freeExhausted
-                        ? 'Limit 4/4'
-                        : 'Claim Free'
-                      : `Buy (${item.price} Coins)`,
-                onClick: async (e) => {
-                  e.stopPropagation();
-                  try {
-                    if (item.is_free) {
-                      await api.claimFree(item.item_id, curVar.variant_id);
-                      showToast(`Claimed ${item.name}`);
-                    } else {
-                      await api.purchase(item.item_id, curVar.variant_id);
-                      showToast(`Purchased ${item.name} (${curVar.name})`);
+              ownedTapInv
+                ? el('button', {
+                    class: `btn ${isTapCurrentlyPlaced ? '' : 'primary'}`,
+                    disabled: isTapCurrentlyPlaced,
+                    text: isTapCurrentlyPlaced ? 'Active Tap' : 'Equip on Lab Tap',
+                    onClick: async (e) => {
+                      e.stopPropagation();
+                      await equipTapDesign(ownedTapInv);
                     }
-                    await refreshUserData();
-                    render();
-                  } catch (err) {
-                    showToast(err.message);
-                  }
-                }
-              })
+                  })
+                : el('button', {
+                    class: `btn ${item.is_free ? 'primary' : 'amber'}`,
+                    disabled: locked || alreadyOwnedSingle || cantAfford || freeExhausted,
+                    text: locked
+                      ? `Needs Lv.${item.min_level}`
+                      : alreadyOwnedSingle
+                        ? 'Owned'
+                        : item.is_free
+                          ? freeExhausted
+                            ? 'Limit 4/4'
+                            : 'Claim Free'
+                          : `Buy (${item.price} Coins)`,
+                    onClick: async (e) => {
+                      e.stopPropagation();
+                      try {
+                        if (item.is_free) {
+                          await api.claimFree(item.item_id, curVar.variant_id);
+                          showToast(`Claimed ${item.name}`);
+                        } else {
+                          const bought = await api.purchase(item.item_id, curVar.variant_id);
+                          showToast(`Purchased ${item.name} (${curVar.name})`);
+                          await refreshUserData();
+                          if (isTapItem(item.item_id) && item.item_id !== 'tap' && bought?.id) {
+                            await equipTapDesign({ id: bought.id, item_id: item.item_id, variant_id: curVar.variant_id });
+                            return;
+                          }
+                        }
+                        await refreshUserData();
+                        render();
+                      } catch (err) {
+                        showToast(err.message);
+                      }
+                    }
+                  })
             ]
           );
           grid.appendChild(cardEl);
@@ -1066,7 +1140,13 @@ async function removeSelectedPlaced() {
   if (!state.selectedPlacedId) return;
   const idx = state.editDraft.placements.findIndex((x) => x.id === state.selectedPlacedId);
   if (idx === -1) return;
-  const removedId = state.editDraft.placements[idx].id;
+  const target = state.editDraft.placements[idx];
+  const remainingTaps = state.editDraft.placements.filter((p) => p.id !== target.id && isTapItem(p.item_id));
+  if (target.item_id === 'bench' || (isTapItem(target.item_id) && remainingTaps.length === 0)) {
+    showToast('Your lab always keeps a Bench and Washing Tap — move or upgrade it instead!');
+    return;
+  }
+  const removedId = target.id;
   const candidateList = state.editDraft.placements.filter(
     (p, i) => i !== idx && !(p.layer === 'surface' && p.hostId === removedId)
   );
@@ -1103,30 +1183,33 @@ async function saveLabLayout() {
   }
 }
 
-function buildBenchRepositionedPlacements(basePlacements, styleObj) {
+function buildStarterRepositionedPlacements(basePlacements, styleObj) {
   const next = structuredClone(basePlacements || []);
-  const bench = next.find((p) => p.item_id === 'bench' && (!p.layer || p.layer === 'floor'));
-  if (!bench || !styleObj?.benchPose) return next;
-
-  const rot = styleObj.benchPose.rotation || 0;
-  const rot90 = rot === 90 || rot === 270;
-  const candidate = {
-    ...bench,
-    x: styleObj.benchPose.x,
-    z: styleObj.benchPose.z,
-    rotation: rot,
-    w: rot90 ? 1 : 2,
-    d: rot90 ? 2 : 1
-  };
-  if (validateDraftPlacement(next, candidate)) {
-    Object.assign(bench, candidate);
-    for (const surf of next) {
-      if (surf.layer === 'surface' && surf.hostId === bench.id) {
-        surf.x = candidate.x;
-        surf.z = candidate.z;
+  const moveCore = (predicate, pose, baseW, baseD) => {
+    const obj = next.find(predicate);
+    if (!obj || !pose) return;
+    const rot = pose.rotation || 0;
+    const rot90 = rot === 90 || rot === 270;
+    const candidate = {
+      ...obj,
+      x: pose.x,
+      z: pose.z,
+      rotation: rot,
+      w: rot90 ? baseD : baseW,
+      d: rot90 ? baseW : baseD
+    };
+    if (validateDraftPlacement(next, candidate)) {
+      Object.assign(obj, candidate);
+      for (const surf of next) {
+        if (surf.layer === 'surface' && surf.hostId === obj.id) {
+          surf.x = candidate.x;
+          surf.z = candidate.z;
+        }
       }
     }
-  }
+  };
+  moveCore((p) => p.item_id === 'bench' && (!p.layer || p.layer === 'floor'), styleObj?.benchPose, 2, 1);
+  moveCore((p) => isTapItem(p.item_id) && (!p.layer || p.layer === 'floor'), styleObj?.tapPose, 1, 1);
   return next;
 }
 
@@ -1144,7 +1227,7 @@ function openStarterStyleModal({ firstTime = false, onApplied = null } = {}) {
       pushUndo();
       state.editDraft.shell_style = nextShellStyle;
       state.editDraft.theme_id = null;
-      state.editDraft.placements = buildBenchRepositionedPlacements(state.editDraft.placements, styleObj);
+      state.editDraft.placements = buildStarterRepositionedPlacements(state.editDraft.placements, styleObj);
       await refreshScene({ respawn: true });
       drawer.close();
       onApplied?.();
@@ -1152,7 +1235,7 @@ function openStarterStyleModal({ firstTime = false, onApplied = null } = {}) {
       return;
     }
     try {
-      const nextPlacements = buildBenchRepositionedPlacements(state.lab?.placements || [], styleObj);
+      const nextPlacements = buildStarterRepositionedPlacements(state.lab?.placements || [], styleObj);
       const res = await api.saveLab({
         revision: state.lab.revision,
         theme_id: null,
@@ -1225,7 +1308,15 @@ function openStarterStyleModal({ firstTime = false, onApplied = null } = {}) {
 
 function openLayoutDrawer() {
   let tab = 'place';
+  let avatarPreviewStage = null;
+  const destroyAvatarPreview = () => {
+    if (avatarPreviewStage) {
+      avatarPreviewStage.destroy();
+      avatarPreviewStage = null;
+    }
+  };
   const render = () => {
+    destroyAvatarPreview();
     drawer.open('layout', 'Lab Decor & Wardrobe', (body) => {
       body.appendChild(
         el('div', { class: 'tabs' }, [
@@ -1507,17 +1598,37 @@ function openLayoutDrawer() {
 
         const curStyle = draftAvatar.hairStyle || 'bob';
         const curColor = draftAvatar.hairColor || 'chestnut';
+
+        const avCanvas = el('canvas');
+        body.appendChild(
+          el('div', { class: 'avatar-preview-box' }, [
+            avCanvas,
+            el('span', { class: 'avatar-preview-caption', text: 'Live 3D Character Preview · Drag to rotate' })
+          ])
+        );
+        requestAnimationFrame(() => {
+          if (!avCanvas.isConnected) return;
+          avatarPreviewStage = new ShopPreviewStage(avCanvas);
+          avatarPreviewStage.showAvatar(avatarIdsToVariantMap(draftAvatar), state.catalogById);
+        });
+
         body.appendChild(el('strong', { text: 'Hairstyle' }));
         body.appendChild(
-          el('div', { class: 'style-chip-grid' }, HAIR_STYLE_CHOICES.map(([id, label]) =>
+          el('div', { class: 'hair-preview-grid' }, HAIR_STYLE_CHOICES.map(([id, label]) =>
             el('button', {
-              class: `style-chip ${curStyle === id ? 'active' : ''}`,
-              text: label,
+              class: `hair-preview-card ${curStyle === id ? 'active' : ''}`,
               onClick: async () => {
                 draftAvatar.hairStyle = id;
                 await saveDraftAvatar(`Hairstyle: ${label}`);
               }
-            })
+            }, [
+              el('img', {
+                class: 'hair-preview-img',
+                src: `/assets/previews/hair_${id}.png`,
+                alt: label
+              }),
+              el('span', { text: label })
+            ])
           ))
         );
 
@@ -1572,9 +1683,70 @@ function openLayoutDrawer() {
           body.appendChild(wGrid);
         }
       }
-    });
+    }, destroyAvatarPreview);
   };
   render();
+}
+
+function openTapStation(tapEntry) {
+  if (!tapEntry) return;
+  const tapItem = tapEntry.item;
+  state.room?.cinematic?.dollyToTap(tapEntry);
+  drawer.open(
+    'tap',
+    el('span', { class: 'icon-label' }, [svgIcon('flask', 18), 'Apparatus Washing Station']),
+    (body) => {
+      body.appendChild(el('strong', { text: tapItem?.name || 'Lab Washing Tap' }));
+      body.appendChild(
+        el('p', {
+          class: 'muted',
+          text: 'Rinse beakers, conical flasks, and volumetric glassware cleanly between experiments, upgrade your tap design in the Shop, or move it anywhere in your lab.'
+        })
+      );
+      body.appendChild(
+        el('div', { class: 'tap-station-actions' }, [
+          el('button', {
+            class: 'btn primary',
+            text: 'Wash Glassware',
+            onClick: () => {
+              state.room?.cinematic?.playWaterRinseFx(tapEntry, 4.5);
+              sound.playPop();
+              state.playerAvatar?.say('Sparkling clean apparatus!');
+              showToast('Glassware rinsed cleanly under running water!');
+            }
+          }),
+          el('button', {
+            class: 'btn amber',
+            text: 'Upgrade Tap Style',
+            onClick: () => {
+              state.room?.cinematic?.dollyBack();
+              openShopDrawer('taps');
+            }
+          }),
+          el('button', {
+            class: 'btn',
+            text: 'Move Tap',
+            onClick: async () => {
+              state.room?.cinematic?.dollyBack();
+              drawer.close();
+              await enterEditMode();
+              state.selectedPlacedId = tapEntry.placement.id;
+              state.selectedInvToPlace = null;
+              state.placeRotation = tapEntry.placement.rotation || 0;
+              state.room.setSelectedTile(tapEntry.placement.x, tapEntry.placement.z);
+              drawer.close();
+              updateHud();
+              showToast('Tap selected — click anywhere on the floor to move, or Rotate!');
+            }
+          })
+        ])
+      );
+    },
+    () => {
+      state.room?.cinematic?.dollyBack();
+    },
+    { cinematic: true }
+  );
 }
 
 // ---------- Visits & Visitor Log ----------
@@ -2344,6 +2516,14 @@ async function initSession() {
           } else {
             openBenchHub(entry.placement.id);
           }
+        } else if (isWashStationItem(id)) {
+          if (state.visiting) {
+            state.room?.cinematic?.playWaterRinseFx(entry, 2.4);
+            sound.playPop();
+            state.playerAvatar?.say('Rinsing glassware!');
+          } else {
+            openTapStation(entry);
+          }
         } else if (id === 'f01' || id === 'sofa') {
           const p = entry.root.position;
           state.playerAvatar?.setSitting(true, [p.x, p.z], entry.root.rotation.y, id === 'sofa' ? 0.22 : 0.26);
@@ -2354,6 +2534,19 @@ async function initSession() {
           sound.playClick();
           state.playerAvatar?.say(on ? 'Glow ON' : 'Glow OFF');
         }
+      },
+      hasActiveSelection: () => Boolean(state.selectedInvToPlace || state.selectedPlacedId),
+      onEditFurnitureClick: (entry) => {
+        if (!state.editMode || !entry?.placement) return;
+        const p = entry.placement;
+        state.selectedPlacedId = p.id;
+        state.selectedInvToPlace = null;
+        state.placeRotation = p.rotation || 0;
+        if (!p.layer || p.layer === 'floor') {
+          state.room.setSelectedTile(p.x, p.z);
+        }
+        updateHud();
+        showToast(`Selected ${entry.item?.name || p.item_id} — click floor to move, or Rotate!`);
       },
       onGridHover: async ({ x, z }) => {
         if (!state.editMode) return;

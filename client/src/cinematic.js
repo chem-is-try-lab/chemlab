@@ -45,6 +45,31 @@ export class CinematicLabController {
 
     this.activeReactions = [];
     this.clock = 0;
+
+    // Dedicated continuous running water stream + splash ring for Washing Tap rinse FX
+    this.waterStreamMat = new T.MeshBasicMaterial({
+      color: '#38BDF8',
+      transparent: true,
+      opacity: 0.78,
+      depthWrite: false
+    });
+    this.waterStreamMesh = new T.Mesh(new T.CylinderGeometry(0.022, 0.032, 1.0, 14), this.waterStreamMat);
+    this.waterStreamMesh.visible = false;
+    this.waterStreamMesh.renderOrder = 6;
+    this.group.add(this.waterStreamMesh);
+
+    this.waterSplashMat = new T.MeshBasicMaterial({
+      color: '#E0F2FE',
+      transparent: true,
+      opacity: 0.85,
+      side: T.DoubleSide,
+      depthWrite: false
+    });
+    this.waterSplashRing = new T.Mesh(new T.RingGeometry(0.055, 0.14, 24), this.waterSplashMat);
+    this.waterSplashRing.rotation.x = -Math.PI / 2;
+    this.waterSplashRing.visible = false;
+    this.waterSplashRing.renderOrder = 6;
+    this.group.add(this.waterSplashRing);
   }
 
   _makePool(geometry, capacity, defaultHex, opacity = 0.9) {
@@ -156,9 +181,9 @@ export class CinematicLabController {
     }
 
     const toPos = new T.Vector3(
-      Math.max(-4.30, Math.min(4.30, rootPos.x + 0.65)),
-      Math.max(1.30, Math.min(4.05, rootPos.y + 1.92)),
-      Math.max(-3.60, Math.min(7.35, rootPos.z + (aspect >= 0.85 ? 2.65 : 3.15)))
+      Math.max(-4.35, Math.min(4.35, rootPos.x + 0.65)),
+      Math.max(1.10, Math.min(4.45, rootPos.y + 1.92)),
+      Math.max(-3.80, Math.min(8.85, rootPos.z + (aspect >= 0.85 ? 2.65 : 3.15)))
     );
     const toZoom = 1.0;
 
@@ -200,8 +225,8 @@ export class CinematicLabController {
     this.activeBench = null;
     if (!this.isDollying && !this.dollyAnim) return;
 
-    const restPos = new T.Vector3(0.0, 4.10, 7.25);
-    const restTarget = new T.Vector3(0.0, 0.92, -1.15);
+    const restPos = new T.Vector3(0.0, 4.48, 8.65);
+    const restTarget = new T.Vector3(0.0, 0.88, -0.85);
 
     if (this.skipMotion || this.room.reducedMotion) {
       this.isDollying = false;
@@ -222,6 +247,87 @@ export class CinematicLabController {
       fromZoom: this.room.camera.zoom,
       toZoom: 1.0
     };
+  }
+
+  dollyToTap(tapEntry) {
+    if (!tapEntry) return;
+    this.activeBench = tapEntry;
+    const rootPos = tapEntry.root.position.clone();
+    const aspect = (this.room.canvas.clientWidth || 1280) / Math.max(1, this.room.canvas.clientHeight || 800);
+    const offsetTarget = rootPos.clone().add(new T.Vector3(aspect >= 0.85 ? 0.58 : 0, 0.82, 0));
+    const toPos = new T.Vector3(
+      Math.max(-4.35, Math.min(4.35, rootPos.x + 0.45)),
+      Math.max(1.20, Math.min(4.35, rootPos.y + 1.72)),
+      Math.max(-3.80, Math.min(8.85, rootPos.z + (aspect >= 0.85 ? 2.35 : 2.85)))
+    );
+    this.targetFocusDim = 0.65;
+    this.focusLight.position.set(rootPos.x, 2.05, rootPos.z + 0.35);
+    this.focusLight.visible = true;
+    if (this.baseHemiInt === null) this.baseHemiInt = this.room.hemi.intensity;
+    if (this.baseRimInt === null) this.baseRimInt = this.room.rim.intensity;
+    this.isDollying = true;
+    if (this.room.controls) this.room.controls.enabled = false;
+    if (this.skipMotion || this.room.reducedMotion) {
+      this.room.camera.position.copy(toPos);
+      this.room.camera.zoom = 1.0;
+      this.room.camera.updateProjectionMatrix();
+      this.room.controls?.target.copy(offsetTarget);
+      this.room.controls?.update();
+      return;
+    }
+    this.dollyAnim = {
+      elapsed: 0,
+      duration: 0.72,
+      returning: false,
+      fromPos: this.room.camera.position.clone(),
+      toPos,
+      fromTarget: (this.room.controls?.target || new T.Vector3(0, 0.88, -0.85)).clone(),
+      toTarget: offsetTarget,
+      fromZoom: this.room.camera.zoom,
+      toZoom: 1.0
+    };
+  }
+
+  playWaterRinseFx(tapEntry, duration = 4.5) {
+    if (!tapEntry?.root) return;
+    tapEntry.root.updateWorldMatrix(true, true);
+    const spoutObj = tapEntry.root.getObjectByName('TapSpout');
+    const spoutPos = new T.Vector3();
+    if (spoutObj) {
+      spoutObj.getWorldPosition(spoutPos);
+    } else {
+      tapEntry.root.getWorldPosition(spoutPos);
+      spoutPos.y += 1.08;
+    }
+    const basinPos = spoutPos.clone();
+    const basinObj = tapEntry.root.getObjectByName('BasinWater');
+    if (basinObj) {
+      const bw = new T.Vector3();
+      basinObj.getWorldPosition(bw);
+      basinPos.y = bw.y + 0.015;
+    } else {
+      basinPos.y -= 0.27;
+    }
+    // Replace any existing water_rinse reaction so repeated clicks refresh cleanly
+    this.activeReactions = this.activeReactions.filter((x) => x.kind !== 'water_rinse');
+    this.activeReactions.push({
+      kind: 'water_rinse',
+      elapsed: 0,
+      duration,
+      spoutPos,
+      basinPos,
+      dropAcc: 0.08,
+      bubbleAcc: 0.08,
+      waterCol: new T.Color('#38BDF8'),
+      foamCol: new T.Color('#E0F2FE')
+    });
+    // Position continuous water stream immediately on click so frame 1 is unmistakably visible
+    const h = Math.max(0.18, spoutPos.y - basinPos.y);
+    this.waterStreamMesh.position.set(spoutPos.x, (spoutPos.y + basinPos.y) * 0.5, spoutPos.z);
+    this.waterStreamMesh.scale.set(1, h, 1);
+    this.waterStreamMesh.visible = true;
+    this.waterSplashRing.position.set(spoutPos.x, basinPos.y + 0.012, spoutPos.z);
+    this.waterSplashRing.visible = true;
   }
 
   playTitration({ benchEntry = null, fromColor = '#93c5fd', toColor = '#f472b6', duration = 3.2 } = {}) {
@@ -493,6 +599,57 @@ export class CinematicLabController {
             });
           }
         }
+      } else if (r.kind === 'water_rinse') {
+        const pulse = 1 + 0.14 * Math.sin(this.clock * 28);
+        const h = Math.max(0.18, r.spoutPos.y - r.basinPos.y);
+        const fade = p > 0.85 ? Math.max(0, (1 - p) / 0.15) : 1.0;
+        this.waterStreamMesh.position.set(r.spoutPos.x, (r.spoutPos.y + r.basinPos.y) * 0.5, r.spoutPos.z);
+        this.waterStreamMesh.scale.set(pulse, h, pulse);
+        this.waterStreamMat.opacity = 0.80 * fade;
+        this.waterStreamMesh.visible = true;
+
+        const ringPulse = 0.82 + 0.45 * ((this.clock * 1.9) % 1);
+        this.waterSplashRing.position.set(r.spoutPos.x, r.basinPos.y + 0.014, r.spoutPos.z);
+        this.waterSplashRing.scale.setScalar(ringPulse);
+        this.waterSplashMat.opacity = 0.88 * (1 - 0.55 * ((this.clock * 1.9) % 1)) * fade;
+        this.waterSplashRing.visible = true;
+
+        if (!this.skipMotion) {
+          r.dropAcc += dt;
+          const dropRate = isEco ? 0.05 : 0.03;
+          while (r.dropAcc >= dropRate) {
+            r.dropAcc -= dropRate;
+            this._spawnParticle('droplets', {
+              x: r.spoutPos.x + (Math.random() - 0.5) * 0.04,
+              y: r.basinPos.y + 0.04,
+              z: r.spoutPos.z + (Math.random() - 0.5) * 0.04,
+              vx: (Math.random() - 0.5) * 0.35,
+              vy: 0.45 + Math.random() * 0.35,
+              vz: (Math.random() - 0.5) * 0.35,
+              scale: 1.05,
+              life: 0,
+              maxLife: 0.42,
+              color: r.waterCol
+            });
+          }
+          r.bubbleAcc += dt;
+          const bubRate = isEco ? 0.09 : 0.05;
+          while (r.bubbleAcc >= bubRate) {
+            r.bubbleAcc -= bubRate;
+            this._spawnParticle('bubbles', {
+              x: r.spoutPos.x + (Math.random() - 0.5) * 0.24,
+              y: r.basinPos.y + 0.03,
+              z: r.spoutPos.z + (Math.random() - 0.5) * 0.20,
+              vx: (Math.random() - 0.5) * 0.14,
+              vy: 0.38 + Math.random() * 0.32,
+              vz: (Math.random() - 0.5) * 0.14,
+              scale: 1.05 + Math.random() * 0.65,
+              life: 0,
+              maxLife: 0.95 + Math.random() * 0.35,
+              color: r.foamCol
+            });
+          }
+        }
       } else if (r.kind === 'success_pulse') {
         const glowBoost = 1.45 + Math.sin(p * Math.PI) * 1.15;
         for (const m of r.anchors.liquidMeshes) {
@@ -503,6 +660,10 @@ export class CinematicLabController {
       }
 
       if (r.elapsed >= r.duration) {
+        if (r.kind === 'water_rinse') {
+          this.waterStreamMesh.visible = false;
+          this.waterSplashRing.visible = false;
+        }
         this.activeReactions.splice(i, 1);
       }
     }
@@ -575,6 +736,8 @@ export class CinematicLabController {
 
   reset() {
     this.activeReactions = [];
+    if (this.waterStreamMesh) this.waterStreamMesh.visible = false;
+    if (this.waterSplashRing) this.waterSplashRing.visible = false;
     for (const pool of Object.values(this.pools)) {
       pool.particles = [];
       for (let i = 0; i < pool.capacity; i++) {
@@ -591,6 +754,12 @@ export class CinematicLabController {
       pool.geometry.dispose();
       pool.mat.dispose();
     }
+    this.group.remove(this.waterStreamMesh);
+    this.waterStreamMesh.geometry.dispose();
+    this.waterStreamMat.dispose();
+    this.group.remove(this.waterSplashRing);
+    this.waterSplashRing.geometry.dispose();
+    this.waterSplashMat.dispose();
     this.room.scene.remove(this.group);
     this.room.scene.remove(this.focusLight);
   }

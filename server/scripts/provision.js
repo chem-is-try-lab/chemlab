@@ -45,6 +45,9 @@ export async function provisionClassroom(db, { now = Math.floor(Date.now() / 100
   const insertSeedBench = db.prepare(
     "INSERT INTO inventory(student_id, item_id, variant_id, source, acquired_at) VALUES(?, 'bench', 'bench_1', 'seed', ?)"
   );
+  const insertSeedTap = db.prepare(
+    "INSERT INTO inventory(student_id, item_id, variant_id, source, acquired_at) VALUES(?, 'tap', 'tap_1', 'seed', ?)"
+  );
   const insertLayout = db.prepare(
     "INSERT INTO lab_layouts(student_id, revision, theme_id, placements, shell_style, updated_at) VALUES(?, 0, NULL, ?, '{}', ?)"
   );
@@ -56,8 +59,11 @@ export async function provisionClassroom(db, { now = Math.floor(Date.now() / 100
       const studentId = Number(stuRes.lastInsertRowid);
       const invRes = insertSeedBench.run(studentId, now);
       const invId = Number(invRes.lastInsertRowid);
+      const tapRes = insertSeedTap.run(studentId, now);
+      const tapInvId = Number(tapRes.lastInsertRowid);
       const initialPlacements = [
-        { id: invId, item_id: 'bench', variant_id: 'bench_1', x: 4, z: 3, rotation: 0, w: 2, d: 1 }
+        { id: invId, item_id: 'bench', variant_id: 'bench_1', x: 4, z: 3, rotation: 0, w: 2, d: 1 },
+        { id: tapInvId, item_id: 'tap', variant_id: 'tap_1', x: 7.2, z: 0.5, rotation: 0, w: 1, d: 1 }
       ];
       insertLayout.run(studentId, JSON.stringify(initialPlacements), now);
     }

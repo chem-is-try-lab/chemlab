@@ -8,6 +8,7 @@ Run from project root:
   blender --background --factory-startup --python-exit-code 1 --python blender_assets/build_catalog_models.py
 """
 import math
+import os
 import bpy
 from mathutils import Euler
 from pathlib import Path
@@ -42,16 +43,16 @@ def default_mats():
     return {
         'primary': make_mat('mat_primary', (0.96, 0.87, 0.70), roughness=0.78),
         'accent': make_mat('mat_accent', (0.72, 0.48, 0.32), roughness=0.68),
-        'liquid': make_mat('mat_liquid', (1.0, 0.70, 0.34), roughness=0.25, glow=1.45),
+        'liquid': make_mat('mat_liquid', (0.94, 0.56, 0.20), roughness=0.22, glow=0.28),
         'glass': make_mat('mat_glass', (0.76, 0.93, 0.99), roughness=0.12, alpha=0.24),
         'marks': make_mat('mat_marks', (0.98, 0.96, 0.90), roughness=0.68),
         'skin': make_mat('skin', (1.0, 0.86, 0.73), roughness=0.65),
         'eye': make_mat('eye', (0.23, 0.17, 0.17), roughness=0.30),
         'blush': make_mat('blush', (0.98, 0.56, 0.56), roughness=0.70),
         'brass': make_mat('mat_brass', (0.84, 0.67, 0.34), roughness=0.32, metallic=0.65),
-        'liq_mint': make_mat('mat_liq_mint', (0.43, 0.91, 0.72), roughness=0.25, glow=1.35),
-        'liq_sky': make_mat('mat_liq_sky', (0.49, 0.83, 0.99), roughness=0.25, glow=1.35),
-        'liq_coral': make_mat('mat_liq_coral', (0.99, 0.64, 0.69), roughness=0.25, glow=1.35),
+        'liq_mint': make_mat('mat_liq_mint', (0.14, 0.72, 0.52), roughness=0.22, glow=0.22),
+        'liq_sky': make_mat('mat_liq_sky', (0.14, 0.56, 0.90), roughness=0.22, glow=0.22),
+        'liq_coral': make_mat('mat_liq_coral', (0.86, 0.24, 0.34), roughness=0.22, glow=0.22),
         'terracotta': make_mat('mat_terracotta', (0.82, 0.45, 0.32), roughness=0.76),
         'plant': make_mat('mat_plant', (0.36, 0.68, 0.46), roughness=0.72),
     }
@@ -205,20 +206,28 @@ def build_f01(m):  # Cozy tufted lab stool with splayed legs, brass ferrules & d
     cyl(p, m['liquid'], 'TuftButton', 0, 0, 0.495, 0.068, 0.018, verts=20, bevel=0.006, segments=2)
 
 
-def build_f02(m):  # Multi-slot laboratory stationery caddy with brass rails & tools 1x1 L
-    p = add_empty('PenHolder')
-    box(p, m['accent'], 'TrayBase', 0, 0, 0.0, 0.52, 0.40, 0.042, bevel=0.014, segments=2)
-    for sx in (-0.25, 0.25):
-        cyl(p, m['brass'], f'CornerPost_{sx:.2f}', sx, -0.18, 0.02, 0.016, 0.09, verts=12)
-    cyl(p, m['primary'], 'TallCup', -0.11, 0.02, 0.04, 0.13, 0.31, verts=24, bevel=0.022, segments=3)
-    torus(p, m['brass'], 'CupRim', -0.11, 0.02, 0.345, 0.128, 0.015)
-    box(p, m['primary'], 'NoteBox', 0.13, 0.04, 0.04, 0.19, 0.20, 0.15, bevel=0.015, segments=2)
-    box(p, m['marks'], 'NoteStack', 0.13, 0.04, 0.18, 0.15, 0.16, 0.045, bevel=0.005, rot=(0, 0, 0.08))
-    box(p, m['marks'], 'MiniClip', 0.02, -0.13, 0.045, 0.30, 0.09, 0.025, bevel=0.006)
-    cyl(p, m['liquid'], 'FountainPen', -0.15, 0.02, 0.19, 0.018, 0.27, verts=14, rot=(0.16, -0.14, 0))
-    cyl(p, m['brass'], 'PenCapRing', -0.18, 0.05, 0.41, 0.021, 0.03, verts=14, rot=(0.16, -0.14, 0))
-    cyl(p, m['accent'], 'BrushPen', -0.07, -0.01, 0.19, 0.016, 0.25, verts=14, rot=(-0.12, 0.16, 0))
-    box(p, m['brass'], 'ScaleRuler', -0.11, 0.08, 0.20, 0.05, 0.016, 0.29, bevel=0.004, rot=(-0.08, 0.06, 0.25))
+def build_f02(m):  # Beaker & Measuring Cylinder Set on beveled lab tray 1x1 L
+    p = add_empty('BeakerCylinderSet')
+    box(p, m['primary'], 'TrayBase', 0, 0, 0.0, 0.72, 0.50, 0.045, bevel=0.015, segments=3)
+    box(p, m['accent'], 'TrayRim', 0, 0, 0.042, 0.64, 0.42, 0.012, bevel=0.005, segments=2)
+    # Tall graduated measuring cylinder with hexagonal foot
+    cyl(p, m['accent'], 'CylHexBase', -0.20, 0.06, 0.054, 0.115, 0.028, verts=6, bevel=0.006, segments=2)
+    cyl(p, m['glass'], 'GradCylinder', -0.20, 0.06, 0.082, 0.048, 0.56, verts=22, open_ends=True)
+    torus(p, m['glass'], 'CylRim', -0.20, 0.06, 0.642, 0.050, 0.008)
+    cyl(p, m['liq_sky'], 'CylLiquid', -0.20, 0.06, 0.090, 0.039, 0.36, verts=20)
+    for gz in (0.19, 0.29, 0.39, 0.49, 0.58):
+        torus(p, m['marks'], f'CylMark_{gz:.2f}', -0.20, 0.06, gz, 0.049, 0.0035)
+    # Medium spouted beaker with glass stirring rod
+    cyl(p, m['glass'], 'BeakerMed', 0.05, 0.05, 0.054, 0.115, 0.29, verts=26, open_ends=True)
+    torus(p, m['glass'], 'BeakerMedLip', 0.05, 0.05, 0.344, 0.118, 0.009)
+    cyl(p, m['liquid'], 'BeakerMedLiq', 0.05, 0.05, 0.064, 0.102, 0.17, verts=24)
+    for gz in (0.13, 0.20, 0.27):
+        torus(p, m['marks'], f'MedMark_{gz:.2f}', 0.05, 0.05, gz, 0.116, 0.0035)
+    cyl(p, m['marks'], 'StirRod', 0.08, 0.05, 0.12, 0.009, 0.38, verts=10, rot=(0.08, 0.22, 0))
+    # Small beaker in front-right
+    cyl(p, m['glass'], 'BeakerSmall', 0.24, -0.09, 0.054, 0.082, 0.19, verts=24, open_ends=True)
+    torus(p, m['glass'], 'BeakerSmallLip', 0.24, -0.09, 0.244, 0.084, 0.008)
+    cyl(p, m['liq_mint'], 'BeakerSmallLiq', 0.24, -0.09, 0.062, 0.072, 0.11, verts=22)
 
 
 def build_f03(m):  # Deluxe 6-tube hardwood reagent rack with turned spindles & brass brackets 1x1 L
@@ -239,24 +248,22 @@ def build_f03(m):  # Deluxe 6-tube hardwood reagent rack with turned spindles & 
             cyl(p, m['accent'], f'Stopper_{i}', x, 0, 0.44, 0.026, 0.04, verts=14)
 
 
-def build_f04(m):  # Artisan Tea & Glassware Coaster Set (grounded handles + visible herbal tea + mat_accent) 1x1 L
-    p = add_empty('TeaCoasterSet')
-    box(p, m['primary'], 'ServingTray', 0, 0, 0.0, 0.68, 0.50, 0.045, bevel=0.016, segments=3)
-    box(p, m['accent'], 'TrayInlay', 0, 0, 0.042, 0.60, 0.42, 0.012, bevel=0.005, segments=2)
-    for sx in (-0.31, 0.31):
-        for sy in (-0.09, 0.09):
-            cyl(p, m['accent'], f'HandlePost_{sx}_{sy}', sx, sy, 0.042, 0.014, 0.042, verts=10)
-        cyl(p, m['brass'], f'TrayHandle_{sx:.2f}', sx, 0, -0.028, 0.015, 0.22, verts=12, rot=(math.pi / 2, 0, 0))
-    cyl(p, m['marks'], 'PorcelainSaucer', -0.12, -0.02, 0.054, 0.155, 0.020, verts=24, bevel=0.008)
-    cyl(p, m['primary'], 'TeaCupBody', -0.12, -0.02, 0.072, 0.105, 0.140, verts=24, bevel=0.014, segments=3)
-    torus(p, m['accent'], 'CupRim', -0.12, -0.02, 0.208, 0.096, 0.012)
-    torus(p, m['brass'], 'CupHandle', -0.01, -0.02, 0.145, 0.050, 0.014, rot=(math.pi / 2, 0, 0))
-    cyl(p, m['liquid'], 'HerbalBrew', -0.12, -0.02, 0.205, 0.088, 0.016, verts=20)
-    cyl(p, m['glass'], 'SugarJar', 0.15, 0.05, 0.054, 0.080, 0.145, verts=20, open_ends=True)
-    cyl(p, m['marks'], 'SugarCubes', 0.15, 0.05, 0.062, 0.062, 0.072, verts=16)
-    cyl(p, m['brass'], 'JarLid', 0.15, 0.05, 0.198, 0.084, 0.028, verts=20, bevel=0.008)
-    sphere(p, m['brass'], 'LidKnob', 0.15, 0.05, 0.240, 0.022, segs=12, rings=8)
-    box(p, m['brass'], 'TeaSpoon', 0.15, -0.13, 0.056, 0.19, 0.024, 0.012, bevel=0.004, rot=(0, 0, 0.22))
+def build_f04(m):  # Porcelain Mortar & Pestle with crushed crystal reagent & watch glass 1x1 L
+    p = add_empty('MortarPestle')
+    box(p, m['accent'], 'WoodMat', 0, 0, 0.0, 0.68, 0.52, 0.036, bevel=0.014, segments=3)
+    # Thick stoneware mortar bowl (base + tapered cup + rounded pouring rim)
+    cyl(p, m['primary'], 'MortarFoot', -0.08, 0.02, 0.036, 0.145, 0.038, verts=28, bevel=0.012)
+    cone(p, m['primary'], 'MortarWall', -0.08, 0.02, 0.072, 0.145, 0.215, 0.185, verts=32)
+    torus(p, m['primary'], 'MortarLip', -0.08, 0.02, 0.258, 0.198, 0.028)
+    cyl(p, m['marks'], 'MortarInnerRim', -0.08, 0.02, 0.235, 0.172, 0.022, verts=28)
+    cone(p, m['liquid'], 'PowderMound', -0.08, 0.02, 0.205, 0.155, 0.030, 0.068, verts=22)
+    # Angled pestle resting cleanly inside bowl
+    cyl(p, m['marks'], 'PestleShaft', 0.02, 0.04, 0.18, 0.032, 0.34, verts=18, bevel=0.01, rot=(0.12, 0.58, 0.15))
+    sphere(p, m['marks'], 'PestleKnob', 0.13, 0.02, 0.48, 0.044, segs=16, rings=10)
+    # Watch glass holding crystal granules beside mortar
+    cone(p, m['glass'], 'WatchGlass', 0.20, -0.11, 0.038, 0.065, 0.115, 0.028, verts=24)
+    sphere(p, m['liq_sky'], 'CrystalSample', 0.20, -0.11, 0.064, 0.038, scale=(1.2, 0.9, 0.55), segs=12, rings=8)
+    cyl(p, m['brass'], 'LabSpatula', 0.24, 0.14, 0.040, 0.011, 0.26, verts=10, rot=(math.pi / 2, 0, -0.55))
 
 
 def build_f05(m):  # Fluted Botanical Terrarium Planter on Wooden Stand 1x1 M
@@ -278,32 +285,49 @@ def build_f05(m):  # Fluted Botanical Terrarium Planter on Wooden Stand 1x1 M
     sphere(p, m['liquid'], 'CrownBud', 0, 0, 0.75, 0.048, segs=12, rings=8)
 
 
-def build_f06(m):  # Chem Pour-Over Glass Carafe & Espresso Set 1x1 L
-    p = add_empty('PourOverCarafe')
-    box(p, m['accent'], 'CoasterTray', 0, 0, 0.0, 0.66, 0.44, 0.036, bevel=0.014, segments=2)
-    cone(p, m['glass'], 'CarafeBase', -0.10, 0, 0.036, 0.145, 0.065, 0.19, verts=24)
-    cone(p, m['glass'], 'CarafeFunnel', -0.10, 0, 0.226, 0.065, 0.155, 0.15, verts=24)
-    cyl(p, m['primary'], 'WoodCollar', -0.10, 0, 0.18, 0.078, 0.085, verts=22, bevel=0.01)
-    torus(p, m['brass'], 'CollarTie', -0.10, 0, 0.222, 0.081, 0.011)
-    cone(p, m['liquid'], 'AmberBrew', -0.10, 0, 0.044, 0.125, 0.075, 0.11, verts=22)
-    cyl(p, m['marks'], 'FilterCone', -0.10, 0, 0.27, 0.125, 0.09, verts=20)
-    cyl(p, m['primary'], 'EspressoCup', 0.17, -0.02, 0.036, 0.088, 0.115, verts=22, bevel=0.016)
-    torus(p, m['accent'], 'CupRim', 0.17, -0.02, 0.150, 0.080, 0.011)
-    torus(p, m['brass'], 'CupHandle', 0.26, -0.02, 0.095, 0.038, 0.012, rot=(math.pi / 2, 0, 0))
-    cyl(p, m['liquid'], 'CoffeeCrema', 0.17, -0.02, 0.148, 0.072, 0.014, verts=18)
+def build_f06(m):  # Spirit Burner, Iron Tripod, Wire Gauze & Heating Beaker 1x1 L
+    p = add_empty('SpiritBurnerTripod')
+    box(p, m['primary'], 'HeatTile', 0, 0, 0.0, 0.60, 0.60, 0.036, bevel=0.012, segments=2)
+    # 3-legged splayed laboratory tripod stand
+    for i in range(3):
+        a = i * (math.pi * 2.0 / 3.0) + 0.5
+        lx, ly = math.cos(a) * 0.19, math.sin(a) * 0.19
+        cyl(p, m['accent'], f'TripodLeg_{i}', lx, ly, 0.036, 0.018, 0.34, verts=12, rot=(math.sin(a) * 0.18, -math.cos(a) * 0.18, 0))
+    torus(p, m['accent'], 'TripodRing', 0, 0, 0.37, 0.165, 0.020)
+    box(p, m['brass'], 'WireGauze', 0, 0, 0.388, 0.32, 0.32, 0.016, bevel=0.005, segments=2)
+    # Glass alcohol spirit burner underneath tripod
+    cyl(p, m['glass'], 'BurnerBody', 0, 0, 0.036, 0.095, 0.135, verts=22, bevel=0.02)
+    cyl(p, m['liq_sky'], 'AlcoholFluid', 0, 0, 0.045, 0.082, 0.080, verts=20)
+    cyl(p, m['brass'], 'WickCollar', 0, 0, 0.171, 0.034, 0.036, verts=16)
+    cone(p, m['liquid'], 'BurnerFlame', 0, 0, 0.207, 0.034, 0.004, 0.115, verts=16)
+    # Heating beaker resting on wire gauze
+    cyl(p, m['glass'], 'TopBeaker', 0, 0, 0.404, 0.105, 0.23, verts=24, open_ends=True)
+    torus(p, m['glass'], 'TopBeakerLip', 0, 0, 0.634, 0.108, 0.009)
+    cyl(p, m['liq_coral'], 'HeatedSoln', 0, 0, 0.412, 0.094, 0.125, verts=22)
 
 
-def build_f07(m):  # Open Lab Journal, Fountain Pen & Magnifier 1x1 L
-    p = add_empty('Notebook')
-    box(p, m['accent'], 'LeatherCover', 0, 0, 0.0, 0.76, 0.56, 0.035, bevel=0.014, segments=2)
-    box(p, m['primary'], 'LeftPages', -0.18, 0, 0.035, 0.34, 0.49, 0.055, bevel=0.012, rot=(0, -0.06, 0))
-    box(p, m['marks'], 'RightPages', 0.18, 0, 0.035, 0.34, 0.49, 0.055, bevel=0.012, rot=(0, 0.06, 0))
-    cyl(p, m['accent'], 'SpineCrease', 0, 0, 0.025, 0.032, 0.54, verts=16, rot=(math.pi / 2, 0, 0))
-    box(p, m['liquid'], 'SilkBookmark', 0.14, -0.28, 0.05, 0.045, 0.16, 0.014, bevel=0.004, rot=(0, 0, -0.14))
-    cyl(p, m['brass'], 'FountainPen', -0.16, -0.04, 0.105, 0.016, 0.34, verts=14, rot=(math.pi / 2, 0, 0.42))
-    torus(p, m['brass'], 'MagRim', 0.16, 0.04, 0.115, 0.095, 0.014)
-    cyl(p, m['glass'], 'MagLens', 0.16, 0.04, 0.108, 0.085, 0.014, verts=22)
-    cyl(p, m['accent'], 'MagHandle', 0.28, -0.09, 0.11, 0.016, 0.16, verts=12, rot=(math.pi / 2, 0, -0.65))
+def build_f07(m):  # Digital Analytical Balance with weighing pan & draft shield 1x1 L
+    p = add_empty('AnalyticalBalance')
+    for sx in (-0.24, 0.24):
+        for sy in (-0.26, 0.24):
+            cyl(p, m['accent'], f'LevelFoot_{sx}_{sy}', sx, sy, 0.0, 0.036, 0.028, verts=14)
+    box(p, m['primary'], 'BalanceBody', 0, 0.02, 0.028, 0.56, 0.60, 0.135, bevel=0.022, segments=3)
+    # Angled front control console with glowing digital LCD readout
+    box(p, m['accent'], 'ConsoleSlope', 0, -0.27, 0.055, 0.52, 0.16, 0.09, bevel=0.014, rot=(0.55, 0, 0))
+    box(p, m['liquid'], 'DigitalReadout', -0.04, -0.33, 0.095, 0.28, 0.022, 0.068, bevel=0.004, rot=(0.55, 0, 0))
+    for bx in (0.14, 0.20):
+        box(p, m['brass'], f'TareBtn_{bx:.2f}', bx, -0.33, 0.098, 0.038, 0.024, 0.034, bevel=0.004, rot=(0.55, 0, 0))
+    # Brushed steel circular weighing pan & glass wind draft shield enclosure
+    cyl(p, m['brass'], 'PanStem', 0, 0.04, 0.163, 0.048, 0.045, verts=18)
+    cyl(p, m['marks'], 'WeighPan', 0, 0.04, 0.208, 0.165, 0.024, verts=28, bevel=0.006)
+    torus(p, m['accent'], 'PanGuard', 0, 0.04, 0.215, 0.172, 0.010)
+    box(p, m['glass'], 'DraftBack', 0, 0.26, 0.165, 0.44, 0.02, 0.34, bevel=0.004)
+    for sx in (-0.215, 0.215):
+        box(p, m['glass'], f'DraftSide_{sx:.2f}', sx, 0.05, 0.165, 0.02, 0.42, 0.34, bevel=0.004)
+    box(p, m['accent'], 'DraftFrameTop', 0, 0.05, 0.505, 0.46, 0.44, 0.028, bevel=0.008)
+    # Calibration brass weight sitting on pan
+    cyl(p, m['brass'], 'CalWeight', 0, 0.04, 0.232, 0.034, 0.064, verts=18, bevel=0.005)
+    sphere(p, m['brass'], 'CalKnob', 0, 0.04, 0.308, 0.016, segs=12, rings=8)
 
 
 def build_f08(m):  # Studio A-Frame Chalkboard Easel + Molecule Model 2x1 M
@@ -387,17 +411,45 @@ def build_f12(m):  # Apothecary Dropper Bottle Tray + Porcelain Crucible 1x1 L
     cyl(p, m['brass'], 'Spatula', 0.06, -0.16, 0.05, 0.011, 0.22, verts=10, rot=(math.pi / 2, 0, 0.3))
 
 
-def build_lamp(m):  # Ribbed Dome Mushroom Lamp with Brass Base & Dimmer Knob 1x1 M
-    p = add_empty('MushroomLamp')
-    cyl(p, m['brass'], 'PlinthBase', 0, 0, 0.0, 0.25, 0.05, bevel=0.018, segments=3)
-    torus(p, m['accent'], 'BaseStep', 0, 0, 0.055, 0.17, 0.028)
-    cyl(p, m['brass'], 'DimmerKnob', 0.16, -0.12, 0.05, 0.028, 0.035, verts=14)
-    cyl(p, m['brass'], 'SlenderStem', 0, 0, 0.06, 0.062, 0.44, verts=20)
-    cone(p, m['primary'], 'FlutedDome', 0, 0, 0.43, 0.40, 0.13, 0.27, verts=32)
-    sphere(p, m['brass'], 'TopFinial', 0, 0, 0.705, 0.045, segs=14, rings=10)
-    torus(p, m['liquid'], 'WarmDiffuser', 0, 0, 0.435, 0.32, 0.036)
-    for a in (0, 2.094, 4.188):
-        sphere(p, m['marks'], f'AccentDot_{a:.1f}', math.cos(a) * 0.21, math.sin(a) * 0.21, 0.56, 0.044, segs=12, rings=8)
+def build_lamp(m):  # Conical (Erlenmeyer) Flask Set — 3 unmistakable graduated flasks on tray 1x1 M
+    p = add_empty('ConicalFlaskSet')
+    box(p, m['primary'], 'TrayBase', 0, 0, 0.0, 0.80, 0.58, 0.055, bevel=0.018, segments=3)
+    box(p, m['accent'], 'TrayInlay', 0, 0, 0.052, 0.70, 0.48, 0.014, bevel=0.006, segments=2)
+    specs = [
+        (-0.22, 0.04, 0.145, 0.042, 0.25, 0.17, m['liquid']),
+        (0.03, 0.08, 0.175, 0.048, 0.31, 0.20, m['liq_mint']),
+        (0.24, -0.09, 0.115, 0.036, 0.19, 0.14, m['liq_coral']),
+    ]
+    for idx, (x, y, r_b, r_n, h_c, h_n, lm) in enumerate(specs):
+        cone(p, m['glass'], f'ErlenBody_{idx}', x, y, 0.066, r_b, r_n, h_c, verts=28)
+        cyl(p, m['glass'], f'ErlenNeck_{idx}', x, y, 0.066 + h_c, r_n, h_n, verts=22, open_ends=True)
+        torus(p, m['glass'], f'ErlenRim_{idx}', x, y, 0.066 + h_c + h_n, r_n + 0.006, 0.010)
+        cone(p, lm, f'ErlenLiq_{idx}', x, y, 0.074, r_b * 0.86, r_b * 0.42, h_c * 0.62, verts=24)
+        cyl(p, m['accent'], f'Stopper_{idx}', x, y, 0.066 + h_c + h_n - 0.015, r_n * 0.82, 0.055, verts=16, bevel=0.008)
+        for m_frac in (0.35, 0.65):
+            torus(p, m['marks'], f'Grad_{idx}_{m_frac}', x, y, 0.066 + h_c * m_frac, r_b + (r_n - r_b) * m_frac + 0.004, 0.004)
+
+
+def build_beakers(m):  # Volumetric Flask Set — 3 long-neck calibrated bulbs on wooden stand 1x1 L
+    p = add_empty('VolumetricFlaskSet')
+    box(p, m['primary'], 'StandPlinth', 0, 0, 0.0, 0.82, 0.56, 0.055, bevel=0.018, segments=3)
+    box(p, m['accent'], 'StandInlay', 0, 0, 0.052, 0.72, 0.46, 0.014, bevel=0.006, segments=2)
+    specs = [
+        (-0.24, 0.04, 0.125, 0.025, 0.36, m['liquid']),
+        (0.0, 0.06, 0.155, 0.028, 0.44, m['liq_sky']),
+        (0.24, -0.05, 0.105, 0.022, 0.30, m['liq_coral']),
+    ]
+    for idx, (x, y, rb, rn, hn, lm) in enumerate(specs):
+        # Pear-shaped flat-bottom volumetric bulb + tall narrow neck + calibration mark + ground stopper
+        sphere(p, m['glass'], f'VolBulb_{idx}', x, y, 0.066 + rb * 0.85, rb, scale=(1.0, 1.0, 0.86), segs=24, rings=16)
+        cyl(p, m['glass'], f'VolNeck_{idx}', x, y, 0.066 + rb * 1.48, rn, hn, verts=18, open_ends=True)
+        torus(p, m['glass'], f'VolLip_{idx}', x, y, 0.066 + rb * 1.48 + hn, rn + 0.007, 0.009)
+        sphere(p, lm, f'VolLiq_{idx}', x, y, 0.066 + rb * 0.80, rb * 0.86, scale=(1.0, 1.0, 0.82), segs=22, rings=14)
+        cyl(p, lm, f'VolLiqNeck_{idx}', x, y, 0.066 + rb * 1.38, rn * 0.74, hn * 0.56, verts=16)
+        # Signature volumetric calibration ring
+        torus(p, m['marks'], f'CalRing_{idx}', x, y, 0.066 + rb * 1.48 + hn * 0.56, rn + 0.004, 0.0055)
+        cyl(p, m['accent'], f'GlassStopper_{idx}', x, y, 0.066 + rb * 1.48 + hn - 0.01, rn * 0.88, 0.052, verts=16, bevel=0.008)
+        sphere(p, m['accent'], f'StopperKnob_{idx}', x, y, 0.066 + rb * 1.48 + hn + 0.058, rn * 1.15, scale=(1.2, 0.7, 1.0), segs=14, rings=10)
 
 
 def build_trolley(m):  # Brass-Rail Chemical Trolley with Push Handle & Glassware 1x1 M
@@ -521,13 +573,140 @@ def build_cabinet(m):  # Glass-door chemical cabinet 2x1 H
         cyl(p, m['accent'], 'Cap', x, -0.10, 1.87, 0.045, 0.05)
 
 
-def build_prism(m):  # UV-Vis / Optical spectrometer 2x1 M
-    p = add_empty('Spectrometer')
-    box(p, m['primary'], 'Deck', 0, 0, 0.0, 1.78, 0.84, 0.16, bevel=0.024)
-    box(p, m['accent'], 'Housing', -0.25, 0.04, 0.16, 0.98, 0.62, 0.44, bevel=0.025)
-    cyl(p, m['accent'], 'Collimator', 0.46, 0.0, 0.36, 0.10, 0.42, rot=(0, math.pi / 2, 0))
-    box(p, m['liquid'], 'SpectrumScreen', -0.25, -0.28, 0.24, 0.68, 0.04, 0.28, bevel=0.008)
-    cone(p, m['glass'], 'Prism', -0.25, 0.04, 0.62, 0.18, 0.02, 0.22, verts=3)
+def build_prism(m):  # Liebig Distillation Rig — heating mantle, boiling flask, water-jacket condenser & receiver 2x1 M
+    p = add_empty('LiebigDistillation')
+    box(p, m['primary'], 'LabBase', 0, 0, 0.0, 1.80, 0.80, 0.065, bevel=0.02, segments=3)
+    # Retort stand rods & clamps
+    for sx in (-0.52, 0.12):
+        cyl(p, m['accent'], f'StandRod_{sx:.2f}', sx, 0.22, 0.065, 0.022, 1.15, verts=14)
+    # Left: Heating mantle + Round-bottom boiling flask + distillation head
+    cyl(p, m['accent'], 'HeatingMantle', -0.52, -0.02, 0.065, 0.21, 0.20, verts=24, bevel=0.02)
+    box(p, m['liquid'], 'MantleDial', -0.52, -0.23, 0.12, 0.10, 0.03, 0.06, bevel=0.004)
+    sphere(p, m['glass'], 'BoilingFlask', -0.52, -0.02, 0.36, 0.19, segs=24, rings=16)
+    sphere(p, m['liq_coral'], 'BoilLiquid', -0.52, -0.02, 0.33, 0.155, scale=(1.0, 1.0, 0.72), segs=22, rings=14)
+    cyl(p, m['glass'], 'StillHead', -0.52, -0.02, 0.52, 0.042, 0.44, verts=18, open_ends=True)
+    cyl(p, m['accent'], 'ThermometerStopper', -0.52, -0.02, 0.94, 0.048, 0.045, verts=16)
+    cyl(p, m['liquid'], 'Thermometer', -0.52, -0.02, 0.96, 0.011, 0.24, verts=10)
+    # Angled Liebig water-jacket condenser spanning left to right
+    cyl(p, m['glass'], 'CondenserInner', -0.02, -0.02, 0.28, 0.024, 1.08, verts=16, rot=(0, 1.24, 0), open_ends=True)
+    cyl(p, m['glass'], 'CondenserJacket', -0.02, -0.02, 0.36, 0.062, 0.78, verts=20, rot=(0, 1.24, 0), open_ends=True)
+    cyl(p, m['liq_sky'], 'CoolingWater', -0.02, -0.02, 0.39, 0.046, 0.72, verts=18, rot=(0, 1.24, 0))
+    box(p, m['brass'], 'BossClampL', -0.52, 0.09, 0.76, 0.05, 0.26, 0.045, bevel=0.008)
+    box(p, m['brass'], 'BossClampR', 0.12, 0.09, 0.62, 0.05, 0.26, 0.045, bevel=0.008)
+    # Right: Receiving Erlenmeyer conical flask with glowing distillate
+    cone(p, m['glass'], 'ReceiverFlask', 0.54, -0.02, 0.065, 0.165, 0.045, 0.28, verts=24)
+    cyl(p, m['glass'], 'ReceiverNeck', 0.54, -0.02, 0.345, 0.045, 0.16, verts=18, open_ends=True)
+    cone(p, m['liq_mint'], 'DistillateLiq', 0.54, -0.02, 0.075, 0.145, 0.085, 0.14, verts=22)
+
+
+def _add_gooseneck_spout(p, mat_metal, name_prefix, x, y, z_base, height=0.38, reach=0.22):
+    cyl(p, mat_metal, f'{name_prefix}Riser', x, y, z_base, 0.030, height, verts=18)
+    r = reach / 2.0
+    yc = y - r
+    zc = z_base + height
+    segs = 16
+    dtheta = math.pi / segs
+    seg_len = 2.0 * r * math.sin(dtheta / 2.0) * 1.12
+    for i in range(segs):
+        theta = (i + 0.5) * dtheta
+        py = yc + r * math.cos(theta)
+        pz = zc + r * math.sin(theta)
+        bpy.ops.mesh.primitive_cylinder_add(
+            vertices=16, radius=0.028, depth=seg_len, end_fill_type='NGON',
+            location=(x, py, pz), rotation=(theta, 0.0, 0.0)
+        )
+        finish_mesh(mat_metal, f'{name_prefix}Arch_{i}', p, bevel=0)
+    cyl(p, mat_metal, f'{name_prefix}Nozzle', x, y - reach, zc - 0.085, 0.026, 0.085, verts=16)
+    add_empty('TapSpout', parent=p, loc=(x, y - reach, zc - 0.085))
+
+
+def _add_recessed_basin(p, rim_mat, well_mat, water_mat, drain_mat, x, y, z_top, bw, bd, depth=0.065):
+    rim_t = 0.055
+    box(p, well_mat, 'BasinFloor', x, y, z_top - depth, bw, bd, 0.018, bevel=0.004, segments=1)
+    box(p, rim_mat, 'BasinRimF', x, y - bd / 2 + rim_t / 2, z_top - depth, bw, rim_t, depth, bevel=0.008, segments=2)
+    box(p, rim_mat, 'BasinRimB', x, y + bd / 2 - rim_t / 2, z_top - depth, bw, rim_t, depth, bevel=0.008, segments=2)
+    box(p, rim_mat, 'BasinRimL', x - bw / 2 + rim_t / 2, y, z_top - depth, rim_t, bd - rim_t * 2, depth, bevel=0.008, segments=2)
+    box(p, rim_mat, 'BasinRimR', x + bw / 2 - rim_t / 2, y, z_top - depth, rim_t, bd - rim_t * 2, depth, bevel=0.008, segments=2)
+    cyl(p, water_mat, 'BasinWater', x, y, z_top - depth + 0.022, min(bw, bd) * 0.34, 0.012, verts=24)
+    cyl(p, drain_mat, 'DrainGrate', x, y, z_top - depth + 0.030, 0.048, 0.008, verts=16)
+
+
+def build_tap(m):  # Standard Lab Washing Tap — freestanding pedestal sink & chrome gooseneck 1x1 M
+    p = add_empty('StandardLabTap')
+    box(p, m['primary'], 'PedestalBase', 0, 0.04, 0.0, 0.68, 0.60, 0.72, bevel=0.022, segments=3)
+    box(p, m['accent'], 'CabinetDoor', 0, -0.265, 0.08, 0.56, 0.03, 0.56, bevel=0.01)
+    cyl(p, m['brass'], 'DoorKnob', 0.18, -0.295, 0.36, 0.024, 0.03, verts=14, rot=(math.pi / 2, 0, 0))
+    box(p, m['marks'], 'SinkDeck', 0, 0.04, 0.72, 0.78, 0.68, 0.065, bevel=0.02, segments=3)
+    _add_recessed_basin(p, m['marks'], m['primary'], m['liquid'], m['accent'], 0, -0.02, 0.835, 0.56, 0.42, depth=0.055)
+    box(p, m['marks'], 'BackSplash', 0, 0.34, 0.785, 0.78, 0.08, 0.18, bevel=0.012, segments=2)
+    _add_gooseneck_spout(p, m['accent'], 'ChromeTap', 0, 0.25, 0.785, height=0.38, reach=0.22)
+    cyl(p, m['accent'], 'ValveHandle', 0.16, 0.25, 0.785, 0.028, 0.075, verts=14)
+    box(p, m['accent'], 'LeverArm', 0.21, 0.25, 0.84, 0.11, 0.025, 0.022, bevel=0.005)
+    cyl(p, m['glass'], 'DryFlask', -0.26, 0.20, 0.785, 0.062, 0.15, verts=18, open_ends=True)
+
+
+def build_tap_brass(m):  # Swan-Neck Brass Lab Tap — walnut-trimmed station with cross-wheel valves & flask 1x1 M
+    p = add_empty('BrassSwanTap')
+    for sx in (-0.30, 0.30):
+        for sy in (-0.22, 0.26):
+            cyl(p, m['accent'], f'BrassFoot_{sx}_{sy}', sx, sy, 0.0, 0.038, 0.08, verts=14)
+    box(p, m['primary'], 'WashCabinet', 0, 0.02, 0.08, 0.78, 0.62, 0.66, bevel=0.025, segments=3)
+    box(p, m['accent'], 'PanelTrim', 0, -0.295, 0.16, 0.62, 0.035, 0.48, bevel=0.012)
+    box(p, m['marks'], 'MarbleTop', 0, 0.02, 0.74, 0.88, 0.72, 0.065, bevel=0.022, segments=3)
+    _add_recessed_basin(p, m['accent'], m['primary'], m['liquid'], m['brass'], 0, -0.02, 0.855, 0.54, 0.40, depth=0.055)
+    box(p, m['primary'], 'BackPanel', 0, 0.33, 0.805, 0.88, 0.08, 0.26, bevel=0.016)
+    _add_gooseneck_spout(p, m['accent'], 'SwanTap', 0, 0.24, 0.805, height=0.45, reach=0.25)
+    for sx in (-0.18, 0.18):
+        cyl(p, m['accent'], f'CrossStem_{sx:.2f}', sx, 0.24, 0.805, 0.026, 0.09, verts=14)
+        box(p, m['accent'], f'CrossBarA_{sx:.2f}', sx, 0.24, 0.88, 0.11, 0.022, 0.022, bevel=0.004)
+        box(p, m['accent'], f'CrossBarB_{sx:.2f}', sx, 0.24, 0.88, 0.022, 0.11, 0.022, bevel=0.004)
+    cyl(p, m['accent'], 'SoapPump', -0.28, 0.18, 0.805, 0.042, 0.14, verts=16)
+    cone(p, m['glass'], 'DryConical', 0.28, 0.16, 0.805, 0.085, 0.028, 0.16, verts=20)
+
+
+def build_tap_sensor(m):  # Cleanroom Sensor Wash Tap — sleek cylindrical column & cyan IR ring 1x1 M
+    p = add_empty('SensorWashTap')
+    cyl(p, m['primary'], 'ColumnBase', 0, 0.04, 0.0, 0.29, 0.06, verts=28, bevel=0.016)
+    cyl(p, m['primary'], 'ColumnBody', 0, 0.04, 0.06, 0.24, 0.68, verts=28, bevel=0.02)
+    torus(p, m['accent'], 'ChromeBand', 0, 0.04, 0.74, 0.29, 0.024)
+    cyl(p, m['marks'], 'CleanDeck', 0, 0.04, 0.74, 0.36, 0.09, verts=32, bevel=0.02)
+    cyl(p, m['primary'], 'BasinBowl', 0, -0.02, 0.81, 0.24, 0.032, verts=28)
+    cyl(p, m['liquid'], 'SensorWater', 0, -0.02, 0.832, 0.14, 0.014, verts=22)
+    _add_gooseneck_spout(p, m['accent'], 'SensorTap', 0, 0.24, 0.83, height=0.40, reach=0.25)
+    torus(p, m['liquid'], 'IRSensorRing', 0, 0.21, 0.90, 0.046, 0.011, rot=(math.pi / 2, 0, 0))
+    cyl(p, m['liquid'], 'StatusLED', 0, 0.24, 1.24, 0.026, 0.018, verts=16)
+
+
+def build_tap_copper(m):  # Apothecary Copper Tap — carved cabinet, apron basin & antique spoked wheel 1x1 M
+    p = add_empty('CopperApothTap')
+    box(p, m['primary'], 'ApothBase', 0, 0.02, 0.0, 0.82, 0.66, 0.72, bevel=0.026, segments=3)
+    for sx in (-0.34, 0.34):
+        cyl(p, m['accent'], f'FlutedPilaster_{sx:.2f}', sx, -0.30, 0.06, 0.045, 0.62, verts=14)
+    box(p, m['marks'], 'ApronSinkBase', 0, -0.05, 0.56, 0.68, 0.58, 0.21, bevel=0.024, segments=3)
+    _add_recessed_basin(p, m['marks'], m['primary'], m['liquid'], m['accent'], 0, -0.05, 0.835, 0.62, 0.50, depth=0.068)
+    box(p, m['accent'], 'BackPlate', 0, 0.31, 0.72, 0.62, 0.06, 0.46, bevel=0.016)
+    _add_gooseneck_spout(p, m['accent'], 'CopperPump', 0, 0.24, 0.72, height=0.535, reach=0.26)
+    torus(p, m['accent'], 'SpokeWheel', 0.22, 0.26, 0.98, 0.088, 0.014, rot=(math.pi / 2, 0, 0))
+    cyl(p, m['glass'], 'AmberRinseBottle', -0.28, 0.20, 0.72, 0.068, 0.30, verts=18, open_ends=True)
+    cyl(p, m['liq_coral'], 'RinseFluid', -0.28, 0.20, 0.73, 0.058, 0.16, verts=16)
+
+
+def build_tap_crystal(m):  # Deionised Twin-Spout Tap — illuminated purification resin column & dual goosenecks 1x1 M
+    p = add_empty('DeionisedTwinTap')
+    box(p, m['primary'], 'PureCabinet', 0, 0.02, 0.0, 0.88, 0.68, 0.74, bevel=0.025, segments=3)
+    box(p, m['accent'], 'FrontTrimBand', 0, -0.32, 0.56, 0.86, 0.04, 0.08, bevel=0.008)
+    box(p, m['marks'], 'PureDeck', 0, 0.02, 0.74, 0.92, 0.74, 0.065, bevel=0.022, segments=3)
+    _add_recessed_basin(p, m['primary'], m['primary'], m['liquid'], m['accent'], -0.06, -0.04, 0.855, 0.56, 0.44, depth=0.055)
+    # Illuminated glass deionisation resin column on right back corner
+    cyl(p, m['accent'], 'ResinCapB', 0.30, 0.24, 0.825, 0.095, 0.06, verts=20)
+    cyl(p, m['glass'], 'ResinTube', 0.30, 0.24, 0.885, 0.084, 0.50, verts=22, open_ends=True)
+    cyl(p, m['liquid'], 'ResinCore', 0.30, 0.24, 0.90, 0.066, 0.44, verts=20)
+    cyl(p, m['accent'], 'ResinCapT', 0.30, 0.24, 1.385, 0.095, 0.06, verts=20)
+    # Twin goosenecks (standard + deionised spout)
+    _add_gooseneck_spout(p, m['accent'], 'MainSpout', -0.14, 0.24, 0.825, height=0.42, reach=0.26)
+    _add_gooseneck_spout(p, m['accent'], 'DISpout', 0.06, 0.24, 0.825, height=0.34, reach=0.22)
+    box(p, m['accent'], 'DryingPegRack', -0.34, 0.28, 0.825, 0.12, 0.08, 0.32, bevel=0.01)
+    cyl(p, m['glass'], 'InvertedBeaker', -0.34, 0.22, 1.05, 0.055, 0.13, verts=16, open_ends=True)
 
 
 def build_hood(m):  # University fume hood 3x1 H
@@ -757,6 +936,12 @@ def build_host(m):  # Hero 2.2-head-tall ACNH / blind-box designer-toy chibi res
 
 BUILDERS = {
     'bench.glb': build_bench,
+    'beakers.glb': build_beakers,
+    'tap.glb': build_tap,
+    'tap_brass.glb': build_tap_brass,
+    'tap_sensor.glb': build_tap_sensor,
+    'tap_copper.glb': build_tap_copper,
+    'tap_crystal.glb': build_tap_crystal,
     'f01.glb': build_f01,
     'f02.glb': build_f02,
     'f03.glb': build_f03,
@@ -909,7 +1094,12 @@ def apply_ao_bake(mats, res=512, samples=64):
         ob.hide_viewport = False
 
 
+only_raw = os.environ.get('ONLY_GLBS', '').strip()
+only_glbs = {x.strip() for x in only_raw.split(',') if x.strip()} if only_raw else None
+
 for fname, builder in BUILDERS.items():
+    if only_glbs is not None and fname not in only_glbs:
+        continue
     reset_scene()
     mats = default_mats()
     builder(mats)
@@ -918,23 +1108,24 @@ for fname, builder in BUILDERS.items():
         apply_ao_bake(mats, res=bake_res, samples=64)
     export_glb(fname, with_anims=False)
 
-reset_scene()
-mats = {
-    'primary': make_mat('mat_primary', (0.96, 0.92, 0.84), roughness=0.80),
-    'accent': make_mat('mat_accent', (0.30, 0.64, 0.56), roughness=0.78),
-    'sweater': make_mat('mat_sweater', (0.30, 0.64, 0.56), roughness=0.85),
-    'tie': make_mat('mat_tie', (0.89, 0.47, 0.38), roughness=0.68),
-    'hair': make_mat('mat_hair', (0.42, 0.25, 0.17), roughness=0.62),
-    'pants': make_mat('mat_pants', (0.34, 0.27, 0.23), roughness=0.82),
-    'shoes': make_mat('mat_shoes', (0.62, 0.39, 0.25), roughness=0.65),
-    'brass': make_mat('mat_brass', (0.84, 0.67, 0.34), roughness=0.32, metallic=0.65),
-    'liquid': make_mat('mat_liquid', (0.96, 0.68, 0.36), roughness=0.32, glow=1.35),
-    'glass': make_mat('mat_glass', (0.76, 0.93, 0.99), roughness=0.14, alpha=0.25),
-    'marks': make_mat('mat_marks', (0.99, 0.97, 0.92), roughness=0.45),
-    'skin': make_mat('skin', (1.0, 0.86, 0.73), roughness=0.65),
-    'eye': make_mat('eye', (0.20, 0.14, 0.14), roughness=0.25),
-    'blush': make_mat('blush', (0.98, 0.55, 0.55), roughness=0.70),
-}
-build_host(mats)
-export_glb('host.glb', with_anims=True)
-print(f'Generated {len(BUILDERS) + 1} GLB assets in {OUT}')
+if only_glbs is None or 'host.glb' in only_glbs:
+    reset_scene()
+    mats = {
+        'primary': make_mat('mat_primary', (0.96, 0.92, 0.84), roughness=0.80),
+        'accent': make_mat('mat_accent', (0.30, 0.64, 0.56), roughness=0.78),
+        'sweater': make_mat('mat_sweater', (0.30, 0.64, 0.56), roughness=0.85),
+        'tie': make_mat('mat_tie', (0.89, 0.47, 0.38), roughness=0.68),
+        'hair': make_mat('mat_hair', (0.42, 0.25, 0.17), roughness=0.62),
+        'pants': make_mat('mat_pants', (0.34, 0.27, 0.23), roughness=0.82),
+        'shoes': make_mat('mat_shoes', (0.62, 0.39, 0.25), roughness=0.65),
+        'brass': make_mat('mat_brass', (0.84, 0.67, 0.34), roughness=0.32, metallic=0.65),
+        'liquid': make_mat('mat_liquid', (0.96, 0.68, 0.36), roughness=0.32, glow=1.35),
+        'glass': make_mat('mat_glass', (0.76, 0.93, 0.99), roughness=0.14, alpha=0.25),
+        'marks': make_mat('mat_marks', (0.99, 0.97, 0.92), roughness=0.45),
+        'skin': make_mat('skin', (1.0, 0.86, 0.73), roughness=0.65),
+        'eye': make_mat('eye', (0.20, 0.14, 0.14), roughness=0.25),
+        'blush': make_mat('blush', (0.98, 0.55, 0.55), roughness=0.70),
+    }
+    build_host(mats)
+    export_glb('host.glb', with_anims=True)
+print(f'Generated {"filtered" if only_glbs else len(BUILDERS) + 1} GLB assets in {OUT}')

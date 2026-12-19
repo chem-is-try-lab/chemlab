@@ -2,10 +2,10 @@ export const STARTER_LABS = [
   {
     id: 'classic',
     name: 'Classic HKDSE School Lab',
-    tagline: 'Sunlit oak timber & chalk-rail academy',
-    description: 'Traditional warm oak flooring, cream plaster walls, rafters, brass school clock, and central demonstration bench.',
+    tagline: 'Timber rafters, periodic board & brass clock',
+    description: 'Traditional oak school laboratory with exposed rafters, wide oak-framed Periodic Table showcase, chalk rail, cork bulletin board, and central demonstration bench.',
     previewUrl: '/assets/previews/starter_classic.png',
-    highlights: ['Timber rafters & wall clock', 'Central 2x1 hero bench', 'Periodic Table showcase'],
+    highlights: ['Periodic Table & brass clock', 'Exposed timber ceiling rafters', 'Central bench & right wash tap'],
     shell_style: {
       starterStyle: 'classic',
       wallStyle: 'cream_plaster',
@@ -13,15 +13,16 @@ export const STARTER_LABS = [
       wallArt: 'periodic_classic',
       rugStyle: 'sage_oval'
     },
-    benchPose: { x: 4.0, z: 2.6, rotation: 0 }
+    benchPose: { x: 3.8, z: 2.35, rotation: 0 },
+    tapPose: { x: 7.4, z: 0.65, rotation: 0 }
   },
   {
     id: 'greenhouse',
     name: 'Botanical Alchemy Conservatory',
-    tagline: 'Arched glass bay & hanging herbarium',
-    description: 'Sage ceramic wainscoting, stone tiles, arched conservatory mullions, overhead hanging planters, and window-side titration bench.',
+    tagline: 'Arched glass windows, pergola & herbarium',
+    description: 'Twin arched conservatory windows across the back wall, slatted cedar herbarium rack, hanging terracotta planters under pergola beams, and sunlit stone floor.',
     previewUrl: '/assets/previews/starter_greenhouse.png',
-    highlights: ['Arched window & herb beam', 'Window-side angled bench', 'Tiered botanical wall rack'],
+    highlights: ['Twin arched glass back wall', 'Cedar herbarium & hanging pots', 'West window bench & wash bay'],
     shell_style: {
       starterStyle: 'greenhouse',
       wallStyle: 'mint_tile',
@@ -29,15 +30,16 @@ export const STARTER_LABS = [
       wallArt: 'botanical_lab',
       rugStyle: 'sage_oval'
     },
-    benchPose: { x: 1.15, z: 3.65, rotation: 90 }
+    benchPose: { x: 1.45, z: 3.15, rotation: 90 },
+    tapPose: { x: 7.8, z: 2.05, rotation: 270 }
   },
   {
     id: 'cleanroom',
     name: 'Modern Analytical Cleanroom',
-    tagline: 'HEPA laminar bay & clinical precision',
-    description: 'Bright analytical checkerboard floor, recessed LED light troffers, HEPA filtration wall bay, and back-right assay station.',
+    tagline: 'Brushed steel bay, HEPA ducting & LED troffers',
+    description: 'Clinical brushed-steel wall cladding, wide stainless HEPA laminar filtration hood with overhead ventilation ducts, glowing analytical monitor, and right-wall pass-through airlock.',
     previewUrl: '/assets/previews/starter_cleanroom.png',
-    highlights: ['LED troffers & HEPA hood bay', 'Right-side assay corner', 'Pass-through safety console'],
+    highlights: ['Steel cladding & HEPA hood bay', 'Recessed LED ceiling troffers', 'Assay corner & sensor tap zone'],
     shell_style: {
       starterStyle: 'cleanroom',
       wallStyle: 'mint_tile',
@@ -45,15 +47,16 @@ export const STARTER_LABS = [
       wallArt: 'dse_formulas',
       rugStyle: 'sky_cloud'
     },
-    benchPose: { x: 6.2, z: 1.5, rotation: 0 }
+    benchPose: { x: 5.55, z: 1.65, rotation: 0 },
+    tapPose: { x: 1.25, z: 0.65, rotation: 0 }
   },
   {
     id: 'apothecary',
     name: 'Vintage Oxford Apothecary',
-    tagline: 'Warm brick, walnut library & brass sconces',
-    description: 'Kiln-fired brick walls, full-height walnut reagent bookcase along the right wall, brass sconces, and angled bench.',
+    tagline: 'Walnut bookcases, Gothic hearth & lanterns',
+    description: 'Kiln-fired brick walls, twin towering walnut specimen bookcases flanking a Gothic-arched reagent hearth niche, coffered dark timber beams, and brass pendant lanterns.',
     previewUrl: '/assets/previews/starter_apothecary.png',
-    highlights: ['Built-in walnut specimen shelf', 'Brass wall sconces & trim', '15° angled master bench'],
+    highlights: ['Gothic hearth & twin bookcases', 'Coffered beams & pendant lamps', 'Angled bench & copper tap nook'],
     shell_style: {
       starterStyle: 'apothecary',
       wallStyle: 'vintage_brick',
@@ -61,15 +64,16 @@ export const STARTER_LABS = [
       wallArt: 'periodic_classic',
       rugStyle: 'peach_woven'
     },
-    benchPose: { x: 2.6, z: 2.35, rotation: 15 }
+    benchPose: { x: 3.1, z: 2.45, rotation: 15 },
+    tapPose: { x: 1.0, z: 1.1, rotation: 90 }
   },
   {
     id: 'observatory',
     name: 'Molecular Star Observatory',
-    tagline: 'Midnight indigo dome & brass armillary',
-    description: 'Star-speckled indigo walls, flecked terrazzo floor, suspended brass celestial rings, and luminous star-chart alcove.',
+    tagline: 'Celestial oculus, plasma columns & dome ribs',
+    description: 'Midnight-indigo dome ribs converging on a brass armillary chandelier, giant backlit molecular-orbital star oculus on the back wall, plasma pilasters, and spectroscopy vitrine.',
     previewUrl: '/assets/previews/starter_observatory.png',
-    highlights: ['Suspended brass armillary', 'Luminous star-chart alcove', 'Center-stage reaction bench'],
+    highlights: ['Backlit orbital star oculus', 'Dome ribs & brass armillary', 'Plasma columns & terrazzo deck'],
     shell_style: {
       starterStyle: 'observatory',
       wallStyle: 'starry_navy',
@@ -77,15 +81,16 @@ export const STARTER_LABS = [
       wallArt: 'neon_molecules',
       rugStyle: 'sky_cloud'
     },
-    benchPose: { x: 4.0, z: 1.75, rotation: 0 }
+    benchPose: { x: 3.9, z: 2.25, rotation: 0 },
+    tapPose: { x: 7.75, z: 1.05, rotation: 270 }
   },
   {
     id: 'marine',
     name: 'Coastal Electrochemistry Studio',
-    tagline: 'Driftwood paneling & brass porthole bay',
-    description: 'Breezy driftwood trim, stone deck flooring, circular brass porthole window, glass float shelf, and sunlit window bench.',
+    tagline: 'Illuminated aquarium tank & brass portholes',
+    description: 'Horizontal driftwood shiplap ribs, built-in backlit marine electrolysis aquarium tank with copper/zinc electrodes across the back wall, deck louvers, and twin brass portholes.',
     previewUrl: '/assets/previews/starter_marine.png',
-    highlights: ['Brass porthole wall window', 'Driftwood coastal paneling', 'Sunlit west window bench'],
+    highlights: ['Wall electrolysis aquarium tank', 'Twin brass porthole windows', 'Ship lantern & deck louvers'],
     shell_style: {
       starterStyle: 'marine',
       wallStyle: 'cream_plaster',
@@ -93,7 +98,8 @@ export const STARTER_LABS = [
       wallArt: 'dse_formulas',
       rugStyle: 'sky_cloud'
     },
-    benchPose: { x: 1.35, z: 4.95, rotation: 270 }
+    benchPose: { x: 1.65, z: 4.15, rotation: 270 },
+    tapPose: { x: 7.5, z: 0.75, rotation: 0 }
   }
 ];
 
