@@ -719,18 +719,16 @@ export async function openBenchAssistDrawer({
     body.appendChild(el('p', { class: 'muted', text: 'Preparing verified HKDSE Chemistry question…' }));
   }, null, drawerOpts);
 
-  let revealedHints = [];
+  let currentHint = null;
+  let currentHintNumber = 0;
   const wrongChoices = new Set();
   let activePageIdx = 0;
 
   const renderAssist = (cur) => {
-    if (Array.isArray(cur.hints) && cur.hints.length > revealedHints.length) {
-      revealedHints = [...cur.hints];
-    }
     const figures = Array.isArray(cur.figures) ? cur.figures : (Array.isArray(cur.images) ? cur.images : []);
     const choiceFigures = cur.choiceFigures && typeof cur.choiceFigures === 'object' ? cur.choiceFigures : null;
     if (activePageIdx >= figures.length) activePageIdx = 0;
-    const totalHints = cur.totalHints ?? Math.max(revealedHints.length, 2);
+    const totalHints = cur.totalHints ?? 2;
     const statements = Array.isArray(cur.statements) ? cur.statements : [];
     const ar = cur.assertionReason && typeof cur.assertionReason === 'object' ? cur.assertionReason : null;
 
@@ -764,13 +762,10 @@ export async function openBenchAssistDrawer({
               wrongChoices.add(key);
               sound.playWrong();
               cinematic?.playCurious({ benchEntry, avatar: state?.playerAvatar });
-              if (Array.isArray(res.hints) && res.hints.length > 0) {
-                revealedHints = res.hints;
-              } else if (res.hint && !revealedHints.includes(res.hint)) {
-                revealedHints = [...revealedHints, res.hint];
-              }
+              currentHint = res.hint || (res.hints || []).slice(-1)[0] || 'Think about the reaction principle and try again!';
+              currentHintNumber = res.hintNumber || Math.min(res.trials || 1, totalHints);
               showToast('Not quite — check the prepared hint and try again!');
-              renderAssist({ ...cur, rev: res.rev, trials: res.trials, hints: revealedHints, totalHints: res.totalHints ?? totalHints });
+              renderAssist({ ...cur, rev: res.rev, trials: res.trials, totalHints: res.totalHints ?? totalHints });
               return;
             }
             sound.playCorrect(res.trials === 1 ? 2 : 1);
@@ -835,42 +830,47 @@ export async function openBenchAssistDrawer({
           shell.appendChild(ctxCard);
         }
 
-        // Optional Diagram-Only Card — NEVER rendered when figures.length === 0
-        if (figures.length > 0) {
-          const curImgUrl = figures[activePageIdx];
+        // Optional Visuals / Stem & Diagram Clips (ASTRA 6.3 cropped pages in order)
+        const pagesList = Array.isArray(cur.pages) && cur.pages.length > 0
+          ? cur.pages
+          : figures.map((url, idx) => ({ url, label: figures.length > 1 ? `Diagram ${idx + 1}` : 'Reference Diagram' }));
+
+        if (pagesList.length > 0 || cur.reference?.url) {
           const figCard = el('div', { class: 'mcq-diagram-card' }, [
             el('div', { class: 'mcq-figure-toolbar' }, [
-              figures.length > 1
-                ? el('div', { class: 'mcq-page-tabs' }, figures.map((_u, idx) =>
-                    el('button', {
-                      class: `tab-btn ${idx === activePageIdx ? 'active' : ''}`,
-                      style: 'min-height:28px;padding:2px 10px;font-size:12px;',
-                      text: `Diagram ${idx + 1}`,
-                      onClick: () => {
-                        activePageIdx = idx;
-                        renderAssist(cur);
-                      }
+              el('span', { class: 'mcq-diagram-label', text: pagesList[0]?.label || 'Question Visuals' }),
+              el('div', { class: 'row', style: 'gap:6px;' }, [
+                cur.reference?.url
+                  ? el('button', {
+                      class: 'btn',
+                      style: 'min-height:30px;padding:3px 11px;font-size:12px;',
+                      text: cur.reference.label || 'Periodic Table',
+                      onClick: () => openMcqLightbox(cur.reference.url, cur.reference.label || 'Periodic Table')
                     })
-                  ))
-                : el('span', { class: 'mcq-diagram-label', text: 'Reference Diagram' }),
-              el('button', {
-                class: 'btn',
-                style: 'min-height:30px;padding:3px 11px;font-size:12px;',
-                text: 'Zoom',
-                onClick: () => openMcqLightbox(curImgUrl, cur.sourceLabel)
-              })
+                  : null,
+                pagesList.length > 0
+                  ? el('button', {
+                      class: 'btn',
+                      style: 'min-height:30px;padding:3px 11px;font-size:12px;',
+                      text: 'Zoom',
+                      onClick: () => openMcqLightbox(pagesList[0].url, cur.sourceLabel)
+                    })
+                  : null
+              ])
             ]),
-            el('div', {
-              class: 'mcq-diagram-frame',
-              title: 'Tap to enlarge diagram',
-              onClick: () => openMcqLightbox(curImgUrl, cur.sourceLabel)
-            }, [
-              el('img', {
-                class: 'mcq-diagram-img',
-                src: curImgUrl,
-                alt: 'Chemistry reference diagram'
-              })
-            ])
+            ...pagesList.map((pg) =>
+              el('div', {
+                class: 'mcq-diagram-frame',
+                title: 'Tap to enlarge',
+                onClick: () => openMcqLightbox(pg.url, pg.label || cur.sourceLabel)
+              }, [
+                el('img', {
+                  class: 'mcq-diagram-img',
+                  src: pg.url,
+                  alt: pg.label || 'Chemistry question visual'
+                })
+              ])
+            )
           ]);
           shell.appendChild(figCard);
         }
@@ -902,26 +902,42 @@ export async function openBenchAssistDrawer({
         }
         shell.appendChild(el('div', { class: 'mcq-stem-card' }, stemChildren));
 
-        // Native Interactive Choice Cards (A/B/C/D never shuffled)
-        if (choiceFigures) {
-          const vGrid = el('div', { class: 'mcq-visual-choices-grid' });
+        // Optional choiceHeading image (e.g., table column headers above A–D image rows)
+        if (cur.choiceHeading?.url) {
+          shell.appendChild(
+            el('img', {
+              class: 'mcq-choice-heading-img',
+              src: cur.choiceHeading.url,
+              alt: 'Choice column headings'
+            })
+          );
+        }
+
+        // Native Interactive Choice Cards (A/B/C/D never shuffled; single column preserves aspect ratio)
+        const choiceImgs = cur.choiceImages && typeof cur.choiceImages === 'object' ? cur.choiceImages : null;
+        if (choiceImgs || choiceFigures) {
+          const choiceList = el('div', { class: 'mcq-choice-list' });
           for (const key of ['A', 'B', 'C', 'D']) {
             const isWrong = wrongChoices.has(key);
-            vGrid.appendChild(
+            const cObj = choiceImgs?.[key];
+            const imgUrl = cObj?.url || choiceFigures?.[key];
+            const printedLetter = Boolean(cObj?.printedLetter);
+            choiceList.appendChild(
               el('button', {
-                class: `mcq-visual-choice-card ${isWrong ? 'wrong-tried' : ''}`,
+                class: `btn choice-btn mcq-choice-img-btn ${isWrong ? 'wrong-tried' : ''}`,
+                'aria-label': `${key}. ${cur.choices?.[key] || `Option ${key}`}`,
                 onClick: () => handleChoice(key)
               }, [
-                el('span', { class: 'mcq-choice-pill', text: key }),
+                printedLetter ? null : el('span', { class: 'mcq-choice-pill', text: key }),
                 el('img', {
                   class: 'mcq-visual-choice-img',
-                  src: choiceFigures[key],
-                  alt: `Choice ${key}`
+                  src: imgUrl,
+                  alt: cur.choices?.[key] || `Choice ${key}`
                 })
               ])
             );
           }
-          shell.appendChild(vGrid);
+          shell.appendChild(choiceList);
         } else {
           const choiceList = el('div', { class: 'mcq-choice-list' });
           for (const [key, text] of Object.entries(cur.choices || {})) {
@@ -940,18 +956,16 @@ export async function openBenchAssistDrawer({
         }
 
         // Progressive prepared hint panel (only shown after failed attempt)
-        if (revealedHints.length > 0) {
+        if (currentHint) {
           const hCard = el('div', { class: 'mcq-hints-card' }, [
             el('div', { class: 'mcq-hint-head' }, [
               el('span', { text: 'Prepared Hint' }),
-              el('span', { class: 'badge amber', text: `Hint ${revealedHints.length} of ${Math.max(revealedHints.length, totalHints)}` })
+              el('span', { class: 'badge amber', text: `Hint ${currentHintNumber} of ${Math.max(currentHintNumber, totalHints)}` })
             ]),
-            ...revealedHints.map((hText, idx) =>
-              el('div', { class: 'mcq-hint-item' }, [
-                el('strong', { text: `Hint ${idx + 1}: ` }),
-                el('span', { text: hText })
-              ])
-            )
+            el('div', { class: 'mcq-hint-item' }, [
+              el('strong', { text: `Hint ${currentHintNumber}: ` }),
+              el('span', { text: currentHint })
+            ])
           ]);
           shell.appendChild(hCard);
         }
@@ -1010,7 +1024,6 @@ export async function openBenchAssistDrawer({
 
   try {
     const assist = await api.startBenchAssist(visitId, benchExp.id);
-    if (Array.isArray(assist.hints)) revealedHints = [...assist.hints];
     renderAssist(assist);
   } catch (err) {
     drawer.open('bench_assist', title, (body) => {

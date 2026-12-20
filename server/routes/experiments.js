@@ -768,7 +768,6 @@ export default async function experimentRoutes(fastify) {
             };
           }
           if (resolved.isMcq) {
-            const revealedHints = resolved.hints.slice(0, Math.min(existing.trials, resolved.hints.length));
             return {
               status: 200,
               body: {
@@ -777,7 +776,7 @@ export default async function experimentRoutes(fastify) {
                 phase: 'main',
                 trials: existing.trials,
                 isTeacherHost,
-                ...fastify.mcqBank.toClientPayload(resolved.rec, { revealedHints })
+                ...fastify.mcqBank.toClientPayload(resolved.rec)
               }
             };
           }
@@ -961,7 +960,8 @@ export default async function experimentRoutes(fastify) {
           const allHints = resolved.hints.length > 0
             ? resolved.hints
             : ['Think about the reaction principle and try a second time!'];
-          const revealedHints = allHints.slice(0, Math.min(nextTrials, allHints.length));
+          const hintIdx = Math.min(nextTrials, allHints.length) - 1;
+          const currentHint = allHints[hintIdx];
           return {
             status: 200,
             body: {
@@ -969,8 +969,9 @@ export default async function experimentRoutes(fastify) {
               phase: 'main',
               rev: nextRev,
               trials: nextTrials,
-              hint: revealedHints[revealedHints.length - 1],
-              hints: revealedHints,
+              hint: currentHint,
+              hints: [currentHint],
+              hintNumber: hintIdx + 1,
               totalHints: allHints.length
             }
           };

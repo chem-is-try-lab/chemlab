@@ -166,14 +166,14 @@ export async function buildApp(opts = {}) {
       allowedPath: (pathName) => pathName.endsWith('.mp4') || pathName.endsWith('.webm')
     });
   }
-  // Serve ONLY tightly cropped diagram-only PNG figures from ChemLab/assets/mcq_figures/.
+  // Serve ONLY tightly cropped ASTRA 6.3 assets (buttons/ and clips/) via /assets/mcq-figures/.
   // Raw full-page PDF scans (/assets/mcq/) and private/ files are NEVER exposed.
   if (mcqBank.figuresDir && existsSync(mcqBank.figuresDir)) {
     await fastify.register(fastifyStatic, {
       root: mcqBank.figuresDir,
       prefix: '/assets/mcq-figures/',
       decorateReply: false,
-      allowedPath: (pathName) => /^\/?[A-Za-z0-9._()~-]+\.(png|jpg|jpeg|webp)$/i.test(pathName)
+      allowedPath: (pathName) => /^\/?(buttons|clips)\/[A-Za-z0-9._()~-]+\.(png|jpg|jpeg|webp)$/i.test(pathName)
     });
   }
 
@@ -204,5 +204,5 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const port = Number(process.env.PORT || 3100);
   const app = await buildApp();
   await app.listen({ host, port });
-  console.log(`ChemLab server listening on http://${host}:${port} (Verified HKDSE MCQ bank: ${app.mcqBank?.size ?? 0} questions)`);
+  console.log(`ChemLab server listening on http://${host}:${port} (ASTRA 6.3 HKDSE MCQ bank: ${app.mcqBank?.size ?? 0} playable / ${app.mcqBank?.totalSize ?? 0} total)`);
 }

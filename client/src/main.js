@@ -14,6 +14,7 @@ import {
   openVisitChallengeDrawer
 } from './study.js';
 import { ShopPreviewStage } from './preview.js';
+import { makeRoomFinishPreviewSvg, makeSurfaceSwatchSvg } from './finishPreview.js';
 import { sound } from './sound.js';
 import { getPlacementObb, obbBounds, obbIntersects, pointInsideObb } from './pathing.js';
 import { STARTER_LABS, STARTER_LABS_BY_ID } from '../../config/starterLabs.js';
@@ -1174,6 +1175,8 @@ function openAccountDrawer() {
         onClick: async () => {
           await api.logout().catch(() => {});
           setCsrfToken('');
+          state.visiting = null;
+          state.hostAvatar = null;
           drawer.close();
           showLoginOverlay('login');
         }
@@ -1294,10 +1297,7 @@ function computeNextStepHints() {
   return hints;
 }
 
-function renderSurfaceFinishControls({ body, curShell, onPatch }) {
-  const wallFin = resolveWallFinish(curShell);
-  const floorFin = resolveFloorFinish(curShell);
-  const rugFin = resolveRugFinish(curShell);
+function renderSurfaceFinishControls({ body, curShell, onPatch, presets = null }) {
   const isTeacher = state.boot?.me?.role === 'teacher';
   const unlockedWallSet = new Set([
     'cream_plaster', 'mint_tile', 'vintage_brick', 'wainscot_panel', 'starry_navy',
@@ -1311,183 +1311,341 @@ function renderSurfaceFinishControls({ body, curShell, onPatch }) {
   ]);
   const unlockedPackSet = new Set(curShell?.unlockedColorPacks || []);
 
-  body.appendChild(el('strong', { text: 'Walls · Design' }));
-  body.appendChild(
-    el('div', { class: 'style-chip-grid' }, WALL_DESIGN_CHOICES.filter(([id]) => unlockedWallSet.has(id)).map(([id, label]) =>
-      el('button', {
-        class: `style-chip ${wallFin.design === id ? 'active' : ''}`,
-        text: label,
-        onClick: () => onPatch({ wallStyle: id, wallColor: wallFin.colorId }, `Wall: ${label}`)
-      })
-    ))
-  );
-  body.appendChild(
-    el('div', { class: 'color-dot-grid' }, WALL_COLOR_CHOICES.filter((c) => !c[3] || unlockedPackSet.has(c[3])).map(([id, label, hex]) =>
-      el('button', {
-        class: `color-dot-btn ${wallFin.colorId === id ? 'active' : ''}`,
-        style: `background:${hex};`,
-        title: label,
-        'aria-label': label,
-        onClick: () => onPatch({ wallStyle: wallFin.design, wallColor: id }, 'Updated wall color')
-      })
-    ))
-  );
+  let pending = {};
+  let pendingLight = null;
+  let pendingLabel = '';
+  const draft = () => ({ ...curShell, ...pending });
 
-  body.appendChild(el('strong', { text: 'Flooring · Design' }));
-  body.appendChild(
-    el('div', { class: 'style-chip-grid' }, FLOOR_DESIGN_CHOICES.filter(([id]) => unlockedFloorSet.has(id)).map(([id, label]) =>
-      el('button', {
-        class: `style-chip ${floorFin.design === id ? 'active' : ''}`,
-        text: label,
-        onClick: () => onPatch({ floorStyle: id, floorColor: floorFin.colorId }, `Floor: ${label}`)
-      })
-    ))
-  );
-  body.appendChild(
-    el('div', { class: 'color-dot-grid' }, FLOOR_COLOR_CHOICES.filter((c) => !c[3] || unlockedPackSet.has(c[3])).map(([id, label, hex]) =>
-      el('button', {
-        class: `color-dot-btn ${floorFin.colorId === id ? 'active' : ''}`,
-        style: `background:${hex};`,
-        title: label,
-        'aria-label': label,
-        onClick: () => onPatch({ floorStyle: floorFin.design, floorColor: id }, 'Updated floor color')
-      })
-    ))
-  );
+  const container = el('div', { class: 'finish-editor' });
+  body.appendChild(container);
 
-  body.appendChild(el('strong', { text: 'Area Rug · Design' }));
-  body.appendChild(
-    el('div', { class: 'style-chip-grid' }, RUG_DESIGN_CHOICES.map(([id, label]) =>
-      el('button', {
-        class: `style-chip ${rugFin.design === id ? 'active' : ''}`,
-        text: label,
-        onClick: () => onPatch({ rugStyle: id, rugColor: id === 'none' ? null : rugFin.colorId }, id === 'none' ? 'Removed rug' : `Rug: ${label}`)
-      })
-    ))
-  );
-  if (rugFin.design !== 'none') {
-    body.appendChild(
-      el('div', { class: 'color-dot-grid' }, RUG_COLOR_CHOICES.filter((c) => !c[3] || unlockedPackSet.has(c[3])).map(([id, label, hex]) =>
+  const rerender = () => {
+    container.innerHTML = '';
+    const d = draft();
+    const wallFin = resolveWallFinish(d);
+    const floorFin = resolveFloorFinish(d);
+    const rugFin = resolveRugFinish(d);
+    const changedKeys = Object.keys(pending);
+    const hasPending = changedKeys.length > 0;
+
+    const changedLabels = [];
+    if (pending.wallStyle !== undefined || pending.wallColor !== undefined) changedLabels.push('Walls');
+    if (pending.floorStyle !== undefined || pending.floorColor !== undefined) changedLabels.push('Flooring');
+    if (pending.rugStyle !== undefined || pending.rugColor !== undefined) changedLabels.push('Area Rug');
+    if (pending.wallArt !== undefined) changedLabels.push('Wall Poster');
+
+    container.appendChild(
+      el('div', { class: 'finish-preview-sticky' }, [
+        el('img', {
+          class: 'finish-preview-img',
+          src: makeRoomFinishPreviewSvg(d),
+          alt: 'Lab finish preview'
+        }),
+        el('div', { class: 'finish-preview-actions' }, [
+          el('strong', { style: 'font-size:13.5px;', text: 'Preview only — your lab updates after you tap Apply' }),
+          el('span', {
+            class: 'muted',
+            style: 'font-size:12px;',
+            text: hasPending ? `Pending: ${changedLabels.join(', ')}` : 'Pick a preset, texture, or colour below to preview.'
+          }),
+          el('div', { class: 'row', style: 'justify-content:flex-start;gap:8px;' }, [
+            el('button', {
+              class: 'btn primary',
+              style: 'min-height:38px;padding:6px 14px;font-size:13px;',
+              disabled: !hasPending,
+              text: 'Apply Changes',
+              onClick: async () => {
+                if (!hasPending) return;
+                await onPatch(
+                  { ...pending },
+                  pendingLabel || 'Applied new lab finish',
+                  { light: pendingLight }
+                );
+              }
+            }),
+            el('button', {
+              class: 'btn',
+              style: 'min-height:38px;padding:6px 12px;font-size:13px;',
+              disabled: !hasPending,
+              text: 'Reset',
+              onClick: () => {
+                pending = {};
+                pendingLight = null;
+                pendingLabel = '';
+                rerender();
+              }
+            })
+          ])
+        ])
+      ])
+    );
+
+    if (Array.isArray(presets) && presets.length > 0) {
+      container.appendChild(el('strong', { text: 'Quick Palette Presets' }));
+      container.appendChild(
+        el('div', { class: 'preset-row' }, presets.map((preset) =>
+          el('button', {
+            class: 'btn',
+            text: preset.name,
+            onClick: () => {
+              pending = { ...pending, ...preset.shell_style };
+              pendingLight = preset.light;
+              pendingLabel = `Applied "${preset.name}" preset`;
+              rerender();
+            }
+          })
+        ))
+      );
+    }
+
+    container.appendChild(el('strong', { text: 'Walls · Design' }));
+    container.appendChild(
+      el('div', { class: 'style-chip-grid' }, WALL_DESIGN_CHOICES.filter(([id]) => unlockedWallSet.has(id)).map(([id, label]) =>
         el('button', {
-          class: `color-dot-btn ${rugFin.colorId === id ? 'active' : ''}`,
-          style: `background:${hex};`,
-          title: label,
-          'aria-label': label,
-          onClick: () => onPatch({ rugStyle: rugFin.design, rugColor: id }, 'Updated rug color')
+          class: `style-chip ${wallFin.design === id ? 'active' : ''}`,
+          text: label,
+          onClick: () => {
+            pending = { ...pending, wallStyle: id, wallColor: wallFin.colorId };
+            pendingLabel = `Wall: ${label}`;
+            rerender();
+          }
         })
       ))
     );
-  }
+    container.appendChild(
+      el('div', { class: 'color-dot-grid' }, WALL_COLOR_CHOICES.filter((c) => !c[3] || unlockedPackSet.has(c[3])).map(([id, label, hex]) =>
+        el('button', {
+          class: `color-dot-btn ${wallFin.colorId === id ? 'active' : ''}`,
+          style: `background:${hex};`,
+          title: label,
+          'aria-label': label,
+          onClick: () => {
+            pending = { ...pending, wallStyle: wallFin.design, wallColor: id };
+            pendingLabel = 'Updated wall color';
+            rerender();
+          }
+        })
+      ))
+    );
 
-  body.appendChild(el('strong', { text: 'Wall Poster' }));
-  body.appendChild(
-    el('div', { class: 'style-chip-grid' }, WALL_ART_CHOICES.map(([id, label]) =>
-      el('button', {
-        class: `style-chip ${curShell.wallArt === id ? 'active' : ''}`,
-        text: label,
-        onClick: () => onPatch({ wallArt: id }, `Poster: ${label}`)
-      })
-    ))
-  );
+    container.appendChild(el('strong', { text: 'Flooring · Design' }));
+    container.appendChild(
+      el('div', { class: 'style-chip-grid' }, FLOOR_DESIGN_CHOICES.filter(([id]) => unlockedFloorSet.has(id)).map(([id, label]) =>
+        el('button', {
+          class: `style-chip ${floorFin.design === id ? 'active' : ''}`,
+          text: label,
+          onClick: () => {
+            pending = { ...pending, floorStyle: id, floorColor: floorFin.colorId };
+            pendingLabel = `Floor: ${label}`;
+            rerender();
+          }
+        })
+      ))
+    );
+    container.appendChild(
+      el('div', { class: 'color-dot-grid' }, FLOOR_COLOR_CHOICES.filter((c) => !c[3] || unlockedPackSet.has(c[3])).map(([id, label, hex]) =>
+        el('button', {
+          class: `color-dot-btn ${floorFin.colorId === id ? 'active' : ''}`,
+          style: `background:${hex};`,
+          title: label,
+          'aria-label': label,
+          onClick: () => {
+            pending = { ...pending, floorStyle: floorFin.design, floorColor: id };
+            pendingLabel = 'Updated floor color';
+            rerender();
+          }
+        })
+      ))
+    );
+
+    container.appendChild(el('strong', { text: 'Area Rug · Design' }));
+    container.appendChild(
+      el('div', { class: 'style-chip-grid' }, RUG_DESIGN_CHOICES.map(([id, label]) =>
+        el('button', {
+          class: `style-chip ${rugFin.design === id ? 'active' : ''}`,
+          text: label,
+          onClick: () => {
+            pending = { ...pending, rugStyle: id, rugColor: id === 'none' ? null : rugFin.colorId };
+            pendingLabel = id === 'none' ? 'Removed rug' : `Rug: ${label}`;
+            rerender();
+          }
+        })
+      ))
+    );
+    if (rugFin.design !== 'none') {
+      container.appendChild(
+        el('div', { class: 'color-dot-grid' }, RUG_COLOR_CHOICES.filter((c) => !c[3] || unlockedPackSet.has(c[3])).map(([id, label, hex]) =>
+          el('button', {
+            class: `color-dot-btn ${rugFin.colorId === id ? 'active' : ''}`,
+            style: `background:${hex};`,
+            title: label,
+            'aria-label': label,
+            onClick: () => {
+              pending = { ...pending, rugStyle: rugFin.design, rugColor: id };
+              pendingLabel = 'Updated rug color';
+              rerender();
+            }
+          })
+        ))
+      );
+    }
+
+    container.appendChild(el('strong', { text: 'Wall Poster' }));
+    container.appendChild(
+      el('div', { class: 'style-chip-grid' }, WALL_ART_CHOICES.map(([id, label]) =>
+        el('button', {
+          class: `style-chip ${d.wallArt === id ? 'active' : ''}`,
+          text: label,
+          onClick: () => {
+            pending = { ...pending, wallArt: id };
+            pendingLabel = `Poster: ${label}`;
+            rerender();
+          }
+        })
+      ))
+    );
+  };
+
+  rerender();
 }
 
 function renderWardrobeEditor({ body, render, onStageReady }) {
-  const draftAvatar = { ...state.lab.avatar };
-  const saveDraftAvatar = async (msg) => {
-    try {
-      const res = await api.saveAvatar(state.lab.avatar_rev, draftAvatar);
-      state.lab.avatar = { ...draftAvatar };
-      state.lab.avatar_rev = res.avatar_rev;
-      await refreshUserData();
-      render();
-      showToast(msg);
-    } catch (err) {
-      showToast(err.message);
-    }
-  };
+  const savedAvatar = { ...state.lab.avatar };
+  let draftAvatar = { ...savedAvatar };
+  let stg = null;
 
-  const curStyle = draftAvatar.hairStyle === 'spiky' ? 'ponytail' : (draftAvatar.hairStyle || 'bob');
-  const curColor = draftAvatar.hairColor || 'chestnut';
-  const curCoatStyle = draftAvatar.coatStyle || 'classic';
-  const curCoatColor = draftAvatar.coatColor || 'ivory_mint';
+  const isDirty = () =>
+    ['hairStyle', 'hairColor', 'coatStyle', 'coatColor'].some(
+      (k) => (draftAvatar[k] || '') !== (savedAvatar[k] || '')
+    );
 
   const avCanvas = el('canvas');
   body.appendChild(
     el('div', { class: 'avatar-preview-box' }, [
       avCanvas,
-      el('span', { class: 'avatar-preview-caption', text: 'Live 3D Girl Chemist Preview · Drag to rotate' })
+      el('span', { class: 'avatar-preview-caption', text: 'Preview only — tap Save Look to update your character · Drag to rotate' })
     ])
   );
+
+  const controlsWrap = el('div', { class: 'finish-editor' });
+  body.appendChild(controlsWrap);
+
+  const rerender = () => {
+    controlsWrap.innerHTML = '';
+    const curStyle = draftAvatar.hairStyle === 'spiky' ? 'ponytail' : (draftAvatar.hairStyle || 'bob');
+    const curColor = draftAvatar.hairColor || 'chestnut';
+    const curCoatStyle = draftAvatar.coatStyle || 'classic';
+    const curCoatColor = draftAvatar.coatColor || 'ivory_mint';
+    const dirty = isDirty();
+
+    controlsWrap.appendChild(
+      el('div', { class: 'row', style: 'justify-content:flex-end;gap:8px;' }, [
+        el('button', {
+          class: 'btn',
+          disabled: !dirty,
+          text: 'Reset',
+          onClick: () => {
+            draftAvatar = { ...savedAvatar };
+            stg?.showAvatar(avatarIdsToVariantMap(draftAvatar), state.catalogById);
+            rerender();
+          }
+        }),
+        el('button', {
+          class: 'btn primary',
+          disabled: !dirty,
+          text: 'Save Look',
+          onClick: async () => {
+            try {
+              const res = await api.saveAvatar(state.lab.avatar_rev, draftAvatar);
+              state.lab.avatar = { ...draftAvatar };
+              state.lab.avatar_rev = res.avatar_rev;
+              await refreshUserData();
+              render();
+              showToast('Saved new look');
+            } catch (err) {
+              showToast(err.message);
+            }
+          }
+        })
+      ])
+    );
+
+    controlsWrap.appendChild(el('strong', { text: 'Girl Hairstyles (6)' }));
+    controlsWrap.appendChild(
+      el('div', { class: 'hair-preview-grid compact' }, HAIR_STYLE_CHOICES.map(([id, label]) =>
+        el('button', {
+          class: `hair-preview-card ${curStyle === id ? 'active' : ''}`,
+          onClick: () => {
+            draftAvatar = { ...draftAvatar, hairStyle: id };
+            stg?.showAvatar(avatarIdsToVariantMap(draftAvatar), state.catalogById);
+            rerender();
+          }
+        }, [
+          el('img', { class: 'hair-preview-img', src: `/assets/previews/hair_${id}.png`, alt: label }),
+          el('span', { text: label })
+        ])
+      ))
+    );
+
+    controlsWrap.appendChild(el('strong', { text: `Hair Color (${HAIR_COLOR_CHOICES.length})` }));
+    controlsWrap.appendChild(
+      el('div', { class: 'color-dot-grid' }, HAIR_COLOR_CHOICES.map(([id, label, hex]) =>
+        el('button', {
+          class: `color-dot-btn ${curColor === id ? 'active' : ''}`,
+          style: `background:${hex};`,
+          title: label,
+          'aria-label': label,
+          onClick: () => {
+            draftAvatar = { ...draftAvatar, hairColor: id };
+            stg?.showAvatar(avatarIdsToVariantMap(draftAvatar), state.catalogById);
+            rerender();
+          }
+        })
+      ))
+    );
+
+    controlsWrap.appendChild(el('strong', { text: 'Basic Lab Coat Design (4)' }));
+    controlsWrap.appendChild(
+      el('div', { class: 'hair-preview-grid compact' }, COAT_STYLE_CHOICES.map(([id, label]) =>
+        el('button', {
+          class: `hair-preview-card ${curCoatStyle === id ? 'active' : ''}`,
+          onClick: () => {
+            draftAvatar = { ...draftAvatar, coatStyle: id };
+            stg?.showAvatar(avatarIdsToVariantMap(draftAvatar), state.catalogById);
+            rerender();
+          }
+        }, [
+          el('img', { class: 'hair-preview-img', src: `/assets/previews/coat_${id}.png`, alt: label }),
+          el('span', { text: label })
+        ])
+      ))
+    );
+
+    controlsWrap.appendChild(el('strong', { text: `Outfit Palette (${COAT_COLOR_CHOICES.length})` }));
+    controlsWrap.appendChild(
+      el('div', { class: 'color-dot-grid' }, COAT_COLOR_CHOICES.map((pal) =>
+        el('button', {
+          class: `color-dot-btn ${curCoatColor === pal.id ? 'active' : ''}`,
+          style: `background:linear-gradient(135deg, ${pal.coat} 50%, ${pal.sweater} 50%);`,
+          title: pal.name,
+          'aria-label': pal.name,
+          onClick: () => {
+            draftAvatar = { ...draftAvatar, coatColor: pal.id };
+            stg?.showAvatar(avatarIdsToVariantMap(draftAvatar), state.catalogById);
+            rerender();
+          }
+        })
+      ))
+    );
+  };
+
+  rerender();
   requestAnimationFrame(() => {
     if (!avCanvas.isConnected) return;
-    const stg = new ShopPreviewStage(avCanvas);
+    stg = new ShopPreviewStage(avCanvas);
     stg.showAvatar(avatarIdsToVariantMap(draftAvatar), state.catalogById);
     onStageReady?.(stg);
   });
-
-  body.appendChild(el('strong', { text: 'Girl Hairstyles (6)' }));
-  body.appendChild(
-    el('div', { class: 'hair-preview-grid compact' }, HAIR_STYLE_CHOICES.map(([id, label]) =>
-      el('button', {
-        class: `hair-preview-card ${curStyle === id ? 'active' : ''}`,
-        onClick: async () => {
-          draftAvatar.hairStyle = id;
-          await saveDraftAvatar(`Hairstyle: ${label}`);
-        }
-      }, [
-        el('img', { class: 'hair-preview-img', src: `/assets/previews/hair_${id}.png`, alt: label }),
-        el('span', { text: label })
-      ])
-    ))
-  );
-
-  body.appendChild(el('strong', { text: `Hair Color (${HAIR_COLOR_CHOICES.length})` }));
-  body.appendChild(
-    el('div', { class: 'color-dot-grid' }, HAIR_COLOR_CHOICES.map(([id, label, hex]) =>
-      el('button', {
-        class: `color-dot-btn ${curColor === id ? 'active' : ''}`,
-        style: `background:${hex};`,
-        title: label,
-        'aria-label': label,
-        onClick: async () => {
-          draftAvatar.hairColor = id;
-          await saveDraftAvatar('Updated hair color');
-        }
-      })
-    ))
-  );
-
-  body.appendChild(el('strong', { text: 'Basic Lab Coat Design (4)' }));
-  body.appendChild(
-    el('div', { class: 'hair-preview-grid compact' }, COAT_STYLE_CHOICES.map(([id, label]) =>
-      el('button', {
-        class: `hair-preview-card ${curCoatStyle === id ? 'active' : ''}`,
-        onClick: async () => {
-          draftAvatar.coatStyle = id;
-          await saveDraftAvatar(`Lab Coat: ${label}`);
-        }
-      }, [
-        el('img', { class: 'hair-preview-img', src: `/assets/previews/coat_${id}.png`, alt: label }),
-        el('span', { text: label })
-      ])
-    ))
-  );
-
-  body.appendChild(el('strong', { text: `Outfit Palette (${COAT_COLOR_CHOICES.length})` }));
-  body.appendChild(
-    el('div', { class: 'color-dot-grid' }, COAT_COLOR_CHOICES.map((pal) =>
-      el('button', {
-        class: `color-dot-btn ${curCoatColor === pal.id ? 'active' : ''}`,
-        style: `background:linear-gradient(135deg, ${pal.coat} 50%, ${pal.sweater} 50%);`,
-        title: pal.name,
-        'aria-label': pal.name,
-        onClick: async () => {
-          draftAvatar.coatColor = pal.id;
-          await saveDraftAvatar('Updated outfit palette');
-        }
-      })
-    ))
-  );
 }
 
 function mapLegacyShopTab(tab) {
@@ -1876,7 +2034,7 @@ function openShopDrawer(initialTab = 'apparatus') {
             const locked = !owned && me.level < wd.min_level;
             const cantAfford = !owned && me.tokens < wd.price;
             return el('div', { class: `card ${isActive ? 'selected' : ''}` }, [
-              el('div', { class: 'finish-swatch-banner', style: `background:${wd.previewHex};` }),
+              el('img', { class: 'finish-swatch-banner', src: makeSurfaceSwatchSvg('wall', wd.id, wd.previewHex), alt: wd.name }),
               el('strong', { style: 'font-size:13.5px;', text: wd.name }),
               el('span', { class: 'muted', style: 'font-size:12px;', text: wd.desc }),
               el('button', {
@@ -1894,7 +2052,7 @@ function openShopDrawer(initialTab = 'apparatus') {
             const locked = !owned && me.level < fd.min_level;
             const cantAfford = !owned && me.tokens < fd.price;
             return el('div', { class: `card ${isActive ? 'selected' : ''}` }, [
-              el('div', { class: 'finish-swatch-banner', style: `background:${fd.previewHex};` }),
+              el('img', { class: 'finish-swatch-banner', src: makeSurfaceSwatchSvg('floor', fd.id, fd.previewHex), alt: fd.name }),
               el('strong', { style: 'font-size:13.5px;', text: fd.name }),
               el('span', { class: 'muted', style: 'font-size:12px;', text: fd.desc }),
               el('button', {
@@ -1922,7 +2080,7 @@ function openShopDrawer(initialTab = 'apparatus') {
             ]);
           })));
 
-          body.appendChild(el('strong', { text: 'Apply Unlocked Finishes' }));
+          body.appendChild(el('strong', { text: 'Preview & Apply Unlocked Finishes' }));
           renderSurfaceFinishControls({
             body,
             curShell,
@@ -2570,6 +2728,33 @@ function openStarterStyleModal({ firstTime = false, onApplied = null } = {}) {
         }
 
         const isSameStyle = curId === selectedStyleObj.id && alreadyChosen;
+        const selBenchObj = benchItem?.variants?.find((v) => v.variant_id === selectedBenchVar) || benchItem?.variants?.[0];
+        const selCupObj = cupItem?.variants?.find((v) => v.variant_id === selectedCupVar) || cupItem?.variants?.[0];
+        body.appendChild(
+          el('div', { class: 'starter-selection-preview' }, [
+            selectedStyleObj.previewUrl
+              ? el('img', { src: selectedStyleObj.previewUrl, alt: selectedStyleObj.name })
+              : null,
+            el('div', { class: 'finish-preview-actions' }, [
+              el('strong', { text: selectedStyleObj.name }),
+              el('div', { class: 'starter-selection-thumbs' }, [
+                selBenchObj
+                  ? el('div', { class: 'row', style: 'gap:6px;' }, [
+                      el('img', { src: getItemThumbUrl(benchItem, selBenchObj.variant_id), alt: selBenchObj.name }),
+                      el('span', { class: 'muted', style: 'font-size:12px;', text: `Bench: ${selBenchObj.name}` })
+                    ])
+                  : null,
+                selCupObj
+                  ? el('div', { class: 'row', style: 'gap:6px;' }, [
+                      el('img', { src: getItemThumbUrl(cupItem, selCupObj.variant_id), alt: selCupObj.name }),
+                      el('span', { class: 'muted', style: 'font-size:12px;', text: `Cupboard: ${selCupObj.name}` })
+                    ])
+                  : null
+              ]),
+              el('span', { class: 'muted', style: 'font-size:12px;', text: 'Nothing changes in your lab until you tap the button below.' })
+            ])
+          ])
+        );
         body.appendChild(
           el('div', { class: 'row', style: 'margin-top:8px;justify-content:flex-end;' }, [
             el('button', {
@@ -2888,35 +3073,20 @@ function openLayoutDrawer(initialTab = 'place') {
           ])
         );
 
-        body.appendChild(el('strong', { text: '1-Click Quick Palette Presets' }));
-        body.appendChild(
-          el('div', { class: 'preset-row' }, ROOM_PRESETS.map((preset) =>
-            el('button', {
-              class: 'btn',
-              text: preset.name,
-              onClick: async () => {
-                pushUndo();
-                state.editDraft.shell_style = { ...curShell, ...preset.shell_style };
-                state.editDraft.theme_id = null;
-                state.manualLightOverride = true;
-                state.lightMode = preset.light;
-                state.room.applyLightingMode(preset.light, false);
-                updateHud();
-                await refreshScene();
-                await autoSaveEditDraft(`Applied "${preset.name}" preset`);
-                render();
-              }
-            })
-          ))
-        );
-
         renderSurfaceFinishControls({
           body,
           curShell,
-          onPatch: async (patch, msg) => {
+          presets: ROOM_PRESETS,
+          onPatch: async (patch, msg, extra) => {
             pushUndo();
             state.editDraft.shell_style = { ...curShell, ...patch };
             state.editDraft.theme_id = null;
+            if (extra?.light) {
+              state.manualLightOverride = true;
+              state.lightMode = extra.light;
+              state.room.applyLightingMode?.(extra.light, false);
+              updateHud();
+            }
             await refreshScene();
             await autoSaveEditDraft(msg || 'Updated lab finish');
             render();
@@ -2968,109 +3138,11 @@ function openLayoutDrawer(initialTab = 'place') {
           body.appendChild(tGrid);
         }
       } else if (tab === 'wear') {
-        const draftAvatar = { ...state.lab.avatar };
-        const saveDraftAvatar = async (msg) => {
-          try {
-            const res = await api.saveAvatar(state.lab.avatar_rev, draftAvatar);
-            state.lab.avatar = { ...draftAvatar };
-            state.lab.avatar_rev = res.avatar_rev;
-            await refreshUserData();
-            render();
-            showToast(msg);
-          } catch (err) {
-            showToast(err.message);
-          }
-        };
-
-        const curStyle = draftAvatar.hairStyle === 'spiky' ? 'ponytail' : (draftAvatar.hairStyle || 'bob');
-        const curColor = draftAvatar.hairColor || 'chestnut';
-        const curCoatStyle = draftAvatar.coatStyle || 'classic';
-        const curCoatColor = draftAvatar.coatColor || 'ivory_mint';
-
-        const avCanvas = el('canvas');
-        body.appendChild(
-          el('div', { class: 'avatar-preview-box' }, [
-            avCanvas,
-            el('span', { class: 'avatar-preview-caption', text: 'Live 3D Girl Chemist Preview · Drag to rotate' })
-          ])
-        );
-        requestAnimationFrame(() => {
-          if (!avCanvas.isConnected) return;
-          avatarPreviewStage = new ShopPreviewStage(avCanvas);
-          avatarPreviewStage.showAvatar(avatarIdsToVariantMap(draftAvatar), state.catalogById);
+        renderWardrobeEditor({
+          body,
+          render,
+          onStageReady: (stg) => { avatarPreviewStage = stg; }
         });
-
-        body.appendChild(el('strong', { text: 'Girl Hairstyles (6)' }));
-        body.appendChild(
-          el('div', { class: 'hair-preview-grid compact' }, HAIR_STYLE_CHOICES.map(([id, label]) =>
-            el('button', {
-              class: `hair-preview-card ${curStyle === id ? 'active' : ''}`,
-              onClick: async () => {
-                draftAvatar.hairStyle = id;
-                await saveDraftAvatar(`Hairstyle: ${label}`);
-              }
-            }, [
-              el('img', {
-                class: 'hair-preview-img',
-                src: `/assets/previews/hair_${id}.png`,
-                alt: label
-              }),
-              el('span', { text: label })
-            ])
-          ))
-        );
-
-        body.appendChild(el('strong', { text: `Hair Color (${HAIR_COLOR_CHOICES.length})` }));
-        body.appendChild(
-          el('div', { class: 'color-dot-grid' }, HAIR_COLOR_CHOICES.map(([id, label, hex]) =>
-            el('button', {
-              class: `color-dot-btn ${curColor === id ? 'active' : ''}`,
-              style: `background:${hex};`,
-              title: label,
-              'aria-label': label,
-              onClick: async () => {
-                draftAvatar.hairColor = id;
-                await saveDraftAvatar('Updated hair color');
-              }
-            })
-          ))
-        );
-
-        body.appendChild(el('strong', { text: 'Basic Lab Coat Design (4)' }));
-        body.appendChild(
-          el('div', { class: 'hair-preview-grid compact' }, COAT_STYLE_CHOICES.map(([id, label]) =>
-            el('button', {
-              class: `hair-preview-card ${curCoatStyle === id ? 'active' : ''}`,
-              onClick: async () => {
-                draftAvatar.coatStyle = id;
-                await saveDraftAvatar(`Lab Coat: ${label}`);
-              }
-            }, [
-              el('img', {
-                class: 'hair-preview-img',
-                src: `/assets/previews/coat_${id}.png`,
-                alt: label
-              }),
-              el('span', { text: label })
-            ])
-          ))
-        );
-
-        body.appendChild(el('strong', { text: `Outfit Palette (${COAT_COLOR_CHOICES.length})` }));
-        body.appendChild(
-          el('div', { class: 'color-dot-grid' }, COAT_COLOR_CHOICES.map((pal) =>
-            el('button', {
-              class: `color-dot-btn ${curCoatColor === pal.id ? 'active' : ''}`,
-              style: `background:linear-gradient(135deg, ${pal.coat} 50%, ${pal.sweater} 50%);`,
-              title: pal.name,
-              'aria-label': pal.name,
-              onClick: async () => {
-                draftAvatar.coatColor = pal.id;
-                await saveDraftAvatar('Updated outfit palette');
-              }
-            })
-          ))
-        );
 
         const slots = [['Head', 'Headwear'], ['Face', 'Eyewear'], ['Body', 'Lab Coat & Outfit'], ['Back', 'Back & Aura']];
         for (const [slot, label] of slots) {
@@ -4326,6 +4398,8 @@ async function openTeacherQuestionBankDrawer() {
       ? (data.concepts || [])
       : (data.hkdse || []).filter((item) => {
           if (filter === 'all_hkdse') return true;
+          if (filter === 'playable') return item.status === 'keyed' || Boolean(item.answer);
+          if (filter === 'unkeyed') return item.status === 'unkeyed' || item.status === 'withdrawn';
           return item.source?.paper === filter;
         });
 
@@ -4360,6 +4434,8 @@ async function openTeacherQuestionBankDrawer() {
         shell.appendChild(
           el('div', { class: 'row', style: 'flex-wrap:wrap;gap:8px;' }, [
             el('span', { class: 'badge', text: `Total HKDSE: ${s.hkdseTotal || 0}` }),
+            el('span', { class: 'badge', text: `Playable: ${s.playableTotal || 0}` }),
+            el('span', { class: 'badge', text: `Unkeyed: ${s.unkeyedTotal || 0}` }),
             el('span', { class: 'badge', text: `Paper 1A: ${s.paper1A || 0}` }),
             el('span', { class: 'badge', text: `Paper 1B: ${s.paper1B || 0}` }),
             el('span', { class: 'badge', text: `Paper 2: ${s.paper2 || 0}` }),
@@ -4389,9 +4465,11 @@ async function openTeacherQuestionBankDrawer() {
 
         const filterDefs = [
           ['all_hkdse', `All HKDSE (${s.hkdseTotal || 0})`],
+          ['playable', `Playable (${s.playableTotal || 0})`],
           ['1A', `Paper 1A (${s.paper1A || 0})`],
           ['1B', `Paper 1B (${s.paper1B || 0})`],
           ['2', `Paper 2 (${s.paper2 || 0})`],
+          ['unkeyed', `Unkeyed / Withdrawn (${(s.unkeyedTotal || 0) + (s.withdrawnTotal || 0)})`],
           ['concepts', `Daily & Concept (${s.conceptTotal || 0})`]
         ];
         shell.appendChild(
@@ -4451,7 +4529,17 @@ async function openTeacherQuestionBankDrawer() {
                 isConcept
                   ? el('span', { class: 'mcq-source-pill', text: `${q.unit || 'Concept'} · ${q.pool || 'main'}` })
                   : el('span', { class: 'mcq-source-pill', text: q.sourceLabel || q.paperLabel || q.qid }),
-                el('span', { class: 'mcq-verified-pill' }, [svgIcon('check', 13), ` Answer: ${q.answer}`])
+                q.answer
+                  ? el('span', { class: 'mcq-verified-pill' }, [svgIcon('check', 13), ` Answer: ${q.answer}`])
+                  : el('span', { class: 'badge amber', text: q.status === 'withdrawn' ? 'Withdrawn' : 'Unkeyed (Reference)' }),
+                q.reference?.url
+                  ? el('button', {
+                      class: 'btn',
+                      style: 'min-height:28px;padding:2px 10px;font-size:12px;margin-left:auto;',
+                      text: q.reference.label || 'Periodic Table',
+                      onClick: () => openImageLightbox(q.reference.url, q.reference.label || 'Periodic Table')
+                    })
+                  : null
               ])
             );
 
@@ -4471,15 +4559,18 @@ async function openTeacherQuestionBankDrawer() {
               cardChildren.push(ctx);
             }
 
-            if (Array.isArray(q.figures) && q.figures.length > 0) {
+            const qPages = Array.isArray(q.pages) && q.pages.length > 0
+              ? q.pages
+              : (Array.isArray(q.figures) ? q.figures.map((url, fIdx) => ({ url, label: `Diagram ${fIdx + 1}` })) : []);
+            if (qPages.length > 0) {
               cardChildren.push(
-                el('div', { class: 'qbank-fig-strip' }, q.figures.map((url, fIdx) =>
+                el('div', { class: 'qbank-fig-strip' }, qPages.map((pg, fIdx) =>
                   el('button', {
                     class: 'qbank-fig-btn',
                     title: 'Click to enlarge diagram',
-                    onClick: () => openImageLightbox(url, `${q.sourceLabel || q.qid} · Diagram ${fIdx + 1}`)
+                    onClick: () => openImageLightbox(pg.url, `${q.sourceLabel || q.qid} · ${pg.label || `Diagram ${fIdx + 1}`}`)
                   }, [
-                    el('img', { src: url, alt: `Diagram ${fIdx + 1}` })
+                    el('img', { src: pg.url, alt: pg.label || `Diagram ${fIdx + 1}` })
                   ])
                 ))
               );
@@ -4511,17 +4602,29 @@ async function openTeacherQuestionBankDrawer() {
               );
             }
 
+            if (q.choiceHeading?.url) {
+              cardChildren.push(
+                el('img', {
+                  class: 'mcq-choice-heading-img',
+                  src: q.choiceHeading.url,
+                  alt: 'Choice column headings'
+                })
+              );
+            }
+
             const choiceKeys = Object.keys(q.choices || {});
             cardChildren.push(
-              el('div', { class: 'qbank-choices-grid' }, choiceKeys.map((key) => {
-                const isAns = key === q.answer;
-                const cFig = q.choiceFigures?.[key];
+              el('div', { class: q.choiceHeading ? 'qbank-choices-stack' : 'qbank-choices-grid' }, choiceKeys.map((key) => {
+                const isAns = Boolean(q.answer) && key === q.answer;
+                const cObj = q.choiceImages?.[key];
+                const cFig = cObj?.url || q.choiceFigures?.[key];
+                const printedLetter = Boolean(cObj?.printedLetter);
                 return el('div', { class: `qbank-choice-row ${isAns ? 'correct' : ''}` }, [
-                  el('span', { class: `mcq-choice-pill ${isAns ? 'correct' : ''}`, text: key }),
+                  printedLetter ? null : el('span', { class: `mcq-choice-pill ${isAns ? 'correct' : ''}`, text: key }),
                   cFig
                     ? el('img', {
                         src: cFig,
-                        alt: `Choice ${key}`,
+                        alt: q.choices[key] || `Choice ${key}`,
                         class: 'qbank-choice-fig',
                         onClick: () => openImageLightbox(cFig, `${q.sourceLabel || q.qid} · Choice ${key}`)
                       })

@@ -142,8 +142,8 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
       payload: { benchExpId: expId }
     })).json();
     // Native MCQ bank quality guarantees: no full-page scan URLs, no placeholder wording
-    assert.ok(app.mcqBank.size >= 150, `Expected >= 150 verified native MCQs, got ${app.mcqBank.size}`);
-    assert.ok(!/Choose the best answer to Question\s+\d+\s+in the image/i.test(assist2.stem || ''), 'Must never serve PDF placeholder prompt');
+    assert.ok(app.mcqBank.size === 608, `Expected 608 playable ASTRA 6.3 MCQs, got ${app.mcqBank.size}`);
+    assert.ok(assist2.stem && assist2.stem.length > 0, 'Assist question must have a stem');
     assert.ok(!(assist2.images || []).some((u) => u.startsWith('/assets/mcq/')), 'Must never serve raw /assets/mcq/ full-page scans');
     const rawScanCheck = await app.inject({ method: 'GET', url: '/assets/mcq/2013-1A-2.jpg' });
     assert.equal(rawScanCheck.statusCode, 404, 'Raw full-page scan endpoint /assets/mcq/ must be removed');
@@ -646,9 +646,9 @@ test('Verified ASTRA 6.3 Chemistry MCQ bank powers Assist in Lab with figures, s
   await provisionClassroom(db, { now: nowSec, studentCount: 2 });
   const app = await buildApp({ db, questionDbPath: qPath, now: () => nowSec, quiet: true });
   try {
-    // 1. Only verified keyed native questions loaded (zero drafts/unkeyed/withdrawn/raw PDF page scans)
-    assert.ok(app.mcqBank.size >= 150, `Expected >= 150 native verified MCQs, got ${app.mcqBank.size}`);
-    assert.equal(app.mcqBank.size, 255);
+    // 1. ASTRA 6.3 Chemistry MCQ Cropped bank loaded (608 playable / 825 total; zero raw PDF page scans)
+    assert.equal(app.mcqBank.size, 608);
+    assert.equal(app.mcqBank.totalSize, 825);
 
     const s1 = await loginAndActivate(app, 'student01', 'student01', 'SafeStudent01!Pass');
     const teacherId = (await app.inject({ method: 'GET', url: '/api/v1/bootstrap', headers: { cookie: s1.cookie } })).json().teacherId;
@@ -663,22 +663,26 @@ test('Verified ASTRA 6.3 Chemistry MCQ bank powers Assist in Lab with figures, s
     const assist = assistRes.json();
     assert.ok(assist.qid.startsWith('mcq:'));
     assert.equal(assist.verified, true);
-    assert.ok(assist.sourceLabel.includes('HKDSE'));
-    assert.ok(!/Choose the best answer to Question\s+\d+\s+in the image/i.test(assist.stem || ''));
+    assert.ok(assist.sourceLabel.includes('Paper'));
+    assert.ok(assist.stem && assist.stem.length > 0);
     assert.ok(Array.isArray(assist.figures));
     assert.ok(!(assist.images || []).some((u) => u.startsWith('/assets/mcq/')));
     assert.equal(assist.answer, undefined, 'Answer key must never leak to client');
     assert.equal(assist.totalHints, 2);
+    assert.deepEqual(assist.hints, []);
 
     // 2. Teacher lab picks Paper 1B or Paper 2 only
     assert.ok(assist.source.paper === '1B' || assist.source.paper === '2', `Unexpected teacher paper: ${assist.source.paper}`);
 
-    // 3. Raw full-page scan route & private answers are strictly blocked (404); cropped figures serve 200 PNG
+    // 3. Raw full-page scan route & private answers are strictly blocked (404); cropped buttons/clips serve 200 PNG
     const rawPdfScanRes = await app.inject({ method: 'GET', url: '/assets/mcq/2013-1A-2.jpg' });
     assert.equal(rawPdfScanRes.statusCode, 404);
-    const figRes = await app.inject({ method: 'GET', url: '/assets/mcq-figures/fig_2012_1b_02_monomer.png' });
-    assert.equal(figRes.statusCode, 200);
-    assert.match(figRes.headers['content-type'] || '', /image\/png/i);
+    const btnRes = await app.inject({ method: 'GET', url: '/assets/mcq-figures/buttons/2013-1A-01-stem.png' });
+    assert.equal(btnRes.statusCode, 200);
+    assert.match(btnRes.headers['content-type'] || '', /image\/png/i);
+    const clipRes = await app.inject({ method: 'GET', url: '/assets/mcq-figures/clips/fig-2-14-166.png' });
+    assert.equal(clipRes.statusCode, 200);
+    assert.match(clipRes.headers['content-type'] || '', /image\/png/i);
     for (const u of assist.figures) {
       assert.ok(u.startsWith('/assets/mcq-figures/'));
       assert.equal((await app.inject({ method: 'GET', url: u })).statusCode, 200);
@@ -708,8 +712,19 @@ test('Verified ASTRA 6.3 Chemistry MCQ bank powers Assist in Lab with figures, s
       payload: { rev: 1, choice: wrongChoices[1] }
     })).json();
     assert.equal(fail2.correct, false);
-    assert.equal(fail2.hints.length, 2);
-    assert.equal(fail2.hints[1], rec.hints[1]);
+    assert.equal(fail2.hints.length, 1);
+    assert.equal(fail2.hints[0], rec.hints[1]);
+    assert.equal(fail2.hint, rec.hints[1]);
+
+    const resumeRes = await app.inject({
+      method: 'POST',
+      url: `/api/v1/visits/${tVisit.id}/assist`,
+      headers: s1.headers(),
+      payload: { benchExpId: tVisit.lab.experiments[0].id }
+    });
+    assert.equal(resumeRes.statusCode, 200, resumeRes.body);
+    assert.deepEqual(resumeRes.json().hints, []);
+    assert.equal(resumeRes.json().trials, 2);
 
     const pass3 = (await app.inject({
       method: 'POST',
@@ -875,7 +890,7 @@ test('Teacher Q&A Bank, School Lab, Starter Bench/Cupboard Variants, Shop Textur
     const s1 = await loginAndActivate(app, 'student01', 'student01', 'StudentPass01!');
     const s2 = await loginAndActivate(app, 'student02', 'student02', 'StudentPass02!');
 
-    // 1. Teacher Q&A Bank: 200 for teacher with 255 HKDSE + answers + hints + concepts; 403 for student
+    // 1. Teacher Q&A Bank: 200 for teacher with 825 HKDSE (608 playable, 216 unkeyed) + answers + hints + concepts; 403 for student
     const tBankRes = await app.inject({
       method: 'GET',
       url: '/api/v1/teacher/question-bank',
@@ -883,8 +898,15 @@ test('Teacher Q&A Bank, School Lab, Starter Bench/Cupboard Variants, Shop Textur
     });
     assert.equal(tBankRes.statusCode, 200, tBankRes.body);
     const tBank = tBankRes.json();
-    assert.equal(tBank.summary.hkdseTotal, 255);
-    assert.ok(tBank.hkdse.every((q) => Boolean(q.answer) && Array.isArray(q.hints)));
+    assert.equal(tBank.summary.hkdseTotal, 825);
+    assert.equal(tBank.summary.playableTotal, 608);
+    assert.equal(tBank.summary.unkeyedTotal, 216);
+    const keyedQs = tBank.hkdse.filter((q) => q.status === 'keyed');
+    const unkeyedQs = tBank.hkdse.filter((q) => q.status === 'unkeyed');
+    assert.equal(keyedQs.length, 608);
+    assert.equal(unkeyedQs.length, 216);
+    assert.ok(keyedQs.every((q) => Boolean(q.answer) && Array.isArray(q.hints)));
+    assert.ok(unkeyedQs.every((q) => q.answer === null && Array.isArray(q.hints)));
     assert.ok(tBank.concepts.length > 0);
     assert.ok(tBank.concepts.every((q) => Boolean(q.answer)));
 

@@ -1,13 +1,14 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const PROJECT_ROOT = fileURLToPath(new URL('../..', import.meta.url));
-const SAFE_IMG_RE = /^[A-Za-z0-9._()~-]+\.(png|jpg|jpeg|webp)$/i;
+const SAFE_SUBPATH_RE = /^(buttons|clips)\/[A-Za-z0-9._()~-]+\.(png|jpg|jpeg|webp)$/i;
 
 export const MCQ_PREFIX = 'mcq:';
 
 function formatSourceLabel(src = {}) {
+  if (src.credit && typeof src.credit === 'string') return src.credit;
   const seriesRaw = String(src.series || src.year || '').trim();
   const seriesLabel =
     seriesRaw === 'PP' ? 'HKDSE Practice Paper'
@@ -30,7 +31,9 @@ function createEmptyBank(dir = null) {
     assetsDir: null,
     figuresDir: null,
     size: 0,
+    totalSize: 0,
     allIds: [],
+    listAllForTeacher: () => [],
     getById: () => null,
     toClientPayload: () => null,
     pickForAssist: () => null
@@ -38,135 +41,196 @@ function createEmptyBank(dir = null) {
 }
 
 /**
- * Load ONLY verified keyed questions from ChemLab/data/native_mcq_bank.json,
- * cross-checked against Chemistry MCQ/game/questions.json and private/answers.json.
- * Answers and progressive hints are loaded STRICTLY server-side from private/ files.
- *
- * Guarantees:
- * - Zero draft/review/unkeyed/withdrawn records.
- * - Zero full-page PDF exam scans (serves ONLY tightly cropped diagrams from /assets/mcq-figures/).
- * - Every record presents native game stem + structured A/B/C/D options (or 4 cropped choice figures).
+ * Load directly from ASTRA 6.3's `Chemistry MCQ Cropped` release:
+ * - `game/questions.json` + `private/answers.json` + `private/hints.json` -> 608 playable keyed MCQs
+ * - `questions.json` + `private/all-hints.json` -> all 825 records for Teacher Q&A Bank
+ * - Serves ONLY tightly cropped `assets/buttons/` and `assets/clips/` images via `/assets/mcq-figures/`.
+ * - Raw full-page scans and `private/` files are NEVER exposed.
  */
-export function loadMcqBank({ mcqBankDir, nativeBankFile, figuresDir } = {}) {
-  const dir = mcqBankDir ?? process.env.MCQ_BANK_DIR ?? join(PROJECT_ROOT, '..', 'Chemistry MCQ');
+export function loadMcqBank({ mcqBankDir } = {}) {
+  const dir = mcqBankDir ?? process.env.MCQ_BANK_DIR ?? join(PROJECT_ROOT, '..', 'Chemistry MCQ Cropped');
   const gameFile = join(dir, 'game', 'questions.json');
   const ansFile = join(dir, 'private', 'answers.json');
   const hintsFile = join(dir, 'private', 'hints.json');
-  const nativeFile = nativeBankFile ?? process.env.NATIVE_MCQ_BANK_FILE ?? join(PROJECT_ROOT, 'data', 'native_mcq_bank.json');
-  const figsDir = figuresDir ?? process.env.MCQ_FIGURES_DIR ?? join(PROJECT_ROOT, 'assets', 'mcq_figures');
+  const allQuestionsFile = join(dir, 'questions.json');
+  const allHintsFile = join(dir, 'private', 'all-hints.json');
+  const figsDir = join(dir, 'assets');
 
-  if (!existsSync(gameFile) || !existsSync(ansFile) || !existsSync(hintsFile) || !existsSync(nativeFile)) {
+  if (!existsSync(gameFile) || !existsSync(ansFile) || !existsSync(hintsFile) || !existsSync(figsDir)) {
     return createEmptyBank(dir);
   }
 
   const rawGameList = JSON.parse(readFileSync(gameFile, 'utf8'));
-  const verifiedIds = new Set(
-    rawGameList.filter((q) => q && typeof q.id === 'string' && q.id.trim()).map((q) => q.id)
-  );
   const rawAnswers = JSON.parse(readFileSync(ansFile, 'utf8'));
   const rawHints = JSON.parse(readFileSync(hintsFile, 'utf8'));
-  const nativeList = JSON.parse(readFileSync(nativeFile, 'utf8'));
+  const rawAllList = existsSync(allQuestionsFile) ? JSON.parse(readFileSync(allQuestionsFile, 'utf8')) : rawGameList;
+  const rawAllHints = existsSync(allHintsFile) ? JSON.parse(readFileSync(allHintsFile, 'utf8')) : rawHints;
 
-  const byId = new Map();
-  const teacherPool = [];
-  const classmatePool = [];
-  const allPool = [];
+  const resolveAssetUrl = (src) => {
+    if (!src || typeof src !== 'string') return null;
+    const rel = src.replace(/^\/+/, '').replace(/^assets\//, '');
+    if (!SAFE_SUBPATH_RE.test(rel)) return null;
+    if (!existsSync(join(figsDir, rel))) return null;
+    return `/assets/mcq-figures/${rel.split('/').map(encodeURIComponent).join('/')}`;
+  };
 
-  for (const item of nativeList) {
-    if (!item || typeof item.id !== 'string' || !verifiedIds.has(item.id)) continue;
-    const answer = rawAnswers[item.id];
-    if (typeof answer !== 'string' || !item.choices || !Object.prototype.hasOwnProperty.call(item.choices, answer)) {
-      continue;
-    }
-
-    const figureUrls = [];
-    for (const fig of Array.isArray(item.figures) ? item.figures : []) {
-      const bn = basename(String(fig || ''));
-      if (SAFE_IMG_RE.test(bn) && existsSync(join(figsDir, bn))) {
-        figureUrls.push(`/assets/mcq-figures/${encodeURIComponent(bn)}`);
+  const normalizeRecord = (item, { answer, hintsList, status }) => {
+    const pages = [];
+    for (const pg of Array.isArray(item.visuals?.pages) ? item.visuals.pages : []) {
+      const url = resolveAssetUrl(pg?.src);
+      if (url) {
+        pages.push({
+          url,
+          label: pg.label || '',
+          width: pg.width || null,
+          height: pg.height || null
+        });
       }
     }
+    // Fallback if visuals.pages wasn't populated but item.images has entries
+    if (pages.length === 0 && Array.isArray(item.images)) {
+      for (const im of item.images) {
+        const url = resolveAssetUrl(im);
+        if (url) pages.push({ url, label: '', width: null, height: null });
+      }
+    }
+    const figureUrls = pages.map((p) => p.url);
 
+    const rawChoiceImgs = item.choiceImages || item.visuals?.choiceImages || null;
+    let choiceImages = null;
     let choiceFigureUrls = null;
-    if (item.choiceFigures && typeof item.choiceFigures === 'object') {
+    if (rawChoiceImgs && typeof rawChoiceImgs === 'object') {
       const keys = ['A', 'B', 'C', 'D'];
-      const resolved = {};
+      const resolvedImgs = {};
+      const resolvedUrls = {};
       let allOk = true;
       for (const k of keys) {
-        const bn = basename(String(item.choiceFigures[k] || ''));
-        if (SAFE_IMG_RE.test(bn) && existsSync(join(figsDir, bn))) {
-          resolved[k] = `/assets/mcq-figures/${encodeURIComponent(bn)}`;
+        const entry = rawChoiceImgs[k];
+        const url = resolveAssetUrl(typeof entry === 'string' ? entry : entry?.src);
+        if (url) {
+          resolvedImgs[k] = {
+            url,
+            printedLetter: Boolean(entry?.printedLetter),
+            width: entry?.width || null,
+            height: entry?.height || null
+          };
+          resolvedUrls[k] = url;
         } else {
           allOk = false;
           break;
         }
       }
-      if (allOk) choiceFigureUrls = resolved;
+      if (allOk) {
+        choiceImages = resolvedImgs;
+        choiceFigureUrls = resolvedUrls;
+      }
     }
 
-    // Never allow a placeholder "Choose the best answer to Question N in the image." item
-    if (!item.stem || /Choose the best answer to Question\s+\d+\s+in the image/i.test(item.stem)) {
-      continue;
-    }
-    // Require either 4 non-empty text choices OR 4 valid cropped choiceFigures
-    const hasTextChoices = ['A', 'B', 'C', 'D'].every(
-      (k) => typeof item.choices[k] === 'string' && item.choices[k].trim().length > 0 && item.choices[k].trim() !== k
-    );
-    if (!hasTextChoices && !choiceFigureUrls) continue;
+    const headingSrc = (item.choiceHeading || item.visuals?.choiceHeading)?.src;
+    const headingUrl = resolveAssetUrl(headingSrc);
+    const choiceHeading = headingUrl ? { url: headingUrl } : null;
+
+    const refObj = item.visuals?.reference || null;
+    const refUrl = resolveAssetUrl(refObj?.src);
+    const reference = refUrl
+      ? {
+          url: refUrl,
+          label: refObj?.label || 'Periodic table',
+          rotateClockwise: refObj?.rotateClockwise || 0
+        }
+      : null;
 
     const src = item.source || {};
-    const hintsList = Array.isArray(rawHints[item.id])
-      ? rawHints[item.id].filter((h) => typeof h === 'string' && h.trim())
-      : [];
     const paperLabel = src.paper ? `Paper ${src.paper}` : 'HKDSE Paper';
+    const stem = String(item.prompt || item.stem || '').trim();
 
-    const rec = {
+    return {
       id: item.id,
       qid: `${MCQ_PREFIX}${item.id}`,
       kind: item.kind === 'adapted' ? 'adapted' : 'original',
+      status,
       source: {
         year: src.year ?? null,
         series: src.series ?? null,
         paper: src.paper ?? null,
         question: src.question ?? null,
         subpart: src.subpart ?? null,
-        pages: Array.isArray(src.pages) ? src.pages : []
+        pages: Array.isArray(src.pages) ? src.pages : [],
+        credit: src.credit || item.visuals?.credit || null
       },
       paperLabel,
-      sourceLabel: formatSourceLabel(src),
-      stem: String(item.stem).trim(),
+      sourceLabel: formatSourceLabel({ ...src, credit: src.credit || item.visuals?.credit }),
+      stem,
       context: item.context || null,
       table: item.table || null,
       statements: Array.isArray(item.statements) ? item.statements : [],
       assertionReason: item.assertionReason || null,
-      choices: item.choices,
+      choices: item.choices || {},
+      pages,
       figureUrls,
+      choiceImages,
       choiceFigureUrls,
-      answer,
+      choiceHeading,
+      reference,
+      answer: answer ?? null,
       hints: hintsList
     };
+  };
 
+  const byId = new Map();
+  const teacherPool = [];
+  const classmatePool = [];
+  const allPool = [];
+
+  for (const item of rawGameList) {
+    if (!item || typeof item.id !== 'string') continue;
+    const answer = rawAnswers[item.id];
+    if (typeof answer !== 'string' || !item.choices || !Object.prototype.hasOwnProperty.call(item.choices, answer)) {
+      continue;
+    }
+    const hintsList = Array.isArray(rawHints[item.id])
+      ? rawHints[item.id].filter((h) => typeof h === 'string' && h.trim())
+      : [];
+    const rec = normalizeRecord(item, { answer, hintsList, status: 'keyed' });
     byId.set(rec.id, rec);
     allPool.push(rec);
-    if (src.paper === '2' || src.paper === '1B') {
+    if (rec.source.paper === '2' || rec.source.paper === '1B') {
       teacherPool.push(rec);
     } else {
       classmatePool.push(rec);
     }
   }
 
+  const teacherAllPool = [];
+  for (const item of rawAllList) {
+    if (!item || typeof item.id !== 'string') continue;
+    if (byId.has(item.id)) {
+      teacherAllPool.push(byId.get(item.id));
+      continue;
+    }
+    const ans = typeof rawAnswers[item.id] === 'string' ? rawAnswers[item.id] : (typeof item.answer === 'string' ? item.answer : null);
+    const rawH = Array.isArray(rawAllHints[item.id])
+      ? rawAllHints[item.id]
+      : (Array.isArray(item.hiddenHints) ? item.hiddenHints : []);
+    const hintsList = rawH.filter((h) => typeof h === 'string' && h.trim());
+    const status = item.status === 'withdrawn' ? 'withdrawn' : (ans ? 'keyed' : 'unkeyed');
+    teacherAllPool.push(normalizeRecord(item, { answer: ans, hintsList, status }));
+  }
+
   return {
     dir,
     assetsDir: null,
-    figuresDir: existsSync(figsDir) ? figsDir : null,
+    figuresDir: figsDir,
     size: byId.size,
+    totalSize: teacherAllPool.length,
     allIds: [...byId.keys()],
     listAllForTeacher() {
-      return allPool.map((rec) => ({
+      return teacherAllPool.map((rec) => ({
         qid: rec.qid,
         id: rec.id,
         kind: rec.kind,
-        verified: true,
+        status: rec.status,
+        verified: rec.status === 'keyed',
         paperLabel: rec.paperLabel,
         sourceLabel: rec.sourceLabel,
         source: rec.source,
@@ -176,8 +240,12 @@ export function loadMcqBank({ mcqBankDir, nativeBankFile, figuresDir } = {}) {
         statements: rec.statements,
         assertionReason: rec.assertionReason,
         choices: rec.choices,
+        pages: rec.pages,
         figures: rec.figureUrls,
+        choiceImages: rec.choiceImages,
         choiceFigures: rec.choiceFigureUrls,
+        choiceHeading: rec.choiceHeading,
+        reference: rec.reference,
         answer: rec.answer,
         hints: rec.hints
       }));
@@ -203,9 +271,13 @@ export function loadMcqBank({ mcqBankDir, nativeBankFile, figuresDir } = {}) {
         statements: rec.statements,
         assertionReason: rec.assertionReason,
         choices: rec.choices,
+        pages: rec.pages,
         figures: rec.figureUrls,
-        choiceFigures: rec.choiceFigureUrls,
         images: rec.figureUrls,
+        choiceImages: rec.choiceImages,
+        choiceFigures: rec.choiceFigureUrls,
+        choiceHeading: rec.choiceHeading,
+        reference: rec.reference,
         hints: revealedHints,
         totalHints: rec.hints.length
       };

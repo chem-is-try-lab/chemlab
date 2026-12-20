@@ -297,9 +297,15 @@ export default async function classroomRoutes(fastify) {
     const paper1A = hkdse.filter((q) => q.source?.paper === '1A').length;
     const paper1B = hkdse.filter((q) => q.source?.paper === '1B').length;
     const paper2 = hkdse.filter((q) => q.source?.paper === '2').length;
+    const playableTotal = hkdse.filter((q) => q.status === 'keyed' || Boolean(q.answer)).length;
+    const unkeyedTotal = hkdse.filter((q) => q.status === 'unkeyed').length;
+    const withdrawnTotal = hkdse.filter((q) => q.status === 'withdrawn').length;
     return {
       summary: {
         hkdseTotal: hkdse.length,
+        playableTotal,
+        unkeyedTotal,
+        withdrawnTotal,
         paper1A,
         paper1B,
         paper2,
