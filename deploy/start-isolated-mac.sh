@@ -6,7 +6,7 @@ set -euo pipefail
 
 PROJECT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 DATA_DIR="${CHEMLAB_DATA_DIR:-$HOME/ChemLabProdData}"
-MCQ_DIR="${MCQ_BANK_DIR:-/Users/kw/KW_PROCOWORK/CHEM LAB/Chemistry MCQ}"
+MCQ_DIR="${MCQ_BANK_DIR:-/Users/kw/KW_PROCOWORK/CHEM LAB/Chemistry MCQ Cropped}"
 ENV_FILE="${CHEMLAB_ENV_FILE:-$DATA_DIR/chemlab.env}"
 
 mkdir -p "$DATA_DIR"

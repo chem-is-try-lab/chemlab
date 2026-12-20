@@ -4201,110 +4201,7 @@ function openBenchHub(invId) {
   openBenchExperimentDrawer(invId);
 }
 
-// ---------- Daily Check-in, Simulation, Quests & Teacher Overview ----------
-const FLAME_COLOR_HEX = {
-  'Golden Yellow': '#FFCC22',
-  Lilac: '#C78BFF',
-  'Brick Red': '#FF4E2A',
-  'Apple Green': '#34D399'
-};
-
-async function openSimulationModal(invId) {
-  try {
-    const sim = await api.startSim(invId);
-    const cinematic = state.room?.cinematic;
-    const benchEntry =
-      state.room?.placedEntries.find((e) => e.placement?.id === invId) ||
-      state.room?.placedEntries.find((e) => e.item.item_id === 'bench' || e.item.item_id === 'titrate') ||
-      null;
-
-    cinematic?.dollyToBench(benchEntry);
-    cinematic?.playFlameTest({ benchEntry, colorHex: '#38B6FF', duration: 30 });
-
-    drawer.open(
-      'sim',
-      `Flame Test Lab: ${sim.ion}`,
-      (body) => {
-        body.appendChild(
-          el('p', {
-            text: `Observe the bench reaction and identify the flame colour produced by ${sim.ion} ions (time limit: ${sim.ttl}s):`
-          })
-        );
-        body.appendChild(
-          el('div', { class: 'row' }, [
-            el('span', { class: 'muted', text: '3D Lab FX:' }),
-            el('button', {
-              class: 'tab-btn',
-              onClick: () => cinematic?.playFlameTest({ benchEntry, colorHex: '#38B6FF', duration: 4 })
-            }, [svgIcon('flame', 14), ' Flame']),
-            el('button', {
-              class: 'tab-btn',
-              onClick: () =>
-                cinematic?.playTitration({ benchEntry, fromColor: '#7dd3fc', toColor: '#f472b6', duration: 3.2 })
-            }, [svgIcon('flask', 14), ' Titrate']),
-            el('button', {
-              class: 'tab-btn',
-              onClick: () => cinematic?.playEffervescence({ benchEntry, liquidColor: '#6ee7b7', duration: 3.2 })
-            }, [svgIcon('bubbles', 14), ' Bubbles']),
-            el('button', {
-              class: 'tab-btn',
-              onClick: () => openVideoTheater({ drawer, initialId: 'flame_test', showToast })
-            }, [svgIcon('video', 14), ' Video'])
-          ])
-        );
-        for (const opt of sim.options) {
-          body.appendChild(
-            el('button', {
-              class: 'btn choice-btn',
-              text: opt,
-              onClick: async () => {
-                try {
-                  const res = await api.submitSim(sim.id, opt);
-                  const expectedHex =
-                    sim.ion === 'Na⁺' ? '#FFCC22' : sim.ion === 'K⁺' ? '#C78BFF' : '#FF4E2A';
-                  const flareHex = res.passed ? expectedHex : FLAME_COLOR_HEX[opt] || '#FF7955';
-                  cinematic?.playFlameTest({ benchEntry, colorHex: flareHex, duration: 4.0 });
-                  if (res.passed) {
-                    cinematic?.playSuccess({ benchEntry, colorHex: expectedHex, avatar: state.playerAvatar });
-                    triggerCelebration(expectedHex);
-                  } else {
-                    cinematic?.playCurious({ benchEntry, avatar: state.playerAvatar });
-                  }
-                  if (res.balance) await refreshUserData();
-                  body.innerHTML = '';
-                  body.appendChild(
-                    el('div', { class: 'card' }, [
-                      el('strong', { text: res.passed ? 'Correct Flame Colour!' : 'Incorrect Flame Colour' }),
-                      el('p', {
-                        text: res.passed
-                          ? `Earned +${res.token} CHEM coins and +${res.exp} EXP (${res.remaining} remaining today)`
-                          : `${res.remaining} remaining today (10-minute cooldown applies)`
-                      })
-                    ])
-                  );
-                } catch (err) {
-                  showToast(err.message);
-                }
-              }
-            })
-          );
-        }
-      },
-      null,
-      {
-        cinematic: true,
-        headerExtra: makeSkipFxBtn(),
-        onExit: () => {
-          if (state.room) state.room.setBenchFlame(null, 0);
-          cinematic?.reset();
-          cinematic?.dollyBack();
-        }
-      }
-    );
-  } catch (err) {
-    showToast(err.message);
-  }
-}
+// ---------- Daily Check-in, Quests & Teacher Overview ----------
 
 function openImageLightbox(url, caption = '') {
   const overlay = el('div', {
@@ -4702,7 +4599,6 @@ async function openQuestsDrawer(initialTab = 'quests') {
 
   const render = () => {
     const me = state.boot.me;
-    const benchPlacement = state.lab.placements.find((p) => p.item_id === 'bench' || p.item_id === 'titrate');
 
     drawer.open('quests', isTeacher ? 'Daily, Quests & Class Overview' : 'Daily Check-In & Quests', (body) => {
       if (isTeacher) {
@@ -4817,23 +4713,6 @@ async function openQuestsDrawer(initialTab = 'quests') {
                 }
               }
             }, me.checkedInToday ? [svgIcon('check', 15), ' Claimed Today'] : ['Open Gift Box'])
-          ])
-        ])
-      );
-
-      body.appendChild(
-        el('div', { class: 'card' }, [
-          el('div', { class: 'row' }, [
-            el('div', {}, [
-              el('strong', { text: 'Flame Test Simulation' }),
-              el('div', { class: 'muted', text: `Successes today: ${me.simCountToday}/3 (10-min cooldown)` })
-            ]),
-            el('button', {
-              class: 'btn amber',
-              disabled: !benchPlacement,
-              text: benchPlacement ? 'Run Flame Test' : 'Place Bench First',
-              onClick: () => openSimulationModal(benchPlacement.id)
-            })
           ])
         ])
       );

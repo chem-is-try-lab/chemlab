@@ -7,11 +7,9 @@ This guide uses the **3-Layer Class-Code Bunker** so:
 
 ---
 
-## Step 1 — Install Tools on Your Mac mini
-Open Terminal and run:
-```bash
-brew install tailscale
-```
+## Step 1 — Install Tailscale on Your Mac mini
+1. Install **Tailscale** from the **Mac App Store** (or download directly from `https://tailscale.com/download/mac`).
+   - *(If you use Homebrew, `brew install tailscale` also works.)*
 *(Optional, strongest Mac isolation)*: Install **Colima** + **Docker CLI** so ChemLab runs inside a read-only Linux container:
 ```bash
 brew install colima docker
@@ -55,9 +53,10 @@ cat ~/ChemLabProdData/chemlab.env
 1. Open Tailscale and sign in (free Personal account).
 2. Expose **only** `127.0.0.1:3100` (no router port forwarding, hidden home IP):
 ```bash
-tailscale funnel --bg 3100
-tailscale funnel status
+/Applications/Tailscale.app/Contents/MacOS/Tailscale funnel --bg 3100
+/Applications/Tailscale.app/Contents/MacOS/Tailscale funnel status
 ```
+*(If installed via Homebrew, use `tailscale funnel --bg 3100` and `tailscale funnel status`.)*
 Note your HTTPS URL (e.g. `https://mac-mini.your-tailnet.ts.net`). Direct visits to this URL are **rejected with 403 (`EDGE_GATE_REQUIRED`)** unless they come through your Cloudflare Worker with the secret header!
 
 ---
