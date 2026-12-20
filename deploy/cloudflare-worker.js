@@ -80,102 +80,128 @@ function gateHtml(errorMsg = '') {
 
 export default {
   async fetch(request, env) {
-    // Optional Hong Kong-only geo-filter at Cloudflare's edge
-    if (env.ALLOW_HK_ONLY === '1') {
-      const country = request.cf?.country || '';
-      if (country && country !== 'HK') {
-        return new Response('Access restricted to Hong Kong classroom network.', { status: 403 });
+    try {
+      const missing = ['CLASS_CODE', 'COOKIE_SECRET', 'EDGE_SECRET', 'ORIGIN_URL'].filter(
+        (k) => !env?.[k] || !String(env[k]).trim()
+      );
+      if (missing.length > 0) {
+        return new Response(
+          `Worker configuration incomplete: missing ${missing.join(', ')}. Add them in Cloudflare -> chemlab -> Settings -> Variables and Secrets (Runtime).`,
+          { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } }
+        );
       }
-    }
 
-    const url = new URL(request.url);
-    const nowSec = Math.floor(Date.now() / 1000);
-    const codeVersion = await hmacHex(env.COOKIE_SECRET, `ver:${env.CLASS_CODE}`);
+      let originUrl;
+      try {
+        originUrl = new URL(String(env.ORIGIN_URL).trim());
+      } catch {
+        return new Response(
+          'Worker configuration error: ORIGIN_URL must be a full https:// URL (e.g. https://chemlab-backend.onrender.com).',
+          { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } }
+        );
+      }
 
-    // Handle Class Code submission
-    if (url.pathname === '/__gate' && request.method === 'POST') {
-      const form = await request.formData();
-      const entered = String(form.get('code') || '').trim();
-      if (!timingSafeEqualStr(entered, String(env.CLASS_CODE || ''))) {
-        return new Response(gateHtml('Incorrect class code. Please ask your teacher and try again.'), {
+      // Optional Hong Kong-only geo-filter at Cloudflare's edge
+      if (env.ALLOW_HK_ONLY === '1') {
+        const country = request.cf?.country || '';
+        if (country && country !== 'HK') {
+          return new Response('Access restricted to Hong Kong classroom network.', { status: 403 });
+        }
+      }
+
+      const url = new URL(request.url);
+      const nowSec = Math.floor(Date.now() / 1000);
+      const codeVersion = await hmacHex(String(env.COOKIE_SECRET), `ver:${String(env.CLASS_CODE)}`);
+
+      // Handle Class Code submission
+      if (url.pathname === '/__gate' && request.method === 'POST') {
+        const form = await request.formData();
+        const entered = String(form.get('code') || '').trim();
+        if (!timingSafeEqualStr(entered, String(env.CLASS_CODE || '').trim())) {
+          return new Response(gateHtml('Incorrect class code. Please ask your teacher and try again.'), {
+            status: 401,
+            headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }
+          });
+        }
+        const exp = nowSec + PASS_TTL_SEC;
+        const payload = `${exp}.${codeVersion.slice(0, 16)}`;
+        const sig = await hmacHex(String(env.COOKIE_SECRET), payload);
+        return new Response(null, {
+          status: 302,
+          headers: {
+            Location: '/',
+            'Set-Cookie': `${COOKIE_NAME}=${payload}.${sig}; Path=/; Max-Age=${PASS_TTL_SEC}; HttpOnly; Secure; SameSite=Lax`,
+            'Cache-Control': 'no-store'
+          }
+        });
+      }
+
+      // Verify signed pass cookie before forwarding ANY packet to origin
+      const token = parseCookie(request.headers.get('Cookie'), COOKIE_NAME);
+      let passed = false;
+      if (token) {
+        const parts = token.split('.');
+        if (parts.length === 3) {
+          const [expStr, verTag, sig] = parts;
+          const exp = Number(expStr);
+          if (Number.isInteger(exp) && exp > nowSec && timingSafeEqualStr(verTag, codeVersion.slice(0, 16))) {
+            const expectedSig = await hmacHex(String(env.COOKIE_SECRET), `${expStr}.${verTag}`);
+            passed = timingSafeEqualStr(sig, expectedSig);
+          }
+        }
+      }
+
+      if (!passed) {
+        // Allow manifest.json without cookie for smooth mobile Add-to-Home-Screen icon metadata
+        if (url.pathname === '/manifest.json') {
+          return new Response(
+            JSON.stringify({ name: 'Luminous Chem Lab', short_name: 'Chem Lab', start_url: '/', display: 'standalone', background_color: '#f3ecdd', theme_color: '#267f68' }),
+            { headers: { 'Content-Type': 'application/manifest+json' } }
+          );
+        }
+        return new Response(gateHtml(), {
           status: 401,
           headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }
         });
       }
-      const exp = nowSec + PASS_TTL_SEC;
-      const payload = `${exp}.${codeVersion.slice(0, 16)}`;
-      const sig = await hmacHex(env.COOKIE_SECRET, payload);
-      return new Response(null, {
-        status: 302,
-        headers: {
-          Location: '/',
-          'Set-Cookie': `${COOKIE_NAME}=${payload}.${sig}; Path=/; Max-Age=${PASS_TTL_SEC}; HttpOnly; Secure; SameSite=Lax`,
-          'Cache-Control': 'no-store'
-        }
+
+      // Forward approved request to cloud origin with secret X-Edge-Secret header
+      const targetUrl = new URL(url.pathname + url.search, originUrl);
+      const headers = new Headers(request.headers);
+      headers.set('X-Edge-Secret', String(env.EDGE_SECRET).trim());
+      headers.set('X-Forwarded-Proto', 'https');
+      headers.set('X-Forwarded-Host', url.host);
+
+      const isCacheableStatic =
+        request.method === 'GET' &&
+        (url.pathname.startsWith('/assets/models/') ||
+          url.pathname.startsWith('/assets/thumbnails/') ||
+          url.pathname.startsWith('/assets/previews/') ||
+          url.pathname.startsWith('/assets/mcq-figures/') ||
+          url.pathname.startsWith('/assets/index-'));
+
+      const fetchOpts = {
+        method: request.method,
+        headers,
+        body: ['GET', 'HEAD'].includes(request.method) ? undefined : request.body,
+        redirect: 'manual'
+      };
+      if (isCacheableStatic) {
+        fetchOpts.cf = { cacheEverything: true, cacheTtl: 86400 };
+      }
+
+      const proxied = await fetch(targetUrl.toString(), fetchOpts);
+
+      return new Response(proxied.body, {
+        status: proxied.status,
+        statusText: proxied.statusText,
+        headers: proxied.headers
+      });
+    } catch (err) {
+      return new Response(`Worker error: ${err?.message || 'Unexpected error'}`, {
+        status: 502,
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' }
       });
     }
-
-    // Verify signed pass cookie before forwarding ANY packet to Mac mini
-    const token = parseCookie(request.headers.get('Cookie'), COOKIE_NAME);
-    let passed = false;
-    if (token) {
-      const parts = token.split('.');
-      if (parts.length === 3) {
-        const [expStr, verTag, sig] = parts;
-        const exp = Number(expStr);
-        if (Number.isInteger(exp) && exp > nowSec && timingSafeEqualStr(verTag, codeVersion.slice(0, 16))) {
-          const expectedSig = await hmacHex(env.COOKIE_SECRET, `${expStr}.${verTag}`);
-          passed = timingSafeEqualStr(sig, expectedSig);
-        }
-      }
-    }
-
-    if (!passed) {
-      // Allow manifest.json without cookie for smooth mobile Add-to-Home-Screen icon metadata
-      if (url.pathname === '/manifest.json') {
-        return new Response(
-          JSON.stringify({ name: 'Luminous Chem Lab', short_name: 'Chem Lab', start_url: '/', display: 'standalone', background_color: '#f3ecdd', theme_color: '#267f68' }),
-          { headers: { 'Content-Type': 'application/manifest+json' } }
-        );
-      }
-      return new Response(gateHtml(), {
-        status: 401,
-        headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }
-      });
-    }
-
-    // Forward approved request to Mac mini tunnel with secret X-Edge-Secret header
-    const originUrl = new URL(env.ORIGIN_URL);
-    const targetUrl = new URL(url.pathname + url.search, originUrl);
-    const headers = new Headers(request.headers);
-    headers.set('X-Edge-Secret', env.EDGE_SECRET);
-    headers.set('X-Forwarded-Proto', 'https');
-    headers.set('X-Forwarded-Host', url.host);
-
-    const isCacheableStatic =
-      request.method === 'GET' &&
-      (url.pathname.startsWith('/assets/models/') ||
-        url.pathname.startsWith('/assets/thumbnails/') ||
-        url.pathname.startsWith('/assets/previews/') ||
-        url.pathname.startsWith('/assets/mcq-figures/') ||
-        url.pathname.startsWith('/assets/index-'));
-
-    const fetchOpts = {
-      method: request.method,
-      headers,
-      body: ['GET', 'HEAD'].includes(request.method) ? undefined : request.body,
-      redirect: 'manual'
-    };
-    if (isCacheableStatic) {
-      fetchOpts.cf = { cacheEverything: true, cacheTtl: 86400 };
-    }
-
-    const proxied = await fetch(targetUrl.toString(), fetchOpts);
-
-    return new Response(proxied.body, {
-      status: proxied.status,
-      statusText: proxied.statusText,
-      headers: proxied.headers
-    });
   }
 };
