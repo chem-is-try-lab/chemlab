@@ -152,12 +152,25 @@ export default {
     headers.set('X-Forwarded-Proto', 'https');
     headers.set('X-Forwarded-Host', url.host);
 
-    const proxied = await fetch(targetUrl.toString(), {
+    const isCacheableStatic =
+      request.method === 'GET' &&
+      (url.pathname.startsWith('/assets/models/') ||
+        url.pathname.startsWith('/assets/thumbnails/') ||
+        url.pathname.startsWith('/assets/previews/') ||
+        url.pathname.startsWith('/assets/mcq-figures/') ||
+        url.pathname.startsWith('/assets/index-'));
+
+    const fetchOpts = {
       method: request.method,
       headers,
       body: ['GET', 'HEAD'].includes(request.method) ? undefined : request.body,
       redirect: 'manual'
-    });
+    };
+    if (isCacheableStatic) {
+      fetchOpts.cf = { cacheEverything: true, cacheTtl: 86400 };
+    }
+
+    const proxied = await fetch(targetUrl.toString(), fetchOpts);
 
     return new Response(proxied.body, {
       status: proxied.status,

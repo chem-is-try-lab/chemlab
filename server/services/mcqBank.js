@@ -48,7 +48,10 @@ function createEmptyBank(dir = null) {
  * - Raw full-page scans and `private/` files are NEVER exposed.
  */
 export function loadMcqBank({ mcqBankDir } = {}) {
-  const dir = mcqBankDir ?? process.env.MCQ_BANK_DIR ?? join(PROJECT_ROOT, '..', 'Chemistry MCQ Cropped');
+  const localBundled = join(PROJECT_ROOT, 'mcq_bank');
+  const dir = mcqBankDir
+    ?? process.env.MCQ_BANK_DIR
+    ?? (existsSync(localBundled) ? localBundled : join(PROJECT_ROOT, '..', 'Chemistry MCQ Cropped'));
   const gameFile = join(dir, 'game', 'questions.json');
   const ansFile = join(dir, 'private', 'answers.json');
   const hintsFile = join(dir, 'private', 'hints.json');

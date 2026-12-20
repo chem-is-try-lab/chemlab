@@ -11,7 +11,7 @@ import { ApiError } from '../services/transactions.js';
 
 /**
  * Sliding-window per (username, ip) login limiter: max 5 attempts per 60 seconds.
- * Plus global per-IP cap of 120 attempts per 60 seconds for shared school Wi-Fi.
+ * Plus global per-IP cap of 240 attempts per 60 seconds for 30-40 students on shared school Wi-Fi.
  */
 function createLoginLimiter(nowFn) {
   const userIpHits = new Map();
@@ -35,7 +35,7 @@ function createLoginLimiter(nowFn) {
   return {
     check(username, ip) {
       const now = nowFn();
-      const ipRetry = pruneAndCheck(ipHits, ip, 120, now);
+      const ipRetry = pruneAndCheck(ipHits, ip, 240, now);
       if (ipRetry > 0) return ipRetry;
       const comboRetry = pruneAndCheck(userIpHits, `${username}\0${ip}`, 5, now);
       return comboRetry;
