@@ -23,6 +23,7 @@ RUN npm ci --omit=dev
 COPY --from=builder /app/dist ./dist
 COPY config ./config
 COPY server ./server
+COPY client/src/pathing.js ./client/src/pathing.js
 COPY assets ./assets
 COPY mcq_bank ./mcq_bank
 COPY data/questions_sample.json ./data/questions_sample.json
