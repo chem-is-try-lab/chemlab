@@ -21,6 +21,7 @@ import {
   RUG_DESIGN_CHOICES,
   RUG_STYLE_CHOICES,
   SHOP_SPECIAL_FINISHES_BY_ID,
+  SKIN_COLOR_CHOICES,
   WALL_COLOR_CHOICES,
   WALL_DESIGN_CHOICES,
   WALL_STYLE_CHOICES,
@@ -42,6 +43,8 @@ const VALID_BROW_STYLES = new Set(BROW_STYLE_CHOICES.map(([id]) => id));
 const VALID_EAR_STYLES = new Set(EAR_STYLE_CHOICES.map(([id]) => id));
 const VALID_MOUTH_STYLES = new Set(MOUTH_STYLE_CHOICES.map(([id]) => id));
 const VALID_NOSE_STYLES = new Set(NOSE_STYLE_CHOICES.map(([id]) => id));
+const VALID_SKIN_COLORS = new Set(SKIN_COLOR_CHOICES.map(([id]) => id));
+const MALE_ONLY_HAIRSTYLES = new Set(['short_classic', 'side_part', 'slick_back']);
 
 export const VALID_STARTER_STYLES = new Set([
   'classic', 'greenhouse', 'cleanroom', 'apothecary', 'observatory', 'marine', 'school_lab',
@@ -463,12 +466,20 @@ export function validateAvatarSlots(db, studentId, avatar) {
      WHERE i.id = ? AND i.student_id = ? AND i.used_at IS NULL`
   );
 
+  const stuRole = db.prepare('SELECT role FROM students WHERE id = ?').get(studentId)?.role || 'student';
   const cleaned = {};
   for (const [slot, val] of Object.entries(avatar)) {
     if (slot === 'gender') {
       if (val === null) continue;
       if (!VALID_GENDERS.has(val)) throw new ApiError(422, 'INVALID_AVATAR');
+      if (stuRole !== 'teacher' && val === 'male') throw new ApiError(403, 'STUDENT_FEMALE_ONLY');
       cleaned.gender = val;
+      continue;
+    }
+    if (slot === 'skinColor') {
+      if (val === null) continue;
+      if (!VALID_SKIN_COLORS.has(val)) throw new ApiError(422, 'INVALID_AVATAR');
+      cleaned.skinColor = val;
       continue;
     }
     if (slot === 'eyeStyle') {
@@ -505,6 +516,9 @@ export function validateAvatarSlots(db, studentId, avatar) {
       if (val === null) continue;
       const normalized = val === 'spiky' ? 'ponytail' : val;
       if (!VALID_HAIR_STYLES.has(normalized)) throw new ApiError(422, 'INVALID_HAIR_STYLE');
+      if (stuRole !== 'teacher' && MALE_ONLY_HAIRSTYLES.has(normalized)) {
+        throw new ApiError(403, 'STUDENT_FEMALE_ONLY');
+      }
       cleaned.hairStyle = normalized;
       continue;
     }

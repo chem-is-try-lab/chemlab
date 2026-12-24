@@ -183,7 +183,7 @@ export function authenticate(db, req, { allowMustChange = false } = {}) {
  * Resolve stored avatar slot -> inventoryId map into slot -> variant_id map for public APIs.
  */
 const PUBLIC_AVATAR_STRING_KEYS = new Set([
-  'gender', 'hairStyle', 'hairColor', 'coatStyle', 'coatColor',
+  'gender', 'skinColor', 'hairStyle', 'hairColor', 'coatStyle', 'coatColor',
   'eyeStyle', 'browStyle', 'earStyle', 'mouthStyle', 'noseStyle'
 ]);
 

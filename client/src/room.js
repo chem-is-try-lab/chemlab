@@ -42,8 +42,8 @@ const LED_COVE_COLORS = {
   night: '#FFE2A4'
 };
 
-const DEFAULT_CAM_POS = new T.Vector3(0.0, 5.85, 10.95);
-const DEFAULT_TARGET = new T.Vector3(0.0, 0.85, -0.55);
+const DEFAULT_CAM_POS = new T.Vector3(0.0, 6.85, 13.2);
+const DEFAULT_TARGET = new T.Vector3(0.0, 0.85, -0.35);
 const DEFAULT_CAM_DIST = DEFAULT_CAM_POS.distanceTo(DEFAULT_TARGET);
 const STARTER_STYLE_IDS = [
   'classic', 'greenhouse', 'cleanroom', 'apothecary', 'observatory', 'marine', 'school_lab',
@@ -56,7 +56,7 @@ const STYLE_TRIM_PALETTES = {
   apothecary: { trim: '#452819', wood: '#5E3923', plinth: '#2E1A10' },
   observatory: { trim: '#605485', wood: '#3E3960', plinth: '#221E38' },
   marine: { trim: '#3F6578', wood: '#5D8092', plinth: '#2A4554' },
-  school_lab: { trim: '#5D6F66', wood: '#8E6B47', plinth: '#37423D' },
+  school_lab: { trim: '#4F8A6E', wood: '#C58D56', plinth: '#5C432C' },
   nordic_glass: { trim: '#C6B69B', wood: '#D8CCB6', plinth: '#8B7D68' },
   kyoto_zen: { trim: '#5D7057', wood: '#9C734B', plinth: '#3B4837' },
   cyber_quantum: { trim: '#0EA5E9', wood: '#334155', plinth: '#0F172A' },
@@ -1376,7 +1376,7 @@ export class LabRoom {
     this.controls.enablePan = true;
     this.controls.panSpeed = 0.65;
     this.controls.minDistance = 3.2;
-    this.controls.maxDistance = 14.5;
+    this.controls.maxDistance = 19.5;
     this.controls.minPolarAngle = Math.PI * 0.14;
     this.controls.maxPolarAngle = Math.PI * 0.46;
     this.controls.minAzimuthAngle = -Infinity;
@@ -1385,6 +1385,9 @@ export class LabRoom {
     this.controls.update();
 
     this.zoom = 1;
+    this.isUserDragging = false;
+    this.controls.addEventListener('start', () => { this.isUserDragging = true; });
+    this.controls.addEventListener('end', () => { this.isUserDragging = false; });
     this.controls.addEventListener('change', () => {
       this._clampTarget();
       const dist = this.camera.position.distanceTo(this.controls.target);
@@ -1698,53 +1701,53 @@ export class LabRoom {
     const grp = new T.Group();
     grp.name = 'StyleAccents_school_lab';
 
-    // 1. Wide institutional green chalkboard with HKDSE chemistry chalk notes
+    // 1. Wide vibrant emerald chalkboard with HKDSE chemistry chalk notes & diagrams
     const cbCanvas = document.createElement('canvas');
     cbCanvas.width = 1024;
     cbCanvas.height = 448;
     const c = cbCanvas.getContext('2d');
     const bg = c.createLinearGradient(0, 0, 1024, 448);
-    bg.addColorStop(0, '#234A3C');
-    bg.addColorStop(1, '#1A382E');
+    bg.addColorStop(0, '#1F5E4B');
+    bg.addColorStop(1, '#194B3C');
     c.fillStyle = bg;
     c.fillRect(0, 0, 1024, 448);
-    c.fillStyle = 'rgba(255,255,255,0.035)';
+    c.fillStyle = 'rgba(255,255,255,0.04)';
     for (let i = 0; i < 6; i++) {
       c.beginPath();
       c.ellipse(180 + i * 140, 220 + (i % 2) * 40, 110, 80, 0.2, 0, Math.PI * 2);
       c.fill();
     }
-    c.fillStyle = '#F2F5EA';
-    c.font = 'bold 42px Georgia, serif';
-    c.fillText('HKDSE Chemistry Laboratory', 48, 72);
-    c.strokeStyle = 'rgba(242,245,234,0.55)';
+    c.fillStyle = '#FFFFFF';
+    c.font = 'bold 40px Georgia, serif';
+    c.fillText('HKDSE Chemistry Lab · Explore & Discover!', 44, 68);
+    c.strokeStyle = 'rgba(253,224,71,0.75)';
     c.lineWidth = 3;
-    c.beginPath(); c.moveTo(48, 92); c.lineTo(660, 92); c.stroke();
+    c.beginPath(); c.moveTo(44, 88); c.lineTo(740, 88); c.stroke();
 
-    c.font = 'bold 30px ui-monospace, Menlo, monospace';
-    c.fillStyle = '#FEF08A';
-    c.fillText('Today: Acid–Base Titration & Redox', 48, 152);
-    c.fillStyle = '#EAF4EE';
-    c.font = '26px ui-monospace, Menlo, monospace';
-    c.fillText('HCl(aq) + NaOH(aq) → NaCl(aq) + H₂O(l)', 48, 214);
-    c.fillText('n = m / M = C × V (dm³)', 48, 268);
-    c.fillText('pH = −log₁₀[H⁺(aq)]', 48, 322);
-    c.fillStyle = '#A7F3D0';
-    c.fillText('Wear goggles · Tie back hair · Report spills', 48, 392);
-
-    c.strokeStyle = 'rgba(255,255,255,0.75)';
-    c.lineWidth = 4;
-    c.beginPath(); c.moveTo(790, 175); c.lineTo(790, 310); c.lineTo(910, 310); c.lineTo(910, 175); c.stroke();
-    c.fillStyle = 'rgba(125,211,252,0.28)';
-    c.fillRect(794, 240, 112, 66);
+    c.font = 'bold 28px ui-monospace, Menlo, monospace';
     c.fillStyle = '#FDE047';
-    c.font = '22px sans-serif';
-    c.fillText('0.10 M', 816, 282);
+    c.fillText('Today: Acid–Base Titration & Energetic Redox', 44, 144);
+    c.fillStyle = '#F0FDF4';
+    c.font = '26px ui-monospace, Menlo, monospace';
+    c.fillText('HCl(aq) + NaOH(aq) → NaCl(aq) + H₂O(l)', 44, 206);
+    c.fillText('n = m / M = C × V (dm³)', 44, 260);
+    c.fillText('pH = −log₁₀[H⁺(aq)]', 44, 314);
+    c.fillStyle = '#86EFAC';
+    c.fillText('Stay curious · Ask questions · Have fun!', 44, 388);
+
+    c.strokeStyle = 'rgba(255,255,255,0.85)';
+    c.lineWidth = 4;
+    c.beginPath(); c.moveTo(800, 165); c.lineTo(800, 305); c.lineTo(920, 305); c.lineTo(920, 165); c.stroke();
+    c.fillStyle = 'rgba(56,189,248,0.38)';
+    c.fillRect(804, 232, 112, 69);
+    c.fillStyle = '#FDE047';
+    c.font = 'bold 22px sans-serif';
+    c.fillText('0.10 M', 824, 276);
 
     const cbTex = new T.CanvasTexture(cbCanvas);
     cbTex.colorSpace = T.SRGBColorSpace;
-    const frameMat = new T.MeshStandardMaterial({ color: '#7D5430', roughness: 0.56, metalness: 0.05 });
-    const boardMat = new T.MeshStandardMaterial({ map: cbTex, roughness: 0.88, metalness: 0.0 });
+    const frameMat = new T.MeshStandardMaterial({ color: '#B87B44', roughness: 0.48, metalness: 0.04 });
+    const boardMat = new T.MeshStandardMaterial({ map: cbTex, roughness: 0.82, metalness: 0.0 });
     const board = new T.Mesh(new T.BoxGeometry(4.2, 1.55, 0.08), frameMat);
     board.position.set(0, 1.95, -4.86);
     board.castShadow = true;
@@ -1754,14 +1757,22 @@ export class LabRoom {
     chalkTray.position.set(0, 1.15, -4.78);
     grp.add(board, face, chalkTray);
 
+    // Colorful chalk sticks on tray
+    for (const [cx, col] of [[-1.4, '#FFFFFF'], [-1.15, '#FDE047'], [-0.9, '#FCA5A5'], [-0.65, '#93C5FD']]) {
+      const chalk = new T.Mesh(new T.CylinderGeometry(0.018, 0.018, 0.12, 8), new T.MeshStandardMaterial({ color: col, roughness: 0.9 }));
+      chalk.rotation.z = Math.PI / 2;
+      chalk.position.set(cx, 1.2, -4.74);
+      grp.add(chalk);
+    }
+
     // 2. Lab Safety Rules Poster on back-right wall
     const spCanvas = document.createElement('canvas');
     spCanvas.width = 512;
     spCanvas.height = 640;
     const s = spCanvas.getContext('2d');
-    s.fillStyle = '#F8FAF8';
+    s.fillStyle = '#FFFFFF';
     s.fillRect(0, 0, 512, 640);
-    s.fillStyle = '#15803D';
+    s.fillStyle = '#16A34A';
     s.fillRect(0, 0, 512, 112);
     s.fillStyle = '#FFFFFF';
     s.font = 'bold 42px system-ui, sans-serif';
@@ -1769,7 +1780,7 @@ export class LabRoom {
     s.font = 'bold 28px system-ui, sans-serif';
     const rules = ['1. Safety Goggles On', '2. No Food or Drinks', '3. Clean Up Spills', '4. Wash Glassware', '5. Eye-Wash Station'];
     rules.forEach((rTxt, idx) => {
-      s.fillStyle = idx % 2 === 0 ? '#E8F5EE' : '#FFFFFF';
+      s.fillStyle = idx % 2 === 0 ? '#ECFDF5' : '#FFFFFF';
       s.fillRect(28, 148 + idx * 88, 456, 70);
       s.fillStyle = '#14532D';
       s.fillText(rTxt, 52, 193 + idx * 88);
@@ -1778,7 +1789,7 @@ export class LabRoom {
     spTex.colorSpace = T.SRGBColorSpace;
     const posterFrame = new T.Mesh(new T.BoxGeometry(1.15, 1.44, 0.06), frameMat);
     posterFrame.position.set(3.25, 1.92, -4.87);
-    const posterFace = new T.Mesh(new T.PlaneGeometry(1.03, 1.32), new T.MeshStandardMaterial({ map: spTex, roughness: 0.72 }));
+    const posterFace = new T.Mesh(new T.PlaneGeometry(1.03, 1.32), new T.MeshStandardMaterial({ map: spTex, roughness: 0.68 }));
     posterFace.position.set(3.25, 1.92, -4.835);
     grp.add(posterFrame, posterFace);
 
@@ -1793,26 +1804,82 @@ export class LabRoom {
     crossV.position.set(4.3, 2.35, -4.84);
     grp.add(ewSign, crossH, crossV);
 
-    // 4. Institutional overhead fluorescent light fixtures
-    const housingMat = new T.MeshStandardMaterial({ color: '#CBD5E1', metalness: 0.55, roughness: 0.35 });
-    const tubeMat = new T.MeshStandardMaterial({ color: '#FFFFFF', emissive: '#E6F4FF', emissiveIntensity: 0.95, roughness: 0.2 });
-    const rodMat = new T.MeshStandardMaterial({ color: '#64748B', metalness: 0.7, roughness: 0.3 });
-    for (const lz of [-2.0, 1.8]) {
-      const bar = new T.Mesh(new T.BoxGeometry(4.8, 0.08, 0.34), housingMat);
-      bar.position.set(0, 3.38, lz);
-      const tube1 = new T.Mesh(new T.BoxGeometry(4.55, 0.04, 0.08), tubeMat);
-      tube1.position.set(0, 3.33, lz - 0.08);
-      const tube2 = new T.Mesh(new T.BoxGeometry(4.55, 0.04, 0.08), tubeMat);
-      tube2.position.set(0, 3.33, lz + 0.08);
-      for (const rx of [-1.9, 1.9]) {
-        const rod = new T.Mesh(new T.CylinderGeometry(0.015, 0.015, 0.45, 8), rodMat);
-        rod.position.set(rx, 3.62, lz);
-        grp.add(rod);
-      }
-      grp.add(bar, tube1, tube2);
+    // 4. Non-blocking slim wall-wash LED accent strips along back chalkboard & upper cornice (no overhead bars!)
+    const ledHousingMat = new T.MeshStandardMaterial({ color: '#F1F5F9', metalness: 0.35, roughness: 0.3 });
+    const ledGlowMat = new T.MeshStandardMaterial({ color: '#FFFDF5', emissive: '#FEF3C7', emissiveIntensity: 1.0, roughness: 0.2 });
+    const boardLedBar = new T.Mesh(new T.BoxGeometry(4.1, 0.06, 0.12), ledHousingMat);
+    boardLedBar.position.set(0, 3.04, -4.82);
+    const boardLedStrip = new T.Mesh(new T.BoxGeometry(3.9, 0.03, 0.08), ledGlowMat);
+    boardLedStrip.position.set(0, 3.005, -4.81);
+    grp.add(boardLedBar, boardLedStrip);
+
+    // 4b. Large sunlit school classroom windows on the left wall + golden sunbeam floor patch
+    const winCanvas = document.createElement('canvas');
+    winCanvas.width = 256;
+    winCanvas.height = 256;
+    const wc = winCanvas.getContext('2d');
+    const skyG = wc.createLinearGradient(0, 0, 0, 256);
+    skyG.addColorStop(0, '#7DD3FC');
+    skyG.addColorStop(0.55, '#BAE6FD');
+    skyG.addColorStop(1, '#FEF9C3');
+    wc.fillStyle = skyG;
+    wc.fillRect(0, 0, 256, 256);
+    wc.fillStyle = 'rgba(255,255,255,0.65)';
+    wc.beginPath(); wc.arc(195, 58, 32, 0, Math.PI * 2); wc.fill();
+    wc.beginPath(); wc.ellipse(85, 92, 48, 22, 0, 0, Math.PI * 2); wc.fill();
+    const winTex = new T.CanvasTexture(winCanvas);
+    winTex.colorSpace = T.SRGBColorSpace;
+    const winPaneMat = new T.MeshStandardMaterial({
+      map: winTex,
+      emissive: '#FFFBEB',
+      emissiveMap: winTex,
+      emissiveIntensity: 0.48,
+      roughness: 0.15
+    });
+    const winFrameMat = new T.MeshStandardMaterial({ color: '#FAF8F5', roughness: 0.42 });
+    const sillMat = new T.MeshStandardMaterial({ color: '#C58D56', roughness: 0.52 });
+
+    for (const wz of [-2.1, -0.1, 1.9]) {
+      const wFrame = new T.Mesh(new T.BoxGeometry(0.08, 1.65, 1.55), winFrameMat);
+      wFrame.position.set(-4.88, 2.02, wz);
+      const wPane = new T.Mesh(new T.PlaneGeometry(1.38, 1.48), winPaneMat);
+      wPane.rotation.y = Math.PI / 2;
+      wPane.position.set(-4.835, 2.02, wz);
+      const mullionV = new T.Mesh(new T.BoxGeometry(0.05, 1.48, 0.05), winFrameMat);
+      mullionV.position.set(-4.83, 2.02, wz);
+      const mullionH = new T.Mesh(new T.BoxGeometry(0.05, 0.05, 1.42), winFrameMat);
+      mullionH.position.set(-4.83, 2.02, wz);
+      const sill = new T.Mesh(new T.BoxGeometry(0.24, 0.07, 1.68), sillMat);
+      sill.position.set(-4.81, 1.18, wz);
+      grp.add(wFrame, wPane, mullionV, mullionH, sill);
     }
 
-    // 5. Mounted wooden reagent bottle shelf on left-back upper wall
+    // Cheerful window-sill potted plants on left windows
+    const potMat = new T.MeshStandardMaterial({ color: '#D97757', roughness: 0.65 });
+    const leafMat = new T.MeshStandardMaterial({ color: '#22C55E', roughness: 0.55 });
+    for (const pz of [-2.1, 1.9]) {
+      const pot = new T.Mesh(new T.CylinderGeometry(0.09, 0.07, 0.14, 12), potMat);
+      pot.position.set(-4.78, 1.28, pz);
+      const leaves = new T.Mesh(new T.DodecahedronGeometry(0.13, 0), leafMat);
+      leaves.position.set(-4.78, 1.42, pz);
+      grp.add(pot, leaves);
+    }
+
+    // Soft warm sunlight floor patches & gentle diagonal sunbeams
+    const sunPatchMat = new T.MeshBasicMaterial({
+      color: '#FEF3C7',
+      transparent: true,
+      opacity: 0.14,
+      depthWrite: false
+    });
+    for (const sz of [-2.1, -0.1, 1.9]) {
+      const patch = new T.Mesh(new T.PlaneGeometry(2.2, 1.25), sunPatchMat);
+      patch.rotation.x = -Math.PI / 2;
+      patch.position.set(-2.95, 0.012, sz);
+      grp.add(patch);
+    }
+
+    // 5. Mounted warm oak reagent bottle shelf on left-back upper wall
     const shelfPlank = new T.Mesh(new T.BoxGeometry(2.0, 0.07, 0.28), frameMat);
     shelfPlank.position.set(-3.35, 1.88, -4.74);
     grp.add(shelfPlank);
@@ -1826,7 +1893,7 @@ export class LabRoom {
       grp.add(bMesh, cap);
     });
 
-    // 6. Safety Shower / Eyewash Column & Fire Extinguisher Cabinet (front-right safety zone)
+    // 6. Safety Shower / Eyewash Column (back-right safety zone)
     const pipeMat = new T.MeshStandardMaterial({ color: '#16A34A', metalness: 0.35, roughness: 0.38 });
     const brassMat = new T.MeshStandardMaterial({ color: '#D97706', metalness: 0.78, roughness: 0.26 });
     const showerCol = new T.Mesh(new T.CylinderGeometry(0.04, 0.04, 2.55, 12), pipeMat);
@@ -1840,16 +1907,16 @@ export class LabRoom {
     eyewashBowl.position.set(4.55, 1.02, -4.45);
     grp.add(showerCol, showerArm, showerHead, eyewashBowl);
 
-    // Fire extinguisher box on left wall near fume hood
-    const feCabinet = new T.Mesh(new T.BoxGeometry(0.08, 0.72, 0.34), new T.MeshStandardMaterial({ color: '#DC2626', roughness: 0.38, metalness: 0.25 }));
-    feCabinet.position.set(-4.88, 1.35, -3.55);
-    const feGlass = new T.Mesh(new T.BoxGeometry(0.09, 0.46, 0.22), new T.MeshStandardMaterial({ color: '#FEF2F2', transparent: true, opacity: 0.55, roughness: 0.15 }));
-    feGlass.position.set(-4.87, 1.38, -3.55);
+    // Fire extinguisher box tucked cleanly on back-left wall
+    const feCabinet = new T.Mesh(new T.BoxGeometry(0.34, 0.72, 0.08), new T.MeshStandardMaterial({ color: '#DC2626', roughness: 0.38, metalness: 0.25 }));
+    feCabinet.position.set(-4.52, 1.35, -4.86);
+    const feGlass = new T.Mesh(new T.BoxGeometry(0.22, 0.46, 0.09), new T.MeshStandardMaterial({ color: '#FEF2F2', transparent: true, opacity: 0.55, roughness: 0.15 }));
+    feGlass.position.set(-4.52, 1.38, -4.85);
     grp.add(feCabinet, feGlass);
 
-    // Fume hood exhaust duct rising to ceiling
-    const duct = new T.Mesh(new T.CylinderGeometry(0.22, 0.22, 1.65, 16), housingMat);
-    duct.position.set(-4.35, 2.9, -0.5);
+    // Fume hood exhaust duct tucked cleanly flush against back-left corner
+    const duct = new T.Mesh(new T.CylinderGeometry(0.16, 0.16, 1.5, 14), ledHousingMat);
+    duct.position.set(-4.72, 2.85, -4.25);
     grp.add(duct);
 
     grp.visible = false;
@@ -2340,7 +2407,7 @@ export class LabRoom {
     }
     if (this.controls) {
       const spanScale = Math.max(this.gridW, this.gridD) / 10;
-      this.controls.maxDistance = Math.min(18.0, 14.5 * spanScale);
+      this.controls.maxDistance = Math.min(22.0, 18.5 * spanScale);
       if (sizeChanged) {
         const defaultPos = DEFAULT_CAM_POS.clone().multiply(new T.Vector3(this.gridW / 10, Math.max(1, spanScale * 0.96), this.gridD / 10));
         this.camera.position.copy(defaultPos);
@@ -2968,6 +3035,25 @@ export class LabRoom {
 
   update(dt) {
     this._updateCutawayWalls();
+    if (!this.isUserDragging && !this.editMode && !this.cinematic?.isActive && this.controls && this.actors?.[0]) {
+      const p = this.actors[0].group.position;
+      const maxX = Math.max(0.5, this.gridW / 2 - 1.2);
+      const maxZ = Math.max(0.5, this.gridD / 2 - 1.2);
+      const desiredX = Math.max(-maxX, Math.min(maxX, p.x * 0.65));
+      const desiredZ = Math.max(-maxZ, Math.min(maxZ, p.z * 0.65 - 0.35));
+      const lerpAmt = Math.min(1, dt * 3.8);
+      const nextTx = this.controls.target.x + (desiredX - this.controls.target.x) * lerpAmt;
+      const nextTz = this.controls.target.z + (desiredZ - this.controls.target.z) * lerpAmt;
+      const dx = nextTx - this.controls.target.x;
+      const dz = nextTz - this.controls.target.z;
+      if (Math.abs(dx) > 1e-4 || Math.abs(dz) > 1e-4) {
+        this.controls.target.x = nextTx;
+        this.controls.target.z = nextTz;
+        this.camera.position.x += dx;
+        this.camera.position.z += dz;
+        this.controls.update();
+      }
+    }
     if (this.lightTransition) {
       const tr = this.lightTransition;
       tr.elapsed += dt;

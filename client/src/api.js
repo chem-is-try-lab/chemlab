@@ -46,6 +46,7 @@ const ERROR_MESSAGES = {
   PASSWORD_TOO_SHORT: 'New password must be 6–12 characters',
   PASSWORD_TOO_LONG: 'New password must be at most 12 characters',
   TEACHER_LAB_LOCKED: 'Teacher lab structure is fixed — only colours and palettes can be changed',
+  STUDENT_FEMALE_ONLY: 'Student characters use female hairstyles and appearance styles',
   FINISH_NOT_UNLOCKED: 'Unlock this special finish in the Shop first',
   CHEER_DAILY_LIMIT: 'Daily cheer limit reached (5/5) — resets at 06:00 HKT',
   NOTE_COOLDOWN: 'Please wait 5 minutes before leaving another note here',

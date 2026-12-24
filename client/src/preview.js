@@ -194,7 +194,7 @@ export class ShopPreviewStage {
     applyAvatarAppearance(obj, avatarVariantMap);
 
     for (const [slot, variantId] of Object.entries(avatarVariantMap || {})) {
-      if (!variantId || ['gender', 'hairStyle', 'hairColor', 'coatStyle', 'coatColor', 'eyeStyle', 'browStyle', 'earStyle', 'mouthStyle', 'noseStyle'].includes(slot)) continue;
+      if (!variantId || ['gender', 'skinColor', 'hairStyle', 'hairColor', 'coatStyle', 'coatColor', 'eyeStyle', 'browStyle', 'earStyle', 'mouthStyle', 'noseStyle'].includes(slot)) continue;
       const itemId = String(variantId).split('_')[0];
       const item = catalogById?.get(itemId);
       if (!item) continue;
@@ -223,11 +223,13 @@ export class ShopPreviewStage {
     obj.position.set(-center.x, -box.min.y, -center.z);
     s.turntable.add(obj);
     s.currentModel = obj;
-    this.dragYaw = 0.25;
-    s.turntable.rotation.y = this.dragYaw;
+    if (!this.isDragging) {
+      this.dragYaw = 0.0;
+      s.turntable.rotation.y = 0.0;
+    }
 
     const dist = Math.max(2.15, size.y * 1.95);
-    s.camera.position.set(0.32, size.y * 0.62, dist);
+    s.camera.position.set(0.08, size.y * 0.62, dist);
     s.camera.lookAt(0, size.y * 0.50, 0);
   }
 

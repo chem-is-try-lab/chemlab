@@ -15,7 +15,7 @@ import {
   openVisitChallengeDrawer
 } from './study.js';
 import { ShopPreviewStage } from './preview.js';
-import { makeRoomFinishPreviewSvg, makeSurfaceSwatchSvg } from './finishPreview.js';
+import { makeFacialFeatureSvg, makeRoomFinishPreviewSvg, makeSurfaceSwatchSvg } from './finishPreview.js';
 import { sound } from './sound.js';
 import { getPlacementObb, obbBounds, obbIntersects, pointInsideObb } from './pathing.js';
 import { STARTER_LABS, STARTER_LABS_BY_ID } from '../../config/starterLabs.js';
@@ -57,6 +57,7 @@ import {
   SHOP_SPECIAL_FINISHES,
   SHOP_SPECIAL_FINISHES_BY_ID,
   SHOP_WALL_DESIGNS,
+  SKIN_COLOR_CHOICES,
   STYLE_PACKAGE_SWITCH_PRICE,
   TAP_WASH_SPECS,
   WALL_COLOR_CHOICES,
@@ -472,10 +473,15 @@ function buildPlacementCandidate(inv, item, x, z, rotation, draftPlacements) {
   };
 }
 
+const AVATAR_STRING_KEYS = new Set([
+  'gender', 'skinColor', 'hairStyle', 'hairColor', 'coatStyle', 'coatColor',
+  'eyeStyle', 'browStyle', 'earStyle', 'mouthStyle', 'noseStyle'
+]);
+
 function avatarIdsToVariantMap(avatarIdsObj) {
   const out = {};
   for (const [slot, val] of Object.entries(avatarIdsObj || {})) {
-    if (slot === 'hairStyle' || slot === 'hairColor' || slot === 'coatStyle' || slot === 'coatColor') {
+    if (AVATAR_STRING_KEYS.has(slot)) {
       if (typeof val === 'string' && val) out[slot] = val;
       continue;
     }
@@ -666,7 +672,7 @@ function updateHud() {
   const topStack = el('div', { class: 'hud-top-stack' });
   const topBar = el('div', { class: 'hud-top' }, [
     el('div', { class: 'hud-pill' }, [
-      el('strong', { text: dayText }),
+      el('strong', { class: 'mobile-hide', text: dayText }),
       el('div', { class: 'hud-stats' }, [
         el('span', { class: 'badge', title: `EXP ${me.exp}${nextLvMin > curLvMin ? ` / ${nextLvMin}` : ' (Max)'}` }, [
           `Lv.${me.level}/20`,
@@ -674,9 +680,9 @@ function updateHud() {
             el('span', { class: 'exp-mini-fill', style: `width:${expPct}%` })
           ])
         ]),
-        el('span', { class: 'badge amber chem-coin-inline', title: 'CHEM coins' }, [chemCoinIcon(16), `${me.tokens} CHEM coins`]),
+        el('span', { class: 'badge amber chem-coin-inline', title: 'CHEM coins' }, [chemCoinIcon(16), String(me.tokens)]),
         el('button', {
-          class: 'badge hud-pill-btn',
+          class: 'badge hud-pill-btn mobile-hide',
           title: 'View who visited your lab and assisted your setups',
           onClick: () => {
             sound.playClick();
@@ -709,7 +715,7 @@ function updateHud() {
               title: 'Open your Daily Check-In Gift Box!',
               onClick: () => {
                 sound.playClick();
-                openQuestsDrawer('quests');
+                openDailyGiftModal();
               }
             }, [svgIcon('gift', 13), ' Gift'])
           : null,
@@ -718,7 +724,7 @@ function updateHud() {
     ]),
     el('div', { class: 'hud-actions' }, [
       el('button', {
-        class: `icon-btn ${state.qualityMode === 'high' ? 'active' : ''}`,
+        class: `icon-btn mobile-hide ${state.qualityMode === 'high' ? 'active' : ''}`,
         title: `Graphics quality (${state.qualityPref} → ${state.qualityMode})`,
         onClick: () => {
           sound.playClick();
@@ -737,7 +743,7 @@ function updateHud() {
         state.qualityPref === 'auto' ? ' Auto' : state.qualityPref === 'high' ? ' High' : ' Eco'
       ]),
       el('button', {
-        class: 'icon-btn',
+        class: 'icon-btn mobile-hide',
         title: sound.isMuted() ? 'Unmute Sound Effects' : 'Mute Sound Effects',
         'aria-label': sound.isMuted() ? 'Unmute Sound Effects' : 'Mute Sound Effects',
         onClick: () => {
@@ -747,7 +753,7 @@ function updateHud() {
       }, [svgIcon(sound.isMuted() ? 'volume-off' : 'volume-on', 16)]),
       state.zoomed
         ? el('button', {
-            class: 'icon-btn',
+            class: 'icon-btn mobile-hide',
             text: '1×',
             title: 'Reset camera zoom',
             onClick: () => {
@@ -824,6 +830,7 @@ function updateHud() {
     hudRoot.appendChild(
       el('div', { class: 'visit-banner visit-hud-bar' }, [
         el('span', {
+          class: 'mobile-hide',
           style: 'font-weight:700;',
           text: `Visiting ${v.host.display_name}`
         }),
@@ -832,9 +839,9 @@ function updateHud() {
               class: 'btn primary',
               style: 'min-height:34px;padding:4px 12px',
               onClick: () => triggerVisitBenchAssist(assistExp)
-            }, [svgIcon('beaker', 15), assistExp.myAssistPhase === 'extension' ? ' Resume bonus MCQ' : ' Assist Experiment (HKDSE MCQ)'])
+            }, [svgIcon('beaker', 15), assistExp.myAssistPhase === 'extension' ? ' Bonus MCQ' : ' Assist'])
           : anyExp
-            ? el('span', { class: 'badge', text: 'Assisted Today' })
+            ? el('span', { class: 'badge', text: 'Assisted' })
             : null,
         el('button', {
           class: `btn ${v.greetedToday ? '' : 'primary'}`,
@@ -856,16 +863,16 @@ function updateHud() {
               showToast(err.message);
             }
           }
-        }, [svgIcon('wave', 15), v.greetedToday ? ' Cheered' : ` Cheer (+4 XP / +2)`]),
+        }, [svgIcon('wave', 15), v.greetedToday ? ' Cheered' : ' Cheer']),
         el('button', {
           class: 'btn',
           style: 'min-height:34px;padding:4px 10px',
           onClick: () => openLeaveNoteModal(v)
-        }, [svgIcon('edit', 15), ' Leave Note']),
+        }, [svgIcon('edit', 15), ' Note']),
         el('button', {
           class: 'btn amber',
           style: 'min-height:34px;padding:4px 10px',
-          text: 'Challenge Lab (+8)',
+          text: 'Challenge',
           onClick: () => {
             openVisitChallengeDrawer({
               drawer,
@@ -879,7 +886,7 @@ function updateHud() {
           }
         }),
         el('button', {
-          class: `btn ${v.challengedOwnerToday ? '' : ''}`,
+          class: 'btn mobile-hide',
           style: 'min-height:34px;padding:4px 10px',
           disabled: Boolean(v.challengedOwnerToday),
           text: v.challengedOwnerToday ? 'Challenge Sent' : `Send Challenge`,
@@ -897,7 +904,7 @@ function updateHud() {
           }
         }),
         el('button', {
-          class: `btn ${v.liked ? 'amber' : ''}`,
+          class: `btn mobile-hide ${v.liked ? 'amber' : ''}`,
           style: 'min-height:34px;padding:4px 10px',
           onClick: async () => {
             try {
@@ -1030,25 +1037,25 @@ function updateHud() {
           showToast,
           onCelebration: triggerCelebration
         })
-    }, [svgIcon('flask', 16), ` Practice (${basicDone}/1)`]),
+    }, [svgIcon('flask', 16), el('span', { text: 'Practice' })]),
     el('button', {
       class: `nav-btn ${drawer.currentName === 'shop' ? 'active' : ''}`,
       onClick: () => openShopDrawer('free')
-    }, [svgIcon('shop', 16), ' Shop']),
+    }, [svgIcon('shop', 16), el('span', { text: 'Shop' })]),
     el('button', {
       class: `nav-btn ${state.editMode ? 'active' : ''}`,
       onClick: enterEditMode
-    }, [svgIcon('decor', 16), ' Decor']),
+    }, [svgIcon('decor', 16), el('span', { text: 'Decor' })]),
     el('button', {
       class: `nav-btn ${drawer.currentName === 'question_history' ? 'active' : ''}`,
       onClick: () => openQuestionHistoryDrawer({ drawer, state, showToast })
-    }, [svgIcon('check', 16), ' History']),
+    }, [svgIcon('check', 16), el('span', { text: 'History' })]),
     el('button', {
       class: `nav-btn ${drawer.currentName === 'visits' ? 'active' : ''}`,
       onClick: () => openVisitsDrawer('peers')
     }, [
       svgIcon('users', 16),
-      ' Visit',
+      el('span', { text: 'Visit' }),
       (state.boot.me.unreadNotesCount || 0) > 0
         ? el('span', { class: 'unread-badge', text: String(state.boot.me.unreadNotesCount) })
         : null
@@ -1056,7 +1063,7 @@ function updateHud() {
     el('button', {
       class: `nav-btn ${drawer.currentName === 'quests' ? 'active' : ''}`,
       onClick: () => openQuestsDrawer('quests')
-    }, [svgIcon(state.boot.me.checkedInToday ? 'award' : 'gift', 16), state.boot.me.checkedInToday ? ' Quests' : ' Gift & Quests'])
+    }, [svgIcon(state.boot.me.checkedInToday ? 'award' : 'gift', 16), el('span', { text: 'Quests' })])
   ]);
   hudRoot.appendChild(nav);
 
@@ -1542,7 +1549,7 @@ function renderWardrobeEditor({ body, render, onStageReady }) {
   let stg = null;
 
   const trackedKeys = [
-    'gender', 'hairStyle', 'hairColor', 'coatStyle', 'coatColor',
+    'gender', 'skinColor', 'hairStyle', 'hairColor', 'coatStyle', 'coatColor',
     'eyeStyle', 'browStyle', 'earStyle', 'mouthStyle', 'noseStyle'
   ];
   const isDirty = () =>
@@ -1552,7 +1559,7 @@ function renderWardrobeEditor({ body, render, onStageReady }) {
   body.appendChild(
     el('div', { class: 'avatar-preview-box' }, [
       avCanvas,
-      el('span', { class: 'avatar-preview-caption', text: 'Preview only — tap Save Look to update your character · Drag to rotate' })
+      el('span', { class: 'avatar-preview-caption', text: 'Drag to rotate' })
     ])
   );
 
@@ -1561,7 +1568,9 @@ function renderWardrobeEditor({ body, render, onStageReady }) {
 
   const rerender = () => DrawerController.preserveScroll(body, () => {
     controlsWrap.innerHTML = '';
-    const curGender = draftAvatar.gender || (state.boot?.me?.role === 'teacher' ? 'male' : 'female');
+    const isTeacher = state.boot?.me?.role === 'teacher';
+    const curGender = isTeacher ? (draftAvatar.gender || 'male') : 'female';
+    const curSkin = draftAvatar.skinColor || 'peach';
     const curStyle = draftAvatar.hairStyle === 'spiky' ? 'ponytail' : (draftAvatar.hairStyle || (curGender === 'male' ? 'short_classic' : 'bob'));
     const curColor = draftAvatar.hairColor || 'chestnut';
     const curCoatStyle = draftAvatar.coatStyle || 'classic';
@@ -1626,23 +1635,42 @@ function renderWardrobeEditor({ body, render, onStageReady }) {
     };
 
     if (subTab === 'appearance') {
-      controlsWrap.appendChild(el('strong', { text: 'Character Style' }));
-      controlsWrap.appendChild(
-        el('div', { class: 'style-chip-grid' }, GENDER_CHOICES.map(([id, label]) =>
-          el('button', {
-            class: `style-chip ${curGender === id ? 'active' : ''}`,
-            text: label,
-            onClick: () => updateDraft({
-              gender: id,
-              hairStyle: id === 'male' ? 'short_classic' : 'bob'
+      if (isTeacher) {
+        controlsWrap.appendChild(el('strong', { text: 'Character Style' }));
+        controlsWrap.appendChild(
+          el('div', { class: 'style-chip-grid' }, GENDER_CHOICES.map(([id, label]) =>
+            el('button', {
+              class: `style-chip ${curGender === id ? 'active' : ''}`,
+              text: label,
+              onClick: () => updateDraft({
+                gender: id,
+                hairStyle: id === 'male' ? 'short_classic' : 'bob'
+              })
             })
+          ))
+        );
+      }
+
+      controlsWrap.appendChild(el('strong', { text: `Skin Tone (${SKIN_COLOR_CHOICES.length})` }));
+      controlsWrap.appendChild(
+        el('div', { class: 'color-dot-grid' }, SKIN_COLOR_CHOICES.map(([id, label, hex]) =>
+          el('button', {
+            class: `color-dot-btn ${curSkin === id ? 'active' : ''}`,
+            style: `background:${hex};`,
+            title: label,
+            'aria-label': label,
+            onClick: () => updateDraft({ skinColor: id })
           })
         ))
       );
 
-      controlsWrap.appendChild(el('strong', { text: `Hairstyles (${HAIR_STYLE_CHOICES.length})` }));
+      const allowedHairs = isTeacher
+        ? HAIR_STYLE_CHOICES
+        : HAIR_STYLE_CHOICES.filter(([id]) => !['short_classic', 'side_part', 'slick_back'].includes(id));
+
+      controlsWrap.appendChild(el('strong', { text: `Hairstyles (${allowedHairs.length})` }));
       controlsWrap.appendChild(
-        el('div', { class: 'style-chip-grid' }, HAIR_STYLE_CHOICES.map(([id, label]) =>
+        el('div', { class: 'style-chip-grid' }, allowedHairs.map(([id, label]) =>
           el('button', {
             class: `style-chip ${curStyle === id ? 'active' : ''}`,
             text: label,
@@ -1664,59 +1692,25 @@ function renderWardrobeEditor({ body, render, onStageReady }) {
         ))
       );
 
-      controlsWrap.appendChild(el('strong', { text: 'Eyes' }));
-      controlsWrap.appendChild(
-        el('div', { class: 'style-chip-grid' }, EYE_STYLE_CHOICES.map(([id, label, hex]) =>
-          el('button', {
-            class: `style-chip ${curEye === id ? 'active' : ''}`,
-            onClick: () => updateDraft({ eyeStyle: id })
-          }, [el('span', { class: 'color-dot-sm', style: `background:${hex};width:12px;height:12px;border-radius:999px;display:inline-block;` }), label])
-        ))
-      );
+      const renderFeatureIcons = (label, kind, choices, curVal, keyName) => {
+        controlsWrap.appendChild(el('strong', { text: label }));
+        controlsWrap.appendChild(
+          el('div', { class: 'appearance-icon-grid' }, choices.map(([id, title]) =>
+            el('button', {
+              class: `appearance-icon-btn ${curVal === id ? 'active' : ''}`,
+              title,
+              'aria-label': title,
+              onClick: () => updateDraft({ [keyName]: id })
+            }, [el('img', { src: makeFacialFeatureSvg(kind, id), alt: title })])
+          ))
+        );
+      };
 
-      controlsWrap.appendChild(el('strong', { text: 'Eyebrows' }));
-      controlsWrap.appendChild(
-        el('div', { class: 'style-chip-grid' }, BROW_STYLE_CHOICES.map(([id, label]) =>
-          el('button', {
-            class: `style-chip ${curBrow === id ? 'active' : ''}`,
-            text: label,
-            onClick: () => updateDraft({ browStyle: id })
-          })
-        ))
-      );
-
-      controlsWrap.appendChild(el('strong', { text: 'Ears' }));
-      controlsWrap.appendChild(
-        el('div', { class: 'style-chip-grid' }, EAR_STYLE_CHOICES.map(([id, label]) =>
-          el('button', {
-            class: `style-chip ${curEar === id ? 'active' : ''}`,
-            text: label,
-            onClick: () => updateDraft({ earStyle: id })
-          })
-        ))
-      );
-
-      controlsWrap.appendChild(el('strong', { text: 'Mouth' }));
-      controlsWrap.appendChild(
-        el('div', { class: 'style-chip-grid' }, MOUTH_STYLE_CHOICES.map(([id, label]) =>
-          el('button', {
-            class: `style-chip ${curMouth === id ? 'active' : ''}`,
-            text: label,
-            onClick: () => updateDraft({ mouthStyle: id })
-          })
-        ))
-      );
-
-      controlsWrap.appendChild(el('strong', { text: 'Nose' }));
-      controlsWrap.appendChild(
-        el('div', { class: 'style-chip-grid' }, NOSE_STYLE_CHOICES.map(([id, label]) =>
-          el('button', {
-            class: `style-chip ${curNose === id ? 'active' : ''}`,
-            text: label,
-            onClick: () => updateDraft({ noseStyle: id })
-          })
-        ))
-      );
+      renderFeatureIcons('Eyes', 'eye', EYE_STYLE_CHOICES, curEye, 'eyeStyle');
+      renderFeatureIcons('Eyebrows', 'brow', BROW_STYLE_CHOICES, curBrow, 'browStyle');
+      renderFeatureIcons('Ears', 'ear', EAR_STYLE_CHOICES, curEar, 'earStyle');
+      renderFeatureIcons('Mouth', 'mouth', MOUTH_STYLE_CHOICES, curMouth, 'mouthStyle');
+      renderFeatureIcons('Nose', 'nose', NOSE_STYLE_CHOICES, curNose, 'noseStyle');
       return;
     }
 
@@ -2902,6 +2896,7 @@ function openOnboardingWizard(startStep = 0) {
                 drawer.close();
                 updateHud();
                 showToast('Welcome to your School Chemistry Lab!');
+                maybeAutoPopDailyGift();
               }
             })
           ])
@@ -2997,6 +2992,7 @@ function openOnboardingWizard(startStep = 0) {
                   await refreshScene({ respawn: true });
                   updateHud();
                   showToast('Lab setup complete! Have fun!');
+                  maybeAutoPopDailyGift();
                 } catch (err) {
                   showToast(err.message);
                 }
@@ -4461,7 +4457,7 @@ async function openVisitsDrawer(initialTab = 'peers') {
     const pCount = state.labState?.pendingChallengesCount || chalPending.length;
     drawer.open('visits', 'Visits & Challenges', (body) => {
       body.appendChild(
-        el('div', { class: 'tabs' }, [
+        el('div', { class: 'visits-tabs-compact' }, [
           el('button', {
             class: `tab-btn ${activeTab === 'peers' ? 'active' : ''}`,
             text: 'Classmates',
@@ -4481,7 +4477,7 @@ async function openVisitsDrawer(initialTab = 'peers') {
           }),
           el('button', {
             class: `tab-btn ${activeTab === 'log' ? 'active' : ''}`,
-            text: 'Visitor Log',
+            text: 'Log',
             onClick: () => {
               activeTab = 'log';
               if (!logLoaded && !logLoading) {
@@ -4493,7 +4489,7 @@ async function openVisitsDrawer(initialTab = 'peers') {
           }),
           el('button', {
             class: `tab-btn ${activeTab === 'notes' ? 'active' : ''}`,
-            text: (state.boot.me.unreadNotesCount || 0) > 0 ? `Lab Notes (${state.boot.me.unreadNotesCount})` : 'Lab Notes',
+            text: (state.boot.me.unreadNotesCount || 0) > 0 ? `Notes (${state.boot.me.unreadNotesCount})` : 'Notes',
             onClick: () => {
               activeTab = 'notes';
               if (!notesLoaded && !notesLoading) loadNotes();
@@ -4602,14 +4598,15 @@ async function openVisitsDrawer(initialTab = 'peers') {
           teacherVisitedToday: Boolean(state.boot.me.teacherVisitedToday)
         };
         body.appendChild(
-          el('div', { class: 'row' }, [
-            el('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;' }, [
-              el('span', { class: 'badge', text: `Classmates Today: ${vq.classmateToday}/${vq.classmateCap}` }),
-              el('span', { class: 'badge amber', text: `Teacher Lab: ${vq.teacherVisitedToday ? 1 : 0}/1` })
+          el('div', { class: 'row', style: 'justify-content:space-between;align-items:center;gap:6px;flex-wrap:nowrap;' }, [
+            el('div', { style: 'display:flex;gap:5px;flex-wrap:wrap;' }, [
+              el('span', { class: 'badge', text: `Peers ${vq.classmateToday}/${vq.classmateCap}` }),
+              el('span', { class: 'badge amber', text: `Teacher ${vq.teacherVisitedToday ? 1 : 0}/1` })
             ]),
             el('button', {
               class: 'btn',
-              text: 'Refresh List',
+              style: 'min-height:32px;padding:4px 10px;font-size:12px;',
+              text: 'Refresh',
               onClick: async () => {
                 try {
                   const res = await api.refreshPeers();
@@ -4626,15 +4623,16 @@ async function openVisitsDrawer(initialTab = 'peers') {
         const teacher = byId.get(state.boot.teacherId);
         if (teacher && teacher.id !== state.boot.me.id) {
           body.appendChild(
-            el('div', { class: 'card', style: 'background:#fdecd8;' }, [
-              el('div', { class: 'row' }, [
-                el('div', {}, [
-                  el('strong', { class: 'icon-label' }, [svgIcon('grad', 16), ` ${teacher.display_name}`]),
-                  el('div', { class: 'muted', style: 'font-size:12px;', text: 'Separate daily visit · Greet (+15 EXP) · Harder challenge' })
+            el('div', { class: 'card', style: 'background:#fdecd8;padding:8px 12px;' }, [
+              el('div', { class: 'row', style: 'justify-content:space-between;align-items:center;gap:8px;' }, [
+                el('div', { style: 'min-width:0;' }, [
+                  el('strong', { class: 'icon-label', style: 'font-size:13.5px;' }, [svgIcon('grad', 15), ` ${teacher.display_name}`]),
+                  el('div', { class: 'muted', style: 'font-size:11.5px;', text: 'Cheer +4 XP / +2 · Harder Q' })
                 ]),
                 el('button', {
                   class: 'btn amber',
-                  text: vq.teacherVisitedToday ? 'Visit Again' : 'Visit Teacher',
+                  style: 'min-height:34px;padding:4px 12px;font-size:12.5px;flex-shrink:0;',
+                  text: vq.teacherVisitedToday ? 'Visit Again' : 'Visit',
                   onClick: () => enterVisit(teacher.id)
                 })
               ])
@@ -4793,6 +4791,152 @@ function openImageLightbox(url, caption = '') {
     ])
   ]);
   document.body.appendChild(overlay);
+}
+
+function makeDailyGiftBoxSvg() {
+  const wrap = document.createElement('span');
+  wrap.className = 'daily-gift-svg-wrap';
+  wrap.innerHTML = `<svg viewBox="0 0 120 120" width="108" height="108" aria-hidden="true">
+    <defs>
+      <linearGradient id="dgBox" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#2DD4BF"/>
+        <stop offset="100%" stop-color="#0D9488"/>
+      </linearGradient>
+      <linearGradient id="dgLid" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#34D399"/>
+        <stop offset="100%" stop-color="#0F766E"/>
+      </linearGradient>
+      <linearGradient id="dgRib" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#FDE047"/>
+        <stop offset="100%" stop-color="#F59E0B"/>
+      </linearGradient>
+    </defs>
+    <ellipse cx="60" cy="108" rx="38" ry="7" fill="rgba(15,23,42,0.14)"/>
+    <rect x="24" y="48" width="72" height="54" rx="10" fill="url(#dgBox)"/>
+    <rect x="53" y="48" width="14" height="54" fill="url(#dgRib)"/>
+    <rect x="18" y="34" width="84" height="20" rx="7" fill="url(#dgLid)"/>
+    <rect x="53" y="34" width="14" height="20" fill="url(#dgRib)"/>
+    <path d="M60 34 C48 16, 30 22, 40 34 Z" fill="#FBBF24" stroke="#D97706" stroke-width="2"/>
+    <path d="M60 34 C72 16, 90 22, 80 34 Z" fill="#FBBF24" stroke="#D97706" stroke-width="2"/>
+    <circle cx="60" cy="34" r="6" fill="#F59E0B"/>
+    <path d="M22 22 L25 14 L28 22 L36 25 L28 28 L25 36 L22 28 L14 25 Z" fill="#FBBF24"/>
+    <circle cx="96" cy="22" r="4.5" fill="#F59E0B"/>
+    <circle cx="102" cy="48" r="3" fill="#38BDF8"/>
+  </svg>`;
+  return wrap;
+}
+
+function getTodayHkKey() {
+  try {
+    return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Hong_Kong' });
+  } catch {
+    return new Date().toISOString().slice(0, 10);
+  }
+}
+
+function openDailyGiftModal() {
+  const me = state.boot?.me;
+  if (!me || me.checkedInToday) return;
+  if (document.querySelector('.daily-gift-overlay')) return;
+
+  const streak = Math.max(0, Number(me.streakCount || 0));
+  const todaySlot = (streak % 7) + 1;
+  const close = () => overlay.remove();
+  let claiming = false;
+
+  const handleClaim = async () => {
+    if (claiming) return;
+    claiming = true;
+    ctaBtn.disabled = true;
+    ctaBtn.textContent = 'Opening…';
+    try {
+      const res = await api.checkin();
+      sound.playLevelUp();
+      triggerCelebration(res.giftBox?.rarity === 'limited' ? '#FBBF24' : '#41EECE');
+      close();
+      await refreshUserData();
+      openGiftBoxRevealModal(res);
+    } catch (err) {
+      claiming = false;
+      ctaBtn.disabled = false;
+      ctaBtn.textContent = "Open Today's Gift";
+      showToast(err.message);
+    }
+  };
+
+  const heroBtn = el('button', {
+    class: 'daily-gift-hero-btn',
+    type: 'button',
+    title: "Tap to open today's gift",
+    onClick: handleClaim
+  }, [makeDailyGiftBoxSvg()]);
+
+  const streakStrip = el('div', { class: 'daily-gift-streak-row' }, Array.from({ length: 7 }, (_, i) => {
+    const dayNum = i + 1;
+    const isPast = dayNum < todaySlot;
+    const isToday = dayNum === todaySlot;
+    const isDay7 = dayNum === 7;
+    return el('div', {
+      class: `daily-gift-day ${isPast ? 'done' : ''} ${isToday ? 'today' : ''} ${isDay7 ? 'bonus' : ''}`
+    }, [
+      el('span', { class: 'daily-gift-day-num', text: `D${dayNum}` }),
+      isPast ? svgIcon('check', 14) : svgIcon(isDay7 ? 'sparkles' : 'gift', 14)
+    ]);
+  }));
+
+  const ctaBtn = el('button', {
+    class: 'btn primary daily-gift-cta',
+    type: 'button',
+    text: "Open Today's Gift",
+    onClick: handleClaim
+  });
+
+  const overlay = el('div', {
+    class: 'daily-gift-overlay',
+    onClick: close
+  }, [
+    el('div', {
+      class: 'daily-gift-card',
+      onClick: (e) => e.stopPropagation()
+    }, [
+      el('button', {
+        class: 'daily-gift-close',
+        type: 'button',
+        'aria-label': 'Close',
+        onClick: close
+      }, [svgIcon('x', 16)]),
+      el('div', { class: 'daily-gift-kicker' }, [
+        svgIcon('sparkles', 14),
+        el('span', { text: `Day ${todaySlot} · Daily Gift` })
+      ]),
+      heroBtn,
+      el('div', { class: 'daily-gift-chips' }, [
+        el('span', { class: 'badge' }, [chemCoinIcon(14), ' Coins']),
+        el('span', { class: 'badge amber' }, [svgIcon('zap', 13), ' +EXP']),
+        el('span', { class: 'badge' }, [svgIcon('sparkles', 13), ' 10% Rare'])
+      ]),
+      streakStrip,
+      ctaBtn
+    ])
+  ]);
+  document.body.appendChild(overlay);
+}
+
+function maybeAutoPopDailyGift() {
+  const me = state.boot?.me;
+  if (!me || me.must_change || me.checkedInToday) return;
+  if (me.onboarding_step !== undefined && me.onboarding_step < 3) return;
+  if (state.visiting || state.editMode || drawer.currentName) return;
+  const key = `chemlab_gift_prompted_${me.id}_${getTodayHkKey()}`;
+  try {
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, '1');
+  } catch {}
+  setTimeout(() => {
+    if (!state.boot?.me?.checkedInToday && !drawer.currentName && !state.visiting) {
+      openDailyGiftModal();
+    }
+  }, 450);
 }
 
 function openGiftBoxRevealModal(res) {
@@ -5979,6 +6123,8 @@ async function initSession() {
     openOnboardingWizard(state.boot.me.onboarding_step);
   } else if (!state.lab?.shell_style?.styleChosen && !state.visiting && !state.editMode && !drawer.currentName) {
     openStarterStyleModal({ firstTime: true });
+  } else {
+    maybeAutoPopDailyGift();
   }
 }
 

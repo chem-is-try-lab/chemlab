@@ -727,17 +727,20 @@ export async function openBenchAssistDrawer({
         resolved = true;
         resolve(val);
       };
+      const makeApparatusSvg = (kind) => {
+        let svg = '';
+        if (kind === 'beaker') {
+          svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><defs><linearGradient id="liqB" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#7DD3FC"/><stop offset="100%" stop-color="#0284C7"/></linearGradient></defs><path d="M18 16 L16 20 L20 20 L20 64 Q20 70 26 70 L54 70 Q60 70 60 64 L60 16 Z" fill="#F0F9FF" stroke="#334155" stroke-width="2.6" stroke-linejoin="round"/><path d="M21 40 L59 40 L59 64 Q59 68 54 68 L26 68 Q21 68 21 64 Z" fill="url(#liqB)" opacity="0.88"/><ellipse cx="40" cy="40" rx="19" ry="3" fill="#BAE6FD"/><line x1="25" y1="30" x2="32" y2="30" stroke="#475569" stroke-width="1.8"/><line x1="25" y1="42" x2="34" y2="42" stroke="#475569" stroke-width="1.8"/><line x1="25" y1="54" x2="32" y2="54" stroke="#475569" stroke-width="1.8"/><circle cx="34" cy="54" r="2.5" fill="#E0F2FE"/><circle cx="46" cy="48" r="3" fill="#E0F2FE"/></svg>`;
+        } else if (kind === 'conical_flask') {
+          svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><defs><linearGradient id="liqC" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6EE7B7"/><stop offset="100%" stop-color="#059669"/></linearGradient></defs><path d="M32 12 L48 12 L48 28 L64 62 Q66 68 59 68 L21 68 Q14 68 16 62 L32 28 Z" fill="#ECFDF5" stroke="#334155" stroke-width="2.6" stroke-linejoin="round"/><path d="M24 47 L56 47 L63 62 Q64 66 59 66 L21 66 Q16 66 17 62 Z" fill="url(#liqC)" opacity="0.9"/><ellipse cx="40" cy="47" rx="16" ry="2.6" fill="#A7F3D0"/><rect x="30" y="10" width="20" height="4" rx="2" fill="#94A3B8"/><circle cx="36" cy="57" r="2.4" fill="#D1FAE5"/><circle cx="45" cy="54" r="1.8" fill="#D1FAE5"/></svg>`;
+        } else {
+          svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><defs><linearGradient id="liqV" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#C4B5FD"/><stop offset="100%" stop-color="#7C3AED"/></linearGradient></defs><rect x="34" y="8" width="12" height="6" rx="2" fill="#F59E0B" stroke="#78350F" stroke-width="1.5"/><path d="M35 14 L45 14 L45 36 A18 18 0 1 1 35 36 Z" fill="#F5F3FF" stroke="#334155" stroke-width="2.6" stroke-linejoin="round"/><path d="M24 52 A16.5 16.5 0 1 0 56 52 Z" fill="url(#liqV)" opacity="0.9"/><line x1="33" y1="26" x2="47" y2="26" stroke="#DC2626" stroke-width="2"/><circle cx="34" cy="46" r="2.5" fill="#EDE9FE" opacity="0.8"/></svg>`;
+        }
+        return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+      };
+
       drawer.open('bench_assist_pick', title, (body) => {
-        const wrap = el('div', { class: 'study-fullscreen-wrap', style: 'gap:14px;' });
-        wrap.appendChild(
-          el('div', { class: 'card' }, [
-            el('strong', { text: 'Choose Apparatus to Set Question Difficulty' }),
-            el('p', {
-              class: 'muted',
-              text: 'Select which glassware you want to use for this Assist mission. Higher difficulty earns more XP and CHEM coins!'
-            })
-          ])
-        );
+        const wrap = el('div', { class: 'study-fullscreen-wrap', style: 'gap:10px;' });
         const mult = isTeacherHost ? 1.25 : 1.0;
         const tiers = [
           {
@@ -746,10 +749,7 @@ export async function openBenchAssistDrawer({
             diff: 'Basic',
             badgeCls: 'badge',
             xp: Math.round(20 * 1.0 * mult),
-            coins: Math.round(10 * 1.0 * mult),
-            extXp: Math.round(8 * 1.0 * mult),
-            extCoins: Math.round(4 * 1.0 * mult),
-            desc: 'Core HKDSE concepts & foundational questions.'
+            coins: Math.round(10 * 1.0 * mult)
           },
           {
             id: 'conical_flask',
@@ -757,10 +757,7 @@ export async function openBenchAssistDrawer({
             diff: 'Moderate',
             badgeCls: 'badge amber',
             xp: Math.round(20 * 1.5 * mult),
-            coins: Math.round(10 * 1.5 * mult),
-            extXp: Math.round(8 * 1.5 * mult),
-            extCoins: Math.round(4 * 1.5 * mult),
-            desc: 'Multi-step stoichiometry, calculations & mechanisms (1.5× reward).'
+            coins: Math.round(10 * 1.5 * mult)
           },
           {
             id: 'volumetric_flask',
@@ -768,10 +765,7 @@ export async function openBenchAssistDrawer({
             diff: 'Advanced',
             badgeCls: 'badge',
             xp: Math.round(20 * 2.0 * mult),
-            coins: Math.round(10 * 2.0 * mult),
-            extXp: Math.round(8 * 2.0 * mult),
-            extCoins: Math.round(4 * 2.0 * mult),
-            desc: 'Challenging synthesis, analysis & reasoning (2.0× reward).'
+            coins: Math.round(10 * 2.0 * mult)
           }
         ];
         const grid = el('div', { class: 'apparatus-picker-grid' });
@@ -784,16 +778,13 @@ export async function openBenchAssistDrawer({
                 done(t.id);
               }
             }, [
-              el('div', { class: 'row', style: 'width:100%;justify-content:space-between;' }, [
-                el('span', { class: 'icon-label' }, [svgIcon('flask', 18), el('strong', { text: t.name })]),
-                el('span', { class: t.badgeCls, text: t.diff })
-              ]),
-              el('p', { class: 'muted', style: 'font-size:12.5px;margin:0;', text: t.desc }),
-              el('div', { class: 'row', style: 'margin-top:4px;' }, [
+              el('span', { class: t.badgeCls, text: t.diff }),
+              el('img', { src: makeApparatusSvg(t.id), alt: t.name, style: 'width:72px;height:72px;object-fit:contain;align-self:center;' }),
+              el('strong', { text: t.name, style: 'font-size:13.5px;align-self:center;' }),
+              el('div', { class: 'row', style: 'gap:4px;justify-content:center;flex-wrap:wrap;' }, [
                 el('span', { class: 'badge', text: `+${t.xp} XP` }),
-                el('span', { class: 'badge amber', text: `+${t.coins} Coins` })
-              ]),
-              el('span', { class: 'muted', style: 'font-size:11.5px;', text: `1st-try follow-up: +${t.extXp} XP, +${t.extCoins} Coins` })
+                el('span', { class: 'badge amber', text: `+${t.coins}` })
+              ])
             ])
           );
         }
@@ -1070,6 +1061,7 @@ export async function openBenchAssistDrawer({
             )
           ]);
           shell.appendChild(hCard);
+          requestAnimationFrame(() => hCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
         }
       } else if (cur.phase === 'extension' && cur.extensionChoices) {
         shell.appendChild(el('div', { class: 'mcq-stem-card' }, [
@@ -1077,18 +1069,6 @@ export async function openBenchAssistDrawer({
           el('p', { class: 'muted', text: `Your main reward is secured. Solve this follow-up for bonus XP & CHEM coins (${cur.difficulty || 'Basic'}).` }),
           el('h3', { text: cur.stem })
         ]));
-        const original = el('details', { class: 'card' }, [
-          el('summary', { text: 'Review original question' }),
-          el('p', { text: cur.originalStem || '' })
-        ]);
-        for (const src of figures) original.appendChild(el('img', { src, alt: 'Original question', style: 'max-width:100%' }));
-        for (const [key, label] of Object.entries(cur.choices || {})) {
-          if (cur.choiceHeading?.url) original.appendChild(el('img', { src: cur.choiceHeading.url, alt: 'Column headings', style: 'max-width:100%' }));
-          original.appendChild(choiceFigures?.[key]
-            ? el('img', { src: choiceFigures[key], alt: key + '. ' + label, style: 'max-width:100%' })
-            : el('div', { text: key + '. ' + label }));
-        }
-        shell.appendChild(original);
         const choices = el('div', { class: 'mcq-choice-list' });
         shell.appendChild(choices);
         let locked = false;

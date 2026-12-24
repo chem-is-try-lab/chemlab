@@ -243,3 +243,43 @@ export function makeSurfaceSwatchSvg(kind, designId, hex) {
   </svg>`;
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
+
+export function makeFacialFeatureSvg(kind, id) {
+  let inner = '';
+  if (kind === 'eye') {
+    const col = id === 'calm' ? '#323B48' : id === 'curious' ? '#3B2B23' : id === 'scholar' ? '#283845' : id === 'cheerful' ? '#422E27' : '#2A2421';
+    if (id === 'cheerful') {
+      inner = `<path d="M10 26 Q24 14 38 26" fill="none" stroke="${col}" stroke-width="3.5" stroke-linecap="round"/><circle cx="38" cy="24" r="2.2" fill="#F472B6"/>`;
+    } else if (id === 'calm') {
+      inner = `<ellipse cx="24" cy="25" rx="11" ry="6.5" fill="${col}"/><path d="M11 22 Q24 17 37 22" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round"/><circle cx="27" cy="23" r="2" fill="#fff"/>`;
+    } else if (id === 'scholar') {
+      inner = `<ellipse cx="24" cy="25" rx="9.5" ry="9" fill="${col}"/><circle cx="27" cy="22" r="2.5" fill="#fff"/><rect x="10" y="14" width="28" height="20" rx="6" fill="none" stroke="#475569" stroke-width="2"/>`;
+    } else if (id === 'curious') {
+      inner = `<circle cx="24" cy="24" r="11.5" fill="${col}"/><circle cx="28" cy="20" r="3.5" fill="#fff"/><circle cx="20" cy="28" r="1.8" fill="#fff"/>`;
+    } else {
+      inner = `<ellipse cx="24" cy="24" rx="10" ry="10.5" fill="${col}"/><circle cx="27.5" cy="20" r="3.2" fill="#fff"/><circle cx="21" cy="27" r="1.5" fill="#fff"/>`;
+    }
+  } else if (kind === 'brow') {
+    if (id === 'classic') inner = `<path d="M9 26 L39 24" fill="none" stroke="#4A3528" stroke-width="3.6" stroke-linecap="round"/>`;
+    else if (id === 'bold') inner = `<path d="M9 26 Q24 21 39 24" fill="none" stroke="#2D1E16" stroke-width="5.5" stroke-linecap="round"/>`;
+    else if (id === 'gentle') inner = `<path d="M9 28 Q24 17 39 26" fill="none" stroke="#4A3528" stroke-width="3.2" stroke-linecap="round"/>`;
+    else inner = `<path d="M9 26 Q24 19 39 25" fill="none" stroke="#4A3528" stroke-width="3" stroke-linecap="round"/>`;
+  } else if (kind === 'ear') {
+    const stud = id === 'pearl_stud'
+      ? `<circle cx="24" cy="31" r="4" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>`
+      : id === 'gold_hoop'
+        ? `<circle cx="24" cy="32" r="4.5" fill="none" stroke="#F59E0B" stroke-width="2.4"/>`
+        : '';
+    inner = `<path d="M18 14 C14 14 13 24 16 32 C18 37 25 38 28 33 C31 27 30 14 23 14 Z" fill="#F6D2BE" stroke="#C0865E" stroke-width="1.8"/><path d="M21 19 C19 21 19 27 23 29" fill="none" stroke="#C0865E" stroke-width="1.6" stroke-linecap="round"/>${stud}`;
+  } else if (kind === 'mouth') {
+    if (id === 'grin') inner = `<path d="M10 21 Q24 35 38 21 Z" fill="#F43F5E" stroke="#9F1239" stroke-width="2" stroke-linejoin="round"/><path d="M14 22 L34 22" stroke="#fff" stroke-width="2.5"/>`;
+    else if (id === 'cat') inner = `<path d="M11 23 Q17.5 31 24 23 Q30.5 31 37 23" fill="none" stroke="#B4535A" stroke-width="3" stroke-linecap="round"/>`;
+    else if (id === 'serene') inner = `<path d="M14 25 L34 25" fill="none" stroke="#B4535A" stroke-width="3" stroke-linecap="round"/>`;
+    else inner = `<path d="M12 22 Q24 33 36 22" fill="none" stroke="#B4535A" stroke-width="3.2" stroke-linecap="round"/>`;
+  } else if (kind === 'nose') {
+    if (id === 'petite') inner = `<circle cx="24" cy="26" r="3.2" fill="#E5A98A" stroke="#C0865E" stroke-width="1.5"/>`;
+    else if (id === 'bridge') inner = `<path d="M24 13 L24 28 Q24 32 28 31" fill="none" stroke="#C0865E" stroke-width="2.4" stroke-linecap="round"/>`;
+    else inner = `<ellipse cx="24" cy="25" rx="5" ry="4" fill="#E5A98A" stroke="#C0865E" stroke-width="1.6"/>`;
+  }
+  return `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">${inner}</svg>`)}`;
+}

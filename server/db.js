@@ -29,7 +29,7 @@ export function openDatabase(dbPath) {
   if (!hasStudents) {
     db.exec(readFileSync(SCHEMA_PATH, 'utf8'));
     seed(db);
-    db.exec('PRAGMA user_version = 13;');
+    db.exec('PRAGMA user_version = 14;');
   } else {
     migrate(db);
   }
@@ -897,9 +897,9 @@ export function migrate(db) {
               starterStyle: 'school_lab',
               styleChosen: true,
               wallStyle: 'school_tile',
-              wallColor: 'sage',
-              floorStyle: 'epoxy_lab',
-              floorColor: 'slate',
+              wallColor: 'cream',
+              floorStyle: 'oak_plank',
+              floorColor: 'honey',
               wallArt: 'periodic_classic',
               rugStyle: 'none',
               roomSize: 'expanded',
@@ -907,7 +907,7 @@ export function migrate(db) {
               unlockedSizes: [...new Set(['standard', 'expanded', ...(prevShell.unlockedSizes || [])])],
               unlockedShapes: [...new Set(['square', ...(prevShell.unlockedShapes || [])])],
               unlockedWallDesigns: [...new Set(['school_tile', ...(prevShell.unlockedWallDesigns || [])])],
-              unlockedFloorDesigns: [...new Set(['epoxy_lab', ...(prevShell.unlockedFloorDesigns || [])])],
+              unlockedFloorDesigns: [...new Set(['oak_plank', 'epoxy_lab', ...(prevShell.unlockedFloorDesigns || [])])],
               unlockedColorPacks: [...new Set(prevShell.unlockedColorPacks || [])]
             };
             db.prepare('UPDATE lab_layouts SET revision = revision + 1, placements = ?, shell_style = ?, updated_at = ? WHERE student_id = ?')
@@ -981,5 +981,50 @@ export function migrate(db) {
       throw err;
     }
     version = 13;
+  }
+  if (version < 14) {
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const legacyTeacher = db.prepare("SELECT id FROM students WHERE username = 'teacher' AND role = 'teacher'").get();
+      const properTeacher = db.prepare("SELECT id FROM students WHERE username = 'Teacher'").get();
+      if (legacyTeacher && !properTeacher) {
+        db.prepare("UPDATE students SET username = 'Teacher' WHERE id = ?").run(legacyTeacher.id);
+      }
+      db.exec('PRAGMA user_version = 14;');
+      db.exec('COMMIT;');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
+    version = 14;
+  }
+  if (version < 15) {
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const teacher = db.prepare("SELECT id FROM students WHERE role = 'teacher'").get();
+      if (teacher) {
+        const layout = db.prepare('SELECT shell_style FROM lab_layouts WHERE student_id = ?').get(teacher.id);
+        if (layout) {
+          const shell = JSON.parse(layout.shell_style || '{}');
+          if (shell.starterStyle === 'school_lab' && shell.wallColor === 'sage' && shell.floorColor === 'slate') {
+            const brightShell = {
+              ...shell,
+              wallColor: 'cream',
+              floorStyle: 'oak_plank',
+              floorColor: 'honey',
+              unlockedFloorDesigns: [...new Set(['oak_plank', ...(shell.unlockedFloorDesigns || [])])]
+            };
+            db.prepare('UPDATE lab_layouts SET revision = revision + 1, shell_style = ?, updated_at = ? WHERE student_id = ?')
+              .run(JSON.stringify(brightShell), Math.floor(Date.now() / 1000), teacher.id);
+          }
+        }
+      }
+      db.exec('PRAGMA user_version = 15;');
+      db.exec('COMMIT;');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
+    version = 15;
   }
 }

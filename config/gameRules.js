@@ -149,11 +149,11 @@ export const GENDER_CHOICES=[
 ];
 
 export const EYE_STYLE_CHOICES=[
- ['bright','Bright Sparkle','#2A2421'],
- ['calm','Calm Almond','#323B48'],
- ['curious','Wide Curious','#3B2B23'],
- ['scholar','Scholarly','#283845'],
- ['cheerful','Cheerful Wink','#422E27']
+ ['bright','Bright Sparkle','#2A211C'],
+ ['calm','Calm Almond','#0F766E'],
+ ['curious','Wide Curious','#2563EB'],
+ ['scholar','Scholarly','#6D28D9'],
+ ['cheerful','Cheerful Wink','#92400E']
 ];
 
 export const BROW_STYLE_CHOICES=[
@@ -181,6 +181,16 @@ export const NOSE_STYLE_CHOICES=[
  ['petite','Petite'],
  ['bridge','Defined']
 ];
+
+export const SKIN_COLOR_CHOICES=[
+ ['porcelain','Porcelain','#FBE5D6'],
+ ['peach','Soft Peach','#F6D2BE'],
+ ['warm','Warm Ivory','#EFC2A4'],
+ ['honey','Honey','#DBA783'],
+ ['caramel','Caramel','#C0865E'],
+ ['chestnut','Deep Chestnut','#946243']
+];
+export const SKIN_COLOR_HEX=Object.fromEntries(SKIN_COLOR_CHOICES.map(([id,,hex])=>[id,hex]));
 
 export const HAIR_COLOR_CHOICES=[
  ['chestnut','Chestnut','#6E422C'],

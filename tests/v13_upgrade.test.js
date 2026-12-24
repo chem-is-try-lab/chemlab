@@ -111,10 +111,27 @@ test('v13 Comprehensive Upgrade: Auth, Onboarding, Teacher Lock, 8 Styles, Finis
     assert.equal(stepBack.statusCode, 200);
     assert.equal(stepBack.json().onboarding_step, 0);
 
-    // 4. Teacher male default + strict Teacher preset lock
+    // 4. Teacher male default + strict Teacher preset lock + Student female-only & skinColor
     const tBoot = (await app.inject({ method: 'GET', url: '/api/v1/bootstrap', headers: { cookie: teacher.cookie } })).json();
     assert.equal(tBoot.me.avatar.gender, 'male');
     assert.equal(tBoot.me.avatar.hairStyle, 'short_classic');
+
+    const stuMaleDeny = await app.inject({
+      method: 'PUT',
+      url: '/api/v1/me/avatar',
+      headers: s1.headers(),
+      payload: { avatar_rev: 0, avatar: { gender: 'male', hairStyle: 'short_classic' } }
+    });
+    assert.equal(stuMaleDeny.statusCode, 403);
+    assert.equal(stuMaleDeny.json().error.code, 'STUDENT_FEMALE_ONLY');
+
+    const stuSkinOk = await app.inject({
+      method: 'PUT',
+      url: '/api/v1/me/avatar',
+      headers: s1.headers(),
+      payload: { avatar_rev: 0, avatar: { gender: 'female', skinColor: 'caramel', hairStyle: 'bob', eyeStyle: 'bright' } }
+    });
+    assert.equal(stuSkinOk.statusCode, 200, stuSkinOk.body);
 
     const tLock = await app.inject({
       method: 'POST',
@@ -321,7 +338,7 @@ test('v13 Non-destructive Migration preserves existing accounts & data', () => {
     assert.equal(row.display_name, 'ExistingStu');
     assert.equal(row.tokens, 88);
     assert.equal(row.onboarding_step, 3);
-    assert.equal(migrated.prepare('PRAGMA user_version').get().user_version, 13);
+    assert.equal(migrated.prepare('PRAGMA user_version').get().user_version, 15);
   } finally {
     migrated.close();
     rmSync(dir, { recursive: true, force: true });
