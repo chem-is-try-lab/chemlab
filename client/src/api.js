@@ -43,7 +43,18 @@ const ERROR_MESSAGES = {
   INVALID_CREDENTIALS: 'Incorrect username or password',
   RATE_LIMITED: 'Too many attempts — please wait a moment and try again',
   MUST_CHANGE_PASSWORD: 'You must change your initial password before continuing',
-  PASSWORD_TOO_SHORT: 'New password must be at least 12 characters',
+  PASSWORD_TOO_SHORT: 'New password must be 6–12 characters',
+  PASSWORD_TOO_LONG: 'New password must be at most 12 characters',
+  TEACHER_LAB_LOCKED: 'Teacher lab structure is fixed — only colours and palettes can be changed',
+  FINISH_NOT_UNLOCKED: 'Unlock this special finish in the Shop first',
+  CHEER_DAILY_LIMIT: 'Daily cheer limit reached (5/5) — resets at 06:00 HKT',
+  NOTE_COOLDOWN: 'Please wait 5 minutes before leaving another note here',
+  NOTE_DAILY_LIMIT: 'Daily lab note limit reached (10/10)',
+  NOTE_FORBIDDEN_CONTENT: 'Please keep lab notes friendly and respectful',
+  INVALID_NOTE_LENGTH: 'Lab note must be 1–120 characters',
+  CLASS_MISMATCH: 'Notes can only be left within your own class',
+  DB_UNAVAILABLE: 'Database is busy — please retry in a moment',
+  ORIGIN_WAKING: 'ChemLab server is waking up — please wait a moment',
   PASSWORD_UNCHANGED: 'New password must differ from your current password',
   INVALID_OLD_PASSWORD: 'Current password is incorrect',
   INVALID_DISPLAY_NAME: 'Nickname must be 1–12 characters (letters, numbers, spaces, or _)',
@@ -165,6 +176,7 @@ export const api = {
   logout: () => request('DELETE', '/sessions/current'),
   bootstrap: () => request('GET', '/bootstrap'),
   updateNickname: (display_name) => request('PATCH', '/me', { display_name }),
+  updateProfile: (payload) => request('PATCH', '/me', payload),
   getClass: () => request('GET', '/class'),
   getCatalog: () => request('GET', '/catalog'),
   getInventory: () => request('GET', '/me/inventory'),
@@ -198,7 +210,26 @@ export const api = {
   claimQuest: (id) => request('POST', `/quests/${id}/claim`, {}, { idempotent: true }),
   createQuest: (q) => request('POST', '/teacher/quests', q, { idempotent: true }),
   getTeacherOverview: () => request('GET', '/teacher/overview'),
-  getTeacherQuestionBank: () => request('GET', '/teacher/question-bank'),
+  getTeacherQuestionBank: (params = null) => {
+    if (!params) return request('GET', '/teacher/question-bank');
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) {
+      if (v !== undefined && v !== null && v !== '') qs.set(k, String(v));
+    }
+    return request('GET', `/teacher/question-bank?${qs.toString()}`);
+  },
+  getQuestionHistory: (params = {}) => {
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) {
+      if (v !== undefined && v !== null && v !== '') qs.set(k, String(v));
+    }
+    const qStr = qs.toString();
+    return request('GET', `/me/question-history${qStr ? `?${qStr}` : ''}`);
+  },
+  leaveLabNote: (visitId, body) => request('POST', `/visits/${visitId}/note`, { body }, { idempotent: true }),
+  getMyNotes: () => request('GET', '/me/notes'),
+  markNotesRead: () => request('POST', '/me/notes/read', {}),
+  deleteLabNote: (noteId) => request('DELETE', `/me/notes/${noteId}`),
   getLabState: () => request('GET', '/me/lab-state'),
   startExperiment: (benchInvId, expId) => request('POST', '/experiments/start', { benchInvId, expId }, { idempotent: true }),
   collectExperiment: (expId) => request('POST', `/experiments/${expId}/collect`, {}, { idempotent: true }),
@@ -206,7 +237,8 @@ export const api = {
   buyMaterial: (materialId, qty = 1) => request('POST', '/materials/buy', { materialId, qty }, { idempotent: true }),
   startBasicPractice: () => request('POST', '/practice/basic', {}, { idempotent: true }),
   answerBasicPractice: (id, choice) => request('POST', `/practice/basic/${id}/answer`, { choice }, { idempotent: true }),
-  startBenchAssist: (visitId, benchExpId) => request('POST', `/visits/${visitId}/assist`, { benchExpId }, { idempotent: true }),
+  startBenchAssist: (visitId, benchExpId, apparatus = 'beaker') =>
+    request('POST', `/visits/${visitId}/assist`, { benchExpId, apparatus }, { idempotent: true }),
   answerBenchAssist: (visitId, assistId, rev, choice) => request('POST', `/visits/${visitId}/assist/${assistId}/answer`, { rev, choice }, { idempotent: true }),
   submitBenchAssistExtension: (visitId, assistId, rev, text) => request('POST', `/visits/${visitId}/assist/${assistId}/extension`, { rev, text }, { idempotent: true }),
   devFastForward: () => request('POST', '/dev/fast-forward', {})

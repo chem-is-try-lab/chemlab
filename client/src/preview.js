@@ -194,7 +194,7 @@ export class ShopPreviewStage {
     applyAvatarAppearance(obj, avatarVariantMap);
 
     for (const [slot, variantId] of Object.entries(avatarVariantMap || {})) {
-      if (!variantId || slot === 'hairStyle' || slot === 'hairColor' || slot === 'coatStyle' || slot === 'coatColor') continue;
+      if (!variantId || ['gender', 'hairStyle', 'hairColor', 'coatStyle', 'coatColor', 'eyeStyle', 'browStyle', 'earStyle', 'mouthStyle', 'noseStyle'].includes(slot)) continue;
       const itemId = String(variantId).split('_')[0];
       const item = catalogById?.get(itemId);
       if (!item) continue;

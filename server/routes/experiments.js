@@ -4,6 +4,13 @@ import { gradeExtension } from '../services/grading.js';
 import { MCQ_PREFIX } from '../services/mcqBank.js';
 import { ApiError, creditStudent, runIdempotentTx } from '../services/transactions.js';
 import {
+  apparatusToDifficulty,
+  computeAssistReward,
+  computeExtensionReward,
+  computeSelfPracticeReward,
+  normalizeApparatus
+} from '../services/rewards.js';
+import {
   ASSIST_RULES,
   BASIC_PRACTICE_RULES,
   EXPERIMENTS_BY_ID,
@@ -14,12 +21,17 @@ import {
   isWashableApparatus
 } from '../../config/gameConfig.js';
 
+function publicExtension(resolved) {
+  const { stem, choices } = resolved.extension;
+  return resolved.isMcq ? { stem, extensionChoices: choices } : { stem };
+}
+
 function resolveAssistQuestion(db, mcqBank, assistRow) {
   if (!assistRow) return null;
   if (typeof assistRow.qid === 'string' && assistRow.qid.startsWith(MCQ_PREFIX)) {
     const rec = mcqBank?.getById(assistRow.qid);
     if (!rec) return null;
-    return { isMcq: true, rec, answer: rec.answer, hints: rec.hints, sourceLabel: rec.sourceLabel, extension: null };
+    return { isMcq: true, rec, answer: rec.answer, hints: rec.hints, sourceLabel: rec.sourceLabel, extension: rec.extension };
   }
   const row = db
     .prepare('SELECT payload FROM questions_sample WHERE qid = ? AND version = ?')
@@ -665,14 +677,19 @@ export default async function experimentRoutes(fastify) {
         }
 
         const today = hkDay(now);
-        const expGain = BASIC_PRACTICE_RULES.expByTrial(nextTrials);
+        const { exp: expGain, tokens: tokenGain } = computeSelfPracticeReward(nextTrials);
         db.prepare('UPDATE basic_practice_runs SET trials = ?, solved = 1, exp_awarded = ?, solved_at = ? WHERE id = ?')
           .run(nextTrials, expGain, now, runId);
         db.prepare('INSERT OR IGNORE INTO daily_logs(student_id, day) VALUES(?, ?)').run(auth.user.id, today);
         db.prepare('UPDATE daily_logs SET basic_count = basic_count + 1 WHERE student_id = ? AND day = ?')
           .run(auth.user.id, today);
 
-        const balance = creditStudent(db, auth.user.id, `basic:${runId}`, 0, expGain, now);
+        db.prepare(
+          `INSERT INTO answered_questions(student_id, qid, source_kind, topic, difficulty, apparatus, trials, first_try, xp_awarded, tokens_awarded, answered_at)
+           VALUES(?, ?, 'self_practice', ?, 'Basic', 'beaker', ?, ?, ?, ?, ?)`
+        ).run(auth.user.id, run.qid, q.unit || 'Basic Concepts', nextTrials, nextTrials === 1 ? 1 : 0, expGain, tokenGain, now);
+
+        const balance = creditStudent(db, auth.user.id, `basic:${runId}`, tokenGain, expGain, now);
         const daily = db.prepare('SELECT basic_count FROM daily_logs WHERE student_id = ? AND day = ?').get(auth.user.id, today);
 
         return {
@@ -681,6 +698,9 @@ export default async function experimentRoutes(fastify) {
             correct: true,
             trials: nextTrials,
             exp: expGain,
+            mol: tokenGain,
+            token: tokenGain,
+            explanation: q.concept?.explanation || q.extension?.reference || q.hint || '',
             countToday: daily.basic_count,
             dailyCap: BASIC_PRACTICE_RULES.dailyCap,
             balance
@@ -697,9 +717,11 @@ export default async function experimentRoutes(fastify) {
     const auth = authenticate(fastify.db, req);
     const visitId = Number(req.params.visitId);
     if (!Number.isInteger(visitId) || visitId < 1) throw new ApiError(400, 'INVALID_VISIT_ID');
-    assertAllowedFields(req.body, ['benchExpId']);
+    assertAllowedFields(req.body, ['benchExpId', 'apparatus']);
     const { benchExpId } = req.body;
     if (!Number.isInteger(benchExpId) || benchExpId < 1) throw new ApiError(400, 'INVALID_EXPERIMENT_ID');
+    const chosenApparatus = normalizeApparatus(req.body.apparatus);
+    const chosenDifficulty = apparatusToDifficulty(chosenApparatus);
 
     const key = req.headers['idempotency-key'];
     const now = fastify.now();
@@ -747,6 +769,8 @@ export default async function experimentRoutes(fastify) {
                     phase: 'main',
                     trials: 0,
                     isTeacherHost,
+                    apparatus: existing.apparatus || chosenApparatus,
+                    difficulty: existing.difficulty || chosenDifficulty,
                     ...fastify.mcqBank.toClientPayload(rec)
                   }
                 };
@@ -762,8 +786,13 @@ export default async function experimentRoutes(fastify) {
                 rev: existing.rev,
                 phase: 'extension',
                 isTeacherHost,
-                unit: resolved.q.unit,
-                stem: resolved.extension.stem
+                apparatus: existing.apparatus || chosenApparatus,
+                difficulty: existing.difficulty || chosenDifficulty,
+                ...(resolved.isMcq ? fastify.mcqBank.toClientPayload(resolved.rec) : { unit: resolved.q.unit }),
+                ...publicExtension(resolved),
+                originalStem: resolved.rec?.stem,
+                lastMol: existing.visitor_mol,
+                lastExp: existing.visitor_exp
               }
             };
           }
@@ -776,6 +805,8 @@ export default async function experimentRoutes(fastify) {
                 phase: 'main',
                 trials: existing.trials,
                 isTeacherHost,
+                apparatus: existing.apparatus || chosenApparatus,
+                difficulty: existing.difficulty || chosenDifficulty,
                 ...fastify.mcqBank.toClientPayload(resolved.rec)
               }
             };
@@ -848,14 +879,14 @@ export default async function experimentRoutes(fastify) {
             .prepare("SELECT qid FROM experiment_assists WHERE visitor_id = ? AND qid LIKE 'mcq:%'")
             .all(auth.user.id);
           const excludeIds = new Set(seenRows.map((r) => r.qid));
-          const rec = fastify.mcqBank.pickForAssist({ isTeacherHost, excludeIds });
+          const rec = fastify.mcqBank.pickForAssist({ isTeacherHost, difficulty: chosenDifficulty, excludeIds });
           if (rec) {
             const ins = db
               .prepare(
-                `INSERT INTO experiment_assists(bench_exp_id, host_id, visitor_id, visit_id, qid, version, is_teacher_host, phase, trials, rev, started_at)
-                 VALUES(?, ?, ?, ?, ?, 1, ?, 'main', 0, 0, ?)`
+                `INSERT INTO experiment_assists(bench_exp_id, host_id, visitor_id, visit_id, qid, version, is_teacher_host, difficulty, apparatus, phase, trials, rev, started_at)
+                 VALUES(?, ?, ?, ?, ?, 1, ?, ?, ?, 'main', 0, 0, ?)`
               )
-              .run(benchExpId, visit.host_id, auth.user.id, visitId, rec.qid, isTeacherHost ? 1 : 0, now);
+              .run(benchExpId, visit.host_id, auth.user.id, visitId, rec.qid, isTeacherHost ? 1 : 0, chosenDifficulty, chosenApparatus, now);
 
             return {
               status: 201,
@@ -865,6 +896,8 @@ export default async function experimentRoutes(fastify) {
                 phase: 'main',
                 trials: 0,
                 isTeacherHost,
+                apparatus: chosenApparatus,
+                difficulty: chosenDifficulty,
                 ...fastify.mcqBank.toClientPayload(rec)
               }
             };
@@ -958,10 +991,17 @@ export default async function experimentRoutes(fastify) {
         if (choice !== resolved.answer) {
           db.prepare('UPDATE experiment_assists SET trials = ?, rev = ? WHERE id = ?').run(nextTrials, nextRev, assistId);
           const allHints = resolved.hints.length > 0
-            ? resolved.hints
-            : ['Think about the reaction principle and try a second time!'];
-          const hintIdx = Math.min(nextTrials, allHints.length) - 1;
-          const currentHint = allHints[hintIdx];
+            ? resolved.hints.slice(0, 2)
+            : [
+                'Think about the fundamental chemistry principle involved here.',
+                'Eliminate choices that contradict conservation or state symbols and try again.'
+              ];
+          if (allHints.length === 1) {
+            allHints.push('Re-check the key conditions, units, and stoichiometry in the question stem.');
+          }
+          const revealCount = Math.min(nextTrials, allHints.length);
+          const revealed = allHints.slice(0, revealCount);
+          const currentHint = revealed[revealed.length - 1];
           return {
             status: 200,
             body: {
@@ -970,15 +1010,21 @@ export default async function experimentRoutes(fastify) {
               rev: nextRev,
               trials: nextTrials,
               hint: currentHint,
-              hints: [currentHint],
-              hintNumber: hintIdx + 1,
+              hints: revealed,
+              hintNumber: revealCount,
               totalHints: allHints.length
             }
           };
         }
 
         const isTeacher = assist.is_teacher_host === 1;
-        const [molGain, expGain] = ASSIST_RULES.visitorReward(nextTrials, isTeacher);
+        const diff = assist.difficulty || resolved.rec?.difficulty || 'Basic';
+        const appUsed = assist.apparatus || 'beaker';
+        const { exp: expGain, tokens: molGain } = computeAssistReward({
+          difficulty: diff,
+          trial: nextTrials,
+          isTeacherHost: isTeacher
+        });
         const today = hkDay(now);
         db.prepare('INSERT OR IGNORE INTO daily_logs(student_id, day) VALUES(?, ?)').run(auth.user.id, today);
 
@@ -1000,6 +1046,12 @@ export default async function experimentRoutes(fastify) {
         db.prepare('UPDATE bench_experiments SET assist_count = assist_count + 1 WHERE id = ?').run(assist.bench_exp_id);
         db.prepare('UPDATE visit_logs SET challenge_done = 1 WHERE id = ?').run(visitId);
 
+        const qTopic = resolved.rec?.topic || resolved.q?.unit || 'General';
+        db.prepare(
+          `INSERT INTO answered_questions(student_id, qid, source_kind, topic, difficulty, apparatus, trials, first_try, xp_awarded, tokens_awarded, answered_at)
+           VALUES(?, ?, 'assist', ?, ?, ?, ?, ?, ?, ?, ?)`
+        ).run(auth.user.id, assist.qid, qTopic, diff, appUsed, nextTrials, nextTrials === 1 ? 1 : 0, expGain, molGain, now);
+
         const hasExtension = nextTrials === 1 && Boolean(resolved.extension);
         const nextPhase = hasExtension ? 'extension' : 'done';
         db.prepare(
@@ -1015,9 +1067,11 @@ export default async function experimentRoutes(fastify) {
             trials: nextTrials,
             mol: molGain,
             exp: expGain,
+            difficulty: diff,
+            apparatus: appUsed,
             sourceLabel: resolved.sourceLabel || null,
             balance,
-            ...(hasExtension ? { stem: resolved.extension.stem } : {})
+            ...(hasExtension ? publicExtension(resolved) : { explanation: resolved.extension?.reference })
           }
         };
       }
@@ -1048,10 +1102,7 @@ export default async function experimentRoutes(fastify) {
 
         const assist = db
           .prepare(
-            `SELECT ea.*, q.payload
-             FROM experiment_assists ea
-             JOIN questions_sample q ON q.qid = ea.qid AND q.version = ea.version
-             WHERE ea.id = ? AND ea.visitor_id = ? AND ea.host_id = ?`
+            'SELECT * FROM experiment_assists WHERE id = ? AND visitor_id = ? AND host_id = ?'
           )
           .get(assistId, auth.user.id, visit.host_id);
         if (!assist) throw new ApiError(404, 'ASSIST_NOT_FOUND');
@@ -1061,17 +1112,37 @@ export default async function experimentRoutes(fastify) {
         if (assist.rev !== rev) throw new ApiError(409, 'STALE_REV', { rev: assist.rev, phase: assist.phase });
         if (assist.phase !== 'extension') throw new ApiError(422, 'INVALID_STAGE');
 
-        const q = JSON.parse(assist.payload);
-        const graded = gradeExtension(text, q.extension.points);
+        const resolved = resolveAssistQuestion(db, fastify.mcqBank, assist);
+        if (!resolved?.extension) throw new ApiError(404, 'QUESTION_NOT_FOUND');
+        const ext = resolved.extension;
+        if (resolved.isMcq && !Object.hasOwn(ext.choices, text)) throw new ApiError(422, 'INVALID_CHOICE');
+        const correct = text === ext.answer;
+        const graded = resolved.isMcq
+          ? { hits: Number(correct), total: 1, percent: correct ? 100 : 0 }
+          : gradeExtension(text, ext.points);
         const isTeacher = assist.is_teacher_host === 1;
-        const extMol = ASSIST_RULES.extensionBonus(isTeacher, graded.hits, graded.total);
+        const diff = assist.difficulty || resolved.rec?.difficulty || 'Basic';
+        const { exp: extExp, tokens: extMol } = computeExtensionReward({
+          difficulty: diff,
+          isTeacherHost: isTeacher,
+          hits: graded.hits,
+          total: graded.total
+        });
 
         db.prepare("UPDATE experiment_assists SET phase = 'done', rev = ?, ext_mol = ? WHERE id = ?")
           .run(rev + 1, extMol, assistId);
 
+        if (extMol > 0 || extExp > 0) {
+          db.prepare(
+            `UPDATE answered_questions
+             SET ext_correct = ?, xp_awarded = xp_awarded + ?, tokens_awarded = tokens_awarded + ?
+             WHERE id = (SELECT id FROM answered_questions WHERE student_id = ? AND qid = ? ORDER BY id DESC LIMIT 1)`
+          ).run(correct ? 1 : 0, extExp, extMol, auth.user.id, assist.qid);
+        }
+
         let balance;
-        if (extMol > 0) {
-          balance = creditStudent(db, auth.user.id, `assist_ext:${assistId}`, extMol, 0, now);
+        if (extMol > 0 || extExp > 0) {
+          balance = creditStudent(db, auth.user.id, `assist_ext:${assistId}`, extMol, extExp, now);
         }
 
         return {
@@ -1080,7 +1151,9 @@ export default async function experimentRoutes(fastify) {
             phase: 'done',
             percent: graded.percent,
             mol: extMol,
-            reference: q.extension.reference,
+            exp: extExp,
+            reference: ext.reference,
+            ...(resolved.isMcq ? { correct, answer: ext.answer } : {}),
             points: graded.points,
             ...(balance ? { balance } : {})
           }
@@ -1089,6 +1162,105 @@ export default async function experimentRoutes(fastify) {
     );
 
     return reply.code(outcome.status).send(outcome.body);
+  });
+
+  // -------- Personal Answered Question History & Worked Solutions --------
+  fastify.get('/me/question-history', async (req) => {
+    const auth = authenticate(fastify.db, req);
+    const topic = typeof req.query?.topic === 'string' && req.query.topic ? req.query.topic : 'all';
+    const difficulty = typeof req.query?.difficulty === 'string' && req.query.difficulty ? req.query.difficulty : 'all';
+    const page = Math.max(1, Number(req.query?.page) || 1);
+    const pageSize = Math.max(1, Math.min(50, Number(req.query?.pageSize) || 20));
+
+    const topicRows = fastify.db
+      .prepare('SELECT topic, COUNT(*) AS count FROM answered_questions WHERE student_id = ? GROUP BY topic ORDER BY topic ASC')
+      .all(auth.user.id);
+
+    const where = ['student_id = ?'];
+    const params = [auth.user.id];
+    if (topic !== 'all') {
+      where.push('topic = ?');
+      params.push(topic);
+    }
+    if (difficulty !== 'all') {
+      where.push('difficulty = ?');
+      params.push(difficulty);
+    }
+    const whereSql = where.join(' AND ');
+    const total = fastify.db.prepare(`SELECT COUNT(*) AS n FROM answered_questions WHERE ${whereSql}`).get(...params).n;
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const safePage = Math.min(page, totalPages);
+    const offset = (safePage - 1) * pageSize;
+
+    const rows = fastify.db
+      .prepare(
+        `SELECT * FROM answered_questions
+         WHERE ${whereSql}
+         ORDER BY answered_at DESC, id DESC
+         LIMIT ? OFFSET ?`
+      )
+      .all(...params, pageSize, offset);
+
+    const sampleStmt = fastify.db.prepare('SELECT payload, unit FROM questions_sample WHERE qid = ? ORDER BY version DESC LIMIT 1');
+    const items = rows.map((r) => {
+      let detail = null;
+      if (r.qid.startsWith(MCQ_PREFIX)) {
+        const rec = fastify.mcqBank?.getAnyById ? fastify.mcqBank.getAnyById(r.qid) : fastify.mcqBank?.getById(r.qid);
+        if (rec) {
+          detail = {
+            sourceLabel: rec.sourceLabel,
+            stem: rec.stem,
+            choices: rec.choices,
+            answer: rec.answer,
+            hints: rec.hints,
+            figures: rec.figureUrls,
+            choiceImages: rec.choiceImages,
+            extension: rec.extension || null,
+            solution: rec.extension?.reference || 'Review the key chemical principle and balanced equations above.'
+          };
+        }
+      } else {
+        const sRow = sampleStmt.get(r.qid);
+        if (sRow) {
+          const p = JSON.parse(sRow.payload || '{}');
+          detail = {
+            sourceLabel: p.source || r.source_kind,
+            stem: p.stem || '',
+            choices: p.choices || {},
+            answer: p.answer || '',
+            hints: p.hint ? [p.hint] : [],
+            figures: [],
+            choiceImages: null,
+            extension: p.extension || null,
+            solution: p.concept?.explanation || p.extension?.reference || p.hint || ''
+          };
+        }
+      }
+      return {
+        id: r.id,
+        qid: r.qid,
+        source_kind: r.source_kind,
+        topic: r.topic,
+        difficulty: r.difficulty,
+        apparatus: r.apparatus,
+        trials: r.trials,
+        first_try: r.first_try === 1,
+        ext_correct: r.ext_correct === null ? null : r.ext_correct === 1,
+        xp_awarded: r.xp_awarded,
+        tokens_awarded: r.tokens_awarded,
+        answered_at: r.answered_at,
+        detail
+      };
+    });
+
+    return {
+      total,
+      page: safePage,
+      pageSize,
+      totalPages,
+      topics: topicRows,
+      items
+    };
   });
 
   // -------- Optional Local Dev Fast-Forward (disabled unless DEMO_FAST_FORWARD=1) --------

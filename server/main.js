@@ -7,9 +7,10 @@ import { timingSafeEqual } from 'node:crypto';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { examDate as DEFAULT_EXAM_DATE, QUESTION_DB_PATH as DEFAULT_QUESTION_PATH } from '../config/gameConfig.js';
-import { openDatabase } from './db.js';
+import { openDatabase, openDatabaseWithRetry } from './db.js';
 import { assertProductionPaths, importQuestionsFromFile } from './services/import.js';
 import { loadMcqBank } from './services/mcqBank.js';
+import { createGithubBackupManager } from './services/githubBackup.js';
 import { ApiError } from './services/transactions.js';
 import authRoutes from './routes/auth.js';
 import classroomRoutes from './routes/classroom.js';
@@ -40,7 +41,7 @@ export async function buildApp(opts = {}) {
     questionDbPath = questionDbPath || DEFAULT_QUESTION_PATH;
   }
 
-  const db = opts.db ?? openDatabase(dbPath);
+  const db = opts.db ?? await openDatabaseWithRetry(dbPath);
   if (questionDbPath && !opts.skipQuestionImport) {
     importQuestionsFromFile(db, questionDbPath);
   }
@@ -115,9 +116,16 @@ export async function buildApp(opts = {}) {
     if (err.statusCode === 429) {
       return reply.code(429).send({ error: { code: 'RATE_LIMITED', retryAfter: 60 } });
     }
+    const errMsg = String(err?.message || '');
+    if (errMsg.includes('database is locked') || err?.code === 'SQLITE_BUSY' || err?.code === 'SQLITE_CANTOPEN') {
+      return reply.code(503).send({ error: { code: 'DB_UNAVAILABLE', retryAfter: 3 } });
+    }
     console.error('Unhandled server error:', err.message);
     return reply.code(500).send({ error: { code: 'INTERNAL_ERROR' } });
   });
+
+  // Lightweight DB-free health endpoint for Render keep-alive & Cloudflare Cron pings
+  fastify.get('/api/health', async () => ({ ok: true, service: 'chemlab', ts: Date.now() }));
 
   await fastify.register(
     async (api) => {
@@ -205,4 +213,45 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const app = await buildApp();
   await app.listen({ host, port });
   console.log(`ChemLab server listening on http://${host}:${port} (ASTRA 6.3 HKDSE MCQ bank: ${app.mcqBank?.size ?? 0} playable / ${app.mcqBank?.totalSize ?? 0} total)`);
+
+  const ghRepo = process.env.GITHUB_BACKUP_REPO || '';
+  const ghToken = process.env.GITHUB_BACKUP_TOKEN || '';
+  const ghSecret = process.env.BACKUP_ENCRYPTION_KEY || process.env.EDGE_GATE_SECRET || '';
+  let backupMgr = null;
+
+  if (ghRepo.trim() && ghToken.trim() && ghSecret.trim()) {
+    backupMgr = createGithubBackupManager({
+      db: app.db,
+      repo: ghRepo.trim(),
+      token: ghToken.trim(),
+      secret: ghSecret.trim(),
+      intervalMs: 180_000
+    });
+    backupMgr.start();
+    console.log(`[ChemLab CloudBackup] 3-minute encrypted sync enabled -> ${ghRepo.trim()}`);
+  }
+
+  let shuttingDown = false;
+  const gracefulShutdown = async (signal) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log(`[ChemLab] Received ${signal}, shutting down cleanly...`);
+    if (backupMgr) {
+      backupMgr.stop();
+      try {
+        const res = await Promise.race([
+          backupMgr.syncNow(`shutdown:${signal}`),
+          new Promise((resolve) => setTimeout(() => resolve({ timedOut: true }), 7000))
+        ]);
+        console.log('[ChemLab CloudBackup] Shutdown flush:', JSON.stringify(res));
+      } catch (err) {
+        console.error('[ChemLab CloudBackup] Shutdown flush error:', err?.message || err);
+      }
+    }
+    await app.close().catch(() => {});
+    process.exit(0);
+  };
+
+  process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+  process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 }

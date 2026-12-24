@@ -190,7 +190,26 @@ export default {
         fetchOpts.cf = { cacheEverything: true, cacheTtl: 86400 };
       }
 
-      const proxied = await fetch(targetUrl.toString(), fetchOpts);
+      let proxied;
+      try {
+        proxied = await fetch(targetUrl.toString(), fetchOpts);
+      } catch {
+        proxied = null;
+      }
+
+      if (!proxied || [502, 503, 504].includes(proxied.status)) {
+        const status = proxied?.status || 503;
+        if (url.pathname.startsWith('/api/')) {
+          return new Response(
+            JSON.stringify({ error: { code: 'ORIGIN_WAKING', status, retryAfter: 5 } }),
+            { status: 503, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } }
+          );
+        }
+        return new Response(
+          `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="5"><title>ChemLab Waking Up</title><style>body{margin:0;min-height:100dvh;display:flex;align-items:center;justify-content:center;background:#f3ecdd;font-family:system-ui,sans-serif;color:#24303c;padding:24px;text-align:center}.box{max-width:380px;background:#fffcf5;padding:24px;border-radius:20px;border:1px solid rgba(38,127,104,.22);box-shadow:0 14px 36px rgba(0,0,0,.08)}</style></head><body><div class="box"><h2>Luminous Chem Lab is waking up…</h2><p>The cloud server is starting up. This page will automatically refresh in 5 seconds.</p></div></body></html>`,
+          { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '5' } }
+        );
+      }
 
       return new Response(proxied.body, {
         status: proxied.status,
@@ -198,10 +217,29 @@ export default {
         headers: proxied.headers
       });
     } catch (err) {
-      return new Response(`Worker error: ${err?.message || 'Unexpected error'}`, {
+      return new Response(JSON.stringify({ error: { code: 'ORIGIN_WAKING', message: err?.message || 'Unexpected error' } }), {
         status: 502,
-        headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+        headers: { 'Content-Type': 'application/json; charset=utf-8' }
       });
     }
+  },
+
+  async scheduled(_controller, env, ctx) {
+    if (!env?.ORIGIN_URL || !env?.EDGE_SECRET) return;
+    const ping = async () => {
+      try {
+        const healthUrl = new URL('/api/health', String(env.ORIGIN_URL).trim()).toString();
+        await fetch(healthUrl, {
+          method: 'GET',
+          headers: {
+            'X-Edge-Secret': String(env.EDGE_SECRET).trim(),
+            'User-Agent': 'ChemLab-KeepAlive/1.0'
+          }
+        });
+      } catch {
+        // Swallow transient wake-up network errors inside cron
+      }
+    };
+    ctx.waitUntil(ping());
   }
 };

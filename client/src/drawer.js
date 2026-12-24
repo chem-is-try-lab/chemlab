@@ -71,6 +71,9 @@ export class DrawerController {
     const body = el('div', { class: 'drawer-body' });
     renderBody(body);
 
+    const isQuestionMode = Boolean(options.questionMode || options.fullscreen);
+    document.body?.classList?.toggle('question-mode-open', isQuestionMode);
+
     const headActions = el('div', { class: 'drawer-head-actions' }, [
       options.headerExtra || null,
       el('button', {
@@ -87,7 +90,7 @@ export class DrawerController {
     ]);
 
     const card = el('div', {
-      class: `drawer-card ${options.fullscreen ? 'fullscreen' : ''} ${options.wide ? 'wide' : ''}`,
+      class: `drawer-card ${options.fullscreen ? 'fullscreen' : ''} ${options.questionMode ? 'question-mode' : ''} ${options.wide ? 'wide' : ''}`,
       role: 'dialog',
       'aria-label': titleText
     }, [
@@ -101,7 +104,7 @@ export class DrawerController {
     const backdrop = el(
       'div',
       {
-        class: `drawer-backdrop ${options.cinematic ? 'cinematic' : ''} ${options.fullscreen ? 'fullscreen' : ''} ${options.wide ? 'wide' : ''}`,
+        class: `drawer-backdrop ${options.cinematic ? 'cinematic' : ''} ${options.fullscreen ? 'fullscreen' : ''} ${options.questionMode ? 'question-mode' : ''} ${options.wide ? 'wide' : ''}`,
         onClick: (e) => {
           if (e.target === backdrop) this.close();
         }
@@ -133,6 +136,23 @@ export class DrawerController {
     }
     this.currentName = null;
     this.rootEl.innerHTML = '';
+    document.body?.classList?.remove('question-mode-open');
     this.onClose?.();
+  }
+
+  /**
+   * Re-render a scrollable container without losing the user's current scrollTop position.
+   */
+  static preserveScroll(scrollEl, renderFn) {
+    if (!scrollEl) {
+      renderFn();
+      return;
+    }
+    const y = scrollEl.scrollTop;
+    renderFn();
+    scrollEl.scrollTop = y;
+    requestAnimationFrame(() => {
+      if (scrollEl.isConnected) scrollEl.scrollTop = y;
+    });
   }
 }

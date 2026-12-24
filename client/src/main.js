@@ -10,6 +10,7 @@ import {
   openBasicPracticeDrawer,
   openBenchAssistDrawer,
   openIncomingChallengeDrawer,
+  openQuestionHistoryDrawer,
   openStudyDrawer,
   openVisitChallengeDrawer
 } from './study.js';
@@ -20,22 +21,28 @@ import { getPlacementObb, obbBounds, obbIntersects, pointInsideObb } from './pat
 import { STARTER_LABS, STARTER_LABS_BY_ID } from '../../config/starterLabs.js';
 import {
   APPARATUS_IDS,
+  BROW_STYLE_CHOICES,
   COAT_COLOR_CHOICES,
   COAT_STYLE_CHOICES,
   DECOR_ITEM_IDS,
+  EAR_STYLE_CHOICES,
   EXPERIMENTS,
   EXPERIMENTS_BY_ID,
   EXTRA_BENCH_TIERS,
+  EYE_STYLE_CHOICES,
   FLOOR_COLOR_CHOICES,
   FLOOR_DESIGN_CHOICES,
   FLOOR_STYLE_CHOICES,
   FREE_CLAIM_LIMIT,
   FUTURE_APPARATUS_IDS,
   FUTURE_APPARATUS_NOTES,
+  GENDER_CHOICES,
   GREET_REWARD,
   HAIR_COLOR_CHOICES,
   HAIR_STYLE_CHOICES,
   LIMITED_GIFT_ITEM_SET,
+  MOUTH_STYLE_CHOICES,
+  NOSE_STYLE_CHOICES,
   RAW_MATERIALS,
   RAW_MATERIALS_BY_ID,
   ROOM_SHAPE_OPTIONS,
@@ -47,6 +54,8 @@ import {
   SHOP_BENCH_TAP_IDS,
   SHOP_COLOR_PACKS,
   SHOP_FLOOR_DESIGNS,
+  SHOP_SPECIAL_FINISHES,
+  SHOP_SPECIAL_FINISHES_BY_ID,
   SHOP_WALL_DESIGNS,
   STYLE_PACKAGE_SWITCH_PRICE,
   TAP_WASH_SPECS,
@@ -627,9 +636,11 @@ function syncControlsVisibility() {
 function updateHud() {
   hudRoot.innerHTML = '';
   if (!state.boot || state.boot.me?.must_change) {
+    document.body?.classList?.remove('visiting-mode');
     syncControlsVisibility();
     return;
   }
+  document.body?.classList?.toggle('visiting-mode', Boolean(state.visiting));
 
   const me = state.boot.me;
   const lvTable = state.boot.levels || [0];
@@ -808,7 +819,7 @@ function updateHud() {
     const v = state.visiting;
     const isTeacher = v.host.role === 'teacher';
     const greetExp = isTeacher ? GREET_REWARD.teacherExp : GREET_REWARD.classmateExp;
-    const assistExp = (v.lab?.experiments || []).find((e) => !e.assistedByMe) || null;
+    const assistExp = v.lab?.experiments?.find(e => e.myAssistPhase === 'extension') || (v.lab?.experiments || []).find((e) => !e.assistedByMe) || null;
     const anyExp = (v.lab?.experiments || [])[0] || null;
     hudRoot.appendChild(
       el('div', { class: 'visit-banner visit-hud-bar' }, [
@@ -821,7 +832,7 @@ function updateHud() {
               class: 'btn primary',
               style: 'min-height:34px;padding:4px 12px',
               onClick: () => triggerVisitBenchAssist(assistExp)
-            }, [svgIcon('beaker', 15), ' Assist Experiment (HKDSE MCQ)'])
+            }, [svgIcon('beaker', 15), assistExp.myAssistPhase === 'extension' ? ' Resume bonus MCQ' : ' Assist Experiment (HKDSE MCQ)'])
           : anyExp
             ? el('span', { class: 'badge', text: 'Assisted Today' })
             : null,
@@ -838,14 +849,19 @@ function updateHud() {
               state.hostAvatar?.triggerWave();
               state.hostAvatar?.say(`Nice to see you!`, 3200);
               triggerCelebration('#38BDF8');
-              showToast(`Greeted ${res.hostName}! +${res.exp} EXP`);
+              showToast(`Cheered ${res.hostName}! +${res.exp} EXP · +${res.mol ?? 2} Coins`);
               await refreshUserData();
               updateHud();
             } catch (err) {
               showToast(err.message);
             }
           }
-        }, [svgIcon('wave', 15), v.greetedToday ? ' Greeted' : ` Greet (+${greetExp} EXP)`]),
+        }, [svgIcon('wave', 15), v.greetedToday ? ' Cheered' : ` Cheer (+4 XP / +2)`]),
+        el('button', {
+          class: 'btn',
+          style: 'min-height:34px;padding:4px 10px',
+          onClick: () => openLeaveNoteModal(v)
+        }, [svgIcon('edit', 15), ' Leave Note']),
         el('button', {
           class: 'btn amber',
           style: 'min-height:34px;padding:4px 10px',
@@ -1024,9 +1040,19 @@ function updateHud() {
       onClick: enterEditMode
     }, [svgIcon('decor', 16), ' Decor']),
     el('button', {
+      class: `nav-btn ${drawer.currentName === 'question_history' ? 'active' : ''}`,
+      onClick: () => openQuestionHistoryDrawer({ drawer, state, showToast })
+    }, [svgIcon('check', 16), ' History']),
+    el('button', {
       class: `nav-btn ${drawer.currentName === 'visits' ? 'active' : ''}`,
       onClick: () => openVisitsDrawer('peers')
-    }, [svgIcon('users', 16), ' Visit']),
+    }, [
+      svgIcon('users', 16),
+      ' Visit',
+      (state.boot.me.unreadNotesCount || 0) > 0
+        ? el('span', { class: 'unread-badge', text: String(state.boot.me.unreadNotesCount) })
+        : null
+    ]),
     el('button', {
       class: `nav-btn ${drawer.currentName === 'quests' ? 'active' : ''}`,
       onClick: () => openQuestsDrawer('quests')
@@ -1062,7 +1088,7 @@ function showLoginOverlay(mode = 'login', prefillUser = '') {
   const card = el('div', { class: 'drawer-card', style: 'max-width:400px;padding:20px;gap:12px;' });
 
   if (mode === 'login') {
-    const userIn = el('input', { class: 'input', placeholder: 'Username (e.g. student01 or teacher)', value: prefillUser });
+    const userIn = el('input', { class: 'input', placeholder: 'Username (e.g. s01 or Teacher)', value: prefillUser });
     const passIn = el('input', { class: 'input', type: 'password', placeholder: 'Password' });
     const submitBtn = el('button', {
       class: 'btn primary',
@@ -1091,7 +1117,7 @@ function showLoginOverlay(mode = 'login', prefillUser = '') {
     );
   } else {
     const oldIn = el('input', { class: 'input', type: 'password', placeholder: 'Initial password' });
-    const newIn = el('input', { class: 'input', type: 'password', placeholder: 'New password (min 12 characters)' });
+    const newIn = el('input', { class: 'input', type: 'password', placeholder: 'New password (6–12 characters)', maxlength: '12' });
     const submitBtn = el('button', {
       class: 'btn primary',
       text: 'Set Password & Sign In Again',
@@ -1108,7 +1134,7 @@ function showLoginOverlay(mode = 'login', prefillUser = '') {
     });
     card.append(
       el('h2', { class: 'drawer-title', text: 'First Sign-In Password Update' }),
-      el('p', { class: 'muted', text: 'For security, you must set a new password of at least 12 characters on first sign-in.' }),
+      el('p', { class: 'muted', text: 'For security, set a new password of 6–12 characters on your first sign-in.' }),
       oldIn,
       newIn,
       submitBtn
@@ -1319,7 +1345,7 @@ function renderSurfaceFinishControls({ body, curShell, onPatch, presets = null }
   const container = el('div', { class: 'finish-editor' });
   body.appendChild(container);
 
-  const rerender = () => {
+  const rerender = () => DrawerController.preserveScroll(body, () => {
     container.innerHTML = '';
     const d = draft();
     const wallFin = resolveWallFinish(d);
@@ -1504,7 +1530,7 @@ function renderSurfaceFinishControls({ body, curShell, onPatch, presets = null }
         })
       ))
     );
-  };
+  });
 
   rerender();
 }
@@ -1512,12 +1538,15 @@ function renderSurfaceFinishControls({ body, curShell, onPatch, presets = null }
 function renderWardrobeEditor({ body, render, onStageReady }) {
   const savedAvatar = { ...state.lab.avatar };
   let draftAvatar = { ...savedAvatar };
+  let subTab = 'appearance'; // 'appearance' | 'wardrobe'
   let stg = null;
 
+  const trackedKeys = [
+    'gender', 'hairStyle', 'hairColor', 'coatStyle', 'coatColor',
+    'eyeStyle', 'browStyle', 'earStyle', 'mouthStyle', 'noseStyle'
+  ];
   const isDirty = () =>
-    ['hairStyle', 'hairColor', 'coatStyle', 'coatColor'].some(
-      (k) => (draftAvatar[k] || '') !== (savedAvatar[k] || '')
-    );
+    trackedKeys.some((k) => (draftAvatar[k] || '') !== (savedAvatar[k] || ''));
 
   const avCanvas = el('canvas');
   body.appendChild(
@@ -1530,90 +1559,173 @@ function renderWardrobeEditor({ body, render, onStageReady }) {
   const controlsWrap = el('div', { class: 'finish-editor' });
   body.appendChild(controlsWrap);
 
-  const rerender = () => {
+  const rerender = () => DrawerController.preserveScroll(body, () => {
     controlsWrap.innerHTML = '';
-    const curStyle = draftAvatar.hairStyle === 'spiky' ? 'ponytail' : (draftAvatar.hairStyle || 'bob');
+    const curGender = draftAvatar.gender || (state.boot?.me?.role === 'teacher' ? 'male' : 'female');
+    const curStyle = draftAvatar.hairStyle === 'spiky' ? 'ponytail' : (draftAvatar.hairStyle || (curGender === 'male' ? 'short_classic' : 'bob'));
     const curColor = draftAvatar.hairColor || 'chestnut';
     const curCoatStyle = draftAvatar.coatStyle || 'classic';
     const curCoatColor = draftAvatar.coatColor || 'ivory_mint';
+    const curEye = draftAvatar.eyeStyle || 'bright';
+    const curBrow = draftAvatar.browStyle || 'soft';
+    const curEar = draftAvatar.earStyle || 'classic';
+    const curMouth = draftAvatar.mouthStyle || 'smile';
+    const curNose = draftAvatar.noseStyle || 'classic';
     const dirty = isDirty();
 
     controlsWrap.appendChild(
-      el('div', { class: 'row', style: 'justify-content:flex-end;gap:8px;' }, [
-        el('button', {
-          class: 'btn',
-          disabled: !dirty,
-          text: 'Reset',
-          onClick: () => {
-            draftAvatar = { ...savedAvatar };
-            stg?.showAvatar(avatarIdsToVariantMap(draftAvatar), state.catalogById);
-            rerender();
-          }
-        }),
-        el('button', {
-          class: 'btn primary',
-          disabled: !dirty,
-          text: 'Save Look',
-          onClick: async () => {
-            try {
-              const res = await api.saveAvatar(state.lab.avatar_rev, draftAvatar);
-              state.lab.avatar = { ...draftAvatar };
-              state.lab.avatar_rev = res.avatar_rev;
-              await refreshUserData();
-              render();
-              showToast('Saved new look');
-            } catch (err) {
-              showToast(err.message);
+      el('div', { class: 'row', style: 'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;' }, [
+        el('div', { class: 'tabs', style: 'margin:0;' }, [
+          el('button', {
+            class: `tab-btn ${subTab === 'appearance' ? 'active' : ''}`,
+            text: 'Appearance (Face & Hair)',
+            onClick: () => { subTab = 'appearance'; rerender(); }
+          }),
+          el('button', {
+            class: `tab-btn ${subTab === 'wardrobe' ? 'active' : ''}`,
+            text: 'Wardrobe (Coat & Outfit)',
+            onClick: () => { subTab = 'wardrobe'; rerender(); }
+          })
+        ]),
+        el('div', { class: 'row', style: 'gap:8px;' }, [
+          el('button', {
+            class: 'btn',
+            disabled: !dirty,
+            text: 'Reset',
+            onClick: () => {
+              draftAvatar = { ...savedAvatar };
+              stg?.showAvatar(avatarIdsToVariantMap(draftAvatar), state.catalogById);
+              rerender();
             }
-          }
-        })
+          }),
+          el('button', {
+            class: 'btn primary',
+            disabled: !dirty,
+            text: 'Save Look',
+            onClick: async () => {
+              try {
+                const res = await api.saveAvatar(state.lab.avatar_rev, draftAvatar);
+                state.lab.avatar = { ...draftAvatar };
+                state.lab.avatar_rev = res.avatar_rev;
+                await refreshUserData();
+                render();
+                showToast('Saved new look');
+              } catch (err) {
+                showToast(err.message);
+              }
+            }
+          })
+        ])
       ])
     );
 
-    controlsWrap.appendChild(el('strong', { text: 'Girl Hairstyles (6)' }));
-    controlsWrap.appendChild(
-      el('div', { class: 'hair-preview-grid compact' }, HAIR_STYLE_CHOICES.map(([id, label]) =>
-        el('button', {
-          class: `hair-preview-card ${curStyle === id ? 'active' : ''}`,
-          onClick: () => {
-            draftAvatar = { ...draftAvatar, hairStyle: id };
-            stg?.showAvatar(avatarIdsToVariantMap(draftAvatar), state.catalogById);
-            rerender();
-          }
-        }, [
-          el('img', { class: 'hair-preview-img', src: `/assets/previews/hair_${id}.png`, alt: label }),
-          el('span', { text: label })
-        ])
-      ))
-    );
+    const updateDraft = (patch) => {
+      draftAvatar = { ...draftAvatar, ...patch };
+      stg?.showAvatar(avatarIdsToVariantMap(draftAvatar), state.catalogById);
+      rerender();
+    };
 
-    controlsWrap.appendChild(el('strong', { text: `Hair Color (${HAIR_COLOR_CHOICES.length})` }));
-    controlsWrap.appendChild(
-      el('div', { class: 'color-dot-grid' }, HAIR_COLOR_CHOICES.map(([id, label, hex]) =>
-        el('button', {
-          class: `color-dot-btn ${curColor === id ? 'active' : ''}`,
-          style: `background:${hex};`,
-          title: label,
-          'aria-label': label,
-          onClick: () => {
-            draftAvatar = { ...draftAvatar, hairColor: id };
-            stg?.showAvatar(avatarIdsToVariantMap(draftAvatar), state.catalogById);
-            rerender();
-          }
-        })
-      ))
-    );
+    if (subTab === 'appearance') {
+      controlsWrap.appendChild(el('strong', { text: 'Character Style' }));
+      controlsWrap.appendChild(
+        el('div', { class: 'style-chip-grid' }, GENDER_CHOICES.map(([id, label]) =>
+          el('button', {
+            class: `style-chip ${curGender === id ? 'active' : ''}`,
+            text: label,
+            onClick: () => updateDraft({
+              gender: id,
+              hairStyle: id === 'male' ? 'short_classic' : 'bob'
+            })
+          })
+        ))
+      );
 
-    controlsWrap.appendChild(el('strong', { text: 'Basic Lab Coat Design (4)' }));
+      controlsWrap.appendChild(el('strong', { text: `Hairstyles (${HAIR_STYLE_CHOICES.length})` }));
+      controlsWrap.appendChild(
+        el('div', { class: 'style-chip-grid' }, HAIR_STYLE_CHOICES.map(([id, label]) =>
+          el('button', {
+            class: `style-chip ${curStyle === id ? 'active' : ''}`,
+            text: label,
+            onClick: () => updateDraft({ hairStyle: id })
+          })
+        ))
+      );
+
+      controlsWrap.appendChild(el('strong', { text: `Hair Color (${HAIR_COLOR_CHOICES.length})` }));
+      controlsWrap.appendChild(
+        el('div', { class: 'color-dot-grid' }, HAIR_COLOR_CHOICES.map(([id, label, hex]) =>
+          el('button', {
+            class: `color-dot-btn ${curColor === id ? 'active' : ''}`,
+            style: `background:${hex};`,
+            title: label,
+            'aria-label': label,
+            onClick: () => updateDraft({ hairColor: id })
+          })
+        ))
+      );
+
+      controlsWrap.appendChild(el('strong', { text: 'Eyes' }));
+      controlsWrap.appendChild(
+        el('div', { class: 'style-chip-grid' }, EYE_STYLE_CHOICES.map(([id, label, hex]) =>
+          el('button', {
+            class: `style-chip ${curEye === id ? 'active' : ''}`,
+            onClick: () => updateDraft({ eyeStyle: id })
+          }, [el('span', { class: 'color-dot-sm', style: `background:${hex};width:12px;height:12px;border-radius:999px;display:inline-block;` }), label])
+        ))
+      );
+
+      controlsWrap.appendChild(el('strong', { text: 'Eyebrows' }));
+      controlsWrap.appendChild(
+        el('div', { class: 'style-chip-grid' }, BROW_STYLE_CHOICES.map(([id, label]) =>
+          el('button', {
+            class: `style-chip ${curBrow === id ? 'active' : ''}`,
+            text: label,
+            onClick: () => updateDraft({ browStyle: id })
+          })
+        ))
+      );
+
+      controlsWrap.appendChild(el('strong', { text: 'Ears' }));
+      controlsWrap.appendChild(
+        el('div', { class: 'style-chip-grid' }, EAR_STYLE_CHOICES.map(([id, label]) =>
+          el('button', {
+            class: `style-chip ${curEar === id ? 'active' : ''}`,
+            text: label,
+            onClick: () => updateDraft({ earStyle: id })
+          })
+        ))
+      );
+
+      controlsWrap.appendChild(el('strong', { text: 'Mouth' }));
+      controlsWrap.appendChild(
+        el('div', { class: 'style-chip-grid' }, MOUTH_STYLE_CHOICES.map(([id, label]) =>
+          el('button', {
+            class: `style-chip ${curMouth === id ? 'active' : ''}`,
+            text: label,
+            onClick: () => updateDraft({ mouthStyle: id })
+          })
+        ))
+      );
+
+      controlsWrap.appendChild(el('strong', { text: 'Nose' }));
+      controlsWrap.appendChild(
+        el('div', { class: 'style-chip-grid' }, NOSE_STYLE_CHOICES.map(([id, label]) =>
+          el('button', {
+            class: `style-chip ${curNose === id ? 'active' : ''}`,
+            text: label,
+            onClick: () => updateDraft({ noseStyle: id })
+          })
+        ))
+      );
+      return;
+    }
+
+    controlsWrap.appendChild(el('strong', { text: 'Lab Coat Design (4)' }));
     controlsWrap.appendChild(
       el('div', { class: 'hair-preview-grid compact' }, COAT_STYLE_CHOICES.map(([id, label]) =>
         el('button', {
           class: `hair-preview-card ${curCoatStyle === id ? 'active' : ''}`,
-          onClick: () => {
-            draftAvatar = { ...draftAvatar, coatStyle: id };
-            stg?.showAvatar(avatarIdsToVariantMap(draftAvatar), state.catalogById);
-            rerender();
-          }
+          onClick: () => updateDraft({ coatStyle: id })
         }, [
           el('img', { class: 'hair-preview-img', src: `/assets/previews/coat_${id}.png`, alt: label }),
           el('span', { text: label })
@@ -1629,15 +1741,11 @@ function renderWardrobeEditor({ body, render, onStageReady }) {
           style: `background:linear-gradient(135deg, ${pal.coat} 50%, ${pal.sweater} 50%);`,
           title: pal.name,
           'aria-label': pal.name,
-          onClick: () => {
-            draftAvatar = { ...draftAvatar, coatColor: pal.id };
-            stg?.showAvatar(avatarIdsToVariantMap(draftAvatar), state.catalogById);
-            rerender();
-          }
+          onClick: () => updateDraft({ coatColor: pal.id })
         })
       ))
     );
-  };
+  });
 
   rerender();
   requestAnimationFrame(() => {
@@ -1755,6 +1863,7 @@ function openShopDrawer(initialTab = 'apparatus') {
   };
 
   const render = () => {
+    const prevScroll = drawerRoot.querySelector('.drawer-body')?.scrollTop || 0;
     const me = state.boot.me;
     const list = getTabItems();
     for (let idx = 0; idx < list.length; idx++) {
@@ -1787,7 +1896,7 @@ function openShopDrawer(initialTab = 'apparatus') {
           el('div', { class: 'tabs' }, [
             ['apparatus', 'Apparatus (Experiments)'],
             ['decoration', 'Decoration (Room & Furniture)'],
-            ['wardrobe', 'Wardrobe (Appearance)']
+            ['wardrobe', 'Appearance']
           ].map(([pid, label]) =>
             el('button', {
               class: `tab-btn ${pillar === pid ? 'active' : ''}`,
@@ -1909,18 +2018,37 @@ function openShopDrawer(initialTab = 'apparatus') {
           return;
         }
 
-        // ----- Sub-view: Lab Style (Full Packages — Free 1st time, 5 mol subsequent) -----
+        // ----- Sub-view: Lab Style (Full Packages — Teacher Color-Only Lock + 8 New Student Styles) -----
         if (subTab === 'lab_style') {
-          const curStyle = state.lab?.shell_style?.starterStyle || 'classic';
-          const alreadyChosen = Boolean(state.lab?.shell_style?.styleChosen);
+          const curShell = state.lab?.shell_style || {};
+          const curStyle = curShell.starterStyle || 'classic';
+          const alreadyChosen = Boolean(curShell.styleChosen);
+          const unlockedStyles = new Set(curShell.unlockedStyles || []);
+          if (me.role === 'teacher') {
+            body.appendChild(
+              el('div', { class: 'card', style: 'background:rgba(210,239,228,0.45);border-color:#267f68;' }, [
+                el('strong', { text: 'Teacher School Lab · Colour & Palette Customizer' }),
+                el('p', {
+                  class: 'muted',
+                  text: 'Teacher Lab architecture is fixed as a professional secondary-school chemistry laboratory. You can freely customize wall & floor colours below.'
+                })
+              ])
+            );
+            renderSurfaceFinishControls({
+              body,
+              curShell,
+              onPatch: (patch, msg) => saveShellChangeInstant({ ...curShell, ...patch }, msg)
+            });
+            return;
+          }
           body.appendChild(
             el('div', { class: 'row', style: 'justify-content:space-between;align-items:center;gap:10px;' }, [
               el('p', {
                 class: 'muted',
                 style: 'margin:0;flex:1;',
                 text: alreadyChosen
-                  ? `Your initial full-package architecture is active. Switching to another full architectural package costs ${STYLE_PACKAGE_SWITCH_PRICE} CHEM coins.`
-                  : 'Pick your first full-package lab architecture for FREE! Subsequent full-package switches cost 5 CHEM coins.'
+                  ? `Switch between starter presets (${STYLE_PACKAGE_SWITCH_PRICE} CHEM coins) or unlock 8 premium architectural styles!`
+                  : 'Pick your first full-package lab architecture for FREE!'
               }),
               el('button', {
                 class: 'btn primary',
@@ -1932,21 +2060,25 @@ function openShopDrawer(initialTab = 'apparatus') {
           const grid = el('div', { class: 'starter-style-grid' });
           for (const st of STARTER_LABS) {
             const isCur = curStyle === st.id && alreadyChosen;
-            const cantAfford = alreadyChosen && !isCur && me.tokens < STYLE_PACKAGE_SWITCH_PRICE;
+            const needsUnlock = Boolean(st.shopOnly) && !unlockedStyles.has(st.id);
+            const itemPrice = needsUnlock ? (st.price || 60) : (alreadyChosen ? STYLE_PACKAGE_SWITCH_PRICE : 0);
+            const lockedLv = needsUnlock && me.level < (st.min_level || 1);
+            const cantAfford = !isCur && itemPrice > 0 && me.tokens < itemPrice;
             grid.appendChild(
               el('div', { class: `starter-card ${isCur ? 'selected' : ''}` }, [
                 el('div', { class: 'starter-preview-wrap' }, [
                   el('img', { class: 'starter-preview-img', src: st.previewUrl, alt: st.name }),
-                  isCur ? el('span', { class: 'starter-selected-pill' }, [svgIcon('check', 12), ' Active']) : null
+                  isCur ? el('span', { class: 'starter-selected-pill' }, [svgIcon('check', 12), ' Active']) : null,
+                  st.shopOnly ? el('span', { class: 'thumb-lv-badge', text: needsUnlock ? `Lv.${st.min_level || 1}` : 'Unlocked' }) : null
                 ]),
                 el('strong', { class: 'starter-title', text: st.name }),
                 el('span', { class: 'starter-tagline muted', text: st.tagline }),
                 el('div', { class: 'starter-highlights' }, st.highlights.map((h) => el('span', { class: 'badge', text: h }))),
                 el('button', {
-                  class: `btn ${isCur ? '' : alreadyChosen ? 'amber' : 'primary'}`,
-                  disabled: isCur || cantAfford,
+                  class: `btn ${isCur ? '' : itemPrice > 0 ? 'amber' : 'primary'}`,
+                  disabled: isCur || lockedLv || cantAfford,
                   onClick: () => performRoomUpgrade('style_package', st.id, st.name)
-                }, isCur ? 'Active Style' : alreadyChosen ? priceChildren('Switch · ', STYLE_PACKAGE_SWITCH_PRICE) : 'Choose Free')
+                }, isCur ? 'Active Style' : lockedLv ? `Needs Lv.${st.min_level}` : itemPrice > 0 ? priceChildren(needsUnlock ? 'Unlock · ' : 'Switch · ', itemPrice) : 'Choose Free')
               ])
             );
           }
@@ -2077,6 +2209,27 @@ function openShopDrawer(initialTab = 'apparatus') {
                 disabled: locked || cantAfford,
                 onClick: () => performRoomUpgrade('color_pack', pk.id, pk.name)
               }, owned ? 'Apply Palette' : locked ? `Lv.${pk.min_level}` : priceChildren('', pk.price))
+            ]);
+          })));
+
+          body.appendChild(el('strong', { text: 'Special Metallic & Premium Finishes (Usable on Any Item)' }));
+          const unlockedFinishes = new Set(curShell.unlockedFinishes || []);
+          body.appendChild(el('div', { class: 'grid-cards' }, SHOP_SPECIAL_FINISHES.map((fin) => {
+            const owned = unlockedFinishes.has(fin.id);
+            const locked = !owned && me.level < fin.min_level;
+            const cantAfford = !owned && me.tokens < fin.price;
+            return el('div', { class: `card ${owned ? 'selected' : ''}` }, [
+              el('div', {
+                class: 'finish-swatch-banner',
+                style: `height:44px;border-radius:8px;background:linear-gradient(135deg, ${fin.color} 0%, ${fin.accent} 55%, ${fin.color} 100%);border:1px solid rgba(0,0,0,0.15);`
+              }),
+              el('strong', { style: 'font-size:13.5px;', text: fin.name }),
+              el('span', { class: 'muted', style: 'font-size:12px;', text: fin.desc }),
+              el('button', {
+                class: `btn ${owned ? '' : 'amber'}`,
+                disabled: owned || locked || cantAfford,
+                onClick: () => performRoomUpgrade('special_finish', fin.id, fin.name)
+              }, owned ? 'Unlocked (Apply in Decor)' : locked ? `Lv.${fin.min_level}` : priceChildren('Unlock · ', fin.price))
             ]);
           })));
 
@@ -2341,6 +2494,11 @@ function openShopDrawer(initialTab = 'apparatus') {
         }
       }
     );
+    const nextBody = drawerRoot.querySelector('.drawer-body');
+    if (nextBody && prevScroll > 0) {
+      nextBody.scrollTop = prevScroll;
+      requestAnimationFrame(() => { if (nextBody.isConnected) nextBody.scrollTop = prevScroll; });
+    }
   };
   render();
 }
@@ -2592,6 +2750,303 @@ function buildStarterRepositionedPlacements(basePlacements, styleObj) {
   return next;
 }
 
+function openOnboardingWizard(startStep = 0) {
+  let step = Math.max(0, Math.min(2, Number(startStep) || 0));
+  const me = state.boot.me;
+  const isTeacher = me.role === 'teacher';
+  let draftName = me.display_name || '';
+  let previewStage = null;
+
+  const destroyPreview = () => {
+    if (previewStage) {
+      previewStage.destroy();
+      previewStage = null;
+    }
+  };
+
+  const renderWizard = () => {
+    destroyPreview();
+    drawer.open('onboarding', 'Welcome to Luminous Chem Lab', (body) => {
+      body.appendChild(
+        el('div', { class: 'onboarding-steps' }, [
+          ['1. Name', 0],
+          ['2. Appearance', 1],
+          ['3. Lab Design', 2]
+        ].map(([label, idx]) =>
+          el('span', {
+            class: `onboarding-step-pill ${step === idx ? 'active' : idx < step ? 'done' : ''}`,
+            text: label
+          })
+        ))
+      );
+
+      if (step === 0) {
+        const nameIn = el('input', {
+          class: 'input',
+          value: draftName,
+          maxlength: '24',
+          placeholder: 'Enter your character name (1–12 chars)'
+        });
+        body.appendChild(
+          el('div', { class: 'card', style: 'gap:10px;' }, [
+            el('strong', { text: 'Step 1 · Choose Your Character Name' }),
+            el('p', { class: 'muted', text: isTeacher ? 'Set your Teacher display name shown to students.' : 'Pick a nickname shown above your character and in classmates’ labs.' }),
+            nameIn,
+            el('div', { class: 'row', style: 'justify-content:flex-end;' }, [
+              el('button', {
+                class: 'btn primary',
+                text: 'Next: Appearance',
+                onClick: async () => {
+                  try {
+                    const res = await api.updateProfile({ display_name: nameIn.value, onboarding_step: 1 });
+                    draftName = res.display_name;
+                    state.boot.me.display_name = res.display_name;
+                    state.boot.me.onboarding_step = 1;
+                    step = 1;
+                    updateHud();
+                    await refreshScene();
+                    renderWizard();
+                  } catch (err) {
+                    showToast(err.message);
+                  }
+                }
+              })
+            ])
+          ])
+        );
+        return;
+      }
+
+      if (step === 1) {
+        body.appendChild(
+          el('div', { class: 'card', style: 'gap:8px;' }, [
+            el('strong', { text: 'Step 2 · Customize Your Appearance' }),
+            el('p', { class: 'muted', text: 'Choose face features, hairstyle, and lab coat, tap Save Look, then continue.' })
+          ])
+        );
+        renderWardrobeEditor({
+          body,
+          render: () => {},
+          onStageReady: (stg) => { previewStage = stg; }
+        });
+        body.appendChild(
+          el('div', { class: 'row', style: 'justify-content:space-between;margin-top:8px;' }, [
+            el('button', {
+              class: 'btn',
+              text: 'Back',
+              onClick: async () => {
+                await api.updateProfile({ onboarding_step: 0 }).catch(() => {});
+                state.boot.me.onboarding_step = 0;
+                step = 0;
+                renderWizard();
+              }
+            }),
+            el('button', {
+              class: 'btn primary',
+              text: 'Next: Lab Design',
+              onClick: async () => {
+                await api.updateProfile({ onboarding_step: 2 }).catch(() => {});
+                state.boot.me.onboarding_step = 2;
+                step = 2;
+                renderWizard();
+              }
+            })
+          ])
+        );
+        return;
+      }
+
+      // Step 2: Lab Design (Teacher = Colour/Palette only; Student = Starter Style + Bench/Cupboard)
+      if (isTeacher) {
+        const curShell = state.lab?.shell_style || {};
+        body.appendChild(
+          el('div', { class: 'card', style: 'gap:8px;background:rgba(210,239,228,0.4);border-color:#267f68;' }, [
+            el('strong', { text: 'Step 3 · Teacher School Lab Colours' }),
+            el('p', { class: 'muted', text: 'Your professional School Laboratory structure is ready! Customize wall and floor colours if you wish, then enter your lab.' })
+          ])
+        );
+        renderSurfaceFinishControls({
+          body,
+          curShell,
+          onPatch: async (patch, msg) => {
+            const res = await api.saveLab({
+              revision: state.lab.revision,
+              theme_id: null,
+              placements: state.lab.placements,
+              shell_style: { ...curShell, ...patch, starterStyle: 'school_lab', styleChosen: true }
+            });
+            state.lab.revision = res.revision;
+            state.lab.shell_style = res.shell_style;
+            await refreshScene({ respawn: true });
+            showToast(msg || 'Updated Teacher Lab colours');
+          }
+        });
+        body.appendChild(
+          el('div', { class: 'row', style: 'justify-content:space-between;margin-top:8px;' }, [
+            el('button', {
+              class: 'btn',
+              text: 'Back',
+              onClick: async () => {
+                await api.updateProfile({ onboarding_step: 1 }).catch(() => {});
+                state.boot.me.onboarding_step = 1;
+                step = 1;
+                renderWizard();
+              }
+            }),
+            el('button', {
+              class: 'btn primary',
+              text: 'Finish & Enter Lab',
+              onClick: async () => {
+                await api.updateProfile({ onboarding_step: 3 });
+                state.boot.me.onboarding_step = 3;
+                drawer.close();
+                updateHud();
+                showToast('Welcome to your School Chemistry Lab!');
+              }
+            })
+          ])
+        );
+        return;
+      }
+
+      // Student Step 2: 6 Starter Styles + Bench & Cupboard
+      const starterList = STARTER_LABS.filter((s) => !s.shopOnly);
+      let selectedId = state.lab?.shell_style?.starterStyle || starterList[0].id;
+      if (!starterList.some((s) => s.id === selectedId)) selectedId = starterList[0].id;
+      let selectedBenchVar = state.lab?.placements?.find((p) => p.item_id === 'bench')?.variant_id || 'bench_1';
+      let selectedCupVar = state.lab?.placements?.find((p) => p.item_id === 'cupboard')?.variant_id || 'cupboard_1';
+      const benchItem = state.catalogById.get('bench');
+      const cupItem = state.catalogById.get('cupboard');
+
+      const step2Wrap = el('div', { class: 'finish-editor' });
+      body.appendChild(step2Wrap);
+      const renderStep2 = () => DrawerController.preserveScroll(body, () => {
+        step2Wrap.innerHTML = '';
+        step2Wrap.appendChild(el('strong', { text: 'Step 3 · Choose Your Starting Lab Design (6 Free Presets)' }));
+        const grid = el('div', { class: 'starter-style-grid' });
+        for (const st of starterList) {
+          grid.appendChild(
+            el('div', {
+              class: `starter-card ${selectedId === st.id ? 'selected' : ''}`,
+              onClick: () => { selectedId = st.id; renderStep2(); }
+            }, [
+              el('div', { class: 'starter-preview-wrap' }, [
+                el('img', { class: 'starter-preview-img', src: st.previewUrl, alt: st.name }),
+                selectedId === st.id ? el('span', { class: 'starter-selected-pill' }, [svgIcon('check', 12), ' Selected']) : null
+              ]),
+              el('strong', { class: 'starter-title', text: st.name }),
+              el('span', { class: 'starter-tagline muted', text: st.tagline })
+            ])
+          );
+        }
+        step2Wrap.appendChild(grid);
+        if (benchItem?.variants?.length) {
+          step2Wrap.appendChild(el('strong', { text: 'Starter Lab Bench Style' }));
+          step2Wrap.appendChild(el('div', { class: 'starter-var-grid' }, benchItem.variants.map((v) =>
+            el('button', {
+              class: `starter-var-card ${selectedBenchVar === v.variant_id ? 'active' : ''}`,
+              onClick: () => { selectedBenchVar = v.variant_id; renderStep2(); }
+            }, [
+              el('img', { class: 'starter-var-img', src: getItemThumbUrl(benchItem, v.variant_id), alt: v.name }),
+              el('span', { class: 'starter-var-name', text: v.name })
+            ])
+          )));
+        }
+        if (cupItem?.variants?.length) {
+          step2Wrap.appendChild(el('strong', { text: 'Starter Apparatus Cupboard Style' }));
+          step2Wrap.appendChild(el('div', { class: 'starter-var-grid' }, cupItem.variants.map((v) =>
+            el('button', {
+              class: `starter-var-card ${selectedCupVar === v.variant_id ? 'active' : ''}`,
+              onClick: () => { selectedCupVar = v.variant_id; renderStep2(); }
+            }, [
+              el('img', { class: 'starter-var-img', src: getItemThumbUrl(cupItem, v.variant_id), alt: v.name }),
+              el('span', { class: 'starter-var-name', text: v.name })
+            ])
+          )));
+        }
+        step2Wrap.appendChild(
+          el('div', { class: 'row', style: 'justify-content:space-between;margin-top:8px;' }, [
+            el('button', {
+              class: 'btn',
+              text: 'Back',
+              onClick: async () => {
+                await api.updateProfile({ onboarding_step: 1 }).catch(() => {});
+                state.boot.me.onboarding_step = 1;
+                step = 1;
+                renderWizard();
+              }
+            }),
+            el('button', {
+              class: 'btn primary',
+              text: 'Finish & Enter My Lab',
+              onClick: async () => {
+                try {
+                  const res = await api.roomUpgrade({
+                    type: 'style_package',
+                    value: selectedId,
+                    benchVariantId: selectedBenchVar,
+                    cupboardVariantId: selectedCupVar
+                  });
+                  state.lab.revision = res.revision;
+                  state.lab.shell_style = res.shell_style;
+                  state.lab.placements = res.placements;
+                  await api.updateProfile({ onboarding_step: 3 });
+                  state.boot.me.onboarding_step = 3;
+                  drawer.close();
+                  await refreshUserData();
+                  await refreshScene({ respawn: true });
+                  updateHud();
+                  showToast('Lab setup complete! Have fun!');
+                } catch (err) {
+                  showToast(err.message);
+                }
+              }
+            })
+          ])
+        );
+      });
+      renderStep2();
+    }, destroyPreview, { fullscreen: true });
+  };
+
+  renderWizard();
+}
+
+function openLeaveNoteModal(visit) {
+  if (!visit) return;
+  drawer.open('leave_note', `Leave Lab Note for ${visit.host.display_name}`, (body) => {
+    const ta = el('textarea', {
+      class: 'textarea',
+      maxlength: '120',
+      placeholder: 'Write a friendly chemistry note (max 120 characters)…'
+    });
+    const counter = el('span', { class: 'muted', style: 'font-size:12px;', text: '0 / 120' });
+    ta.addEventListener('input', () => {
+      counter.textContent = `${ta.value.length} / 120`;
+    });
+    body.append(
+      el('p', { class: 'muted', text: 'Your note will appear on the lab owner’s Guestbook board.' }),
+      ta,
+      el('div', { class: 'row', style: 'justify-content:space-between;align-items:center;' }, [
+        counter,
+        el('button', {
+          class: 'btn primary',
+          text: 'Post Note',
+          onClick: async () => {
+            try {
+              await api.leaveLabNote(visit.visitId, ta.value);
+              drawer.close();
+              showToast(`Left a note in ${visit.host.display_name}'s lab!`);
+            } catch (err) {
+              showToast(err.message);
+            }
+          }
+        })
+      ])
+    );
+  });
+}
+
 function openStarterStyleModal({ firstTime = false, onApplied = null } = {}) {
   const curId = (state.editMode ? state.editDraft?.shell_style?.starterStyle : state.lab?.shell_style?.starterStyle) || 'classic';
   const curBenchVar = state.lab?.placements?.find((p) => p.item_id === 'bench')?.variant_id || 'bench_1';
@@ -2679,7 +3134,7 @@ function openStarterStyleModal({ firstTime = false, onApplied = null } = {}) {
           );
         }
         const grid = el('div', { class: 'starter-style-grid' });
-        for (const st of STARTER_LABS) {
+        for (const st of STARTER_LABS.filter((s) => !s.shopOnly)) {
           const isSelected = selectedId === st.id;
           grid.appendChild(
             el('div', {
@@ -2787,14 +3242,15 @@ function openLayoutDrawer(initialTab = 'place') {
     }
   };
   const render = () => {
+    const prevScroll = drawerRoot.querySelector('.drawer-body')?.scrollTop || 0;
     destroyAvatarPreview();
-    drawer.open('layout', 'Lab Decor & Girl Wardrobe', (body) => {
+    drawer.open('layout', 'Lab Decor & Appearance', (body) => {
       body.appendChild(
         el('div', { class: 'tabs' }, [
           el('button', { class: `tab-btn ${tab === 'place' ? 'active' : ''}`, text: 'Inventory', onClick: () => { tab = 'place'; previewInvId = null; render(); } }),
           el('button', { class: `tab-btn ${tab === 'placed' ? 'active' : ''}`, text: 'Placed List', onClick: () => { tab = 'placed'; previewInvId = null; render(); } }),
           el('button', { class: `tab-btn ${tab === 'theme' ? 'active' : ''}`, text: 'Styles & Presets', onClick: () => { tab = 'theme'; render(); } }),
-          el('button', { class: `tab-btn ${tab === 'wear' ? 'active' : ''}`, text: 'Wardrobe', onClick: () => { tab = 'wear'; render(); } })
+          el('button', { class: `tab-btn ${tab === 'wear' ? 'active' : ''}`, text: 'Appearance', onClick: () => { tab = 'wear'; render(); } })
         ])
       );
 
@@ -2998,9 +3454,44 @@ function openLayoutDrawer(initialTab = 'place') {
             ])
           );
         }
+        const unlockedFinishes = (state.editDraft.shell_style?.unlockedFinishes || [])
+          .map((fid) => SHOP_SPECIAL_FINISHES_BY_ID.get(fid))
+          .filter(Boolean);
         for (const p of state.editDraft.placements) {
           const item = state.catalogById.get(p.item_id);
           const locText = p.layer === 'wall' ? 'Wall-mounted' : p.layer === 'surface' ? 'Tabletop' : '';
+          const finishRow = unlockedFinishes.length > 0
+            ? el('div', { class: 'swatches', style: 'margin-top:2px;' }, [
+                el('button', {
+                  class: `swatch ${!p.customFinish ? 'active' : ''}`,
+                  style: 'background:#E5DEC9;',
+                  title: 'Default Variant',
+                  onClick: async (e) => {
+                    e.stopPropagation();
+                    pushUndo();
+                    delete p.customFinish;
+                    await refreshScene();
+                    await autoSaveEditDraft(`Restored default finish on ${item?.name || p.item_id}`);
+                    render();
+                  }
+                }),
+                ...unlockedFinishes.map((fin) =>
+                  el('button', {
+                    class: `swatch ${p.customFinish === fin.id ? 'active' : ''}`,
+                    style: `background:linear-gradient(135deg, ${fin.color} 0%, ${fin.accent} 100%);`,
+                    title: `Apply ${fin.name}`,
+                    onClick: async (e) => {
+                      e.stopPropagation();
+                      pushUndo();
+                      p.customFinish = fin.id;
+                      await refreshScene();
+                      await autoSaveEditDraft(`Applied ${fin.name} to ${item?.name || p.item_id}`);
+                      render();
+                    }
+                  })
+                )
+              ])
+            : null;
           grid.appendChild(
             el('div', {
               class: `card ${pvP?.id === p.id ? 'selected' : ''}`,
@@ -3016,6 +3507,7 @@ function openLayoutDrawer(initialTab = 'place') {
               ]),
               el('strong', { text: item?.name || p.item_id }),
               el('span', { class: 'muted', text: locText }),
+              finishRow,
               el('button', {
                 class: 'btn',
                 text: 'Select & Move',
@@ -3054,24 +3546,33 @@ function openLayoutDrawer(initialTab = 'place') {
           render();
         };
 
-        body.appendChild(
-          el('div', { class: 'card', style: 'background:rgba(210,239,228,0.34);' }, [
-            el('div', { class: 'row' }, [
-              el('div', {}, [
-                el('strong', { text: 'Starter Lab Architecture (6 Full Styles)' }),
-                el('div', {
-                  class: 'muted',
-                  text: `Active: ${STARTER_LABS_BY_ID.get(curShell.starterStyle || 'classic')?.name || 'Classic HKDSE School Lab'}`
+        if (state.boot?.me?.role !== 'teacher') {
+          body.appendChild(
+            el('div', { class: 'card', style: 'background:rgba(210,239,228,0.34);' }, [
+              el('div', { class: 'row' }, [
+                el('div', {}, [
+                  el('strong', { text: 'Lab Architecture & Presets' }),
+                  el('div', {
+                    class: 'muted',
+                    text: `Active: ${STARTER_LABS_BY_ID.get(curShell.starterStyle || 'classic')?.name || 'Classic HKDSE School Lab'}`
+                  })
+                ]),
+                el('button', {
+                  class: 'btn primary',
+                  text: 'Browse Styles',
+                  onClick: () => openStarterStyleModal({ firstTime: false, onApplied: () => openLayoutDrawer() })
                 })
-              ]),
-              el('button', {
-                class: 'btn primary',
-                text: 'Browse 6 Styles',
-                onClick: () => openStarterStyleModal({ firstTime: false, onApplied: () => openLayoutDrawer() })
-              })
+              ])
             ])
-          ])
-        );
+          );
+        } else {
+          body.appendChild(
+            el('div', { class: 'card', style: 'background:rgba(210,239,228,0.34);' }, [
+              el('strong', { text: 'Teacher School Lab · Colour & Palette Only' }),
+              el('span', { class: 'muted', text: 'Teacher Lab architecture is fixed; customize wall & floor colours below.' })
+            ])
+          );
+        }
 
         renderSurfaceFinishControls({
           body,
@@ -3180,6 +3681,11 @@ function openLayoutDrawer(initialTab = 'place') {
         }
       }
     }, destroyAvatarPreview);
+    const nextBody = drawerRoot.querySelector('.drawer-body');
+    if (nextBody && prevScroll > 0) {
+      nextBody.scrollTop = prevScroll;
+      requestAnimationFrame(() => { if (nextBody.isConnected) nextBody.scrollTop = prevScroll; });
+    }
   };
   render();
 }
@@ -3203,8 +3709,9 @@ function triggerVisitBenchAssist(benchExp) {
     hostName: state.visiting.host.display_name,
     isTeacherHost: state.visiting.host.role === 'teacher',
     refreshUser: refreshUserData,
-    onAssistDone: async () => {
-      benchExp.assist_count = (benchExp.assist_count || 0) + 1;
+    onAssistDone: async (phase = 'done') => {
+      if (!benchExp.assistedByMe) benchExp.assist_count = (benchExp.assist_count || 0) + 1;
+      benchExp.myAssistPhase = phase;
       benchExp.assistedByMe = true;
       await refreshScene();
     },
@@ -3890,6 +4397,29 @@ async function openVisitsDrawer(initialTab = 'peers') {
   let chalLoading = false;
   let chalPending = [];
   let chalDone = [];
+  let notesLoaded = false;
+  let notesLoading = false;
+  let noteRows = [];
+
+  const loadNotes = async () => {
+    notesLoading = true;
+    render();
+    try {
+      const res = await api.getMyNotes();
+      noteRows = res.notes || [];
+      if ((res.unreadCount || 0) > 0) {
+        await api.markNotesRead();
+        if (state.boot?.me) state.boot.me.unreadNotesCount = 0;
+        updateHud();
+      }
+      notesLoaded = true;
+    } catch (err) {
+      showToast(err.message);
+    } finally {
+      notesLoading = false;
+      render();
+    }
+  };
 
   const loadChallenges = async () => {
     chalLoading = true;
@@ -3960,9 +4490,55 @@ async function openVisitsDrawer(initialTab = 'peers') {
                 render();
               }
             }
+          }),
+          el('button', {
+            class: `tab-btn ${activeTab === 'notes' ? 'active' : ''}`,
+            text: (state.boot.me.unreadNotesCount || 0) > 0 ? `Lab Notes (${state.boot.me.unreadNotesCount})` : 'Lab Notes',
+            onClick: () => {
+              activeTab = 'notes';
+              if (!notesLoaded && !notesLoading) loadNotes();
+              else render();
+            }
           })
         ])
       );
+
+      if (activeTab === 'notes') {
+        if (notesLoading && !notesLoaded) {
+          body.appendChild(el('p', { class: 'muted', text: 'Loading lab notes…' }));
+          return;
+        }
+        if (noteRows.length === 0) {
+          body.appendChild(el('p', { class: 'muted', text: 'No lab notes yet. When classmates visit your lab, they can leave a note on your guestbook!' }));
+          return;
+        }
+        for (const n of noteRows) {
+          body.appendChild(
+            el('div', { class: `note-card ${!n.is_read ? 'unread' : ''}` }, [
+              el('div', { class: 'row', style: 'justify-content:space-between;' }, [
+                el('strong', { text: `${n.author_name}${n.author_role === 'teacher' ? ' (Teacher)' : ''}` }),
+                el('button', {
+                  class: 'btn',
+                  style: 'min-height:28px;padding:2px 8px;font-size:12px;',
+                  text: 'Delete',
+                  onClick: async () => {
+                    try {
+                      await api.deleteLabNote(n.id);
+                      noteRows = noteRows.filter((x) => x.id !== n.id);
+                      render();
+                      showToast('Note deleted');
+                    } catch (err) {
+                      showToast(err.message);
+                    }
+                  }
+                })
+              ]),
+              el('p', { style: 'margin:0;font-size:13.5px;', text: n.body })
+            ])
+          );
+        }
+        return;
+      }
 
       if (activeTab === 'challenges') {
         if (chalLoading && !chalLoaded) {
@@ -4272,6 +4848,11 @@ async function openTeacherQuestionBankDrawer() {
     return;
   }
   let data = null;
+  let selectedTopic = '';
+  let selectedDifficulty = '';
+  let selectedApparatus = '';
+  let selectedHintStatus = '';
+  let selectedExtStatus = '';
   let filter = 'all_hkdse'; // all_hkdse | 1A | 1B | 2 | concepts
   let query = '';
   let page = 1;
@@ -4280,7 +4861,7 @@ async function openTeacherQuestionBankDrawer() {
   const renderLoading = () => {
     drawer.open('qbank', 'Teacher Question & Answer Bank', (body) => {
       body.appendChild(el('p', { class: 'muted', text: 'Loading verified HKDSE & concept questions…' }));
-    }, null, { fullscreen: true });
+    }, null, { fullscreen: true, questionMode: true, wide: true });
   };
 
   const render = () => {
@@ -4291,7 +4872,7 @@ async function openTeacherQuestionBankDrawer() {
     const s = data.summary || {};
     const qLower = query.trim().toLowerCase();
 
-    const pool = filter === 'concepts'
+    const sectionPool = filter === 'concepts'
       ? (data.concepts || [])
       : (data.hkdse || []).filter((item) => {
           if (filter === 'all_hkdse') return true;
@@ -4300,6 +4881,24 @@ async function openTeacherQuestionBankDrawer() {
           return item.source?.paper === filter;
         });
 
+    const topics = new Map();
+    if (filter !== 'concepts') {
+      for (const { topic } of sectionPool) {
+        if (topic) topics.set(topic, (topics.get(topic) || 0) + 1);
+      }
+    }
+    if (!topics.has(selectedTopic)) selectedTopic = '';
+    const topicPool = selectedTopic ? sectionPool.filter(item => item.topic === selectedTopic) : sectionPool;
+    const levels = ['Basic', 'Moderate', 'Advanced'];
+    if (!topics.size) selectedDifficulty = '';
+    let pool = selectedDifficulty ? topicPool.filter(item => item.difficulty === selectedDifficulty) : topicPool;
+    if (selectedApparatus === 'beaker') pool = pool.filter(item => (item.difficulty || 'Basic') === 'Basic');
+    else if (selectedApparatus === 'conical_flask') pool = pool.filter(item => item.difficulty === 'Moderate');
+    else if (selectedApparatus === 'volumetric_flask') pool = pool.filter(item => item.difficulty === 'Advanced');
+    if (selectedHintStatus === 'has_2') pool = pool.filter(item => (item.hints?.length || 0) >= 2);
+    else if (selectedHintStatus === 'missing') pool = pool.filter(item => (item.hints?.length || 0) < 2);
+    if (selectedExtStatus === 'has') pool = pool.filter(item => Boolean(item.extension));
+    else if (selectedExtStatus === 'missing') pool = pool.filter(item => !item.extension);
     const filtered = qLower
       ? pool.filter((item) => {
           const hay = [
@@ -4382,6 +4981,60 @@ async function openTeacherQuestionBankDrawer() {
                 }
               })
             )),
+            topics.size ? el('select', {
+              class: 'input qbank-topic', 'aria-label': 'Main question topic',
+              style: 'max-width:100%',
+              onChange: (event) => {
+                selectedTopic = event.target.value;
+                page = 1;
+                render();
+              }
+            }, [
+              el('option', { value: '', text: 'All topics' }),
+              ...[...topics.keys()].sort().map(topic => el('option', {
+                value: topic, selected: topic === selectedTopic, text: topic + ' (' + topics.get(topic) + ')'
+              }))
+            ]) : null,
+            topics.size ? el('select', {
+              class: 'input qbank-difficulty', 'aria-label': 'Question difficulty',
+              style: 'width:auto;max-width:100%',
+              onChange: (event) => {
+                selectedDifficulty = event.target.value;
+                page = 1;
+                render();
+              }
+            }, [
+              el('option', { value: '', text: 'All levels' }),
+              ...levels.map(level => el('option', {
+                value: level, selected: level === selectedDifficulty,
+                text: level + ' (' + topicPool.filter(item => item.difficulty === level).length + ')'
+              }))
+            ]) : null,
+            filter !== 'concepts' ? el('select', {
+              class: 'input', 'aria-label': 'Apparatus difficulty',
+              style: 'width:auto;max-width:100%',
+              onChange: (e) => { selectedApparatus = e.target.value; page = 1; render(); }
+            }, [
+              el('option', { value: '', text: 'All Apparatus' }),
+              el('option', { value: 'beaker', selected: selectedApparatus === 'beaker', text: 'Beaker (Basic)' }),
+              el('option', { value: 'conical_flask', selected: selectedApparatus === 'conical_flask', text: 'Conical Flask (Moderate)' }),
+              el('option', { value: 'volumetric_flask', selected: selectedApparatus === 'volumetric_flask', text: 'Volumetric Flask (Advanced)' })
+            ]) : null,
+            filter !== 'concepts' ? el('select', {
+              class: 'input', 'aria-label': 'Hint & follow-up status',
+              style: 'width:auto;max-width:100%',
+              onChange: (e) => {
+                const v = e.target.value;
+                selectedHintStatus = v.startsWith('hint:') ? v.slice(5) : '';
+                selectedExtStatus = v.startsWith('ext:') ? v.slice(4) : '';
+                page = 1;
+                render();
+              }
+            }, [
+              el('option', { value: '', text: 'Hints & Follow-up: All' }),
+              el('option', { value: 'hint:has_2', selected: selectedHintStatus === 'has_2', text: 'Has 2 Hints' }),
+              el('option', { value: 'ext:has', selected: selectedExtStatus === 'has', text: 'Has Follow-up' })
+            ]) : null,
             searchInput
           ])
         );
@@ -4426,6 +5079,8 @@ async function openTeacherQuestionBankDrawer() {
                 isConcept
                   ? el('span', { class: 'mcq-source-pill', text: `${q.unit || 'Concept'} · ${q.pool || 'main'}` })
                   : el('span', { class: 'mcq-source-pill', text: q.sourceLabel || q.paperLabel || q.qid }),
+                q.topic ? el('span', { class: 'badge', text: q.topic }) : null,
+                q.difficulty ? el('span', { class: 'badge', text: q.difficulty }) : null,
                 q.answer
                   ? el('span', { class: 'mcq-verified-pill' }, [svgIcon('check', 13), ` Answer: ${q.answer}`])
                   : el('span', { class: 'badge amber', text: q.status === 'withdrawn' ? 'Withdrawn' : 'Unkeyed (Reference)' }),
@@ -4554,6 +5209,14 @@ async function openTeacherQuestionBankDrawer() {
                 ])
               );
             }
+            if (!isConcept && q.extension) {
+              cardChildren.push(
+                el('div', { class: 'qbank-hints-box', style: 'background:#eff6ff;border-color:#93c5fd;' }, [
+                  el('strong', { text: `Follow-up: ${q.extension.stem} (Ans: ${q.extension.answer || '—'})` }),
+                  q.extension.reference ? el('div', { class: 'muted', text: `Solution: ${q.extension.reference}` }) : null
+                ])
+              );
+            }
             if (isConcept && q.extension) {
               cardChildren.push(
                 el('div', { class: 'qbank-hints-box', style: 'background:#f0fdf4;border-color:#86efac;' }, [
@@ -4573,7 +5236,7 @@ async function openTeacherQuestionBankDrawer() {
         body.appendChild(shell);
       },
       null,
-      { fullscreen: true }
+      { fullscreen: true, questionMode: true, wide: true }
     );
   };
 
@@ -5312,7 +5975,9 @@ async function initSession() {
 
   updateHud();
   await refreshScene({ respawn: state.needsRespawn });
-  if (!state.lab?.shell_style?.styleChosen && !state.visiting && !state.editMode && !drawer.currentName) {
+  if (state.boot.me?.onboarding_step !== undefined && state.boot.me.onboarding_step < 3 && !state.visiting && !state.editMode && !drawer.currentName) {
+    openOnboardingWizard(state.boot.me.onboarding_step);
+  } else if (!state.lab?.shell_style?.styleChosen && !state.visiting && !state.editMode && !drawer.currentName) {
     openStarterStyleModal({ firstTime: true });
   }
 }

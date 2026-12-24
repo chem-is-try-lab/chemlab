@@ -10,6 +10,7 @@ import { CinematicLabController } from './cinematic.js';
 import { BenchSimulationManager } from './benchSim.js';
 import { CupboardDisplayManager } from './cupboardDisplay.js';
 import {
+  SHOP_SPECIAL_FINISHES_BY_ID,
   getRoomDimensions,
   resolveFloorFinish,
   resolveRugFinish,
@@ -41,10 +42,13 @@ const LED_COVE_COLORS = {
   night: '#FFE2A4'
 };
 
-const DEFAULT_CAM_POS = new T.Vector3(0.0, 4.48, 8.65);
-const DEFAULT_TARGET = new T.Vector3(0.0, 0.88, -0.85);
+const DEFAULT_CAM_POS = new T.Vector3(0.0, 5.85, 10.95);
+const DEFAULT_TARGET = new T.Vector3(0.0, 0.85, -0.55);
 const DEFAULT_CAM_DIST = DEFAULT_CAM_POS.distanceTo(DEFAULT_TARGET);
-const STARTER_STYLE_IDS = ['classic', 'greenhouse', 'cleanroom', 'apothecary', 'observatory', 'marine', 'school_lab'];
+const STARTER_STYLE_IDS = [
+  'classic', 'greenhouse', 'cleanroom', 'apothecary', 'observatory', 'marine', 'school_lab',
+  'nordic_glass', 'kyoto_zen', 'cyber_quantum', 'art_deco', 'steampunk_brass', 'crystal_cavern', 'paris_atelier', 'aurora_ice'
+];
 const STYLE_TRIM_PALETTES = {
   classic: { trim: '#6E4224', wood: '#8F5B32', plinth: '#422616' },
   greenhouse: { trim: '#526F4F', wood: '#698A65', plinth: '#384D36' },
@@ -52,7 +56,15 @@ const STYLE_TRIM_PALETTES = {
   apothecary: { trim: '#452819', wood: '#5E3923', plinth: '#2E1A10' },
   observatory: { trim: '#605485', wood: '#3E3960', plinth: '#221E38' },
   marine: { trim: '#3F6578', wood: '#5D8092', plinth: '#2A4554' },
-  school_lab: { trim: '#5D6F66', wood: '#8E6B47', plinth: '#37423D' }
+  school_lab: { trim: '#5D6F66', wood: '#8E6B47', plinth: '#37423D' },
+  nordic_glass: { trim: '#C6B69B', wood: '#D8CCB6', plinth: '#8B7D68' },
+  kyoto_zen: { trim: '#5D7057', wood: '#9C734B', plinth: '#3B4837' },
+  cyber_quantum: { trim: '#0EA5E9', wood: '#334155', plinth: '#0F172A' },
+  art_deco: { trim: '#C99B3B', wood: '#2B5B4E', plinth: '#1E3F36' },
+  steampunk_brass: { trim: '#B86B35', wood: '#593425', plinth: '#3A2117' },
+  crystal_cavern: { trim: '#8B5CF6', wood: '#3B4268', plinth: '#1E2138' },
+  paris_atelier: { trim: '#C89B6E', wood: '#E7D5C8', plinth: '#967663' },
+  aurora_ice: { trim: '#38BDF8', wood: '#9BB7C9', plinth: '#2A4559' }
 };
 const ZERO_MAT = new T.Matrix4().makeScale(0, 0, 0);
 const tmpObj = new T.Object3D();
@@ -1363,8 +1375,8 @@ export class LabRoom {
     this.controls.rotateSpeed = 0.78;
     this.controls.enablePan = true;
     this.controls.panSpeed = 0.65;
-    this.controls.minDistance = 2.6;
-    this.controls.maxDistance = 11.8;
+    this.controls.minDistance = 3.2;
+    this.controls.maxDistance = 14.5;
     this.controls.minPolarAngle = Math.PI * 0.14;
     this.controls.maxPolarAngle = Math.PI * 0.46;
     this.controls.minAzimuthAngle = -Infinity;
@@ -1814,6 +1826,126 @@ export class LabRoom {
       grp.add(bMesh, cap);
     });
 
+    // 6. Safety Shower / Eyewash Column & Fire Extinguisher Cabinet (front-right safety zone)
+    const pipeMat = new T.MeshStandardMaterial({ color: '#16A34A', metalness: 0.35, roughness: 0.38 });
+    const brassMat = new T.MeshStandardMaterial({ color: '#D97706', metalness: 0.78, roughness: 0.26 });
+    const showerCol = new T.Mesh(new T.CylinderGeometry(0.04, 0.04, 2.55, 12), pipeMat);
+    showerCol.position.set(4.55, 1.275, -4.65);
+    const showerArm = new T.Mesh(new T.CylinderGeometry(0.03, 0.03, 0.42, 10), pipeMat);
+    showerArm.rotation.x = Math.PI / 2;
+    showerArm.position.set(4.55, 2.48, -4.45);
+    const showerHead = new T.Mesh(new T.ConeGeometry(0.14, 0.14, 16), brassMat);
+    showerHead.position.set(4.55, 2.38, -4.25);
+    const eyewashBowl = new T.Mesh(new T.CylinderGeometry(0.16, 0.11, 0.09, 16), new T.MeshStandardMaterial({ color: '#E2E8F0', metalness: 0.7, roughness: 0.25 }));
+    eyewashBowl.position.set(4.55, 1.02, -4.45);
+    grp.add(showerCol, showerArm, showerHead, eyewashBowl);
+
+    // Fire extinguisher box on left wall near fume hood
+    const feCabinet = new T.Mesh(new T.BoxGeometry(0.08, 0.72, 0.34), new T.MeshStandardMaterial({ color: '#DC2626', roughness: 0.38, metalness: 0.25 }));
+    feCabinet.position.set(-4.88, 1.35, -3.55);
+    const feGlass = new T.Mesh(new T.BoxGeometry(0.09, 0.46, 0.22), new T.MeshStandardMaterial({ color: '#FEF2F2', transparent: true, opacity: 0.55, roughness: 0.15 }));
+    feGlass.position.set(-4.87, 1.38, -3.55);
+    grp.add(feCabinet, feGlass);
+
+    // Fume hood exhaust duct rising to ceiling
+    const duct = new T.Mesh(new T.CylinderGeometry(0.22, 0.22, 1.65, 16), housingMat);
+    duct.position.set(-4.35, 2.9, -0.5);
+    grp.add(duct);
+
+    grp.visible = false;
+    return grp;
+  }
+
+  _buildExtraStudentStyleAccents(styleId) {
+    const grp = new T.Group();
+    grp.name = `StyleAccents_${styleId}`;
+    const makeMat = (color, opts = {}) => new T.MeshStandardMaterial({ color, roughness: opts.roughness ?? 0.5, metalness: opts.metalness ?? 0.1, ...opts });
+
+    if (styleId === 'nordic_glass') {
+      const birch = makeMat('#DFD2BC', { roughness: 0.62 });
+      const glass = makeMat('#DCEEFF', { roughness: 0.12, transparent: true, opacity: 0.35 });
+      for (const x of [-3.2, -1.2, 1.2, 3.2]) {
+        const mullion = new T.Mesh(new T.BoxGeometry(0.11, 3.0, 0.12), birch);
+        mullion.position.set(x, 1.55, -4.88);
+        grp.add(mullion);
+      }
+      const pane = new T.Mesh(new T.PlaneGeometry(6.8, 2.2), glass);
+      pane.position.set(0, 1.85, -4.92);
+      grp.add(pane);
+    } else if (styleId === 'kyoto_zen') {
+      const cedar = makeMat('#8B5E3C', { roughness: 0.68 });
+      const paper = makeMat('#FAF3E3', { emissive: '#FFE8BA', emissiveIntensity: 0.22, roughness: 0.85 });
+      for (const x of [-2.4, 2.4]) {
+        const frame = new T.Mesh(new T.BoxGeometry(1.8, 2.3, 0.07), cedar);
+        frame.position.set(x, 1.65, -4.88);
+        const shoji = new T.Mesh(new T.PlaneGeometry(1.62, 2.12), paper);
+        shoji.position.set(x, 1.65, -4.835);
+        grp.add(frame, shoji);
+      }
+      const lantern = new T.Mesh(new T.SphereGeometry(0.24, 16, 12), makeMat('#FFF3D1', { emissive: '#FFCC66', emissiveIntensity: 0.75 }));
+      lantern.position.set(0, 2.95, -2.5);
+      grp.add(lantern);
+    } else if (styleId === 'cyber_quantum') {
+      const neon = makeMat('#38BDF8', { emissive: '#0EA5E9', emissiveIntensity: 1.6, roughness: 0.2 });
+      const slate = makeMat('#1E293B', { metalness: 0.55, roughness: 0.35 });
+      for (const x of [-2.2, 0, 2.2]) {
+        const hex = new T.Mesh(new T.TorusGeometry(0.55, 0.04, 8, 6), neon);
+        hex.position.set(x, 1.95, -4.84);
+        grp.add(hex);
+      }
+      const gantry = new T.Mesh(new T.BoxGeometry(6.4, 0.12, 0.28), slate);
+      gantry.position.set(0, 3.25, -2.2);
+      const strip = new T.Mesh(new T.BoxGeometry(6.0, 0.04, 0.08), neon);
+      strip.position.set(0, 3.18, -2.2);
+      grp.add(gantry, strip);
+    } else if (styleId === 'art_deco') {
+      const gold = makeMat('#D4AF37', { metalness: 0.88, roughness: 0.24 });
+      const emerald = makeMat('#1F4E42', { roughness: 0.6 });
+      for (const x of [-3.6, -1.6, 1.6, 3.6]) {
+        const pilaster = new T.Mesh(new T.BoxGeometry(0.24, 3.1, 0.14), emerald);
+        pilaster.position.set(x, 1.55, -4.86);
+        const cap = new T.Mesh(new T.BoxGeometry(0.32, 0.16, 0.18), gold);
+        cap.position.set(x, 3.06, -4.85);
+        grp.add(pilaster, cap);
+      }
+      const sun = new T.Mesh(new T.TorusGeometry(0.68, 0.05, 10, 24), gold);
+      sun.position.set(0, 2.05, -4.84);
+      grp.add(sun);
+    } else if (styleId === 'steampunk_brass') {
+      const copper = makeMat('#C8734A', { metalness: 0.85, roughness: 0.28 });
+      const brass = makeMat('#D4A338', { metalness: 0.86, roughness: 0.25 });
+      const pipe = new T.Mesh(new T.CylinderGeometry(0.08, 0.08, 7.6, 12), copper);
+      pipe.rotation.z = Math.PI / 2;
+      pipe.position.set(0, 2.75, -4.78);
+      grp.add(pipe);
+      for (const x of [-2.0, 2.0]) {
+        const gauge = new T.Mesh(new T.CylinderGeometry(0.24, 0.24, 0.08, 18), brass);
+        gauge.rotation.x = Math.PI / 2;
+        gauge.position.set(x, 2.25, -4.82);
+        grp.add(gauge);
+      }
+    } else if (styleId === 'crystal_cavern') {
+      const crystal = makeMat('#A78BFA', { emissive: '#7C3AED', emissiveIntensity: 0.55, roughness: 0.15, metalness: 0.15 });
+      for (const [x, h] of [[-3.4, 0.9], [-2.9, 1.3], [3.1, 1.15], [3.5, 0.85]]) {
+        const shard = new T.Mesh(new T.ConeGeometry(0.22, h, 6), crystal);
+        shard.position.set(x, h * 0.5, -4.65);
+        grp.add(shard);
+      }
+    } else if (styleId === 'paris_atelier') {
+      const gold = makeMat('#D8B57C', { metalness: 0.72, roughness: 0.3 });
+      const mirror = makeMat('#E2EEF8', { metalness: 0.9, roughness: 0.08 });
+      const frame = new T.Mesh(new T.BoxGeometry(2.1, 2.2, 0.07), gold);
+      frame.position.set(0, 1.85, -4.88);
+      const glass = new T.Mesh(new T.PlaneGeometry(1.88, 1.98), mirror);
+      glass.position.set(0, 1.85, -4.835);
+      grp.add(frame, glass);
+    } else if (styleId === 'aurora_ice') {
+      const ice = makeMat('#BAE6FD', { emissive: '#22D3EE', emissiveIntensity: 0.45, transparent: true, opacity: 0.7, roughness: 0.15 });
+      const ribbon = new T.Mesh(new T.TorusGeometry(2.2, 0.09, 10, 32, Math.PI), ice);
+      ribbon.position.set(0, 1.4, -4.84);
+      grp.add(ribbon);
+    }
+
     grp.visible = false;
     return grp;
   }
@@ -2159,8 +2291,17 @@ export class LabRoom {
       this.roomGroup.add(shell);
       const schoolGrp = this._buildSchoolLabAccents();
       this.roomGroup.add(schoolGrp);
+      const extraStyles = ['nordic_glass', 'kyoto_zen', 'cyber_quantum', 'art_deco', 'steampunk_brass', 'crystal_cavern', 'paris_atelier', 'aurora_ice'];
+      const extraGroups = extraStyles.map((sid) => {
+        const g = this._buildExtraStudentStyleAccents(sid);
+        this.roomGroup.add(g);
+        return [sid, g];
+      });
       this._registerShellMaterials(shell);
       this.styleAccentGroups.set('school_lab', schoolGrp);
+      for (const [sid, g] of extraGroups) {
+        this.styleAccentGroups.set(sid, g);
+      }
       this.setTheme(this.currentTheme);
       this.applyLightingMode(this.lightMode, true);
     } catch (err) {
@@ -2199,7 +2340,7 @@ export class LabRoom {
     }
     if (this.controls) {
       const spanScale = Math.max(this.gridW, this.gridD) / 10;
-      this.controls.maxDistance = Math.min(14.8, 10.6 * spanScale);
+      this.controls.maxDistance = Math.min(18.0, 14.5 * spanScale);
       if (sizeChanged) {
         const defaultPos = DEFAULT_CAM_POS.clone().multiply(new T.Vector3(this.gridW / 10, Math.max(1, spanScale * 0.96), this.gridD / 10));
         this.camera.position.copy(defaultPos);
@@ -2483,7 +2624,23 @@ export class LabRoom {
         const item = catalogById.get(p.item_id);
         if (!item) return null;
         const variant = item.variants.find((v) => v.variant_id === p.variant_id) || item.variants[0];
-        const obj = await model(item, variant?.variantMaterialOverrides || {});
+        const baseOverrides = variant?.variantMaterialOverrides ? { ...variant.variantMaterialOverrides } : {};
+        const finishDef = p.customFinish ? SHOP_SPECIAL_FINISHES_BY_ID.get(p.customFinish) : null;
+        if (finishDef) {
+          baseOverrides.mat_primary = {
+            ...(baseOverrides.mat_primary || {}),
+            color: finishDef.color,
+            metalness: finishDef.metalness,
+            roughness: finishDef.roughness
+          };
+          baseOverrides.mat_accent = {
+            ...(baseOverrides.mat_accent || {}),
+            color: finishDef.accent,
+            metalness: finishDef.metalness,
+            roughness: finishDef.roughness
+          };
+        }
+        const obj = await model(item, baseOverrides);
         setGlassQuality(obj, this.qualityMode === 'high');
 
         if (p.layer === 'wall') {

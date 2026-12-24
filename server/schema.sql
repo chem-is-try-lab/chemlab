@@ -5,6 +5,8 @@ BEGIN;
 CREATE TABLE students(
  id INTEGER PRIMARY KEY, username TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL,
  must_change INTEGER NOT NULL DEFAULT 1 CHECK(must_change IN(0,1)),
+ onboarding_step INTEGER NOT NULL DEFAULT 0 CHECK(onboarding_step BETWEEN 0 AND 3),
+ class_id TEXT NOT NULL DEFAULT 'default',
  display_name TEXT NOT NULL CHECK(length(display_name) BETWEEN 1 AND 24),
  role TEXT NOT NULL DEFAULT 'student' CHECK(role IN('student','teacher')),
  free_items_claimed INTEGER NOT NULL DEFAULT 0 CHECK(free_items_claimed BETWEEN 0 AND 2),
@@ -148,6 +150,8 @@ CREATE TABLE experiment_assists(
  qid TEXT NOT NULL,
  version INTEGER NOT NULL,
  is_teacher_host INTEGER NOT NULL DEFAULT 0,
+ difficulty TEXT DEFAULT 'Basic',
+ apparatus TEXT DEFAULT 'beaker',
  phase TEXT NOT NULL DEFAULT 'main' CHECK(phase IN('main','extension','done')),
  trials INTEGER NOT NULL DEFAULT 0,
  rev INTEGER NOT NULL DEFAULT 0,
@@ -192,4 +196,31 @@ CREATE TABLE lab_challenges(
  CHECK(sender_id!=recipient_id)
 ) STRICT;
 CREATE INDEX lab_chal_recip ON lab_challenges(recipient_id,status,id DESC);
+CREATE TABLE lab_notes(
+ id INTEGER PRIMARY KEY,
+ host_id INTEGER NOT NULL REFERENCES students,
+ author_id INTEGER NOT NULL REFERENCES students,
+ class_id TEXT NOT NULL DEFAULT 'default',
+ body TEXT NOT NULL CHECK(length(body) BETWEEN 1 AND 120),
+ is_read INTEGER NOT NULL DEFAULT 0 CHECK(is_read IN(0,1)),
+ created_at INTEGER NOT NULL,
+ deleted_at INTEGER
+) STRICT;
+CREATE INDEX lab_notes_host_idx ON lab_notes(host_id,deleted_at,id DESC);
+CREATE TABLE answered_questions(
+ id INTEGER PRIMARY KEY,
+ student_id INTEGER NOT NULL REFERENCES students,
+ qid TEXT NOT NULL,
+ source_kind TEXT NOT NULL,
+ topic TEXT NOT NULL DEFAULT 'General',
+ difficulty TEXT NOT NULL DEFAULT 'Basic',
+ apparatus TEXT,
+ trials INTEGER NOT NULL DEFAULT 1,
+ first_try INTEGER NOT NULL DEFAULT 1,
+ ext_correct INTEGER,
+ xp_awarded INTEGER NOT NULL DEFAULT 0,
+ tokens_awarded INTEGER NOT NULL DEFAULT 0,
+ answered_at INTEGER NOT NULL
+) STRICT;
+CREATE INDEX ans_q_student_topic_idx ON answered_questions(student_id,topic,answered_at DESC);
 COMMIT;

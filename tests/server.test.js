@@ -226,8 +226,8 @@ test('02 Identity: 30+1 accounts, password change, nickname rules, static isolat
   const stuAccounts = accounts.filter((a) => a.role === 'student');
   assert.equal(stuAccounts.length, 30);
   for (const a of stuAccounts) {
-    assert.match(a.username, /^student(0[1-9]|[12]\d|30)$/);
-    assert.equal(a.password, a.username);
+    assert.match(a.username, /^s(0[1-9]|[12]\d|30)$/);
+    assert.equal(a.password, "student");
   }
   assert.throws(
     () => db.exec("INSERT INTO students(username,password_hash,display_name,role) VALUES('t2','x','T2','teacher')"),
@@ -242,7 +242,7 @@ test('02 Identity: 30+1 accounts, password change, nickname rules, static isolat
   });
 
   try {
-    const s1Cred = accounts.find((a) => a.username === 'student01');
+    const s1Cred = accounts.find((a) => a.username === 's01');
     const firstSess = await loginAs(app, s1Cred.username, s1Cred.password);
 
     // Must change password before accessing bootstrap full data or study
@@ -255,17 +255,17 @@ test('02 Identity: 30+1 accounts, password change, nickname rules, static isolat
     assert.equal(blocked.statusCode, 403);
     assert.equal(blocked.json().error.code, 'MUST_CHANGE_PASSWORD');
 
-    // Too short password rejected
+    // Too short password (<6 chars) rejected
     const shortPwd = await app.inject({
       method: 'PUT',
       url: '/api/v1/me/password',
       headers: firstSess.headers(false),
-      payload: { old: s1Cred.password, new: 'short123' }
+      payload: { old: s1Cred.password, new: 'abc12' }
     });
     assert.equal(shortPwd.statusCode, 422);
 
     const s1 = await loginAs(app, s1Cred.username, s1Cred.password, {
-      newPassword: 'ChemistryLab2027!'
+      newPassword: 'ChemLab2027'
     });
 
     const boot = await app.inject({ method: 'GET', url: '/api/v1/bootstrap', headers: { cookie: s1.cookie } });
@@ -332,8 +332,8 @@ test('03 Study: state machine, rewards, idempotency, extension rubric, and skill
   const app = await buildApp({ db, questionDbPath: env.qPath, now: () => nowSec, quiet: true });
 
   try {
-    const s1Cred = accounts.find((a) => a.username === 'student01');
-    const s1 = await loginAs(app, s1Cred.username, s1Cred.password, { newPassword: 'StudentOnePass123!' });
+    const s1Cred = accounts.find((a) => a.username === 's01');
+    const s1 = await loginAs(app, s1Cred.username, s1Cred.password, { newPassword: 'PassOne123!' });
 
     // Start run
     const r1 = await app.inject({ method: 'POST', url: '/api/v1/runs', headers: s1.headers(), payload: {} });
@@ -471,13 +471,13 @@ test('04-07 Shop concurrency, layout validation, visits, checkins, sims, quests,
   const app = await buildApp({ db, questionDbPath: env.qPath, now: () => nowSec, quiet: true });
 
   try {
-    const s1Cred = accounts.find((a) => a.username === 'student01');
-    const s2Cred = accounts.find((a) => a.username === 'student02');
-    const tCred = accounts.find((a) => a.username === 'teacher');
+    const s1Cred = accounts.find((a) => a.username === 's01');
+    const s2Cred = accounts.find((a) => a.username === 's02');
+    const tCred = accounts.find((a) => a.username === 'Teacher');
 
-    const s1 = await loginAs(app, s1Cred.username, s1Cred.password, { newPassword: 'StudentOnePass123!' });
-    const s2 = await loginAs(app, s2Cred.username, s2Cred.password, { newPassword: 'StudentTwoPass123!' });
-    const teacher = await loginAs(app, tCred.username, tCred.password, { newPassword: 'TeacherPass2027!' });
+    const s1 = await loginAs(app, s1Cred.username, s1Cred.password, { newPassword: 'PassOne123!' });
+    const s2 = await loginAs(app, s2Cred.username, s2Cred.password, { newPassword: 'PassTwo123!' });
+    const teacher = await loginAs(app, tCred.username, tCred.password, { newPassword: 'TeachPass12' });
 
     // 10 concurrent free claims on f02 -> exactly 1 succeeds (no repeat free claims)
     const freeResults = await Promise.all(
@@ -798,8 +798,8 @@ test('08 Edge cases: 7-day checkin wrap, 4+ main retries = 1 token, expired sim,
   const app = await buildApp({ db, questionDbPath: env.qPath, now: () => nowSec, quiet: true });
 
   try {
-    const s1Cred = accounts.find((a) => a.username === 'student01');
-    const tCred = accounts.find((a) => a.username === 'teacher');
+    const s1Cred = accounts.find((a) => a.username === 's01');
+    const tCred = accounts.find((a) => a.username === 'Teacher');
 
     // HTTPS proxy header triggers __Host-lab cookie with Secure;HttpOnly;SameSite=Lax
     const httpsLogin = await app.inject({
@@ -819,14 +819,14 @@ test('08 Edge cases: 7-day checkin wrap, 4+ main retries = 1 token, expired sim,
     assert.match(setCookie, /HttpOnly/);
     assert.match(setCookie, /SameSite=Lax/);
 
-    let s1 = await loginAs(app, s1Cred.username, s1Cred.password, { newPassword: 'StudentOnePass123!' });
-    const teacher = await loginAs(app, tCred.username, tCred.password, { newPassword: 'TeacherPass2027!' });
+    let s1 = await loginAs(app, s1Cred.username, s1Cred.password, { newPassword: 'PassOne123!' });
+    const teacher = await loginAs(app, tCred.username, tCred.password, { newPassword: 'TeachPass12' });
 
     // 7-day checkin streak -> day 7 gives hint gift, day 8 wraps to tier 1, skip day 10 resets to 1
     let lastGift = null;
     for (let day = 1; day <= 8; day++) {
       if (day > 1) {
-        s1 = await loginAs(app, s1Cred.username, 'StudentOnePass123!');
+        s1 = await loginAs(app, s1Cred.username, 'PassOne123!');
       }
       const r = await app.inject({ method: 'POST', url: '/api/v1/me/checkins', headers: s1.headers(), payload: {} });
       assert.equal(r.statusCode, 201);
@@ -838,7 +838,7 @@ test('08 Edge cases: 7-day checkin wrap, 4+ main retries = 1 token, expired sim,
     assert.equal(lastGift, 'hint');
     // Skip a day -> resets streak to 1
     nowSec += 86400;
-    s1 = await loginAs(app, s1Cred.username, 'StudentOnePass123!');
+    s1 = await loginAs(app, s1Cred.username, 'PassOne123!');
     const resetChk = await app.inject({ method: 'POST', url: '/api/v1/me/checkins', headers: s1.headers(), payload: {} });
     assert.equal(resetChk.json().streak, 1);
 
@@ -915,7 +915,7 @@ test('08 Edge cases: 7-day checkin wrap, 4+ main retries = 1 token, expired sim,
     assert.deepEqual(visitExps, [14, 14, 14, 0]);
 
     // Accuracy quest: cannot claim before ends, eligible after ends if trial=1 accuracy >= target & >= min_n
-    const freshTeacher = await loginAs(app, tCred.username, 'TeacherPass2027!');
+    const freshTeacher = await loginAs(app, tCred.username, 'TeachPass12');
     const qStart = nowSec - 3600;
     const qEnd = nowSec + 100;
     const accQuest = await app.inject({
@@ -1017,10 +1017,10 @@ test('09 Config overrides & validate-questions dry-run CLI', async () => {
     try {
       assert.equal(app.examDate, '2028-04-15');
       const accounts = await provisionClassroom(app.db, { studentCount: 2 });
-      const tCred = accounts.find((a) => a.username === 'teacher');
-      const sCred = accounts.find((a) => a.username === 'student01');
-      const tSess = await loginAs(app, tCred.username, tCred.password, { newPassword: 'TeacherPass2028!' });
-      const sSess = await loginAs(app, sCred.username, sCred.password, { newPassword: 'StudentPass2028!' });
+      const tCred = accounts.find((a) => a.username === 'Teacher');
+      const sCred = accounts.find((a) => a.username === 's01');
+      const tSess = await loginAs(app, tCred.username, tCred.password, { newPassword: 'TeachPass28!' });
+      const sSess = await loginAs(app, sCred.username, sCred.password, { newPassword: 'StudPass28!' });
 
       const stuDenied = await app.inject({
         method: 'GET',
@@ -1053,10 +1053,10 @@ test('10 CSRF bootstrap cookie sync recovers Visits and Simulations without CSRF
   const app = await buildApp({ db, questionDbPath: env.qPath, now: () => 1_750_000_000, quiet: true });
   try {
     const accounts = await provisionClassroom(db, { studentCount: 3 });
-    const s1Cred = accounts.find((a) => a.username === 'student01');
-    const s2Cred = accounts.find((a) => a.username === 'student02');
-    const s1 = await loginAs(app, s1Cred.username, s1Cred.password, { newPassword: 'StudentOneCsrf2027!' });
-    await loginAs(app, s2Cred.username, s2Cred.password, { newPassword: 'StudentTwoCsrf2027!' });
+    const s1Cred = accounts.find((a) => a.username === 's01');
+    const s2Cred = accounts.find((a) => a.username === 's02');
+    const s1 = await loginAs(app, s1Cred.username, s1Cred.password, { newPassword: 'CsrfOne2027' });
+    await loginAs(app, s2Cred.username, s2Cred.password, { newPassword: 'CsrfTwo2027' });
 
     // Simulate browser tab with session cookie only (no CSRF header or lab_csrf cookie yet)
     const sessionOnlyCookie = s1.cookie

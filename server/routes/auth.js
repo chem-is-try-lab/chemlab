@@ -95,8 +95,11 @@ export default async function authRoutes(fastify) {
     if (typeof oldPassword !== 'string' || typeof newPassword !== 'string') {
       throw new ApiError(400, 'INVALID_PASSWORD_FORMAT');
     }
-    if (newPassword.length < 12 || newPassword.length > 128) {
+    if (newPassword.length < 6) {
       throw new ApiError(422, 'PASSWORD_TOO_SHORT');
+    }
+    if (newPassword.length > 12) {
+      throw new ApiError(422, 'PASSWORD_TOO_LONG');
     }
     if (newPassword === oldPassword) {
       throw new ApiError(422, 'PASSWORD_UNCHANGED');

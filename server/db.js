@@ -29,11 +29,31 @@ export function openDatabase(dbPath) {
   if (!hasStudents) {
     db.exec(readFileSync(SCHEMA_PATH, 'utf8'));
     seed(db);
-    db.exec('PRAGMA user_version = 12;');
+    db.exec('PRAGMA user_version = 13;');
   } else {
     migrate(db);
   }
   return db;
+}
+
+/**
+ * Open SQLite database with exponential backoff retries for transient lock/startup contention.
+ */
+export async function openDatabaseWithRetry(dbPath, { retries = 5, baseDelayMs = 150 } = {}) {
+  let lastErr;
+  for (let i = 0; i < retries; i++) {
+    try {
+      return openDatabase(dbPath);
+    } catch (err) {
+      lastErr = err;
+      const msg = String(err?.message || '');
+      if (!msg.includes('locked') && !msg.includes('BUSY') && err?.code !== 'SQLITE_BUSY') {
+        throw err;
+      }
+      await new Promise((r) => setTimeout(r, baseDelayMs * Math.pow(2, i)));
+    }
+  }
+  throw lastErr;
 }
 
 /**
@@ -903,5 +923,63 @@ export function migrate(db) {
       throw err;
     }
     version = 12;
+  }
+  if (version < 13) {
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const stuCols = db.prepare('PRAGMA table_info(students)').all().map((c) => c.name);
+      if (!stuCols.includes('onboarding_step')) {
+        db.exec('ALTER TABLE students ADD COLUMN onboarding_step INTEGER NOT NULL DEFAULT 0 CHECK(onboarding_step BETWEEN 0 AND 3);');
+        db.exec('UPDATE students SET onboarding_step = 3 WHERE must_change = 0;');
+      }
+      if (!stuCols.includes('class_id')) {
+        db.exec("ALTER TABLE students ADD COLUMN class_id TEXT NOT NULL DEFAULT 'default';");
+      }
+
+      const assistCols = db.prepare('PRAGMA table_info(experiment_assists)').all().map((c) => c.name);
+      if (!assistCols.includes('difficulty')) {
+        db.exec("ALTER TABLE experiment_assists ADD COLUMN difficulty TEXT DEFAULT 'Basic';");
+      }
+      if (!assistCols.includes('apparatus')) {
+        db.exec("ALTER TABLE experiment_assists ADD COLUMN apparatus TEXT DEFAULT 'beaker';");
+      }
+
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS lab_notes(
+          id INTEGER PRIMARY KEY,
+          host_id INTEGER NOT NULL REFERENCES students,
+          author_id INTEGER NOT NULL REFERENCES students,
+          class_id TEXT NOT NULL DEFAULT 'default',
+          body TEXT NOT NULL CHECK(length(body) BETWEEN 1 AND 120),
+          is_read INTEGER NOT NULL DEFAULT 0 CHECK(is_read IN(0,1)),
+          created_at INTEGER NOT NULL,
+          deleted_at INTEGER
+        ) STRICT;
+        CREATE INDEX IF NOT EXISTS lab_notes_host_idx ON lab_notes(host_id,deleted_at,id DESC);
+        CREATE TABLE IF NOT EXISTS answered_questions(
+          id INTEGER PRIMARY KEY,
+          student_id INTEGER NOT NULL REFERENCES students,
+          qid TEXT NOT NULL,
+          source_kind TEXT NOT NULL,
+          topic TEXT NOT NULL DEFAULT 'General',
+          difficulty TEXT NOT NULL DEFAULT 'Basic',
+          apparatus TEXT,
+          trials INTEGER NOT NULL DEFAULT 1,
+          first_try INTEGER NOT NULL DEFAULT 1,
+          ext_correct INTEGER,
+          xp_awarded INTEGER NOT NULL DEFAULT 0,
+          tokens_awarded INTEGER NOT NULL DEFAULT 0,
+          answered_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX IF NOT EXISTS ans_q_student_topic_idx ON answered_questions(student_id,topic,answered_at DESC);
+      `);
+
+      db.exec('PRAGMA user_version = 13;');
+      db.exec('COMMIT;');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
+    version = 13;
   }
 }

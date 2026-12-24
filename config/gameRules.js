@@ -1,7 +1,7 @@
 export const MAX_LEVEL=20;
 export const levels=[
- 0,40,100,180,280,410,570,760,990,1260,
- 1580,1950,2380,2870,3430,4060,4770,5570,6500,7600
+ 0,180,380,600,840,1100,1380,1680,2000,2350,
+ 2830,3350,3910,4510,5160,5860,6610,7430,8330,9330
 ];
 export const EXPERIMENT_DURATION_SEC=12*3600; // 43200s (12 hours)
 
@@ -55,7 +55,7 @@ export const NON_WASHABLE_APPARATUS_IDS=['f06','f07','hood'];
 const NON_WASHABLE_SET=new Set(NON_WASHABLE_APPARATUS_IDS);
 export const isWashableApparatus=itemId=>!NON_WASHABLE_SET.has(itemId);
 
-export const GREET_REWARD={classmateExp:10,teacherExp:15};
+export const GREET_REWARD={classmateExp:4,classmateTokens:2,teacherExp:4,teacherTokens:2,dailyCap:5};
 export const CHALLENGE_REWARD={
  baseCoins:8,
  baseExp:14,
@@ -121,7 +121,14 @@ export const ASSIST_RULES={
 
 export const BASIC_PRACTICE_RULES={
  dailyCap:1,
- expByTrial:trial=>Math.max(2,10-Math.max(1,trial)*2)
+ expByTrial:trial=>{
+  const scale=trial<=1?1.0:trial===2?0.6:trial===3?0.35:0.20;
+  return Math.max(1,Math.round(10*scale));
+ },
+ tokensByTrial:trial=>{
+  const scale=trial<=1?1.0:trial===2?0.6:trial===3?0.35:0.20;
+  return Math.max(1,Math.round(5*scale));
+ }
 };
 
 export const HAIR_STYLE_CHOICES=[
@@ -130,7 +137,49 @@ export const HAIR_STYLE_CHOICES=[
  ['bun','Twin Buns'],
  ['wavy','Wavy Long'],
  ['pigtails','Twin Pigtails'],
- ['braid','Side Braid']
+ ['braid','Side Braid'],
+ ['short_classic','Short Classic'],
+ ['side_part','Neat Side Part'],
+ ['slick_back','Slicked Back']
+];
+
+export const GENDER_CHOICES=[
+ ['female','Girl'],
+ ['male','Boy']
+];
+
+export const EYE_STYLE_CHOICES=[
+ ['bright','Bright Sparkle','#2A2421'],
+ ['calm','Calm Almond','#323B48'],
+ ['curious','Wide Curious','#3B2B23'],
+ ['scholar','Scholarly','#283845'],
+ ['cheerful','Cheerful Wink','#422E27']
+];
+
+export const BROW_STYLE_CHOICES=[
+ ['soft','Soft Arch'],
+ ['classic','Classic Straight'],
+ ['bold','Bold'],
+ ['gentle','Gentle Curve']
+];
+
+export const EAR_STYLE_CHOICES=[
+ ['classic','Classic'],
+ ['pearl_stud','Pearl Stud'],
+ ['gold_hoop','Gold Stud']
+];
+
+export const MOUTH_STYLE_CHOICES=[
+ ['smile','Warm Smile'],
+ ['grin','Happy Grin'],
+ ['cat','Playful'],
+ ['serene','Serene']
+];
+
+export const NOSE_STYLE_CHOICES=[
+ ['classic','Button'],
+ ['petite','Petite'],
+ ['bridge','Defined']
 ];
 
 export const HAIR_COLOR_CHOICES=[
@@ -202,6 +251,16 @@ export const SHOP_COLOR_PACKS=[
  {id:'pack_nordic',name:'Nordic Studio Palette',price:12,min_level:2,wallColor:'oat_linen',floorColor:'birch',rugColor:'mist_grey',swatches:['#E2DACB','#C8CDD3','#D6CBB8','#8B9BA8'],desc:'Unlocks Oat Linen, Mist Grey, Birch & Nordic Slate swatches.'}
 ];
 export const SHOP_COLOR_PACKS_BY_ID=new Map(SHOP_COLOR_PACKS.map(p=>[p.id,p]));
+
+export const SHOP_SPECIAL_FINISHES=[
+ {id:'finish_gold',name:'24K Gold Leaf',price:65,min_level:2,color:'#D8A838',accent:'#F2D272',metalness:0.92,roughness:0.22,desc:'Lustrous 24K gold metallic finish applicable to any placed item.'},
+ {id:'finish_silver',name:'Brushed Silver',price:45,min_level:1,color:'#CBD5E1',accent:'#E2E8F0',metalness:0.88,roughness:0.25,desc:'Crisp laboratory-grade brushed silver finish for any item.'},
+ {id:'finish_copper',name:'Hammered Copper',price:55,min_level:2,color:'#C8734A',accent:'#E59A73',metalness:0.86,roughness:0.28,desc:'Warm apothecary copper sheen applicable to any furniture or apparatus.'},
+ {id:'finish_iron',name:'Forged Cast Iron',price:40,min_level:1,color:'#47505A',accent:'#64748B',metalness:0.80,roughness:0.38,desc:'Matte forged iron finish for industrial & classic benches.'},
+ {id:'finish_rosegold',name:'Rose Gold Satin',price:80,min_level:4,color:'#D99B8C',accent:'#F2C4B8',metalness:0.88,roughness:0.24,desc:'Warm rose-gold satin finish for luxury lab customization.'},
+ {id:'finish_obsidian',name:'Obsidian Titanium',price:95,min_level:6,color:'#2A303B',accent:'#4C5A70',metalness:0.85,roughness:0.26,desc:'Deep dark titanium sheen with subtle specular highlights.'}
+];
+export const SHOP_SPECIAL_FINISHES_BY_ID=new Map(SHOP_SPECIAL_FINISHES.map(f=>[f.id,f]));
 
 export const WALL_COLOR_CHOICES=[
  ['cream','Warm Cream','#D4C4AA'],

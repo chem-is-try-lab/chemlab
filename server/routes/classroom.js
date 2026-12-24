@@ -80,14 +80,34 @@ export function samplePeers(db, studentId) {
 export default async function classroomRoutes(fastify) {
   fastify.patch('/me', async (req) => {
     const auth = authenticate(fastify.db, req);
-    assertAllowedFields(req.body, ['display_name']);
-    const cleanName = normalizeDisplayName(req.body.display_name, {
-      allowTeacher: auth.user.role === 'teacher'
-    });
-    fastify.db
-      .prepare('UPDATE students SET display_name = ? WHERE id = ?')
-      .run(cleanName, auth.user.id);
-    return { id: auth.user.id, display_name: cleanName };
+    assertAllowedFields(req.body, ['display_name', 'onboarding_step']);
+    const updates = [];
+    const params = [];
+    let cleanName = auth.user.display_name;
+    let nextStep = auth.user.onboarding_step ?? 0;
+
+    if (req.body.display_name !== undefined) {
+      cleanName = normalizeDisplayName(req.body.display_name, {
+        allowTeacher: auth.user.role === 'teacher'
+      });
+      updates.push('display_name = ?');
+      params.push(cleanName);
+    }
+    if (req.body.onboarding_step !== undefined) {
+      const step = req.body.onboarding_step;
+      if (!Number.isInteger(step) || step < 0 || step > 3) {
+        throw new ApiError(400, 'INVALID_ONBOARDING_STEP');
+      }
+      nextStep = step;
+      updates.push('onboarding_step = ?');
+      params.push(nextStep);
+    }
+    if (updates.length === 0) {
+      throw new ApiError(400, 'NO_UPDATES');
+    }
+    params.push(auth.user.id);
+    fastify.db.prepare(`UPDATE students SET ${updates.join(', ')} WHERE id = ?`).run(...params);
+    return { id: auth.user.id, display_name: cleanName, onboarding_step: nextStep };
   });
 
   fastify.get('/class', async (req) => {
@@ -158,6 +178,9 @@ export default async function classroomRoutes(fastify) {
 
     const peers = samplePeers(fastify.db, auth.user.id);
     const visitorSummary = getVisitorSummary(fastify.db, auth.user.id, hkDayStartSec(now));
+    const unreadNotesRow = fastify.db
+      .prepare('SELECT COUNT(*) AS n FROM lab_notes WHERE host_id = ? AND deleted_at IS NULL AND is_read = 0')
+      .get(auth.user.id);
 
     return {
       csrf,
@@ -166,6 +189,8 @@ export default async function classroomRoutes(fastify) {
         username: auth.user.username,
         display_name: auth.user.display_name,
         role: auth.user.role,
+        class_id: auth.user.class_id || 'default',
+        onboarding_step: auth.user.onboarding_step ?? 0,
         must_change: false,
         level: auth.user.level,
         exp: auth.user.exp,
@@ -182,6 +207,7 @@ export default async function classroomRoutes(fastify) {
         basicDailyCap: BASIC_PRACTICE_RULES.dailyCap,
         classmateVisitsToday: dailyRow?.classmate_visits ?? 0,
         teacherVisitedToday: Boolean(dailyRow?.teacher_visited),
+        unreadNotesCount: unreadNotesRow?.n ?? 0,
         visitorSummary
       },
       ...cal,
@@ -268,7 +294,31 @@ export default async function classroomRoutes(fastify) {
     if (auth.user.role !== 'teacher') {
       throw new ApiError(403, 'TEACHER_ONLY');
     }
-    const hkdse = fastify.mcqBank?.listAllForTeacher ? fastify.mcqBank.listAllForTeacher() : [];
+    const hasFilterParams =
+      req.query?.page !== undefined ||
+      req.query?.topic !== undefined ||
+      req.query?.difficulty !== undefined ||
+      req.query?.apparatus !== undefined ||
+      req.query?.search !== undefined ||
+      req.query?.hintStatus !== undefined ||
+      req.query?.extensionStatus !== undefined ||
+      req.query?.status !== undefined;
+
+    const hkdseAll = fastify.mcqBank?.listAllForTeacher ? fastify.mcqBank.listAllForTeacher() : [];
+    const paged = fastify.mcqBank?.queryForTeacher
+      ? fastify.mcqBank.queryForTeacher({
+          topic: req.query?.topic || 'all',
+          difficulty: req.query?.difficulty || 'all',
+          apparatus: req.query?.apparatus || 'all',
+          search: req.query?.search || '',
+          hintStatus: req.query?.hintStatus || 'all',
+          extensionStatus: req.query?.extensionStatus || 'all',
+          status: req.query?.status || 'all',
+          page: Number(req.query?.page) || 1,
+          pageSize: Number(req.query?.pageSize) || 25
+        })
+      : { total: hkdseAll.length, page: 1, pageSize: 25, totalPages: 1, items: hkdseAll, facets: { topics: [], difficulties: ['Basic', 'Moderate', 'Advanced'], counts: {} } };
+
     const conceptRows = fastify.db
       .prepare(
         `SELECT q.qid, q.version, q.unit, q.pool, q.payload
@@ -294,15 +344,15 @@ export default async function classroomRoutes(fastify) {
         extension: p.extension || null
       };
     });
-    const paper1A = hkdse.filter((q) => q.source?.paper === '1A').length;
-    const paper1B = hkdse.filter((q) => q.source?.paper === '1B').length;
-    const paper2 = hkdse.filter((q) => q.source?.paper === '2').length;
-    const playableTotal = hkdse.filter((q) => q.status === 'keyed' || Boolean(q.answer)).length;
-    const unkeyedTotal = hkdse.filter((q) => q.status === 'unkeyed').length;
-    const withdrawnTotal = hkdse.filter((q) => q.status === 'withdrawn').length;
+    const paper1A = hkdseAll.filter((q) => q.source?.paper === '1A').length;
+    const paper1B = hkdseAll.filter((q) => q.source?.paper === '1B').length;
+    const paper2 = hkdseAll.filter((q) => q.source?.paper === '2').length;
+    const playableTotal = hkdseAll.filter((q) => q.status === 'keyed' || Boolean(q.answer)).length;
+    const unkeyedTotal = hkdseAll.filter((q) => q.status === 'unkeyed').length;
+    const withdrawnTotal = hkdseAll.filter((q) => q.status === 'withdrawn').length;
     return {
       summary: {
-        hkdseTotal: hkdse.length,
+        hkdseTotal: hkdseAll.length,
         playableTotal,
         unkeyedTotal,
         withdrawnTotal,
@@ -311,7 +361,14 @@ export default async function classroomRoutes(fastify) {
         paper2,
         conceptTotal: concepts.length
       },
-      hkdse,
+      pagination: {
+        total: paged.total,
+        page: paged.page,
+        pageSize: paged.pageSize,
+        totalPages: paged.totalPages
+      },
+      facets: paged.facets,
+      hkdse: hasFilterParams ? paged.items : hkdseAll,
       concepts
     };
   });

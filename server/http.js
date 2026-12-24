@@ -130,7 +130,7 @@ export function authenticate(db, req, { allowMustChange = false } = {}) {
   const row = db
     .prepare(
       `SELECT s.digest, s.student_id, s.expires, s.csrf_hash,
-              u.id, u.username, u.must_change, u.display_name, u.role,
+              u.id, u.username, u.must_change, u.onboarding_step, u.class_id, u.display_name, u.role,
               u.free_items_claimed, u.level, u.exp, u.tokens, u.avatar, u.avatar_rev
        FROM sessions s
        JOIN students u ON u.id = s.student_id
@@ -165,6 +165,8 @@ export function authenticate(db, req, { allowMustChange = false } = {}) {
       id: row.id,
       username: row.username,
       must_change: row.must_change === 1,
+      onboarding_step: row.onboarding_step ?? 0,
+      class_id: row.class_id || 'default',
       display_name: row.display_name,
       role: row.role,
       free_items_claimed: row.free_items_claimed,
@@ -180,6 +182,11 @@ export function authenticate(db, req, { allowMustChange = false } = {}) {
 /**
  * Resolve stored avatar slot -> inventoryId map into slot -> variant_id map for public APIs.
  */
+const PUBLIC_AVATAR_STRING_KEYS = new Set([
+  'gender', 'hairStyle', 'hairColor', 'coatStyle', 'coatColor',
+  'eyeStyle', 'browStyle', 'earStyle', 'mouthStyle', 'noseStyle'
+]);
+
 export function resolvePublicAvatar(db, studentId, avatarObj) {
   if (!avatarObj || typeof avatarObj !== 'object') return {};
   const entries = Object.entries(avatarObj);
@@ -187,7 +194,7 @@ export function resolvePublicAvatar(db, studentId, avatarObj) {
   const stmt = db.prepare('SELECT variant_id FROM inventory WHERE id = ? AND student_id = ?');
   const out = {};
   for (const [slot, val] of entries) {
-    if (slot === 'hairStyle' || slot === 'hairColor' || slot === 'coatStyle' || slot === 'coatColor') {
+    if (PUBLIC_AVATAR_STRING_KEYS.has(slot)) {
       if (typeof val === 'string') out[slot] = slot === 'hairStyle' && val === 'spiky' ? 'ponytail' : val;
       continue;
     }
@@ -202,7 +209,7 @@ export function resolvePublicAvatar(db, studentId, avatarObj) {
  */
 export function publicDisplayName(username, displayName, duplicateNamesSet) {
   if (!duplicateNamesSet.has(displayName)) return displayName;
-  const m = /^(?:student|class_)(\d+)$/.exec(username);
+  const m = /^(?:s|student|class_)(\d+)$/.exec(username);
   return m ? `${displayName} (#${m[1]})` : displayName;
 }
 

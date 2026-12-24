@@ -7,6 +7,7 @@ import {
 } from '../http.js';
 import { samplePeers } from './classroom.js';
 import { ApiError, creditStudent, runIdempotentTx } from '../services/transactions.js';
+import { computeCheerReward } from '../services/rewards.js';
 import { gradeExtension } from '../services/grading.js';
 import { hkDay } from '../services/clock.js';
 import { ASSIST_RULES, CHALLENGE_REWARD, EXPERIMENTS_BY_ID, GREET_REWARD } from '../../config/gameConfig.js';
@@ -313,7 +314,7 @@ export default async function visitRoutes(fastify) {
     return reply.code(outcome.status).send(outcome.body);
   });
 
-  // -------- Greet Classmate or Teacher for EXP (once per host per 06:00 HKT game day) --------
+  // -------- Greet / Cheer Classmate or Teacher (1/5 Standard: 4 XP, 2 Coins; daily cap + per-host cooldown) --------
   fastify.post('/visits/:id/greet', async (req, reply) => {
     const auth = authenticate(fastify.db, req);
     const visitId = Number(req.params.id);
@@ -338,9 +339,17 @@ export default async function visitRoutes(fastify) {
         const exists = db.prepare('SELECT 1 FROM ledger WHERE student_id = ? AND event = ?').get(auth.user.id, eventKey);
         if (exists) throw new ApiError(409, 'ALREADY_GREETED_TODAY');
 
+        const cheersToday = db
+          .prepare('SELECT COUNT(*) AS n FROM ledger WHERE student_id = ? AND event LIKE ?')
+          .get(auth.user.id, `greet:${today}:%`).n;
+        const dailyCap = GREET_REWARD.dailyCap || 5;
+        if (cheersToday >= dailyCap) {
+          throw new ApiError(409, 'CHEER_DAILY_LIMIT', { dailyCap });
+        }
+
         const isTeacher = host.role === 'teacher';
-        const expGain = isTeacher ? GREET_REWARD.teacherExp : GREET_REWARD.classmateExp;
-        const balance = creditStudent(db, auth.user.id, eventKey, 0, expGain, now);
+        const { exp: expGain, tokens: coinGain } = computeCheerReward();
+        const balance = creditStudent(db, auth.user.id, eventKey, coinGain, expGain, now);
         const dupes = getDuplicateDisplayNames(db);
         return {
           status: 200,
@@ -348,6 +357,10 @@ export default async function visitRoutes(fastify) {
             greeted: true,
             isTeacher,
             exp: expGain,
+            mol: coinGain,
+            token: coinGain,
+            cheersToday: cheersToday + 1,
+            dailyCap,
             hostName: publicDisplayName(host.username, host.display_name, dupes),
             balance
           }
@@ -356,6 +369,137 @@ export default async function visitRoutes(fastify) {
     );
 
     return reply.code(outcome.status).send(outcome.body);
+  });
+
+  // -------- Visit Guestbook / Lab Notes (class_id isolation, 120 chars, profanity filter, anti-spam cooldown) --------
+  const NOTE_BLOCKED_TERMS = [
+    'fuck', 'shit', 'bitch', 'asshole', 'cunt', 'dick', 'slut', 'whore',
+    'kill yourself', 'kys', 'idiot', 'stupid',
+    '屌', '撚', '鳩', '柒', '屄', '操你', '幹你', '白痴', '智障', '去死'
+  ];
+
+  fastify.post('/visits/:id/note', async (req, reply) => {
+    const auth = authenticate(fastify.db, req);
+    const visitId = Number(req.params.id);
+    if (!Number.isInteger(visitId) || visitId < 1) throw new ApiError(400, 'INVALID_VISIT_ID');
+    assertAllowedFields(req.body, ['body']);
+    const rawBody = typeof req.body.body === 'string' ? req.body.body.normalize('NFKC').trim().replace(/\s+/g, ' ') : '';
+    if (!rawBody || rawBody.length > 120) {
+      throw new ApiError(422, 'INVALID_NOTE_LENGTH');
+    }
+    const lower = rawBody.toLowerCase();
+    for (const term of NOTE_BLOCKED_TERMS) {
+      if (lower.includes(term)) {
+        throw new ApiError(422, 'NOTE_FORBIDDEN_CONTENT');
+      }
+    }
+
+    const key = req.headers['idempotency-key'];
+    const now = fastify.now();
+
+    const outcome = runIdempotentTx(
+      fastify.db,
+      { studentId: auth.user.id, key, method: req.method, path: req.url, body: req.body },
+      (db) => {
+        const visit = db.prepare('SELECT id, visitor_id, host_id FROM visit_logs WHERE id = ?').get(visitId);
+        if (!visit) throw new ApiError(404, 'VISIT_NOT_FOUND');
+        if (visit.visitor_id !== auth.user.id) throw new ApiError(403, 'FORBIDDEN');
+
+        const host = db.prepare('SELECT id, class_id, username, display_name FROM students WHERE id = ?').get(visit.host_id);
+        if (!host) throw new ApiError(404, 'HOST_NOT_FOUND');
+        const authorClass = auth.user.class_id || 'default';
+        const hostClass = host.class_id || 'default';
+        if (authorClass !== hostClass) {
+          throw new ApiError(403, 'CLASS_MISMATCH');
+        }
+
+        // Anti-spam: 5-minute cooldown per host + max 10 notes/day per author
+        const recent = db
+          .prepare('SELECT created_at FROM lab_notes WHERE author_id = ? AND host_id = ? AND deleted_at IS NULL ORDER BY id DESC LIMIT 1')
+          .get(auth.user.id, host.id);
+        if (recent && now - recent.created_at < 300) {
+          throw new ApiError(429, 'NOTE_COOLDOWN', { retryAfter: 300 - (now - recent.created_at) });
+        }
+        const dayStart = hkDayStartSec(now);
+        const todayCount = db
+          .prepare('SELECT COUNT(*) AS n FROM lab_notes WHERE author_id = ? AND created_at >= ? AND deleted_at IS NULL')
+          .get(auth.user.id, dayStart).n;
+        if (todayCount >= 10) {
+          throw new ApiError(409, 'NOTE_DAILY_LIMIT');
+        }
+
+        const ins = db
+          .prepare(
+            `INSERT INTO lab_notes(host_id, author_id, class_id, body, is_read, created_at)
+             VALUES(?, ?, ?, ?, 0, ?)`
+          )
+          .run(host.id, auth.user.id, hostClass, rawBody, now);
+
+        return {
+          status: 201,
+          body: {
+            id: Number(ins.lastInsertRowid),
+            host_id: host.id,
+            body: rawBody,
+            created_at: now
+          }
+        };
+      }
+    );
+
+    return reply.code(outcome.status).send(outcome.body);
+  });
+
+  fastify.get('/me/notes', async (req) => {
+    const auth = authenticate(fastify.db, req);
+    const dupes = getDuplicateDisplayNames(fastify.db);
+    const rows = fastify.db
+      .prepare(
+        `SELECT n.id, n.host_id, n.author_id, n.class_id, n.body, n.is_read, n.created_at,
+                s.username, s.display_name, s.role
+         FROM lab_notes n
+         JOIN students s ON s.id = n.author_id
+         WHERE n.host_id = ? AND n.deleted_at IS NULL
+         ORDER BY n.id DESC
+         LIMIT 50`
+      )
+      .all(auth.user.id);
+
+    const unreadCount = rows.filter((r) => r.is_read === 0).length;
+    return {
+      unreadCount,
+      notes: rows.map((r) => ({
+        id: r.id,
+        author_id: r.author_id,
+        author_name: publicDisplayName(r.username, r.display_name, dupes),
+        author_role: r.role,
+        body: r.body,
+        is_read: r.is_read === 1,
+        created_at: r.created_at
+      }))
+    };
+  });
+
+  fastify.post('/me/notes/read', async (req) => {
+    const auth = authenticate(fastify.db, req);
+    assertAllowedFields(req.body ?? {}, []);
+    fastify.db
+      .prepare('UPDATE lab_notes SET is_read = 1 WHERE host_id = ? AND deleted_at IS NULL AND is_read = 0')
+      .run(auth.user.id);
+    return { ok: true, unreadCount: 0 };
+  });
+
+  fastify.delete('/me/notes/:noteId', async (req) => {
+    const auth = authenticate(fastify.db, req);
+    const noteId = Number(req.params.noteId);
+    if (!Number.isInteger(noteId) || noteId < 1) throw new ApiError(400, 'INVALID_NOTE_ID');
+    const note = fastify.db.prepare('SELECT id, host_id, author_id, deleted_at FROM lab_notes WHERE id = ?').get(noteId);
+    if (!note || note.deleted_at !== null) throw new ApiError(404, 'NOTE_NOT_FOUND');
+    if (note.host_id !== auth.user.id && note.author_id !== auth.user.id && auth.user.role !== 'teacher') {
+      throw new ApiError(403, 'FORBIDDEN');
+    }
+    fastify.db.prepare('UPDATE lab_notes SET deleted_at = ? WHERE id = ?').run(fastify.now(), noteId);
+    return { ok: true, id: noteId };
   });
 
   // -------- Send a slightly difficult challenge question to the Lab Owner --------

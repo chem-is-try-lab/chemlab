@@ -38,8 +38,8 @@ async function loginAndActivate(app, username, initPwd, newPwd) {
 test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 6h->2h wash, visits, teacher hard Q, basic 5/day', async () => {
   // Pure rule checks
   assert.equal(computeLevel(0), 1);
-  assert.equal(computeLevel(40), 2);
-  assert.equal(computeLevel(7600), 20);
+  assert.equal(computeLevel(180), 2);
+  assert.equal(computeLevel(9330), 20);
   assert.equal(computeLevel(99999), 20);
   assert.deepEqual([1, 2, 4, 5, 9, 10, 19, 20].map(getMaxBenchesForLevel), [1, 2, 2, 3, 3, 4, 4, 5]);
   assert.equal(EXPERIMENTS.length, 15);
@@ -69,11 +69,11 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
   });
 
   try {
-    let s1 = await loginAndActivate(app, 'student01', 'student01', 'StudentPass01!');
-    let s2 = await loginAndActivate(app, 'student02', 'student02', 'StudentPass02!');
-    let s3 = await loginAndActivate(app, 'student03', 'student03', 'StudentPass03!');
-    let s4 = await loginAndActivate(app, 'student04', 'student04', 'StudentPass04!');
-    let s5 = await loginAndActivate(app, 'student05', 'student05', 'StudentPass05!');
+    let s1 = await loginAndActivate(app, 's01', 'student', 'Pass01!');
+    let s2 = await loginAndActivate(app, 's02', 'student', 'Pass02!');
+    let s3 = await loginAndActivate(app, 's03', 'student', 'Pass03!');
+    let s4 = await loginAndActivate(app, 's04', 'student', 'Pass04!');
+    let s5 = await loginAndActivate(app, 's05', 'student', 'Pass05!');
 
     // 1. Starter pack & default cupboard placement + claim 2 free apparatus (f02 + filter_set)
     const lab1 = (await app.inject({ method: 'GET', url: '/api/v1/me/lab', headers: { cookie: s1.cookie } })).json();
@@ -81,7 +81,7 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
     assert.ok(lab1.placements.some((p) => p.item_id === 'tap'));
     assert.ok(lab1.placements.some((p) => p.item_id === 'cupboard'), 'Default cupboard must be placed');
 
-    for (const [uname, hdrs] of [['student01', s1], ['student02', s2], ['student03', s3], ['student04', s4], ['student05', s5]]) {
+    for (const [uname, hdrs] of [['s01', s1], ['s02', s2], ['s03', s3], ['s04', s4], ['s05', s5]]) {
       const cf1 = await app.inject({ method: 'POST', url: '/api/v1/me/free', headers: hdrs.headers(), payload: { item_id: 'f02', variant_id: 'f02_1' } });
       assert.equal(cf1.statusCode, 201, `f02 free claim failed for ${uname}`);
       const cf2 = await app.inject({ method: 'POST', url: '/api/v1/me/free', headers: hdrs.headers(), payload: { item_id: 'filter_set', variant_id: 'filter_set_1' } });
@@ -142,7 +142,7 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
       payload: { benchExpId: expId }
     })).json();
     // Native MCQ bank quality guarantees: no full-page scan URLs, no placeholder wording
-    assert.ok(app.mcqBank.size === 608, `Expected 608 playable ASTRA 6.3 MCQs, got ${app.mcqBank.size}`);
+    assert.ok(app.mcqBank.size === 2206, `Expected 2206 playable ASTRA 6.3 MCQs, got ${app.mcqBank.size}`);
     assert.ok(assist2.stem && assist2.stem.length > 0, 'Assist question must have a stem');
     assert.ok(!(assist2.images || []).some((u) => u.startsWith('/assets/mcq/')), 'Must never serve raw /assets/mcq/ full-page scans');
     const rawScanCheck = await app.inject({ method: 'GET', url: '/assets/mcq/2013-1A-2.jpg' });
@@ -185,9 +185,11 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
       payload: { rev: wRes.rev, choice: q2.answer }
     })).json();
     assert.equal(retryOk.correct, true);
-    assert.equal(retryOk.mol, 4); // 60% of 6 mol on 2nd try
-    assert.equal(retryOk.exp, 7); // 60% of 12 EXP on 2nd try
+    assert.equal(retryOk.mol, 6); // 60% of 10 Coins on 2nd try (Basic)
+    assert.equal(retryOk.exp, 12); // 60% of 20 EXP on 2nd try (Basic)
     assert.equal(retryOk.phase, 'done');
+    assert.equal(retryOk.extensionChoices,undefined);
+    assert.ok(retryOk.explanation);
 
     // 5. Classmate s3 visits s1 & solves 1st-try + extension bonus!
     const visitS3 = (await app.inject({ method: 'POST', url: '/api/v1/visits', headers: s3.headers(), payload: { hostId: s1Id } })).json();
@@ -209,8 +211,8 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
       payload: { rev: 0, choice: q3.answer }
     })).json();
     assert.equal(firstOk.correct, true);
-    assert.equal(firstOk.mol, 6);
-    assert.equal(firstOk.exp, 12);
+    assert.equal(firstOk.mol, 10);
+    assert.equal(firstOk.exp, 20);
     if (!q3IsMcq) {
       assert.equal(firstOk.phase, 'extension');
       const extOk = (await app.inject({
@@ -221,7 +223,23 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
       })).json();
       assert.ok(extOk.mol >= 1);
     } else {
-      assert.equal(firstOk.phase, 'done');
+      assert.equal(firstOk.phase, 'extension');
+      assert.deepEqual(firstOk.extensionChoices, q3.extension.choices);
+      assert.equal(firstOk.explanation, undefined);
+      assert.equal(firstOk.answer, undefined);
+      assert.equal(assist3.extensionChoices, undefined);
+      const url = '/api/v1/visits/' + visitS3.id + '/assist';
+      const resume = (await app.inject({method:'POST',url,headers:s3.headers(),payload:{benchExpId:expId}})).json();
+      assert.deepEqual(resume.extensionChoices, firstOk.extensionChoices);
+      assert.equal(resume.phase,'extension');
+      assert.equal(resume.answer,undefined);
+      const attempt = text => app.inject({method:'POST',url:url+'/'+assist3.id+'/extension',headers:s3.headers(),payload:{rev:firstOk.rev,text}});
+      assert.equal((await attempt('X')).statusCode,422);
+      const result = (await attempt(q3.extension.answer)).json();
+      assert.equal(result.correct,true);
+      assert.equal(result.mol,4);
+      assert.equal(result.reference,q3.extension.reference);
+      assert.equal((await attempt(q3.extension.answer)).statusCode,409);
     }
 
     // 6. Verify Host Visitor & Assist summary on s1!
@@ -232,7 +250,7 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
 
     // 7. Advance 12h & collect with +40% Host Assist Bonus (2 assists)
     nowSec += 12 * 3600 + 5;
-    s1 = await loginAndActivate(app, 'student01', 'StudentPass01!', 'StudentPass01!');
+    s1 = await loginAndActivate(app, 's01', 'Pass01!', 'Pass01!');
     const colRes = (await app.inject({ method: 'POST', url: `/api/v1/experiments/${expId}/collect`, headers: s1.headers(), payload: {} })).json();
     assert.equal(colRes.collected, true);
     assert.equal(colRes.assistCount, 2);
@@ -259,7 +277,7 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
       payload: { benchInvId, expId: 'filtration' }
     })).json();
     nowSec += 12 * 3600 + 5;
-    s1 = await loginAndActivate(app, 'student01', 'StudentPass01!', 'StudentPass01!');
+    s1 = await loginAndActivate(app, 's01', 'Pass01!', 'Pass01!');
     const filtCol = (await app.inject({ method: 'POST', url: `/api/v1/experiments/${filtStart.id}/collect`, headers: s1.headers(), payload: {} })).json();
     assert.equal(filtCol.dirtyCount, 2);
 
@@ -279,11 +297,11 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
 
     // Advance 6h -> filter_set automatically becomes CLEAN again
     nowSec += 6 * 3600 + 5;
-    s1 = await loginAndActivate(app, 'student01', 'StudentPass01!', 'StudentPass01!');
-    s2 = await loginAndActivate(app, 'student02', 'StudentPass02!', 'StudentPass02!');
-    s3 = await loginAndActivate(app, 'student03', 'StudentPass03!', 'StudentPass03!');
-    s4 = await loginAndActivate(app, 'student04', 'StudentPass04!', 'StudentPass04!');
-    s5 = await loginAndActivate(app, 'student05', 'StudentPass05!', 'StudentPass05!');
+    s1 = await loginAndActivate(app, 's01', 'Pass01!', 'Pass01!');
+    s2 = await loginAndActivate(app, 's02', 'Pass02!', 'Pass02!');
+    s3 = await loginAndActivate(app, 's03', 'Pass03!', 'Pass03!');
+    s4 = await loginAndActivate(app, 's04', 'Pass04!', 'Pass04!');
+    s5 = await loginAndActivate(app, 's05', 'Pass05!', 'Pass05!');
     const lsClean = (await app.inject({ method: 'GET', url: '/api/v1/me/lab-state', headers: { cookie: s1.cookie } })).json();
     assert.equal(lsClean.apparatus.find((a) => a.id === dirtyFilter.id).state, 'clean');
 
@@ -319,16 +337,28 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
       headers: s1.headers(),
       payload: { rev: 0, choice: tAnswer }
     })).json();
-    assert.equal(tAns.mol, 12);
-    assert.equal(tAns.exp, 22);
+    assert.equal(tAns.mol, 13);
+    assert.equal(tAns.exp, 25);
+    assert.equal(tAns.phase,'extension');
+    const bonus = app.mcqBank.getById(tAssistRow.qid).extension;
+    const wrongLetter = Object.keys(bonus.choices).find(letter => letter !== bonus.answer);
+    const failedBonus = (await app.inject({
+      method:'POST',url:'/api/v1/visits/'+tVisit.id+'/assist/'+tAssist.id+'/extension',
+      headers:s1.headers(),payload:{rev:tAns.rev,text:wrongLetter}
+    })).json();
+    assert.equal(failedBonus.correct,false);
+    assert.equal(failedBonus.mol,0);
+    assert.equal(failedBonus.reference,bonus.reference);
+    assert.equal(failedBonus.answer,bonus.answer);
+    assert.equal(db.prepare('SELECT visitor_mol FROM experiment_assists WHERE id = ?').get(tAssist.id).visitor_mol,13);
 
     // 11. Classmate 3/day cap check on s1 visiting s2, s3, s4, s5
     const ids = {};
-    for (const uname of ['student02', 'student03', 'student04', 'student05']) {
+    for (const uname of ['s02', 's03', 's04', 's05']) {
       ids[uname] = db.prepare('SELECT id FROM students WHERE username = ?').get(uname).id;
     }
     const benchIds = {};
-    for (const [uname, hdrs] of [['student02', s2], ['student03', s3], ['student04', s4], ['student05', s5]]) {
+    for (const [uname, hdrs] of [['s02', s2], ['s03', s3], ['s04', s4], ['s05', s5]]) {
       const l = (await app.inject({ method: 'GET', url: '/api/v1/me/lab', headers: { cookie: hdrs.cookie } })).json();
       benchIds[uname] = (await app.inject({
         method: 'POST',
@@ -338,7 +368,7 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
       })).json().id;
     }
 
-    for (const uname of ['student02', 'student03', 'student04']) {
+    for (const uname of ['s02', 's03', 's04']) {
       const v = (await app.inject({ method: 'POST', url: '/api/v1/visits', headers: s1.headers(), payload: { hostId: ids[uname] } })).json();
       const a = (await app.inject({ method: 'POST', url: `/api/v1/visits/${v.id}/assist`, headers: s1.headers(), payload: { benchExpId: benchIds[uname] } })).json();
       const aRow = db.prepare('SELECT qid, version FROM experiment_assists WHERE id = ?').get(a.id);
@@ -349,8 +379,8 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
       assert.equal(ans.statusCode, 200);
     }
     // 4th distinct classmate blocked
-    const v5 = (await app.inject({ method: 'POST', url: '/api/v1/visits', headers: s1.headers(), payload: { hostId: ids.student05 } })).json();
-    const blocked = await app.inject({ method: 'POST', url: `/api/v1/visits/${v5.id}/assist`, headers: s1.headers(), payload: { benchExpId: benchIds.student05 } });
+    const v5 = (await app.inject({ method: 'POST', url: '/api/v1/visits', headers: s1.headers(), payload: { hostId: ids.s05 } })).json();
+    const blocked = await app.inject({ method: 'POST', url: `/api/v1/visits/${v5.id}/assist`, headers: s1.headers(), payload: { benchExpId: benchIds.s05 } });
     assert.equal(blocked.statusCode, 409);
     assert.equal(blocked.json().error.code, 'DAILY_CLASSMATE_VISIT_LIMIT');
 
@@ -361,7 +391,7 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
     seenBasicQids.add(row1.qid);
     const bAns1 = (await app.inject({ method: 'POST', url: `/api/v1/practice/basic/${bp1.id}/answer`, headers: s1.headers(), payload: { choice: JSON.parse(row1.payload).answer } })).json();
     assert.equal(bAns1.correct, true);
-    assert.equal(bAns1.exp, 8);
+    assert.equal(bAns1.exp, 10);
     assert.equal(bAns1.countToday, 1);
     assert.equal(bAns1.dailyCap, 1);
 
@@ -371,7 +401,7 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
 
     // Advance 24h past 06:00 HKT -> completely different basic question
     nowSec += 24 * 3600;
-    s1 = await loginAndActivate(app, 'student01', 'StudentPass01!', 'StudentPass01!');
+    s1 = await loginAndActivate(app, 's01', 'Pass01!', 'Pass01!');
     const bp2 = (await app.inject({ method: 'POST', url: '/api/v1/practice/basic', headers: s1.headers(), payload: {} })).json();
     const row2 = db.prepare('SELECT b.qid, q.payload FROM basic_practice_runs b JOIN questions_sample q ON q.qid = b.qid AND q.version = b.version WHERE b.id = ?').get(bp2.id);
     assert.equal(seenBasicQids.has(row2.qid), false, `Repeated basic question ${row2.qid} on Day 2`);
@@ -379,18 +409,18 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
     assert.equal(bAns2.correct, true);
 
     // 12b. Greet classmate (+10 EXP) & teacher (+15 EXP), plus send challenge to lab owner -> accept & earn +8 CHEM coins / +14 EXP!
-    s2 = await loginAndActivate(app, 'student02', 'StudentPass02!', 'StudentPass02!');
+    s2 = await loginAndActivate(app, 's02', 'Pass02!', 'Pass02!');
     const vGreet = (await app.inject({ method: 'POST', url: '/api/v1/visits', headers: s2.headers(), payload: { hostId: s1Id } })).json();
     const greetRes = await app.inject({ method: 'POST', url: `/api/v1/visits/${vGreet.id}/greet`, headers: s2.headers(), payload: {} });
     assert.equal(greetRes.statusCode, 200);
-    assert.equal(greetRes.json().exp, 10);
+    assert.equal(greetRes.json().exp, 4);
     const greetDup = await app.inject({ method: 'POST', url: `/api/v1/visits/${vGreet.id}/greet`, headers: s2.headers(), payload: {} });
     assert.equal(greetDup.statusCode, 409);
 
     const tGreetVisit = (await app.inject({ method: 'POST', url: '/api/v1/visits', headers: s2.headers(), payload: { hostId: teacherId } })).json();
     const tGreet = await app.inject({ method: 'POST', url: `/api/v1/visits/${tGreetVisit.id}/greet`, headers: s2.headers(), payload: {} });
     assert.equal(tGreet.statusCode, 200);
-    assert.equal(tGreet.json().exp, 15);
+    assert.equal(tGreet.json().exp, 4);
 
     const sendChal = await app.inject({ method: 'POST', url: `/api/v1/visits/${vGreet.id}/challenge-owner`, headers: s2.headers(), payload: {} });
     assert.equal(sendChal.statusCode, 201);
@@ -505,6 +535,7 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
     assert.equal(secondStyle.json().shell_style.starterStyle, 'marine');
 
     // 17. Room Shape ('wide' = 20 mol) & Size ('expanded' 12x12 = 35 mol, Lv.3+) + place item in expanded zone
+    db.prepare('UPDATE students SET exp = MAX(exp, 380), level = MAX(level, 3) WHERE id = ?').run(s1Id);
     const unlockShape = await app.inject({
       method: 'POST',
       url: '/api/v1/me/room-upgrade',
@@ -565,7 +596,7 @@ test('free placement of cupboard in room center, separated design+color, and mov
   await provisionClassroom(db, { now: nowSec, studentCount: 2 });
   const app = await buildApp({ db, questionDbPath: qPath, now: () => nowSec, quiet: true });
   try {
-    const s1 = await loginAndActivate(app, 'student01', 'student01', 'SafeStudent01!Pass');
+    const s1 = await loginAndActivate(app, 's01', 'student', 'SafePass01!');
     const labRes = await app.inject({ method: 'GET', url: '/api/v1/me/lab', headers: s1.headers() });
     assert.equal(labRes.statusCode, 200);
     const lab = labRes.json();
@@ -646,11 +677,11 @@ test('Verified ASTRA 6.3 Chemistry MCQ bank powers Assist in Lab with figures, s
   await provisionClassroom(db, { now: nowSec, studentCount: 2 });
   const app = await buildApp({ db, questionDbPath: qPath, now: () => nowSec, quiet: true });
   try {
-    // 1. ASTRA 6.3 Chemistry MCQ Cropped bank loaded (608 playable / 825 total; zero raw PDF page scans)
-    assert.equal(app.mcqBank.size, 608);
-    assert.equal(app.mcqBank.totalSize, 825);
+    // 1. ASTRA 6.3 Chemistry MCQ Cropped bank loaded (2206 playable / 2207 total; zero raw PDF page scans)
+    assert.equal(app.mcqBank.size, 2206);
+    assert.equal(app.mcqBank.totalSize, 2207);
 
-    const s1 = await loginAndActivate(app, 'student01', 'student01', 'SafeStudent01!Pass');
+    const s1 = await loginAndActivate(app, 's01', 'student', 'SafePass01!');
     const teacherId = (await app.inject({ method: 'GET', url: '/api/v1/bootstrap', headers: { cookie: s1.cookie } })).json().teacherId;
     const tVisit = (await app.inject({ method: 'POST', url: '/api/v1/visits', headers: s1.headers(), payload: { hostId: teacherId } })).json();
     const assistRes = await app.inject({
@@ -712,8 +743,8 @@ test('Verified ASTRA 6.3 Chemistry MCQ bank powers Assist in Lab with figures, s
       payload: { rev: 1, choice: wrongChoices[1] }
     })).json();
     assert.equal(fail2.correct, false);
-    assert.equal(fail2.hints.length, 1);
-    assert.equal(fail2.hints[0], rec.hints[1]);
+    assert.equal(fail2.hints.length, 2);
+    assert.equal(fail2.hints[1], rec.hints[1]);
     assert.equal(fail2.hint, rec.hints[1]);
 
     const resumeRes = await app.inject({
@@ -806,14 +837,14 @@ test('Starter bench stool, individual propPoses persistence, and X-Edge-Secret g
     assert.equal(okHealth.json().ok, true);
 
     // 2. Starter bench stool is provisioned & placed right in front of bench
-    const r = await app.inject({ method: 'POST', url: '/api/v1/sessions', headers: { 'x-edge-secret': secret }, payload: { username: 'student01', password: 'student01' } });
+    const r = await app.inject({ method: 'POST', url: '/api/v1/sessions', headers: { 'x-edge-secret': secret }, payload: { username: 's01', password: 'student' } });
     assert.equal(r.statusCode, 201);
     const rawCookie = r.headers['set-cookie'];
     const c1 = (Array.isArray(rawCookie) ? rawCookie : [rawCookie]).map((s) => s.split(';')[0]).join('; ');
     const csrf1 = r.json().csrf;
     const h1 = () => ({ cookie: c1, 'x-csrf-token': csrf1, 'x-edge-secret': secret, 'idempotency-key': randomUUID() });
-    await app.inject({ method: 'PUT', url: '/api/v1/me/password', headers: h1(), payload: { old: 'student01', new: 'SafeStudent01!Pass' } });
-    const r2 = await app.inject({ method: 'POST', url: '/api/v1/sessions', headers: { 'x-edge-secret': secret }, payload: { username: 'student01', password: 'SafeStudent01!Pass' } });
+    await app.inject({ method: 'PUT', url: '/api/v1/me/password', headers: h1(), payload: { old: 'student', new: 'SafePass01!' } });
+    const r2 = await app.inject({ method: 'POST', url: '/api/v1/sessions', headers: { 'x-edge-secret': secret }, payload: { username: 's01', password: 'SafePass01!' } });
     const rawC2 = r2.headers['set-cookie'];
     const c2 = (Array.isArray(rawC2) ? rawC2 : [rawC2]).map((s) => s.split(';')[0]).join('; ');
     const csrf2 = r2.json().csrf;
@@ -886,11 +917,11 @@ test('Teacher Q&A Bank, School Lab, Starter Bench/Cupboard Variants, Shop Textur
   });
 
   try {
-    const teacher = await loginAndActivate(app, teacherCred.username, teacherCred.password, 'TeacherPass2027!');
-    const s1 = await loginAndActivate(app, 'student01', 'student01', 'StudentPass01!');
-    const s2 = await loginAndActivate(app, 'student02', 'student02', 'StudentPass02!');
+    const teacher = await loginAndActivate(app, teacherCred.username, teacherCred.password, 'TeachPass12');
+    const s1 = await loginAndActivate(app, 's01', 'student', 'Pass01!');
+    const s2 = await loginAndActivate(app, 's02', 'student', 'Pass02!');
 
-    // 1. Teacher Q&A Bank: 200 for teacher with 825 HKDSE (608 playable, 216 unkeyed) + answers + hints + concepts; 403 for student
+    // 1. Teacher Q&A Bank: 200 for teacher with 2207 HKDSE (2206 playable, 0 unkeyed) + answers + hints + concepts; 403 for student
     const tBankRes = await app.inject({
       method: 'GET',
       url: '/api/v1/teacher/question-bank',
@@ -898,13 +929,13 @@ test('Teacher Q&A Bank, School Lab, Starter Bench/Cupboard Variants, Shop Textur
     });
     assert.equal(tBankRes.statusCode, 200, tBankRes.body);
     const tBank = tBankRes.json();
-    assert.equal(tBank.summary.hkdseTotal, 825);
-    assert.equal(tBank.summary.playableTotal, 608);
-    assert.equal(tBank.summary.unkeyedTotal, 216);
+    assert.equal(tBank.summary.hkdseTotal, 2207);
+    assert.equal(tBank.summary.playableTotal, 2206);
+    assert.equal(tBank.summary.unkeyedTotal, 0);
     const keyedQs = tBank.hkdse.filter((q) => q.status === 'keyed');
     const unkeyedQs = tBank.hkdse.filter((q) => q.status === 'unkeyed');
-    assert.equal(keyedQs.length, 608);
-    assert.equal(unkeyedQs.length, 216);
+    assert.equal(keyedQs.length, 2206);
+    assert.equal(unkeyedQs.length, 0);
     assert.ok(keyedQs.every((q) => Boolean(q.answer) && Array.isArray(q.hints)));
     assert.ok(unkeyedQs.every((q) => q.answer === null && Array.isArray(q.hints)));
     assert.ok(tBank.concepts.length > 0);
@@ -923,7 +954,7 @@ test('Teacher Q&A Bank, School Lab, Starter Bench/Cupboard Variants, Shop Textur
     assert.equal(tLabRes.statusCode, 200);
     const tLab = tLabRes.json();
     assert.equal(tLab.shell_style.starterStyle, 'school_lab');
-    assert.equal(tLab.shell_style.roomSize, 'expanded');
+    assert.equal(tLab.shell_style.roomSize, 'grand');
     for (const coreId of ['bench', 'cupboard', 'tap', 'stool']) {
       assert.ok(tLab.placements.some((p) => p.item_id === coreId), `teacher school_lab should include movable ${coreId}`);
     }
@@ -974,7 +1005,7 @@ test('Teacher Q&A Bank, School Lab, Starter Bench/Cupboard Variants, Shop Textur
     assert.equal(forbidSchool.statusCode, 403);
 
     // 4. Shop decoration upgrades: wall_design, floor_design, color_pack
-    const s1Id = db.prepare('SELECT id FROM students WHERE username = ?').get('student01').id;
+    const s1Id = db.prepare('SELECT id FROM students WHERE username = ?').get('s01').id;
     creditStudent(db, s1Id, 'test:decor_seed', 500, 1200, nowSec);
 
     const wRes = await app.inject({

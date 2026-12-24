@@ -2,18 +2,25 @@ import { assertAllowedFields } from '../http.js';
 import { ApiError } from './transactions.js';
 import { getPlacementObb, obbBounds, obbIntersects, pointInsideObb } from '../../client/src/pathing.js';
 import {
+  BROW_STYLE_CHOICES,
   COAT_COLOR_CHOICES,
   COAT_STYLE_CHOICES,
+  EAR_STYLE_CHOICES,
+  EYE_STYLE_CHOICES,
   FLOOR_COLOR_CHOICES,
   FLOOR_DESIGN_CHOICES,
   FLOOR_STYLE_CHOICES,
+  GENDER_CHOICES,
   HAIR_COLOR_CHOICES,
   HAIR_STYLE_CHOICES,
+  MOUTH_STYLE_CHOICES,
+  NOSE_STYLE_CHOICES,
   ROOM_SHAPE_BY_ID,
   ROOM_SIZE_BY_ID,
   RUG_COLOR_CHOICES,
   RUG_DESIGN_CHOICES,
   RUG_STYLE_CHOICES,
+  SHOP_SPECIAL_FINISHES_BY_ID,
   WALL_COLOR_CHOICES,
   WALL_DESIGN_CHOICES,
   WALL_STYLE_CHOICES,
@@ -25,12 +32,21 @@ export const GRID_SIZE = 10;
 export const ENTRANCE_CELL = [9, 9];
 
 const VALID_AVATAR_SLOTS = new Set(['Head', 'Face', 'Body', 'Back']);
+const VALID_GENDERS = new Set(GENDER_CHOICES.map(([id]) => id));
 const VALID_HAIR_STYLES = new Set(HAIR_STYLE_CHOICES.map(([id]) => id));
 const VALID_HAIR_COLORS = new Set(HAIR_COLOR_CHOICES.map(([id]) => id));
 const VALID_COAT_STYLES = new Set(COAT_STYLE_CHOICES.map(([id]) => id));
 const VALID_COAT_COLORS = new Set(COAT_COLOR_CHOICES.map((c) => c.id));
+const VALID_EYE_STYLES = new Set(EYE_STYLE_CHOICES.map(([id]) => id));
+const VALID_BROW_STYLES = new Set(BROW_STYLE_CHOICES.map(([id]) => id));
+const VALID_EAR_STYLES = new Set(EAR_STYLE_CHOICES.map(([id]) => id));
+const VALID_MOUTH_STYLES = new Set(MOUTH_STYLE_CHOICES.map(([id]) => id));
+const VALID_NOSE_STYLES = new Set(NOSE_STYLE_CHOICES.map(([id]) => id));
 
-export const VALID_STARTER_STYLES = new Set(['classic', 'greenhouse', 'cleanroom', 'apothecary', 'observatory', 'marine', 'school_lab']);
+export const VALID_STARTER_STYLES = new Set([
+  'classic', 'greenhouse', 'cleanroom', 'apothecary', 'observatory', 'marine', 'school_lab',
+  'nordic_glass', 'kyoto_zen', 'cyber_quantum', 'art_deco', 'steampunk_brass', 'crystal_cavern', 'paris_atelier', 'aurora_ice'
+]);
 export const VALID_WALL_STYLES = new Set([...WALL_STYLE_CHOICES.map(([id]) => id), ...WALL_DESIGN_CHOICES.map(([id]) => id)]);
 export const VALID_WALL_COLORS = new Set(WALL_COLOR_CHOICES.map(([id]) => id));
 export const VALID_FLOOR_STYLES = new Set([...FLOOR_STYLE_CHOICES.map(([id]) => id), ...FLOOR_DESIGN_CHOICES.map(([id]) => id)]);
@@ -87,7 +103,8 @@ export function validateShellStyle(style) {
     'rugStyle', 'rugColor',
     'backdropPose', 'rugPose', 'propPoses',
     'roomSize', 'roomShape', 'unlockedSizes', 'unlockedShapes',
-    'unlockedWallDesigns', 'unlockedFloorDesigns', 'unlockedColorPacks'
+    'unlockedWallDesigns', 'unlockedFloorDesigns', 'unlockedColorPacks',
+    'unlockedStyles', 'unlockedFinishes'
   ]);
   const out = {};
   if (style.starterStyle !== undefined) {
@@ -186,6 +203,18 @@ export function validateShellStyle(style) {
     }
     out.unlockedColorPacks = [...new Set(style.unlockedColorPacks)];
   }
+  if (style.unlockedStyles !== undefined) {
+    if (!Array.isArray(style.unlockedStyles) || !style.unlockedStyles.every((id) => VALID_STARTER_STYLES.has(id))) {
+      throw new ApiError(422, 'INVALID_SHELL_STYLE');
+    }
+    out.unlockedStyles = [...new Set(style.unlockedStyles)];
+  }
+  if (style.unlockedFinishes !== undefined) {
+    if (!Array.isArray(style.unlockedFinishes) || !style.unlockedFinishes.every((id) => SHOP_SPECIAL_FINISHES_BY_ID.has(id))) {
+      throw new ApiError(422, 'INVALID_SHELL_STYLE');
+    }
+    out.unlockedFinishes = [...new Set(style.unlockedFinishes)];
+  }
   return out;
 }
 
@@ -250,11 +279,17 @@ export function validateLabPlacements(db, studentId, { theme_id, placements, she
   const seenIds = new Set();
   const parsedItems = [];
 
+  const unlockedFinishes = new Set(shell_style?.unlockedFinishes || []);
   for (const p of placements) {
-    assertAllowedFields(p, ['id', 'item_id', 'variant_id', 'x', 'z', 'rotation', 'w', 'd', 'layer', 'hostId', 'wallSlot']);
+    assertAllowedFields(p, ['id', 'item_id', 'variant_id', 'x', 'z', 'rotation', 'w', 'd', 'layer', 'hostId', 'wallSlot', 'customFinish']);
     if (!Number.isInteger(p.id) || p.id < 1) throw new ApiError(422, 'INVALID_PLACEMENT_ID');
     if (seenIds.has(p.id)) throw new ApiError(422, 'DUPLICATE_PLACEMENT_ID');
     seenIds.add(p.id);
+    if (p.customFinish !== undefined && p.customFinish !== null) {
+      if (typeof p.customFinish !== 'string' || !SHOP_SPECIAL_FINISHES_BY_ID.has(p.customFinish) || !unlockedFinishes.has(p.customFinish)) {
+        throw new ApiError(409, 'FINISH_NOT_UNLOCKED', { finish: p.customFinish });
+      }
+    }
 
     const inv = invStmt.get(p.id, studentId);
     if (!inv || (inv.kind !== 'starter' && inv.kind !== 'furniture')) {
@@ -324,7 +359,8 @@ export function validateLabPlacements(db, studentId, { theme_id, placements, she
       z: pz,
       rotation: p.rotation,
       w,
-      d
+      d,
+      ...(p.customFinish ? { customFinish: p.customFinish } : {})
     };
     floorById.set(inv.id, entry);
     normalized.push(entry);
@@ -356,7 +392,8 @@ export function validateLabPlacements(db, studentId, { theme_id, placements, she
         w: 1,
         d: 1,
         layer: 'surface',
-        hostId: host.id
+        hostId: host.id,
+        ...(p.customFinish ? { customFinish: p.customFinish } : {})
       });
     } else if (layer === 'wall') {
       if (!VALID_WALL_SLOTS.has(p.wallSlot) || usedWallSlots.has(p.wallSlot)) {
@@ -428,6 +465,42 @@ export function validateAvatarSlots(db, studentId, avatar) {
 
   const cleaned = {};
   for (const [slot, val] of Object.entries(avatar)) {
+    if (slot === 'gender') {
+      if (val === null) continue;
+      if (!VALID_GENDERS.has(val)) throw new ApiError(422, 'INVALID_AVATAR');
+      cleaned.gender = val;
+      continue;
+    }
+    if (slot === 'eyeStyle') {
+      if (val === null) continue;
+      if (!VALID_EYE_STYLES.has(val)) throw new ApiError(422, 'INVALID_AVATAR');
+      cleaned.eyeStyle = val;
+      continue;
+    }
+    if (slot === 'browStyle') {
+      if (val === null) continue;
+      if (!VALID_BROW_STYLES.has(val)) throw new ApiError(422, 'INVALID_AVATAR');
+      cleaned.browStyle = val;
+      continue;
+    }
+    if (slot === 'earStyle') {
+      if (val === null) continue;
+      if (!VALID_EAR_STYLES.has(val)) throw new ApiError(422, 'INVALID_AVATAR');
+      cleaned.earStyle = val;
+      continue;
+    }
+    if (slot === 'mouthStyle') {
+      if (val === null) continue;
+      if (!VALID_MOUTH_STYLES.has(val)) throw new ApiError(422, 'INVALID_AVATAR');
+      cleaned.mouthStyle = val;
+      continue;
+    }
+    if (slot === 'noseStyle') {
+      if (val === null) continue;
+      if (!VALID_NOSE_STYLES.has(val)) throw new ApiError(422, 'INVALID_AVATAR');
+      cleaned.noseStyle = val;
+      continue;
+    }
     if (slot === 'hairStyle') {
       if (val === null) continue;
       const normalized = val === 'spiky' ? 'ponytail' : val;
