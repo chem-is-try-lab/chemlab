@@ -6156,5 +6156,981 @@
         }
       }
     ]
+  },
+  {
+    "item_id": "led_screen",
+    "name": "Interactive LED Lab Screen",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 24,
+    "is_free": false,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "H",
+    "slot": "wall",
+    "glbUrl": null,
+    "variants": [
+      {
+        "variant_id": "led_screen_1",
+        "name": "Mint Telemetry",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1E293B",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#38BDF8",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#34D399",
+            "emissive": "#34D399",
+            "emissiveIntensity": 0.55
+          }
+        }
+      },
+      {
+        "variant_id": "led_screen_2",
+        "name": "Solar Amber",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#292524",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#F59E0B",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#FDE047",
+            "emissive": "#FDE047",
+            "emissiveIntensity": 0.55
+          }
+        }
+      },
+      {
+        "variant_id": "led_screen_3",
+        "name": "Cobalt Quantum",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F172A",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#60A5FA",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#38BDF8",
+            "emissive": "#38BDF8",
+            "emissiveIntensity": 0.55
+          }
+        }
+      },
+      {
+        "variant_id": "led_screen_4",
+        "name": "Rose Spectrum",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#311022",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#FB7185",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#F472B6",
+            "emissive": "#F472B6",
+            "emissiveIntensity": 0.55
+          }
+        }
+      },
+      {
+        "variant_id": "led_screen_5",
+        "name": "Pearl Studio",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F1F5F9",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#0D9488",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#2DD4BF",
+            "emissive": "#2DD4BF",
+            "emissiveIntensity": 0.55
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "digital_balance",
+    "name": "Analytical Digital Balance",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 18,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": "surface",
+    "glbUrl": null,
+    "variants": [
+      {
+        "variant_id": "digital_balance_1",
+        "name": "Clinical White",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F8FAFC",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#0EA5E9",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#38BDF8",
+            "emissive": "#38BDF8",
+            "emissiveIntensity": 0.55
+          }
+        }
+      },
+      {
+        "variant_id": "digital_balance_2",
+        "name": "Brushed Silver",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#CBD5E1",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#14B8A6",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#2DD4BF",
+            "emissive": "#2DD4BF",
+            "emissiveIntensity": 0.55
+          }
+        }
+      },
+      {
+        "variant_id": "digital_balance_3",
+        "name": "Obsidian Pro",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1E293B",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#F59E0B",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#FBBF24",
+            "emissive": "#FBBF24",
+            "emissiveIntensity": 0.55
+          }
+        }
+      },
+      {
+        "variant_id": "digital_balance_4",
+        "name": "Mint Edition",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D1FAE5",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#059669",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#34D399",
+            "emissive": "#34D399",
+            "emissiveIntensity": 0.55
+          }
+        }
+      },
+      {
+        "variant_id": "digital_balance_5",
+        "name": "Rose Gold",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#FDE68A",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#D97706",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#FB7185",
+            "emissive": "#FB7185",
+            "emissiveIntensity": 0.55
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "magnetic_stirrer",
+    "name": "Magnetic Hotplate Stirrer",
+    "kind": "furniture",
+    "min_level": 2,
+    "price": 22,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": "surface",
+    "glbUrl": null,
+    "variants": [
+      {
+        "variant_id": "magnetic_stirrer_1",
+        "name": "Teal Vortex",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#E2E8F0",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#0D9488",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#2DD4BF",
+            "emissive": "#2DD4BF",
+            "emissiveIntensity": 0.55
+          }
+        }
+      },
+      {
+        "variant_id": "magnetic_stirrer_2",
+        "name": "Crimson Heat",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F1F5F9",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#DC2626",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#FB7185",
+            "emissive": "#FB7185",
+            "emissiveIntensity": 0.55
+          }
+        }
+      },
+      {
+        "variant_id": "magnetic_stirrer_3",
+        "name": "Amber Glow",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#FEF3C7",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#D97706",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#FBBF24",
+            "emissive": "#FBBF24",
+            "emissiveIntensity": 0.55
+          }
+        }
+      },
+      {
+        "variant_id": "magnetic_stirrer_4",
+        "name": "Cobalt Blue",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#DBEAFE",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#2563EB",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#60A5FA",
+            "emissive": "#60A5FA",
+            "emissiveIntensity": 0.55
+          }
+        }
+      },
+      {
+        "variant_id": "magnetic_stirrer_5",
+        "name": "Graphite Pro",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#334155",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#F59E0B",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#38BDF8",
+            "emissive": "#38BDF8",
+            "emissiveIntensity": 0.55
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "smart_spectrometer",
+    "name": "UV-Vis Spectrometer",
+    "kind": "furniture",
+    "min_level": 3,
+    "price": 32,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "slot": "surface",
+    "glbUrl": null,
+    "variants": [
+      {
+        "variant_id": "smart_spectrometer_1",
+        "name": "Sky Optics",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F8FAFC",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#0284C7",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#38BDF8",
+            "emissive": "#38BDF8",
+            "emissiveIntensity": 0.55
+          }
+        }
+      },
+      {
+        "variant_id": "smart_spectrometer_2",
+        "name": "Emerald Lab",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#ECFDF5",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#059669",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#34D399",
+            "emissive": "#34D399",
+            "emissiveIntensity": 0.55
+          }
+        }
+      },
+      {
+        "variant_id": "smart_spectrometer_3",
+        "name": "Violet Laser",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F5F3FF",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#7C3AED",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#A78BFA",
+            "emissive": "#A78BFA",
+            "emissiveIntensity": 0.55
+          }
+        }
+      },
+      {
+        "variant_id": "smart_spectrometer_4",
+        "name": "Titanium",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#CBD5E1",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#334155",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#60A5FA",
+            "emissive": "#60A5FA",
+            "emissiveIntensity": 0.55
+          }
+        }
+      },
+      {
+        "variant_id": "smart_spectrometer_5",
+        "name": "Gold Edition",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#FEF3C7",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#B45309",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#FBBF24",
+            "emissive": "#FBBF24",
+            "emissiveIntensity": 0.55
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "glass_crystal_set",
+    "name": "Prism Crystal Flask Set (Sp. Ed.)",
+    "kind": "furniture",
+    "min_level": 2,
+    "price": 28,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": "surface",
+    "glbUrl": null,
+    "variants": [
+      {
+        "variant_id": "glass_crystal_set_1",
+        "name": "Aurora Mint",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#C58D56",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#E0F2FE",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#34D399",
+            "emissive": "#34D399",
+            "emissiveIntensity": 0.55
+          }
+        }
+      },
+      {
+        "variant_id": "glass_crystal_set_2",
+        "name": "Sapphire Dew",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#64748B",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#DBEAFE",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#38BDF8",
+            "emissive": "#38BDF8",
+            "emissiveIntensity": 0.55
+          }
+        }
+      },
+      {
+        "variant_id": "glass_crystal_set_3",
+        "name": "Amethyst",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#4C1D95",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#EDE9FE",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#C084FC",
+            "emissive": "#C084FC",
+            "emissiveIntensity": 0.55
+          }
+        }
+      },
+      {
+        "variant_id": "glass_crystal_set_4",
+        "name": "Sunset Coral",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#9A3412",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#FFEDD5",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#FB7185",
+            "emissive": "#FB7185",
+            "emissiveIntensity": 0.55
+          }
+        }
+      },
+      {
+        "variant_id": "glass_crystal_set_5",
+        "name": "Champagne Gold",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#B45309",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#FEF3C7",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#FDE047",
+            "emissive": "#FDE047",
+            "emissiveIntensity": 0.55
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "glass_gold_burette",
+    "name": "Golden Alchemy Condenser (Sp. Ed.)",
+    "kind": "furniture",
+    "min_level": 4,
+    "price": 36,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "slot": "surface",
+    "glbUrl": null,
+    "variants": [
+      {
+        "variant_id": "glass_gold_burette_1",
+        "name": "Brass & Cobalt",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#FEF3C7",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#38BDF8",
+            "emissive": "#38BDF8",
+            "emissiveIntensity": 0.55
+          }
+        }
+      },
+      {
+        "variant_id": "glass_gold_burette_2",
+        "name": "Rose Gold & Ruby",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#E11D48",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#FFE4E6",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#FB7185",
+            "emissive": "#FB7185",
+            "emissiveIntensity": 0.55
+          }
+        }
+      },
+      {
+        "variant_id": "glass_gold_burette_3",
+        "name": "Platinum & Mint",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#94A3B8",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#F1F5F9",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#2DD4BF",
+            "emissive": "#2DD4BF",
+            "emissiveIntensity": 0.55
+          }
+        }
+      },
+      {
+        "variant_id": "glass_gold_burette_4",
+        "name": "Emerald Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#B45309",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#ECFDF5",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#34D399",
+            "emissive": "#34D399",
+            "emissiveIntensity": 0.55
+          }
+        }
+      },
+      {
+        "variant_id": "glass_gold_burette_5",
+        "name": "Midnight Gold",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1E293B",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#FBBF24",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#A78BFA",
+            "emissive": "#A78BFA",
+            "emissiveIntensity": 0.55
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "neon_molecule_art",
+    "name": "Neon Benzene Wall Sign",
+    "kind": "furniture",
+    "min_level": 2,
+    "price": 20,
+    "is_free": false,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "H",
+    "slot": "wall",
+    "glbUrl": null,
+    "variants": [
+      {
+        "variant_id": "neon_molecule_art_1",
+        "name": "Cyan Glow",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1E293B",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#0EA5E9",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#38BDF8",
+            "emissive": "#38BDF8",
+            "emissiveIntensity": 0.55
+          }
+        }
+      },
+      {
+        "variant_id": "neon_molecule_art_2",
+        "name": "Mint Glow",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1E293B",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#10B981",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#34D399",
+            "emissive": "#34D399",
+            "emissiveIntensity": 0.55
+          }
+        }
+      },
+      {
+        "variant_id": "neon_molecule_art_3",
+        "name": "Amber Glow",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#292524",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#F59E0B",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#FDE047",
+            "emissive": "#FDE047",
+            "emissiveIntensity": 0.55
+          }
+        }
+      },
+      {
+        "variant_id": "neon_molecule_art_4",
+        "name": "Coral Pink",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#311022",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#F43F5E",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#FB7185",
+            "emissive": "#FB7185",
+            "emissiveIntensity": 0.55
+          }
+        }
+      },
+      {
+        "variant_id": "neon_molecule_art_5",
+        "name": "Violet Glow",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1E1B4B",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#8B5CF6",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#C084FC",
+            "emissive": "#C084FC",
+            "emissiveIntensity": 0.55
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "display_cabinet",
+    "name": "Glass Specimen Vitrine",
+    "kind": "furniture",
+    "min_level": 2,
+    "price": 30,
+    "is_free": false,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "H",
+    "slot": "floor",
+    "glbUrl": null,
+    "variants": [
+      {
+        "variant_id": "display_cabinet_1",
+        "name": "Warm Oak",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#A46F3D",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#E0F2FE",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#34D399",
+            "emissive": "#34D399",
+            "emissiveIntensity": 0.55
+          }
+        }
+      },
+      {
+        "variant_id": "display_cabinet_2",
+        "name": "Walnut Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#5D3C24",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#F59E0B",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#FBBF24",
+            "emissive": "#FBBF24",
+            "emissiveIntensity": 0.55
+          }
+        }
+      },
+      {
+        "variant_id": "display_cabinet_3",
+        "name": "Clean White",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F8FAFC",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#0EA5E9",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#38BDF8",
+            "emissive": "#38BDF8",
+            "emissiveIntensity": 0.55
+          }
+        }
+      },
+      {
+        "variant_id": "display_cabinet_4",
+        "name": "Sage Studio",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#68937E",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#ECFDF5",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#6EE7B7",
+            "emissive": "#6EE7B7",
+            "emissiveIntensity": 0.55
+          }
+        }
+      },
+      {
+        "variant_id": "display_cabinet_5",
+        "name": "Slate Steel",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#334155",
+            "roughness": 0.35,
+            "metalness": 0.25
+          },
+          "mat_accent": {
+            "color": "#94A3B8",
+            "roughness": 0.28,
+            "metalness": 0.55
+          },
+          "mat_liquid": {
+            "color": "#A78BFA",
+            "emissive": "#A78BFA",
+            "emissiveIntensity": 0.55
+          }
+        }
+      }
+    ]
   }
 ]

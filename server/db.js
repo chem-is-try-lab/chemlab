@@ -1061,4 +1061,34 @@ export function migrate(db) {
     }
     version = 16;
   }
+  if (version < 17) {
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const teacher = db.prepare("SELECT id, username FROM students WHERE role = 'teacher'").get();
+      if (teacher) {
+        if (teacher.username !== 'Teacher' && !db.prepare("SELECT id FROM students WHERE username = 'Teacher'").get()) {
+          db.prepare("UPDATE students SET username = 'Teacher' WHERE id = ?").run(teacher.id);
+        }
+        const salt = randomBytes(16);
+        const derived = scryptSync('pokemon', salt, 64, { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 });
+        const hash = `scrypt$32768$8$3$${salt.toString('base64url')}$${derived.toString('base64url')}`;
+        db.prepare('UPDATE students SET password_hash = ?, must_change = 1 WHERE id = ?').run(hash, teacher.id);
+        db.prepare('DELETE FROM sessions WHERE student_id = ?').run(teacher.id);
+      }
+      const insItem = db.prepare('INSERT OR IGNORE INTO catalog_items VALUES(?,?,?,?,?,?,?,?,?,?,?)');
+      const insVar = db.prepare('INSERT OR IGNORE INTO item_variants VALUES(?,?,?,?)');
+      for (const i of catalogItems) {
+        insItem.run(i.item_id, i.name, i.kind, i.min_level, i.price, +i.is_free, ...i.footprint, i.heightTier, i.slot, i.glbUrl);
+        for (const v of i.variants || []) {
+          insVar.run(v.variant_id, i.item_id, v.name, JSON.stringify(v.variantMaterialOverrides));
+        }
+      }
+      db.exec('PRAGMA user_version = 17;');
+      db.exec('COMMIT;');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
+    version = 17;
+  }
 }

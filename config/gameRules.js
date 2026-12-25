@@ -491,6 +491,8 @@ export const SHOP_APPARATUS_IDS=[...APPARATUS_IDS,...FUTURE_APPARATUS_IDS];
 export const SHOP_BENCH_TAP_IDS=['bench_extra','tap_brass','tap_sensor','tap_copper','tap_crystal','sink'];
 
 export const DECOR_ITEM_IDS=[
+ 'led_screen','digital_balance','magnetic_stirrer','smart_spectrometer',
+ 'glass_crystal_set','glass_gold_burette','neon_molecule_art','display_cabinet',
  'decor_arch_lamp','decor_terrarium','decor_neon_dna','decor_plush_chair',
  'decor_globe','decor_jelly_tank','decor_library','decor_tea_cart',
  'sofa','shelf','cabinet','trolley','observatory',

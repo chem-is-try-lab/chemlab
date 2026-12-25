@@ -7,7 +7,7 @@ import {model,style} from '../client/models.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const db=new DatabaseSync(':memory:');
 db.exec(readFileSync('server/schema.sql','utf8'));seed(db);
-assert.equal(items.length,63);assert.equal(items.filter(i=>i.is_free).length,2);
+assert.equal(items.length,71);assert.equal(items.filter(i=>i.is_free).length,2);
 db.exec("INSERT INTO students(username,password_hash,display_name) VALUES('student01','test','阿晴')");
 const grant=db.prepare("INSERT INTO inventory(student_id,item_id,variant_id,source,acquired_at) VALUES(1,?,?,?,0)");
 grant.run('bench','bench_1','seed');

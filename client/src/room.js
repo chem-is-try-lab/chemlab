@@ -42,8 +42,8 @@ const LED_COVE_COLORS = {
   night: '#FFE2A4'
 };
 
-const DEFAULT_CAM_POS = new T.Vector3(0.0, 5.4, 14.8);
-const DEFAULT_TARGET = new T.Vector3(0.0, 0.9, -0.35);
+const DEFAULT_CAM_POS = new T.Vector3(0.0, 4.25, 16.8);
+const DEFAULT_TARGET = new T.Vector3(0.0, 1.05, -0.35);
 const DEFAULT_CAM_DIST = DEFAULT_CAM_POS.distanceTo(DEFAULT_TARGET);
 const STARTER_STYLE_IDS = [
   'classic', 'greenhouse', 'cleanroom', 'apothecary', 'observatory', 'marine', 'school_lab',
@@ -77,7 +77,12 @@ const SURFACE_HEIGHTS = {
   f09: 0.82,
   sink: 0.83,
   shelf: 1.57,
-  cabinet: 1.61
+  cabinet: 1.61,
+  cupboard: 1.48,
+  hood: 0.92,
+  f08: 1.48,
+  display_cabinet: 1.56,
+  windowsill: 1.24
 };
 
 const WALL_SLOT_TRANSFORMS = {
@@ -1388,9 +1393,9 @@ export class LabRoom {
     this.controls.enablePan = true;
     this.controls.panSpeed = 0.65;
     this.controls.minDistance = 3.2;
-    this.controls.maxDistance = 21.5;
+    this.controls.maxDistance = 24.5;
     this.controls.minPolarAngle = Math.PI * 0.14;
-    this.controls.maxPolarAngle = Math.PI * 0.46;
+    this.controls.maxPolarAngle = Math.PI * 0.48;
     this.controls.minAzimuthAngle = -Infinity;
     this.controls.maxAzimuthAngle = Infinity;
     this.controls.screenSpacePanning = false;
@@ -2436,7 +2441,7 @@ export class LabRoom {
     }
     if (this.controls) {
       const spanScale = Math.max(this.gridW, this.gridD) / 10;
-      this.controls.maxDistance = Math.min(24.0, 20.5 * spanScale);
+      this.controls.maxDistance = Math.min(26.0, 23.0 * spanScale);
       if (sizeChanged) {
         const defaultPos = DEFAULT_CAM_POS.clone().multiply(new T.Vector3(this.gridW / 10, Math.max(1, spanScale * 0.96), this.gridD / 10));
         this.camera.position.copy(defaultPos);
@@ -2556,7 +2561,7 @@ export class LabRoom {
   }
 
   getMovableShellTargets() {
-    return this.getMovableShellPropsForActiveStyle().filter((p) => p.pivot.visible);
+    return this.getMovableShellPropsForActiveStyle().filter((p) => p.pivot.visible && p.isDirectRug);
   }
 
   getMovableShellProp(propId) {
@@ -2743,6 +2748,11 @@ export class LabRoom {
           const [wx, wy, wz, wry] = WALL_SLOT_TRANSFORMS[p.wallSlot || 'back_left'] || WALL_SLOT_TRANSFORMS.back_left;
           obj.position.set(wx * (this.gridW / 10), wy, wz * (this.gridD / 10));
           obj.rotation.y = wry;
+        } else if (p.layer === 'surface' && p.hostId === 'windowsill') {
+          const siblings = placements.filter((x) => x.layer === 'surface' && x.hostId === 'windowsill');
+          const idx = Math.max(0, siblings.findIndex((x) => x.id === p.id));
+          obj.position.set(-halfW + 0.24, SURFACE_HEIGHTS.windowsill, -2.1 + idx * 2.0);
+          obj.rotation.y = Math.PI / 2;
         } else if (p.layer === 'surface' && p.hostId !== undefined) {
           const host = placementById.get(p.hostId);
           if (host) {

@@ -244,6 +244,34 @@ export function makeSurfaceSwatchSvg(kind, designId, hex) {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
+export function makeProceduralItemThumbSvg(item, variantId = '') {
+  const v = item?.variants?.find((x) => x.variant_id === variantId) || item?.variants?.[0];
+  const ov = v?.variantMaterialOverrides || {};
+  const pri = ov.mat_primary?.color || '#334155';
+  const acc = ov.mat_accent?.color || '#38BDF8';
+  const liq = ov.mat_liquid?.color || '#34D399';
+  let body = '';
+  if (item?.item_id === 'led_screen') {
+    body = `<rect x="14" y="24" width="92" height="62" rx="8" fill="${pri}" stroke="#1E293B" stroke-width="3"/><rect x="20" y="30" width="80" height="50" rx="4" fill="#0F172A"/><path d="M26 66 L44 48 L60 58 L78 38 L94 48" fill="none" stroke="${liq}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="78" cy="38" r="4" fill="${acc}"/><rect x="48" y="88" width="24" height="8" rx="3" fill="${acc}"/>`;
+  } else if (item?.item_id === 'digital_balance') {
+    body = `<rect x="26" y="34" width="68" height="34" rx="6" fill="#E0F2FE" stroke="#64748B" stroke-width="2.5"/><rect x="20" y="66" width="80" height="24" rx="6" fill="${pri}" stroke="#334155" stroke-width="2.5"/><rect x="38" y="60" width="44" height="6" rx="2" fill="${acc}"/><rect x="34" y="74" width="52" height="10" rx="3" fill="#0F172A"/><text x="60" y="82" text-anchor="middle" font-size="8" font-weight="bold" fill="${liq}">0.00g</text>`;
+  } else if (item?.item_id === 'magnetic_stirrer') {
+    body = `<rect x="22" y="70" width="76" height="24" rx="6" fill="${pri}" stroke="#334155" stroke-width="2.5"/><rect x="34" y="64" width="52" height="6" rx="2" fill="${acc}"/><path d="M44 26 H76 V62 H44 Z" fill="#F0F9FF" stroke="#334155" stroke-width="2.5"/><rect x="46" y="42" width="28" height="18" fill="${liq}" opacity="0.88"/><circle cx="38" cy="82" r="4" fill="${acc}"/><circle cx="82" cy="82" r="4" fill="${acc}"/>`;
+  } else if (item?.item_id === 'smart_spectrometer') {
+    body = `<rect x="18" y="54" width="84" height="38" rx="7" fill="${pri}" stroke="#334155" stroke-width="2.5"/><rect x="24" y="36" width="34" height="20" rx="4" fill="${acc}"/><rect x="64" y="44" width="32" height="22" rx="4" fill="#0F172A"/><path d="M68 60 Q76 46 84 56 T92 48" fill="none" stroke="${liq}" stroke-width="2.5"/>`;
+  } else if (item?.item_id === 'glass_crystal_set') {
+    body = `<rect x="18" y="86" width="84" height="10" rx="4" fill="${pri}"/><circle cx="44" cy="64" r="18" fill="#F0F9FF" stroke="#334155" stroke-width="2.5"/><path d="M27 66 A17 17 0 0 0 61 66 Z" fill="${liq}"/><rect x="39" y="34" width="10" height="14" fill="#F0F9FF" stroke="#334155" stroke-width="2"/><polygon points="78,36 94,84 62,84" fill="#F0F9FF" stroke="#334155" stroke-width="2.5"/><polygon points="78,56 90,82 66,82" fill="${liq}" opacity="0.9"/>`;
+  } else if (item?.item_id === 'glass_gold_burette') {
+    body = `<rect x="24" y="88" width="72" height="8" rx="3" fill="${pri}"/><rect x="32" y="20" width="6" height="68" fill="${pri}"/><rect x="66" y="18" width="10" height="46" rx="3" fill="#F0F9FF" stroke="#334155" stroke-width="2"/><rect x="68" y="32" width="6" height="28" fill="${liq}"/><path d="M56 70 H86 L82 88 H60 Z" fill="#F0F9FF" stroke="#334155" stroke-width="2"/><rect x="60" y="78" width="22" height="8" fill="${liq}"/>`;
+  } else if (item?.item_id === 'neon_molecule_art') {
+    body = `<rect x="14" y="24" width="92" height="68" rx="10" fill="${pri}" stroke="${acc}" stroke-width="3"/><polygon points="60,34 80,46 80,70 60,82 40,70 40,46" fill="none" stroke="${liq}" stroke-width="4"/><circle cx="60" cy="58" r="11" fill="none" stroke="${acc}" stroke-width="3"/><circle cx="60" cy="34" r="4" fill="${liq}"/><circle cx="80" cy="46" r="4" fill="${liq}"/><circle cx="80" cy="70" r="4" fill="${liq}"/>`;
+  } else {
+    body = `<rect x="22" y="16" width="76" height="88" rx="6" fill="${pri}" stroke="#334155" stroke-width="2.5"/><rect x="28" y="24" width="64" height="64" rx="3" fill="#E0F2FE" opacity="0.88"/><line x1="28" y1="48" x2="92" y2="48" stroke="${pri}" stroke-width="3"/><line x1="28" y1="70" x2="92" y2="70" stroke="${pri}" stroke-width="3"/><circle cx="46" cy="40" r="6" fill="${liq}"/><rect x="66" y="54" width="12" height="14" rx="2" fill="${acc}"/>`;
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="16" fill="#F5EFE1"/>${body}</svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
 export function makeFacialFeatureSvg(kind, id) {
   let inner = '';
   if (kind === 'eye') {

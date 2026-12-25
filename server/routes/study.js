@@ -293,7 +293,7 @@ export default async function studyRoutes(fastify) {
         if (!correct) {
           return {
             status: 200,
-            body: { correct: false, phase: 'done', rev: nextRev, exp: 0, token: 0 }
+            body: { correct: false, phase: 'done', rev: nextRev, exp: 0, token: 0, answer: q.answer }
           };
         }
 
@@ -318,13 +318,13 @@ export default async function studyRoutes(fastify) {
           const updated = creditStudent(db, auth.user.id, hostEvent, tokGain, expGain, now);
           return {
             status: 200,
-            body: { correct: true, phase: 'done', rev: nextRev, exp: expGain, token: tokGain, balance: updated }
+            body: { correct: true, phase: 'done', rev: nextRev, exp: expGain, token: tokGain, answer: q.answer, balance: updated }
           };
         }
 
         return {
           status: 200,
-          body: { correct: true, phase: 'done', rev: nextRev, exp: 0, token: 0 }
+          body: { correct: true, phase: 'done', rev: nextRev, exp: 0, token: 0, answer: q.answer }
         };
       }
     );

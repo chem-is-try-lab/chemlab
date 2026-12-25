@@ -528,6 +528,13 @@ export default async function visitRoutes(fastify) {
           .get(auth.user.id, host.id, today);
         if (dup) throw new ApiError(409, 'ALREADY_CHALLENGED_OWNER_TODAY');
 
+        const recipientDailyCount = db
+          .prepare('SELECT COUNT(*) AS n FROM lab_challenges WHERE recipient_id = ? AND day = ?')
+          .get(host.id, today).n;
+        if (recipientDailyCount >= 5) {
+          throw new ApiError(409, 'RECIPIENT_CHALLENGE_LIMIT', { dailyCap: 5 });
+        }
+
         const nextQ = db
           .prepare(
             `SELECT q.qid, q.version, q.unit
@@ -598,9 +605,15 @@ export default async function visitRoutes(fastify) {
       created_at: r.created_at,
       completed_at: r.completed_at
     }));
+    const today = hkDay(fastify.now());
+    const todayCount = fastify.db
+      .prepare('SELECT COUNT(*) AS n FROM lab_challenges WHERE recipient_id = ? AND day = ?')
+      .get(auth.user.id, today).n;
     return {
       pending: mapped.filter((x) => x.status === 'pending'),
-      completed: mapped.filter((x) => x.status === 'completed')
+      completed: mapped.filter((x) => x.status === 'completed'),
+      todayCount,
+      dailyCap: 5
     };
   });
 
@@ -683,45 +696,31 @@ export default async function visitRoutes(fastify) {
         const nextTrials = row.trials + 1;
         const nextRev = row.rev + 1;
         if (choice !== q.answer) {
-          db.prepare('UPDATE lab_challenges SET trials = ?, rev = ? WHERE id = ?').run(nextTrials, nextRev, chalId);
+          db.prepare(
+            "UPDATE lab_challenges SET status = 'completed', phase = 'done', trials = ?, rev = ?, coins_awarded = 0, exp_awarded = 0, completed_at = ? WHERE id = ?"
+          ).run(nextTrials, nextRev, now, chalId);
           return {
             status: 200,
             body: {
               correct: false,
-              phase: 'main',
+              phase: 'done',
               rev: nextRev,
               trials: nextTrials,
-              hint: q.hint || 'Think carefully through the chemistry principle and try again!'
+              token: 0,
+              exp: 0,
+              answer: q.answer
             }
           };
         }
 
         const [coins, exp] = CHALLENGE_REWARD.rewardByTrial(nextTrials);
         const balance = creditStudent(db, auth.user.id, `lab_chal:${chalId}`, coins, exp, now);
-        if (nextTrials === 1 && q.extension) {
-          db.prepare(
-            "UPDATE lab_challenges SET phase = 'extension', trials = ?, rev = ?, coins_awarded = ?, exp_awarded = ? WHERE id = ?"
-          ).run(nextTrials, nextRev, coins, exp, chalId);
-          return {
-            status: 200,
-            body: {
-              correct: true,
-              phase: 'extension',
-              rev: nextRev,
-              token: coins,
-              exp,
-              stem: q.extension.stem,
-              balance
-            }
-          };
-        }
-
         db.prepare(
           "UPDATE lab_challenges SET status = 'completed', phase = 'done', trials = ?, rev = ?, coins_awarded = ?, exp_awarded = ?, completed_at = ? WHERE id = ?"
         ).run(nextTrials, nextRev, coins, exp, now, chalId);
         return {
           status: 200,
-          body: { correct: true, phase: 'done', rev: nextRev, token: coins, exp, balance }
+          body: { correct: true, phase: 'done', rev: nextRev, token: coins, exp, answer: q.answer, balance }
         };
       }
     );

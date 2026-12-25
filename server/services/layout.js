@@ -85,7 +85,18 @@ function validatePose(pose) {
   return { x: round2(pose.x), z: round2(pose.z), rotation: rot };
 }
 
-const SURFACE_HOST_ITEMS = new Set(['bench', 'bench_extra', 'titrate', 'f09', 'shelf', 'cabinet', 'sink']);
+const SURFACE_HOST_ITEMS = new Set([
+  'bench', 'bench_extra', 'titrate', 'f09', 'shelf', 'cabinet', 'cupboard', 'hood', 'f08', 'display_cabinet'
+]);
+const SURFACE_ONLY_ITEMS = new Set([
+  'f03', 'glass_crystal_set', 'glass_gold_burette', 'digital_balance', 'magnetic_stirrer',
+  'smart_spectrometer', 'gift_test_tube', 'gift_stationery', 'lim_crystal_flask', 'lim_brass_scope'
+]);
+const WALL_ONLY_ITEMS = new Set(['led_screen', 'neon_molecule_art']);
+const FLOOR_ONLY_ITEMS = new Set([
+  'stool', 'f01', 'sofa', 'decor_plush_chair', 'bench', 'bench_extra', 'titrate',
+  'cupboard', 'shelf', 'cabinet', 'f08', 'f09', 'tap', 'sink', 'hood', 'display_cabinet'
+]);
 const VALID_WALL_SLOTS = new Set(['back_left', 'back_right', 'left_front']);
 
 const ENTRANCE_OBB = getPlacementObb({ x: 9, z: 9, w: 1, d: 1, rotation: 0 });
@@ -318,6 +329,9 @@ export function validateLabPlacements(db, studentId, { theme_id, placements, she
   // Pass 1: Validate all continuous freeform floor placements with exact 2D OBB non-overlap
   for (const { p, inv, layer } of parsedItems) {
     if (layer !== 'floor') continue;
+    if (SURFACE_ONLY_ITEMS.has(inv.item_id) || WALL_ONLY_ITEMS.has(inv.item_id)) {
+      throw new ApiError(422, 'INVALID_PLACEMENT_LAYER');
+    }
     if (typeof p.x !== 'number' || typeof p.z !== 'number' || !Number.isFinite(p.x) || !Number.isFinite(p.z)) {
       throw new ApiError(422, 'INVALID_COORDINATES');
     }
@@ -373,8 +387,29 @@ export function validateLabPlacements(db, studentId, { theme_id, placements, she
   for (const { p, inv, layer } of parsedItems) {
     if (layer === 'floor') continue;
     if (layer === 'surface') {
-      if (inv.w !== 1 || inv.d !== 1 || inv.height_tier === 'H') {
+      if (inv.w !== 1 || inv.d !== 1 || inv.height_tier === 'H' || FLOOR_ONLY_ITEMS.has(inv.item_id)) {
         throw new ApiError(422, 'ITEM_NOT_SURFACE_ELIGIBLE');
+      }
+      if (p.hostId === 'windowsill') {
+        const count = surfaceCounts.get('windowsill') || 0;
+        if (count >= 3) {
+          throw new ApiError(422, 'SURFACE_FULL');
+        }
+        surfaceCounts.set('windowsill', count + 1);
+        normalized.push({
+          id: inv.id,
+          item_id: inv.item_id,
+          variant_id: inv.variant_id,
+          x: 0.35,
+          z: round2(1.5 + count * 2.0),
+          rotation: 90,
+          w: 1,
+          d: 1,
+          layer: 'surface',
+          hostId: 'windowsill',
+          ...(p.customFinish ? { customFinish: p.customFinish } : {})
+        });
+        continue;
       }
       const host = floorById.get(p.hostId);
       if (!host || !SURFACE_HOST_ITEMS.has(host.item_id)) {

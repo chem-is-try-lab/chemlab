@@ -656,9 +656,9 @@ test('free placement of cupboard in room center, separated design+color, and mov
     });
     assert.equal(pkgRes.statusCode, 200, pkgRes.body);
     const pkgShell = pkgRes.json().shell_style;
-    assert.equal(pkgShell.wallColor, null);
-    assert.equal(pkgShell.floorColor, null);
-    assert.equal(pkgShell.rugColor, null);
+    assert.equal(pkgShell.wallColor, 'sage');
+    assert.equal(pkgShell.floorColor, 'sage_stone');
+    assert.equal(pkgShell.rugColor, 'olive');
     assert.equal(pkgShell.backdropPose, null);
     assert.equal(pkgShell.rugPose, null);
   } finally {

@@ -151,7 +151,7 @@ export class ShopPreviewStage {
   }
 
   async showItem(item, variant) {
-    if (this.disposed || !item || !item.glbUrl) return;
+    if (this.disposed || !item) return;
     const s = this.shared;
     const seq = ++s.loadSeq;
     const obj = await model(item, variant?.variantMaterialOverrides || {});

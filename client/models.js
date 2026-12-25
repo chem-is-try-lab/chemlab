@@ -6,7 +6,97 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 const cache = new Map();
 const loader = new GLTFLoader();
 
-function fallback(actor, [w, d]) {
+function buildProceduralItem(itemId, [w, d]) {
+  const g = new T.Group();
+  function part(geometry, name, color, x, y, z, rx = 0, ry = 0, rz = 0) {
+    const m = new T.MeshStandardMaterial({ color, roughness: 0.42, metalness: name === 'mat_accent' ? 0.45 : 0.15 });
+    m.name = name;
+    const obj = new T.Mesh(geometry, m);
+    obj.position.set(x, y, z);
+    obj.rotation.set(rx, ry, rz);
+    g.add(obj);
+    return obj;
+  }
+
+  if (itemId === 'led_screen') {
+    part(new RoundedBoxGeometry(1.55, 0.92, 0.08, 4, 0.03), 'mat_primary', 0x1e293b, 0, 0.46, 0);
+    part(new T.BoxGeometry(1.42, 0.78, 0.03), 'mat_liquid', 0x34d399, 0, 0.46, 0.035);
+    part(new T.BoxGeometry(1.2, 0.08, 0.02), 'mat_accent', 0x38bdf8, 0, 0.72, 0.055);
+    part(new T.BoxGeometry(0.95, 0.06, 0.02), 'mat_accent', 0x38bdf8, -0.1, 0.52, 0.055);
+    return g;
+  }
+  if (itemId === 'digital_balance') {
+    part(new RoundedBoxGeometry(0.42, 0.12, 0.46, 4, 0.02), 'mat_primary', 0xf8fafc, 0, 0.06, 0);
+    part(new T.BoxGeometry(0.32, 0.04, 0.08), 'mat_liquid', 0x38bdf8, 0, 0.11, 0.17, -0.4);
+    part(new T.CylinderGeometry(0.11, 0.11, 0.02, 20), 'mat_accent', 0x94a3b8, 0, 0.13, -0.04);
+    part(new RoundedBoxGeometry(0.32, 0.24, 0.30, 2, 0.015), 'mat_glass', 0xd8f3ff, 0, 0.24, -0.04);
+    return g;
+  }
+  if (itemId === 'magnetic_stirrer') {
+    part(new RoundedBoxGeometry(0.44, 0.11, 0.44, 4, 0.02), 'mat_primary', 0xe2e8f0, 0, 0.055, 0);
+    part(new T.CylinderGeometry(0.15, 0.15, 0.025, 22), 'mat_accent', 0x0d9488, 0, 0.12, -0.03);
+    part(new T.CylinderGeometry(0.10, 0.12, 0.22, 18), 'mat_glass', 0xd8f3ff, 0, 0.24, -0.03);
+    part(new T.CylinderGeometry(0.09, 0.105, 0.12, 18), 'mat_liquid', 0x2dd4bf, 0, 0.19, -0.03);
+    part(new T.CylinderGeometry(0.025, 0.025, 0.03, 12), 'mat_accent', 0x0d9488, -0.11, 0.10, 0.16);
+    part(new T.CylinderGeometry(0.025, 0.025, 0.03, 12), 'mat_accent', 0x0d9488, 0.11, 0.10, 0.16);
+    return g;
+  }
+  if (itemId === 'smart_spectrometer') {
+    part(new RoundedBoxGeometry(0.56, 0.18, 0.42, 4, 0.025), 'mat_primary', 0xf8fafc, 0, 0.09, 0);
+    part(new RoundedBoxGeometry(0.24, 0.16, 0.20, 3, 0.02), 'mat_accent', 0x0284c7, -0.12, 0.22, -0.04);
+    part(new T.BoxGeometry(0.22, 0.14, 0.03), 'mat_liquid', 0x38bdf8, 0.14, 0.22, 0.06, -0.35);
+    return g;
+  }
+  if (itemId === 'glass_crystal_set') {
+    part(new RoundedBoxGeometry(0.52, 0.035, 0.34, 3, 0.01), 'mat_primary', 0xc58d56, 0, 0.018, 0);
+    part(new T.SphereGeometry(0.11, 18, 14), 'mat_glass', 0xd8f3ff, -0.13, 0.15, 0);
+    part(new T.SphereGeometry(0.085, 16, 12), 'mat_liquid', 0x34d399, -0.13, 0.13, 0);
+    part(new T.CylinderGeometry(0.03, 0.03, 0.12, 12), 'mat_glass', 0xd8f3ff, -0.13, 0.29, 0);
+    part(new T.ConeGeometry(0.10, 0.24, 16), 'mat_glass', 0xd8f3ff, 0.13, 0.16, 0.02);
+    part(new T.ConeGeometry(0.075, 0.13, 16), 'mat_liquid', 0x34d399, 0.13, 0.11, 0.02);
+    return g;
+  }
+  if (itemId === 'glass_gold_burette') {
+    part(new RoundedBoxGeometry(0.42, 0.035, 0.32, 3, 0.01), 'mat_primary', 0xd97706, 0, 0.018, 0);
+    part(new T.CylinderGeometry(0.016, 0.016, 0.62, 10), 'mat_primary', 0xd97706, -0.12, 0.34, -0.06);
+    part(new T.CylinderGeometry(0.075, 0.09, 0.16, 16), 'mat_glass', 0xd8f3ff, 0.06, 0.12, 0.02);
+    part(new T.CylinderGeometry(0.065, 0.078, 0.09, 16), 'mat_liquid', 0x38bdf8, 0.06, 0.085, 0.02);
+    part(new T.CylinderGeometry(0.028, 0.028, 0.42, 14), 'mat_glass', 0xd8f3ff, 0.06, 0.42, 0.02);
+    part(new T.TorusGeometry(0.04, 0.01, 8, 16), 'mat_primary', 0xd97706, 0.06, 0.44, 0.02, Math.PI / 2);
+    return g;
+  }
+  if (itemId === 'neon_molecule_art') {
+    part(new RoundedBoxGeometry(1.38, 0.82, 0.05, 4, 0.02), 'mat_primary', 0x1e293b, 0, 0.41, 0);
+    part(new T.TorusGeometry(0.24, 0.022, 10, 6), 'mat_liquid', 0x38bdf8, 0, 0.41, 0.045);
+    part(new T.TorusGeometry(0.14, 0.014, 8, 24), 'mat_accent', 0x0ea5e9, 0, 0.41, 0.045);
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3;
+      part(new T.SphereGeometry(0.038, 12, 10), 'mat_liquid', 0x38bdf8, Math.cos(a) * 0.34, 0.41 + Math.sin(a) * 0.34, 0.045);
+    }
+    return g;
+  }
+  if (itemId === 'display_cabinet') {
+    part(new RoundedBoxGeometry(1.32, 0.14, 0.56, 4, 0.02), 'mat_primary', 0xa46f3d, 0, 0.07, 0);
+    part(new RoundedBoxGeometry(1.32, 0.08, 0.56, 4, 0.02), 'mat_primary', 0xa46f3d, 0, 1.56, 0);
+    for (const sx of [-0.62, 0.62]) {
+      part(new T.BoxGeometry(0.06, 1.44, 0.52), 'mat_primary', 0xa46f3d, sx, 0.84, 0);
+    }
+    part(new RoundedBoxGeometry(1.18, 1.38, 0.48, 2, 0.01), 'mat_glass', 0xe0f2fe, 0, 0.84, 0);
+    for (const sy of [0.55, 1.05]) {
+      part(new T.BoxGeometry(1.14, 0.03, 0.42), 'mat_primary', 0xa46f3d, 0, sy, 0);
+      part(new T.CylinderGeometry(0.055, 0.065, 0.18, 12), 'mat_liquid', 0x34d399, -0.28, sy + 0.11, 0);
+      part(new T.SphereGeometry(0.07, 14, 12), 'mat_liquid', 0x34d399, 0.25, sy + 0.09, 0);
+    }
+    return g;
+  }
+  return null;
+}
+
+function fallback(actor, [w, d], itemId = null) {
+  if (!actor && itemId) {
+    const custom = buildProceduralItem(itemId, [w, d]);
+    if (custom) return custom;
+  }
   const g = new T.Group();
   function part(geometry, name, color, x, y, z) {
     const m = new T.MeshStandardMaterial({ color, roughness: 0.7 });
@@ -109,7 +199,7 @@ export function style(root, overrides = {}) {
   return root;
 }
 
-export async function model({ glbUrl, footprint = [1, 1], actor = false }, variantMaterialOverrides = {}) {
+export async function model({ item_id, glbUrl, footprint = [1, 1], actor = false }, variantMaterialOverrides = {}) {
   let root;
   if (glbUrl) {
     try {
@@ -122,5 +212,5 @@ export async function model({ glbUrl, footprint = [1, 1], actor = false }, varia
       console.warn('Asset fallback', glbUrl, err.message);
     }
   }
-  return style(root || fallback(actor, footprint), variantMaterialOverrides);
+  return style(root || fallback(actor, footprint, item_id), variantMaterialOverrides);
 }

@@ -494,8 +494,34 @@ export default async function labRoutes(fastify) {
               }
             }
           };
-          applyStarterVariant('bench', benchVariantId);
-          applyStarterVariant('cupboard', cupboardVariantId);
+          applyStarterVariant('bench', benchVariantId || st.defaultBenchVariant);
+          applyStarterVariant('cupboard', cupboardVariantId || st.defaultCupboardVariant);
+          if (st.defaultTapVariant) applyStarterVariant('tap', st.defaultTapVariant);
+
+          const applyStarterPose = (itemId, pose) => {
+            if (!pose || !Number.isFinite(pose.x) || !Number.isFinite(pose.z)) return;
+            const target = nextPlacements.find((p) => p.item_id === itemId && (!p.layer || p.layer === 'floor'));
+            if (!target) return;
+            const nextRot = Number.isInteger(pose.rotation) ? pose.rotation : target.rotation;
+            const swapped = (target.rotation === 90 || target.rotation === 270) !== (nextRot === 90 || nextRot === 270);
+            const nextW = swapped ? target.d : target.w;
+            const nextD = swapped ? target.w : target.d;
+            const cand = { ...target, x: pose.x, z: pose.z, rotation: nextRot, w: nextW, d: nextD };
+            const candObb = getPlacementObb(cand);
+            const others = nextPlacements.filter((p) => p.id !== target.id && (!p.layer || p.layer === 'floor'));
+            if (others.some((o) => obbIntersects(candObb, getPlacementObb(o)))) return;
+            target.x = cand.x;
+            target.z = cand.z;
+            target.rotation = cand.rotation;
+            target.w = cand.w;
+            target.d = cand.d;
+          };
+          if (auth.user.role !== 'teacher') {
+            applyStarterPose('bench', st.benchPose);
+            applyStarterPose('stool', st.stoolPose);
+            applyStarterPose('tap', st.tapPose);
+            applyStarterPose('cupboard', st.cupboardPose);
+          }
 
           nextShell = {
             ...nextShell,

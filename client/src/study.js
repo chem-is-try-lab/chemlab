@@ -366,41 +366,51 @@ export async function openVisitChallengeDrawer({
         ])
       );
       wrap.appendChild(el('div', { class: 'card' }, [el('strong', { text: ch.stem })]));
+      const choicesWrap = el('div', { class: 'mcq-choice-list' });
+      const btnByKey = new Map();
+      let locked = false;
       for (const [key, text] of Object.entries(ch.choices || {})) {
-        wrap.appendChild(
-          el('button', {
-            class: 'btn choice-btn',
-            text: `${key}. ${text}`,
-            onClick: async () => {
-              try {
-                const res = await api.submitAnswer(ch.id, ch.rev, 'visit', key);
-                if (res.balance) await refreshUser();
-                if (res.correct) {
-                  state?.room?.cinematic?.playSuccess({ colorHex: '#FFAE54', avatar: state?.playerAvatar });
-                  onCelebration?.('#FFAE54');
-                } else {
-                  state?.room?.cinematic?.playCurious({ avatar: state?.playerAvatar });
-                }
-                wrap.innerHTML = '';
-                wrap.appendChild(
-                  el('div', { class: 'card' }, [
-                    el('strong', { text: res.correct ? 'Challenge Cleared!' : 'Not quite — try again on your next visit!' }),
-                    el('p', {
-                      text: res.correct
-                        ? res.exp > 0
-                          ? `Earned +${res.exp} EXP!`
-                          : 'You already earned today’s visit EXP for this host or reached the 3-host daily cap.'
-                        : 'This visit challenge has ended.'
-                    })
-                  ])
-                );
-              } catch (err) {
-                showToast(err.message);
+        const btn = el('button', {
+          class: 'btn choice-btn mcq-native-choice',
+          onClick: async () => {
+            if (locked) return;
+            locked = true;
+            btn.blur?.();
+            for (const b of choicesWrap.children) b.disabled = true;
+            try {
+              const res = await api.submitAnswer(ch.id, ch.rev, 'visit', key);
+              if (res.balance) await refreshUser();
+              if (res.correct) {
+                btn.classList.add('mcq-opt-correct');
+                state?.room?.cinematic?.playSuccess({ colorHex: '#FFAE54', avatar: state?.playerAvatar });
+                onCelebration?.('#FFAE54');
+              } else {
+                btn.classList.add('mcq-opt-wrong');
+                if (res.answer) btnByKey.get(res.answer)?.classList.add('mcq-opt-correct');
+                state?.room?.cinematic?.playCurious({ avatar: state?.playerAvatar });
               }
+              const ansKey = res.answer || (res.correct ? key : '');
+              const ansText = ansKey && ch.choices?.[ansKey] ? `${ansKey}. ${ch.choices[ansKey]}` : ansKey;
+              wrap.appendChild(
+                el('div', { class: `card mcq-result-card ${res.correct ? 'is-correct' : 'is-wrong'}`, role: 'status' }, [
+                  el('div', { class: 'mcq-result-banner' }, [
+                    svgIcon(res.correct ? 'check' : 'x', 16),
+                    el('strong', { text: res.correct ? (res.exp > 0 ? `Correct! +${res.exp} EXP` : 'Correct!') : `Wrong (${key})` })
+                  ]),
+                  ansText ? el('p', { style: 'margin:0;font-weight:700;', text: `Correct Answer: ${ansText}` }) : null
+                ])
+              );
+            } catch (err) {
+              locked = false;
+              for (const b of choicesWrap.children) b.disabled = false;
+              showToast(err.message);
             }
-          })
-        );
+          }
+        }, [el('span', { class: 'mcq-choice-pill', text: key }), el('span', { class: 'mcq-choice-text', text: String(text) })]);
+        btnByKey.set(key, btn);
+        choicesWrap.appendChild(btn);
       }
+      wrap.appendChild(choicesWrap);
       body.appendChild(wrap);
     }, null, fsOpts);
   } catch (err) {
@@ -431,7 +441,6 @@ export async function openIncomingChallengeDrawer({
     body.appendChild(el('p', { class: 'muted', text: 'Loading challenge question…' }));
   }, null, opts);
 
-  let hintText = null;
   const renderChal = (cur) => {
     drawer.open('incoming_challenge', title, (body) => {
       const wrap = el('div', { class: 'study-fullscreen-wrap' });
@@ -439,96 +448,56 @@ export async function openIncomingChallengeDrawer({
       wrap.appendChild(
         el('div', { class: 'row' }, [
           el('span', { class: 'badge', text: cur.unit || 'Lab Challenge' }),
-          el('span', { class: 'badge amber', text: `Sent by ${cur.senderName || challenge.sender_name} · +8 CHEM coins / +14 EXP` })
+          el('span', { class: 'badge amber', text: `From: ${cur.senderName || challenge.sender_name}` })
         ])
       );
-      if (cur.phase === 'main') {
-        wrap.appendChild(el('div', { class: 'card' }, [el('strong', { text: cur.stem })]));
-        if (hintText) {
-          wrap.appendChild(
-            el('div', { class: 'card', style: 'background:#fdecd8;' }, [
-              el('strong', { text: 'Hint: ' }),
-              el('span', { text: hintText })
-            ])
-          );
-        }
-        const list = el('div', { style: 'display:flex;flex-direction:column;gap:10px;' });
-        for (const [k, t] of Object.entries(cur.choices || {})) {
-          list.appendChild(
-            el('button', {
-              class: 'btn choice-btn',
-              text: `${k}. ${t}`,
-              onClick: async () => {
-                try {
-                  const res = await api.answerChallenge(cur.id, cur.rev, k);
-                  if (!res.correct) {
-                    sound.playWrong();
-                    hintText = res.hint;
-                    showToast('Not quite — read the hint and try again!');
-                    renderChal({ ...cur, rev: res.rev, trials: res.trials });
-                    return;
-                  }
-                  sound.playCorrect(res.trials === 1 ? 2 : 1);
-                  onCelebration?.('#41EECE');
-                  state?.playerAvatar?.say(`+${res.token} CHEM coins!`);
-                  if (res.balance) await refreshUser();
-                  if (res.phase === 'extension') {
-                    showToast(`1st-try! +${res.token} CHEM coins · +${res.exp} EXP — Bonus round unlocked!`);
-                    renderChal({ ...cur, rev: res.rev, phase: 'extension', stem: res.stem, lastCoins: res.token, lastExp: res.exp });
-                  } else {
-                    await onDone?.();
-                    drawer.open('incoming_challenge', title, (doneBody) => {
-                      const dw = el('div', { class: 'study-fullscreen-wrap' });
-                      dw.appendChild(
-                        el('div', { class: 'card' }, [
-                          el('strong', { text: 'Challenge Accepted & Cleared!' }),
-                          el('p', { text: `Earned +${res.token} CHEM coins and +${res.exp} EXP!` })
-                        ])
-                      );
-                      doneBody.appendChild(dw);
-                    }, null, opts);
-                  }
-                } catch (err) {
-                  showToast(err.message);
-                }
+      wrap.appendChild(el('div', { class: 'card' }, [el('strong', { text: cur.stem })]));
+      const list = el('div', { class: 'mcq-choice-list' });
+      const btnByKey = new Map();
+      let locked = false;
+      for (const [k, t] of Object.entries(cur.choices || {})) {
+        const btn = el('button', {
+          class: 'btn choice-btn mcq-native-choice',
+          onClick: async () => {
+            if (locked) return;
+            locked = true;
+            btn.blur?.();
+            for (const b of list.children) b.disabled = true;
+            try {
+              const res = await api.answerChallenge(cur.id, cur.rev, k);
+              if (res.correct) {
+                btn.classList.add('mcq-opt-correct');
+                sound.playCorrect(2);
+                onCelebration?.('#41EECE');
+              } else {
+                btn.classList.add('mcq-opt-wrong');
+                if (res.answer) btnByKey.get(res.answer)?.classList.add('mcq-opt-correct');
+                sound.playWrong();
               }
-            })
-          );
-        }
-        wrap.appendChild(list);
-      } else if (cur.phase === 'extension') {
-        wrap.appendChild(
-          el('div', { class: 'card', style: 'background:#ecfdf5;' }, [
-            el('strong', { text: 'Bonus Explanation Round!' }),
-            el('p', { class: 'muted', text: `Earned +${cur.lastCoins || 0} CHEM coins · +${cur.lastExp || 0} EXP so far. Explain to earn up to +4 extra CHEM coins!` })
-          ])
-        );
-        wrap.appendChild(el('div', { class: 'card' }, [el('strong', { text: cur.stem })]));
-        const ta = el('textarea', { class: 'textarea', maxlength: '600', placeholder: 'Write your explanation…' });
-        wrap.appendChild(ta);
-        wrap.appendChild(
-          el('button', {
-            class: 'btn primary',
-            text: 'Submit Bonus Explanation',
-            onClick: async () => {
-              try {
-                const res = await api.submitChallengeExtension(cur.id, cur.rev, ta.value);
-                if (res.balance) await refreshUser();
-                await onDone?.();
-                onCelebration?.('#FFD464');
-                drawer.open('incoming_challenge', title, (doneBody) => {
-                  const dw = el('div', { class: 'study-fullscreen-wrap' });
-                  dw.appendChild(el('span', { class: 'badge amber', text: `Bonus +${res.token} CHEM coins · ${res.percent}% matched` }));
-                  dw.appendChild(el('div', { class: 'card' }, [el('strong', { text: 'Model Answer' }), el('p', { text: res.reference })]));
-                  doneBody.appendChild(dw);
-                }, null, opts);
-              } catch (err) {
-                showToast(err.message);
-              }
+              const ansKey = res.answer || (res.correct ? k : '');
+              const ansText = ansKey && cur.choices?.[ansKey] ? `${ansKey}. ${cur.choices[ansKey]}` : ansKey;
+              wrap.appendChild(
+                el('div', { class: `card mcq-result-card ${res.correct ? 'is-correct' : 'is-wrong'}`, role: 'status' }, [
+                  el('div', { class: 'mcq-result-banner' }, [
+                    svgIcon(res.correct ? 'check' : 'x', 16),
+                    el('strong', { text: res.correct ? `Correct! +${res.token} · +${res.exp} EXP` : `Wrong (${k})` })
+                  ]),
+                  ansText ? el('p', { style: 'margin:0;font-weight:700;', text: `Correct Answer: ${ansText}` }) : null
+                ])
+              );
+              await onDone?.();
+              if (res.balance) await refreshUser();
+            } catch (err) {
+              locked = false;
+              for (const b of list.children) b.disabled = false;
+              showToast(err.message);
             }
-          })
-        );
+          }
+        }, [el('span', { class: 'mcq-choice-pill', text: k }), el('span', { class: 'mcq-choice-text', text: String(t) })]);
+        btnByKey.set(k, btn);
+        list.appendChild(btn);
       }
+      wrap.appendChild(list);
     }, null, opts);
   };
 
@@ -552,11 +521,49 @@ export async function openBasicPracticeDrawer({ drawer, state, refreshUser, show
   renderLoad();
 
   try {
-    const q = await api.startBasicPractice();
+    const [q, chalData] = await Promise.all([
+      api.startBasicPractice(),
+      api.getMyChallenges().catch(() => ({ pending: [], todayCount: 0, dailyCap: 5 }))
+    ]);
+    const pendingChals = Array.isArray(chalData?.pending) ? chalData.pending : [];
     let hintText = null;
     const renderQ = (cur) => {
-      drawer.open('basic_practice', 'Daily Basic Practice', (body) => {
+      drawer.open('basic_practice', 'Daily Practice & Challenges', (body) => {
         const fsWrap = el('div', { class: 'study-fullscreen-wrap' });
+        if (pendingChals.length > 0) {
+          const inboxCard = el('div', { class: 'card', style: 'background:rgba(254,243,199,0.45);border-color:#F59E0B;gap:8px;' }, [
+            el('div', { class: 'row' }, [
+              el('strong', { text: `Incoming Challenges (${pendingChals.length} waiting)` }),
+              el('span', { class: 'badge amber', text: `${chalData.todayCount ?? pendingChals.length}/${chalData.dailyCap || 5} today` })
+            ])
+          ]);
+          for (const ch of pendingChals) {
+            inboxCard.appendChild(
+              el('div', { class: 'row', style: 'padding:6px 8px;border-radius:10px;background:rgba(255,255,255,0.85);' }, [
+                el('div', {}, [
+                  el('strong', { text: `From: ${ch.sender_name}` }),
+                  el('div', { class: 'muted', style: 'font-size:12px;', text: ch.unit || 'Lab Challenge' })
+                ]),
+                el('button', {
+                  class: 'btn primary',
+                  style: 'min-height:34px;padding:4px 12px;font-size:12.5px;',
+                  text: 'Accept',
+                  onClick: () =>
+                    openIncomingChallengeDrawer({
+                      drawer,
+                      challenge: ch,
+                      refreshUser,
+                      showToast,
+                      onCelebration,
+                      state,
+                      onDone: refreshUser
+                    })
+                })
+              ])
+            );
+          }
+          fsWrap.appendChild(inboxCard);
+        }
         fsWrap.appendChild(
           el('div', { class: 'row' }, [
             el('span', { class: 'badge', text: cur.unit || 'Fundamentals' }),
