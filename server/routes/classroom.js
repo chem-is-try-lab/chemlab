@@ -481,7 +481,7 @@ export default async function classroomRoutes(fastify) {
     if (req.body.confirmText !== 'RESET') {
       throw new ApiError(400, 'CONFIRM_RESET_REQUIRED');
     }
-    const mode = req.body.mode === 'reseed_clean' ? 'reseed_clean' : 'clear_all';
+    const mode = req.body.mode === 'clear_all' ? 'clear_all' : 'reseed_clean';
     const now = fastify.now();
 
     let deletedStudents = 0;

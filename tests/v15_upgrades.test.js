@@ -225,6 +225,17 @@ test('v15 Upgrades: 1000-Q Daily Challenge, Teacher Stats, Reset All Data, Male/
     });
     assert.equal(reseedRes.statusCode, 200);
     assert.equal(reseedRes.json().seededStudents, 30);
+
+    // Verify re-seeded student can immediately log in with initial password 'student'
+    const reseededStu = await loginAs(app, 's01', 'student');
+    assert.ok(reseededStu.cookie);
+    const s30Res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/sessions',
+      payload: { username: 's30', password: 'student' }
+    });
+    assert.ok(s30Res.statusCode === 200 || s30Res.statusCode === 201);
+    assert.equal(s30Res.json().mustChange, true);
   } finally {
     await app.close();
   }

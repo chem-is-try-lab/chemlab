@@ -56,12 +56,13 @@ export async function provisionClassroom(db, { now = Math.floor(Date.now() / 100
   const existingSet = new Set(existingRows.map((r) => r.username));
   const pending = accounts.filter((a) => !existingSet.has(a.username));
 
-  const hashed = await Promise.all(
-    pending.map(async (acc) => ({
+  const hashed = [];
+  for (const acc of pending) {
+    hashed.push({
       ...acc,
       hash: await hashPassword(acc.password)
-    }))
-  );
+    });
+  }
 
   const insertStudent = db.prepare(
     `INSERT INTO students(username, password_hash, must_change, onboarding_step, class_id, display_name, role, free_items_claimed, level, exp, tokens, avatar, avatar_rev)

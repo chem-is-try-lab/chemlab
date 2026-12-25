@@ -1532,46 +1532,36 @@ function openAccountDrawer() {
           el('strong', { style: 'color:#991b1b;', text: 'Danger Zone · Reset All Class Data' }),
           el('p', {
             class: 'muted',
-            text: 'Clears all student progress, answered questions, experiments, layouts, visits, and student accounts. Your Teacher account stays signed in.'
+            text: 'Clears all student progress, answered questions, experiments, layouts, and visits, then restores fresh s01–s30 accounts (password: student). Your Teacher account stays signed in.'
           }),
           confirmIn,
           el('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap;' }, [
-            el('button', {
-              class: 'btn danger',
-              text: 'Clear All Data & Student Accounts',
-              onClick: async () => {
-                if (confirmIn.value.trim() !== 'RESET') {
-                  showToast('Type RESET in the box first');
-                  return;
+            (() => {
+              const resetBtn = el('button', {
+                class: 'btn danger',
+                text: 'Reset All Data & Restore s01–s30 (Password: student)',
+                onClick: async () => {
+                  if (confirmIn.value.trim() !== 'RESET') {
+                    showToast('Type RESET in the box first');
+                    return;
+                  }
+                  resetBtn.disabled = true;
+                  resetBtn.textContent = 'Resetting s01–s30…';
+                  try {
+                    const res = await api.resetAllData('RESET', 'reseed_clean');
+                    confirmIn.value = '';
+                    await refreshUserData();
+                    showToast(`Reset complete · ${res.seededStudents} fresh accounts (s01–s30, password: student)`);
+                  } catch (err) {
+                    showToast(err.message);
+                  } finally {
+                    resetBtn.disabled = false;
+                    resetBtn.textContent = 'Reset All Data & Restore s01–s30 (Password: student)';
+                  }
                 }
-                try {
-                  const res = await api.resetAllData('RESET', 'clear_all');
-                  confirmIn.value = '';
-                  await refreshUserData();
-                  showToast(`Cleared all data & ${res.deletedStudents} student accounts`);
-                } catch (err) {
-                  showToast(err.message);
-                }
-              }
-            }),
-            el('button', {
-              class: 'btn amber',
-              text: 'Reset & Re-seed Fresh s01–s30',
-              onClick: async () => {
-                if (confirmIn.value.trim() !== 'RESET') {
-                  showToast('Type RESET in the box first');
-                  return;
-                }
-                try {
-                  const res = await api.resetAllData('RESET', 'reseed_clean');
-                  confirmIn.value = '';
-                  await refreshUserData();
-                  showToast(`Reset complete · ${res.seededStudents} fresh student accounts ready`);
-                } catch (err) {
-                  showToast(err.message);
-                }
-              }
-            })
+              });
+              return resetBtn;
+            })()
           ])
         ])
       );
