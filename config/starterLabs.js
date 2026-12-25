@@ -1,8 +1,8 @@
 export const STARTER_LABS = [
   {
     id: 'classic',
-    name: 'Classic HKDSE School Lab',
-    tagline: 'Timber rafters, periodic board & brass clock',
+    name: 'Wood & Oak Atelier (Classic)',
+    tagline: 'Element: Wood (木) · Timber rafters, periodic board & brass clock',
     description: 'Traditional oak school laboratory with exposed rafters, wide oak-framed Periodic Table showcase, chalk rail, cork bulletin board, and central demonstration bench.',
     previewUrl: '/assets/previews/starter_classic.png',
     highlights: ['Periodic Table & brass clock', 'Exposed timber ceiling rafters', 'Central bench & right wash tap'],
@@ -26,8 +26,8 @@ export const STARTER_LABS = [
   },
   {
     id: 'greenhouse',
-    name: 'Botanical Alchemy Conservatory',
-    tagline: 'Arched glass windows, pergola & herbarium',
+    name: 'Grass & Botanical Conservatory',
+    tagline: 'Element: Grass (草) · Arched glass windows, pergola & herbarium',
     description: 'Twin arched conservatory windows across the back wall, slatted cedar herbarium rack, hanging terracotta planters under pergola beams, and sunlit stone floor.',
     previewUrl: '/assets/previews/starter_greenhouse.png',
     highlights: ['Twin arched glass back wall', 'Cedar herbarium & hanging pots', 'West window bench & wash bay'],
@@ -51,8 +51,8 @@ export const STARTER_LABS = [
   },
   {
     id: 'cleanroom',
-    name: 'Modern Analytical Cleanroom',
-    tagline: 'Brushed steel bay, HEPA ducting & LED troffers',
+    name: 'Platinum & Sky Cleanroom',
+    tagline: 'Element: Platinum / Sky (Pt) · Brushed steel bay, HEPA & LED troffers',
     description: 'Clinical brushed-steel wall cladding, wide stainless HEPA laminar filtration hood with overhead ventilation ducts, glowing analytical monitor, and right-wall pass-through airlock.',
     previewUrl: '/assets/previews/starter_cleanroom.png',
     highlights: ['Steel cladding & HEPA hood bay', 'Recessed LED ceiling troffers', 'Assay corner & sensor tap zone'],
@@ -76,8 +76,8 @@ export const STARTER_LABS = [
   },
   {
     id: 'apothecary',
-    name: 'Vintage Oxford Apothecary',
-    tagline: 'Walnut bookcases, Gothic hearth & lanterns',
+    name: 'Fire & Ember Apothecary',
+    tagline: 'Element: Fire (火) · Walnut bookcases, Gothic hearth & lanterns',
     description: 'Kiln-fired brick walls, twin towering walnut specimen bookcases flanking a Gothic-arched reagent hearth niche, coffered dark timber beams, and brass pendant lanterns.',
     previewUrl: '/assets/previews/starter_apothecary.png',
     highlights: ['Gothic hearth & twin bookcases', 'Coffered beams & pendant lamps', 'Angled bench & copper tap nook'],
@@ -101,8 +101,8 @@ export const STARTER_LABS = [
   },
   {
     id: 'observatory',
-    name: 'Molecular Star Observatory',
-    tagline: 'Celestial oculus, plasma columns & dome ribs',
+    name: 'Carbon & Starlight Observatory',
+    tagline: 'Element: Carbon (C) · Celestial oculus, plasma columns & dome ribs',
     description: 'Midnight-indigo dome ribs converging on a brass armillary chandelier, giant backlit molecular-orbital star oculus on the back wall, plasma pilasters, and spectroscopy vitrine.',
     previewUrl: '/assets/previews/starter_observatory.png',
     highlights: ['Backlit orbital star oculus', 'Dome ribs & brass armillary', 'Plasma columns & terrazzo deck'],
@@ -126,8 +126,8 @@ export const STARTER_LABS = [
   },
   {
     id: 'marine',
-    name: 'Coastal Electrochemistry Studio',
-    tagline: 'Illuminated aquarium tank & brass portholes',
+    name: 'Water & Aqua Electrolysis Lab',
+    tagline: 'Element: Water (水) · Illuminated aquarium tank & brass portholes',
     description: 'Horizontal driftwood shiplap ribs, built-in backlit marine electrolysis aquarium tank with copper/zinc electrodes across the back wall, deck louvers, and twin brass portholes.',
     previewUrl: '/assets/previews/starter_marine.png',
     highlights: ['Wall electrolysis aquarium tank', 'Twin brass porthole windows', 'Ship lantern & deck louvers'],
@@ -148,6 +148,56 @@ export const STARTER_LABS = [
     stoolPose: { x: 2.75, z: 4.65, rotation: 90 },
     tapPose: { x: 7.5, z: 0.75, rotation: 0 },
     cupboardPose: { x: 3.8, z: 0.30, rotation: 0 }
+  },
+  {
+    id: 'gold_vault',
+    name: 'Gold & Amber Noble Lab',
+    tagline: 'Element: Gold (金/Au) · Gilded arch, honey parquet & noble reagent vault',
+    description: 'Warm buttercream wainscoting paired with honey herringbone parquet, gilded brass arch frame, noble metal specimen showcase, and an angled front-right demonstration island.',
+    previewUrl: '/assets/previews/starter_apothecary.png',
+    highlights: ['Gilded Au arch & trim', 'Honey herringbone floor', 'Front-right angled bench'],
+    shell_style: {
+      starterStyle: 'gold_vault',
+      wallStyle: 'wainscot_panel',
+      wallColor: 'butter',
+      floorStyle: 'honey_herringbone',
+      floorColor: 'honey_pine',
+      wallArt: 'periodic_classic',
+      rugStyle: 'rose_braid',
+      rugColor: 'butter'
+    },
+    defaultBenchVariant: 'bench_1',
+    defaultCupboardVariant: 'cupboard_4',
+    defaultTapVariant: 'tap_1',
+    benchPose: { x: 5.4, z: 4.2, rotation: 0 },
+    stoolPose: { x: 5.9, z: 5.3, rotation: 0 },
+    tapPose: { x: 1.0, z: 0.75, rotation: 0 },
+    cupboardPose: { x: 7.5, z: 0.45, rotation: 0 }
+  },
+  {
+    id: 'copper_earth',
+    name: 'Copper & Earth Studio',
+    tagline: 'Element: Copper / Earth (銅/土) · Terracotta walls, slate mosaic & copper coils',
+    description: 'Earthy terracotta walls with slate mosaic flooring, copper distillation coil display along the back wall, zinc-framed reagent shelves, and a left-side experimental bay.',
+    previewUrl: '/assets/previews/starter_greenhouse.png',
+    highlights: ['Copper coil wall rack', 'Terracotta & slate palette', 'Left-bay bench & wash station'],
+    shell_style: {
+      starterStyle: 'copper_earth',
+      wallStyle: 'vintage_brick',
+      wallColor: 'terracotta',
+      floorStyle: 'slate_mosaic',
+      floorColor: 'slate',
+      wallArt: 'dse_formulas',
+      rugStyle: 'sage_oval',
+      rugColor: 'coral'
+    },
+    defaultBenchVariant: 'bench_4',
+    defaultCupboardVariant: 'cupboard_1',
+    defaultTapVariant: 'tap_4',
+    benchPose: { x: 1.8, z: 2.2, rotation: 90 },
+    stoolPose: { x: 2.9, z: 2.7, rotation: 270 },
+    tapPose: { x: 7.4, z: 3.2, rotation: 270 },
+    cupboardPose: { x: 4.6, z: 0.35, rotation: 0 }
   },
   {
     id: 'nordic_glass',

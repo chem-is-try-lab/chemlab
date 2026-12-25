@@ -275,7 +275,8 @@ const drawer = new DrawerController(
 const showToast = (msg, ms) => drawer.showToast(msg, ms);
 
 const SURFACE_HOST_ITEMS = new Set([
-  'bench', 'bench_extra', 'titrate', 'f09', 'shelf', 'cabinet', 'cupboard', 'hood', 'f08', 'display_cabinet'
+  'bench', 'bench_extra', 'titrate', 'f09', 'shelf', 'cabinet', 'cupboard', 'hood', 'f08', 'display_cabinet',
+  'side_table', 'coffee_table', 'wall_bookcase', 'corner_console'
 ]);
 const SURFACE_ONLY_ITEMS = new Set([
   'f03', 'glass_crystal_set', 'glass_gold_burette', 'digital_balance', 'magnetic_stirrer',
@@ -284,7 +285,8 @@ const SURFACE_ONLY_ITEMS = new Set([
 const WALL_ONLY_ITEMS = new Set(['led_screen', 'neon_molecule_art']);
 const FLOOR_ONLY_ITEMS = new Set([
   'stool', 'f01', 'sofa', 'decor_plush_chair', 'bench', 'bench_extra', 'titrate',
-  'cupboard', 'shelf', 'cabinet', 'f08', 'f09', 'tap', 'sink', 'hood', 'display_cabinet'
+  'cupboard', 'shelf', 'cabinet', 'f08', 'f09', 'tap', 'sink', 'hood', 'display_cabinet',
+  'side_table', 'coffee_table', 'wall_bookcase', 'corner_console'
 ]);
 const SURFACE_HEIGHTS = {
   bench: 0.80,
@@ -355,7 +357,10 @@ function getItemThumbUrl(item, variantId) {
     return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
   }
   if (item.kind === 'skill') {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="18" fill="#FFF3D6"/><path d="M62 18 L34 66 H58 L52 102 L86 52 H60 Z" fill="#F59E0B" stroke="#7C2D12" stroke-width="4" stroke-linejoin="round"/></svg>`;
+    const label = item.item_id === 'skill_fast_2h' ? '+2h' : item.item_id === 'skill_fast_5h' ? '+5h' : item.item_id === 'skill_fast_10h' ? '+10h' : '';
+    const bg = item.item_id === 'skill_fast_2h' ? '#E0F2FE' : item.item_id === 'skill_fast_5h' ? '#D1FAE5' : item.item_id === 'skill_fast_10h' ? '#FEF3C7' : '#FFF3D6';
+    const bolt = item.item_id === 'skill_fast_2h' ? '#0284C7' : item.item_id === 'skill_fast_5h' ? '#059669' : '#F59E0B';
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="18" fill="${bg}"/><path d="M62 16 L34 64 H58 L52 100 L86 50 H60 Z" fill="${bolt}" stroke="#7C2D12" stroke-width="4" stroke-linejoin="round"/>${label ? `<rect x="64" y="80" width="46" height="26" rx="10" fill="#1E293B"/><text x="87" y="98" text-anchor="middle" font-family="system-ui" font-size="15" font-weight="800" fill="#FFFFFF">${label}</text>` : ''}</svg>`;
     return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
   }
   const vid = variantId || item.variants?.[0]?.variant_id || '';
@@ -675,6 +680,7 @@ function syncSelectionIndicator() {
 }
 
 async function refreshUserData() {
+  const prevLevel = state.lastKnownLevel ?? state.boot?.me?.level ?? null;
   const [boot, invRes, labRes, labStateRes] = await Promise.all([
     api.bootstrap(),
     api.getInventory(),
@@ -685,10 +691,92 @@ async function refreshUserData() {
   state.inventory = invRes.items;
   state.lab = labRes;
   if (labStateRes) state.labState = labStateRes;
+  const newLevel = boot?.me?.level || 1;
+  state.lastKnownLevel = newLevel;
+  if (prevLevel !== null && newLevel > prevLevel) {
+    sound.playLevelUp();
+    triggerCelebration('#FFD166');
+    setTimeout(() => openLevelUpModal(prevLevel, newLevel), 320);
+  }
   updateHud();
   if (!state.visiting && !state.editMode) {
     await refreshScene();
   }
+}
+
+function openLevelUpModal(prevLevel, newLevel) {
+  if (document.querySelector('.levelup-overlay')) return;
+  const close = () => ov.remove();
+  const unlockedItems = (state.boot?.catalog || []).filter(
+    (i) => i.min_level > prevLevel && i.min_level <= newLevel && !i.is_free && i.kind !== 'starter'
+  );
+  const unlockedExps = (state.boot?.experiments || EXPERIMENTS).filter(
+    (e) => e.min_level > prevLevel && e.min_level <= newLevel
+  );
+  const benchMilestones = [2, 5, 10, 20].filter((lv) => lv > prevLevel && lv <= newLevel);
+
+  const listWrap = el('div', { style: 'display:flex;flex-direction:column;gap:8px;max-height:42dvh;overflow-y:auto;width:100%;' });
+  for (const bLv of benchMilestones) {
+    listWrap.appendChild(
+      el('div', { class: 'row', style: 'padding:8px 10px;border-radius:12px;background:#ECFDF5;border:1.5px solid #10B981;' }, [
+        el('strong', { text: `New Lab Bench Slot Unlocked (Lv.${bLv})!` }),
+        el('span', { class: 'badge', text: 'Shop · Benches' })
+      ])
+    );
+  }
+  for (const exp of unlockedExps) {
+    listWrap.appendChild(
+      el('div', { class: 'row', style: 'padding:8px 10px;border-radius:12px;background:#FEF3C7;border:1.5px solid #F59E0B;' }, [
+        el('strong', { text: `New Experiment: ${exp.name}` }),
+        el('span', { class: 'badge amber', text: `${exp.tier}` })
+      ])
+    );
+  }
+  for (const item of unlockedItems.slice(0, 8)) {
+    const thumb = itemThumbUrl(item, item.variants?.[0]?.variant_id);
+    listWrap.appendChild(
+      el('div', { class: 'row', style: 'padding:6px 10px;border-radius:12px;background:#fff;border:1px solid var(--border);gap:10px;' }, [
+        el('img', { src: thumb, alt: item.name, style: 'width:40px;height:40px;object-fit:contain;border-radius:8px;background:#F5EFE1;' }),
+        el('div', { style: 'flex:1;min-width:0;' }, [
+          el('strong', { text: item.name, style: 'font-size:13px;display:block;' }),
+          el('span', { class: 'muted', style: 'font-size:11.5px;', text: item.kind === 'skill' ? 'Skill Card' : 'Shop Unlock' })
+        ]),
+        el('span', { class: 'badge amber', style: 'display:inline-flex;align-items:center;gap:3px;' }, [chemCoinIcon(12), String(item.price)])
+      ])
+    );
+  }
+  if (listWrap.children.length === 0) {
+    listWrap.appendChild(el('p', { class: 'muted', style: 'text-align:center;margin:4px 0;', text: 'New higher-reward challenges & shop styles await!' }));
+  }
+
+  const ov = el('div', { class: 'daily-gift-overlay levelup-overlay', onClick: close }, [
+    el('div', { class: 'daily-gift-card levelup-card', style: 'width:min(380px,94vw);', onClick: (e) => e.stopPropagation() }, [
+      el('div', { class: 'daily-gift-kicker', style: 'background:rgba(16,185,129,0.16);color:#047857;' }, [
+        svgIcon('sparkles', 15),
+        el('span', { text: `LEVEL UP! · Lv.${prevLevel} → Lv.${newLevel}` })
+      ]),
+      el('h3', { style: 'margin:2px 0;font-size:20px;', text: `Welcome to Level ${newLevel}!` }),
+      listWrap,
+      el('div', { class: 'row', style: 'width:100%;gap:8px;margin-top:4px;' }, [
+        el('button', {
+          class: 'btn primary',
+          style: 'flex:1;min-height:42px;',
+          text: 'Explore Shop',
+          onClick: () => {
+            close();
+            openShopDrawer('decor');
+          }
+        }),
+        el('button', {
+          class: 'btn',
+          style: 'min-height:42px;padding:0 16px;',
+          text: 'Close',
+          onClick: close
+        })
+      ])
+    ])
+  ]);
+  document.body.appendChild(ov);
 }
 
 function syncControlsVisibility() {
@@ -736,6 +824,9 @@ function updateHud() {
         ? 'DSE Chemistry · Complete'
         : `DSE Chemistry · ${state.boot.days}d left`;
 
+  const expInto = Math.max(0, me.exp - curLvMin);
+  const expNeed = Math.max(0, nextLvMin - curLvMin);
+  const expLabel = expNeed > 0 ? `${expInto}/${expNeed} XP` : 'MAX';
   const pendingChallenges = state.labState?.pendingChallengesCount || 0;
   const topStack = el('div', { class: 'hud-top-stack' });
   const topBar = el('div', { class: 'hud-top' }, [
@@ -743,10 +834,11 @@ function updateHud() {
       el('strong', { class: 'mobile-hide', text: dayText }),
       el('div', { class: 'hud-stats' }, [
         el('span', { class: 'badge', title: `EXP ${me.exp}${nextLvMin > curLvMin ? ` / ${nextLvMin}` : ' (Max)'}` }, [
-          `Lv.${me.level}/20`,
+          `Lv.${me.level}`,
           el('span', { class: 'exp-mini-bar' }, [
             el('span', { class: 'exp-mini-fill', style: `width:${expPct}%` })
-          ])
+          ]),
+          el('span', { style: 'font-size:11px;font-weight:700;opacity:0.86;', text: expLabel })
         ]),
         el('span', { class: 'badge amber chem-coin-inline', title: 'CHEM coins' }, [chemCoinIcon(16), String(me.tokens)]),
         el('button', {
@@ -1095,6 +1187,9 @@ function updateHud() {
   }
 
   const basicDone = Math.min(1, state.labState?.basicPractice?.countToday ?? state.boot.me.basicCountToday ?? 0);
+  const practiceAlerts = pendingChallenges + (basicDone < 1 ? 1 : 0);
+  const freeShopAlerts = Math.max(0, 2 - (me.free_items_claimed || 0));
+  const questAlerts = !me.checkedInToday ? 1 : 0;
   const nav = el('div', { class: 'hud-bottom' }, [
     el('button', {
       class: `nav-btn ${drawer.currentName === 'basic_practice' ? 'active' : ''}`,
@@ -1109,12 +1204,16 @@ function updateHud() {
     }, [
       svgIcon('flask', 16),
       el('span', { text: 'Practice' }),
-      pendingChallenges > 0 ? el('span', { class: 'nav-badge', text: String(pendingChallenges) }) : null
+      practiceAlerts > 0 ? el('span', { class: 'nav-badge', text: String(practiceAlerts) }) : null
     ]),
     el('button', {
       class: `nav-btn ${drawer.currentName === 'shop' ? 'active' : ''}`,
       onClick: () => openShopDrawer('free')
-    }, [svgIcon('shop', 16), el('span', { text: 'Shop' })]),
+    }, [
+      svgIcon('shop', 16),
+      el('span', { text: 'Shop' }),
+      freeShopAlerts > 0 ? el('span', { class: 'nav-badge', text: String(freeShopAlerts) }) : null
+    ]),
     el('button', {
       class: `nav-btn ${state.editMode ? 'active' : ''}`,
       onClick: enterEditMode
@@ -1136,7 +1235,11 @@ function updateHud() {
     el('button', {
       class: `nav-btn ${drawer.currentName === 'quests' ? 'active' : ''}`,
       onClick: () => openQuestsDrawer('quests')
-    }, [svgIcon(state.boot.me.checkedInToday ? 'award' : 'gift', 16), el('span', { text: 'Quests' })])
+    }, [
+      svgIcon(state.boot.me.checkedInToday ? 'award' : 'gift', 16),
+      el('span', { text: 'Quests' }),
+      questAlerts > 0 ? el('span', { class: 'nav-badge', text: String(questAlerts) }) : null
+    ])
   ]);
   hudRoot.appendChild(nav);
 
@@ -1876,7 +1979,11 @@ function openShopDrawer(initialTab = 'apparatus') {
 
   const getTabItems = () => {
     const visible = state.catalog.filter((i) => !i.limitedOnly && !LIMITED_GIFT_ITEM_SET.has(i.item_id));
-    if (subTab === 'exp_apparatus') return visible.filter((i) => SHOP_APPARATUS_SET.has(i.item_id));
+    if (subTab === 'exp_apparatus') {
+      return visible
+        .filter((i) => SHOP_APPARATUS_SET.has(i.item_id))
+        .sort((a, b) => (b.is_free ? 1 : 0) - (a.is_free ? 1 : 0) || a.min_level - b.min_level || a.price - b.price);
+    }
     if (subTab === 'benches_taps') return visible.filter((i) => SHOP_BENCH_TAP_SET.has(i.item_id));
     if (subTab === 'skills') return visible.filter((i) => i.kind === 'skill');
     if (subTab === 'furniture') return visible.filter((i) => DECOR_ITEM_SET.has(i.item_id) && !SHOP_APPARATUS_SET.has(i.item_id));
@@ -3319,11 +3426,11 @@ function openLayoutDrawer(initialTab = 'place') {
     destroyAvatarPreview();
     drawer.open('layout', 'Lab Decor & Appearance', (body) => {
       body.appendChild(
-        el('div', { class: 'tabs' }, [
+        el('div', { class: 'tabs decor-tabs-one-row' }, [
           el('button', { class: `tab-btn ${tab === 'place' ? 'active' : ''}`, text: 'Inventory', onClick: () => { tab = 'place'; previewInvId = null; render(); } }),
-          el('button', { class: `tab-btn ${tab === 'placed' ? 'active' : ''}`, text: 'Placed List', onClick: () => { tab = 'placed'; previewInvId = null; render(); } }),
-          el('button', { class: `tab-btn ${tab === 'theme' ? 'active' : ''}`, text: 'Styles & Presets', onClick: () => { tab = 'theme'; render(); } }),
-          el('button', { class: `tab-btn ${tab === 'wear' ? 'active' : ''}`, text: 'Appearance', onClick: () => { tab = 'wear'; render(); } })
+          el('button', { class: `tab-btn ${tab === 'placed' ? 'active' : ''}`, text: 'Placed', onClick: () => { tab = 'placed'; previewInvId = null; render(); } }),
+          el('button', { class: `tab-btn ${tab === 'theme' ? 'active' : ''}`, text: 'Styles', onClick: () => { tab = 'theme'; render(); } }),
+          el('button', { class: `tab-btn ${tab === 'wear' ? 'active' : ''}`, text: 'Look', onClick: () => { tab = 'wear'; render(); } })
         ])
       );
 
@@ -3370,27 +3477,17 @@ function openLayoutDrawer(initialTab = 'place') {
           for (const inv of available) {
             const item = state.catalogById.get(inv.item_id);
             const v = item.variants.find((x) => x.variant_id === inv.variant_id);
-            const canWall = Boolean(freeWallSlot && item.footprint[0] === 1 && item.footprint[1] === 1 && item.heightTier !== 'H');
-            const actionRow = [
-              el('button', {
-                class: 'btn primary',
-                text: 'Place on Floor / Table',
-                onClick: (e) => {
-                  e.stopPropagation();
-                  state.selectedInvToPlace = inv;
-                  state.selectedPlacedId = null;
-                  drawer.close();
-                  showToast(`Tap a floor tile or tabletop for ${item.name}`);
-                }
-              })
-            ];
-            if (canWall) {
+            const isWallOnly = WALL_ONLY_ITEMS.has(item.item_id);
+            const actionRow = [];
+            if (isWallOnly) {
               actionRow.push(
                 el('button', {
-                  class: 'btn',
-                  text: `Hang on Wall`,
+                  class: 'btn primary',
+                  text: freeWallSlot ? 'Hang on Wall' : 'Wall Full (3/3)',
+                  disabled: !freeWallSlot,
                   onClick: async (e) => {
                     e.stopPropagation();
+                    if (!freeWallSlot) return;
                     const candidate = {
                       id: inv.id,
                       item_id: inv.item_id,
@@ -3398,8 +3495,8 @@ function openLayoutDrawer(initialTab = 'place') {
                       x: 0,
                       z: 0,
                       rotation: freeWallSlot === 'left_front' ? 90 : 0,
-                      w: 1,
-                      d: 1,
+                      w: item.footprint[0],
+                      d: item.footprint[1],
                       layer: 'wall',
                       wallSlot: freeWallSlot
                     };
@@ -3412,6 +3509,24 @@ function openLayoutDrawer(initialTab = 'place') {
                     await refreshScene();
                     await autoSaveEditDraft(`Mounted ${item.name} on wall`);
                     render();
+                  }
+                })
+              );
+            } else {
+              actionRow.push(
+                el('button', {
+                  class: 'btn primary',
+                  text: 'Place',
+                  onClick: (e) => {
+                    e.stopPropagation();
+                    state.selectedInvToPlace = inv;
+                    state.selectedPlacedId = null;
+                    drawer.close();
+                    showToast(
+                      SURFACE_ONLY_ITEMS.has(item.item_id)
+                        ? `Tap a bench, shelf, fume hood, or window sill for ${item.name}`
+                        : `Tap a floor tile for ${item.name}`
+                    );
                   }
                 })
               );
@@ -3981,6 +4096,60 @@ function openBenchExperimentDrawer(benchInvId) {
   let selectedExpId = null;
   let setupPreviewStage = null;
 
+  const openSpeedupModal = (runningExp) => {
+    const cards = [
+      { id: 'skill_fast_2h', label: 'Speed Catalyst (+2h)', hours: 2 },
+      { id: 'skill_fast_5h', label: 'Turbo Catalyst (+5h)', hours: 5 },
+      { id: 'skill_fast_10h', label: 'Super Catalyst (+10h)', hours: 10 }
+    ];
+    const close = () => ov.remove();
+    const ov = el('div', { class: 'daily-gift-overlay', onClick: close }, [
+      el('div', { class: 'daily-gift-card', style: 'width:min(380px,94vw);align-items:stretch;', onClick: (e) => e.stopPropagation() }, [
+        el('div', { class: 'row' }, [
+          el('strong', { class: 'icon-label' }, [svgIcon('zap', 16), ' Use Speed-Up Skill Card']),
+          el('button', { class: 'btn', style: 'min-height:30px;padding:2px 10px;', text: 'Close', onClick: close })
+        ]),
+        ...cards.map((c) => {
+          const count = state.inventory.filter((i) => i.item_id === c.id).length;
+          return el('div', { class: 'row', style: 'padding:8px 10px;border-radius:12px;border:1px solid var(--border);background:#fff;' }, [
+            el('div', {}, [
+              el('strong', { text: c.label, style: 'font-size:13px;' }),
+              el('div', { class: 'muted', style: 'font-size:11.5px;', text: `Owned: ${count}` })
+            ]),
+            count > 0
+              ? el('button', {
+                  class: 'btn primary',
+                  style: 'min-height:32px;padding:4px 12px;font-size:12px;',
+                  text: `Use (-${c.hours}h)`,
+                  onClick: async () => {
+                    try {
+                      const res = await api.speedupExperiment(runningExp.id, c.id);
+                      sound.playLevelUp();
+                      close();
+                      showToast(res.isReady ? 'Experiment finished! Ready to collect!' : `Sped up by ${c.hours}h!`);
+                      await refreshUserData();
+                      render();
+                    } catch (err) {
+                      showToast(err.message);
+                    }
+                  }
+                })
+              : el('button', {
+                  class: 'btn',
+                  style: 'min-height:32px;padding:4px 10px;font-size:12px;',
+                  text: 'Buy in Shop',
+                  onClick: () => {
+                    close();
+                    openShopDrawer('skills');
+                  }
+                })
+          ]);
+        })
+      ])
+    ]);
+    document.body.appendChild(ov);
+  };
+
   const drawerOpts = {
     wide: true,
     headerExtra: el('div', { class: 'row', style: 'gap:6px;' }, [
@@ -3990,7 +4159,23 @@ function openBenchExperimentDrawer(benchInvId) {
         text: 'Move Bench',
         onClick: () => startDirectMovePlacement(benchInvId, 'Lab Bench')
       }),
-      makeSkipFxBtn()
+      el('button', {
+        class: 'tab-btn active',
+        style: 'min-height:34px;padding:4px 10px;font-size:12px;',
+        title: 'Use a Speed-Up Skill Card (+2h / +5h / +10h)',
+        onClick: () => {
+          const runningExp = (state.labState?.experiments || []).find((e) => e.bench_inv_id === benchInvId) || null;
+          if (!runningExp) {
+            showToast('Start an experiment first to use a Skill Card');
+            return;
+          }
+          if (runningExp.isReady) {
+            showToast('Experiment is already ready to collect!');
+            return;
+          }
+          openSpeedupModal(runningExp);
+        }
+      }, [svgIcon('zap', 14), ' Fast'])
     ]),
     onExit: () => {
       if (setupPreviewStage) {
@@ -4727,15 +4912,29 @@ async function openVisitsDrawer(initialTab = 'peers') {
         }
 
         const grid = el('div', { class: 'grid-cards' });
-        for (const pid of state.boot.peers || []) {
+        const sortedPeerIds = [...(state.boot.peers || [])].sort((a, b) => {
+          const pa = byId.get(a);
+          const pb = byId.get(b);
+          const ua = pa?.unassistedCount || 0;
+          const ub = pb?.unassistedCount || 0;
+          if (ub !== ua) return ub - ua;
+          return (pb?.activeExpCount || 0) - (pa?.activeExpCount || 0);
+        });
+        for (const pid of sortedPeerIds) {
           const p = byId.get(pid);
           if (!p) continue;
+          const hasUnassisted = (p.unassistedCount || 0) > 0;
+          const allAssisted = (p.activeExpCount || 0) > 0 && !hasUnassisted;
           grid.appendChild(
             el('div', { class: 'card' }, [
               el('strong', { text: p.display_name }),
               el('span', {
-                class: p.activeExpCount > 0 ? 'badge amber' : 'muted',
-                text: p.activeExpCount > 0 ? `${p.activeExpCount} active setup${p.activeExpCount > 1 ? 's' : ''} to assist!` : 'No active setups'
+                class: hasUnassisted ? 'badge' : allAssisted ? 'badge amber' : 'muted',
+                text: hasUnassisted
+                  ? `Needs Assist (${p.unassistedCount})`
+                  : allAssisted
+                    ? 'Assisted'
+                    : 'No Setup'
               }),
               el('button', {
                 class: 'btn primary',
@@ -5102,17 +5301,20 @@ async function openTeacherQuestionBankDrawer() {
     const s = data.summary || {};
     const qLower = query.trim().toLowerCase();
 
-    const sectionPool = filter === 'concepts'
-      ? (data.concepts || [])
-      : (data.hkdse || []).filter((item) => {
-          if (filter === 'all_hkdse') return true;
-          if (filter === 'playable') return item.status === 'keyed' || Boolean(item.answer);
-          if (filter === 'unkeyed') return item.status === 'unkeyed' || item.status === 'withdrawn';
-          return item.source?.paper === filter;
-        });
+    const isConceptOrChallenge = filter === 'concepts' || filter === 'challenges';
+    const sectionPool = filter === 'challenges'
+      ? (data.challenges || [])
+      : filter === 'concepts'
+        ? (data.concepts || [])
+        : (data.hkdse || []).filter((item) => {
+            if (filter === 'all_hkdse') return true;
+            if (filter === 'playable') return item.status === 'keyed' || Boolean(item.answer);
+            if (filter === 'unkeyed') return item.status === 'unkeyed' || item.status === 'withdrawn';
+            return item.source?.paper === filter;
+          });
 
     const topics = new Map();
-    if (filter !== 'concepts') {
+    if (!isConceptOrChallenge) {
       for (const { topic } of sectionPool) {
         if (topic) topics.set(topic, (topics.get(topic) || 0) + 1);
       }
@@ -5165,7 +5367,8 @@ async function openTeacherQuestionBankDrawer() {
             el('span', { class: 'badge', text: `Paper 1A: ${s.paper1A || 0}` }),
             el('span', { class: 'badge', text: `Paper 1B: ${s.paper1B || 0}` }),
             el('span', { class: 'badge', text: `Paper 2: ${s.paper2 || 0}` }),
-            el('span', { class: 'badge amber', text: `Daily & Concept Bank: ${s.conceptTotal || 0}` })
+            el('span', { class: 'badge amber', text: `Daily & Concept Bank: ${s.conceptTotal || 0}` }),
+            el('span', { class: 'badge', text: `Challenges & Basic: ${s.challengeTotal || 0}` })
           ])
         );
 
@@ -5196,7 +5399,8 @@ async function openTeacherQuestionBankDrawer() {
           ['1B', `Paper 1B (${s.paper1B || 0})`],
           ['2', `Paper 2 (${s.paper2 || 0})`],
           ['unkeyed', `Unkeyed / Withdrawn (${(s.unkeyedTotal || 0) + (s.withdrawnTotal || 0)})`],
-          ['concepts', `Daily & Concept (${s.conceptTotal || 0})`]
+          ['concepts', `Daily & Concept (${s.conceptTotal || 0})`],
+          ['challenges', `Challenges & Basic (${s.challengeTotal || 0})`]
         ];
         shell.appendChild(
           el('div', { class: 'qbank-toolbar' }, [
@@ -5211,61 +5415,63 @@ async function openTeacherQuestionBankDrawer() {
                 }
               })
             )),
-            topics.size ? el('select', {
-              class: 'input qbank-topic', 'aria-label': 'Main question topic',
-              style: 'max-width:100%',
-              onChange: (event) => {
-                selectedTopic = event.target.value;
-                page = 1;
-                render();
-              }
-            }, [
-              el('option', { value: '', text: 'All topics' }),
-              ...[...topics.keys()].sort().map(topic => el('option', {
-                value: topic, selected: topic === selectedTopic, text: topic + ' (' + topics.get(topic) + ')'
-              }))
-            ]) : null,
-            topics.size ? el('select', {
-              class: 'input qbank-difficulty', 'aria-label': 'Question difficulty',
-              style: 'width:auto;max-width:100%',
-              onChange: (event) => {
-                selectedDifficulty = event.target.value;
-                page = 1;
-                render();
-              }
-            }, [
-              el('option', { value: '', text: 'All levels' }),
-              ...levels.map(level => el('option', {
-                value: level, selected: level === selectedDifficulty,
-                text: level + ' (' + topicPool.filter(item => item.difficulty === level).length + ')'
-              }))
-            ]) : null,
-            filter !== 'concepts' ? el('select', {
-              class: 'input', 'aria-label': 'Apparatus difficulty',
-              style: 'width:auto;max-width:100%',
-              onChange: (e) => { selectedApparatus = e.target.value; page = 1; render(); }
-            }, [
-              el('option', { value: '', text: 'All Apparatus' }),
-              el('option', { value: 'beaker', selected: selectedApparatus === 'beaker', text: 'Beaker (Basic)' }),
-              el('option', { value: 'conical_flask', selected: selectedApparatus === 'conical_flask', text: 'Conical Flask (Moderate)' }),
-              el('option', { value: 'volumetric_flask', selected: selectedApparatus === 'volumetric_flask', text: 'Volumetric Flask (Advanced)' })
-            ]) : null,
-            filter !== 'concepts' ? el('select', {
-              class: 'input', 'aria-label': 'Hint & follow-up status',
-              style: 'width:auto;max-width:100%',
-              onChange: (e) => {
-                const v = e.target.value;
-                selectedHintStatus = v.startsWith('hint:') ? v.slice(5) : '';
-                selectedExtStatus = v.startsWith('ext:') ? v.slice(4) : '';
-                page = 1;
-                render();
-              }
-            }, [
-              el('option', { value: '', text: 'Hints & Follow-up: All' }),
-              el('option', { value: 'hint:has_2', selected: selectedHintStatus === 'has_2', text: 'Has 2 Hints' }),
-              el('option', { value: 'ext:has', selected: selectedExtStatus === 'has', text: 'Has Follow-up' })
-            ]) : null,
-            searchInput
+            el('div', { class: 'qbank-select-grid' }, [
+              topics.size ? el('select', {
+                class: 'input qbank-topic', 'aria-label': 'Main question topic',
+                style: 'width:100%',
+                onChange: (event) => {
+                  selectedTopic = event.target.value;
+                  page = 1;
+                  render();
+                }
+              }, [
+                el('option', { value: '', text: 'All topics' }),
+                ...[...topics.keys()].sort().map(topic => el('option', {
+                  value: topic, selected: topic === selectedTopic, text: topic + ' (' + topics.get(topic) + ')'
+                }))
+              ]) : null,
+              topics.size ? el('select', {
+                class: 'input qbank-difficulty', 'aria-label': 'Question difficulty',
+                style: 'width:100%',
+                onChange: (event) => {
+                  selectedDifficulty = event.target.value;
+                  page = 1;
+                  render();
+                }
+              }, [
+                el('option', { value: '', text: 'All levels' }),
+                ...levels.map(level => el('option', {
+                  value: level, selected: level === selectedDifficulty,
+                  text: level + ' (' + topicPool.filter(item => item.difficulty === level).length + ')'
+                }))
+              ]) : null,
+              !isConceptOrChallenge ? el('select', {
+                class: 'input', 'aria-label': 'Apparatus difficulty',
+                style: 'width:100%',
+                onChange: (e) => { selectedApparatus = e.target.value; page = 1; render(); }
+              }, [
+                el('option', { value: '', text: 'All Apparatus' }),
+                el('option', { value: 'beaker', selected: selectedApparatus === 'beaker', text: 'Beaker (Basic)' }),
+                el('option', { value: 'conical_flask', selected: selectedApparatus === 'conical_flask', text: 'Conical Flask (Moderate)' }),
+                el('option', { value: 'volumetric_flask', selected: selectedApparatus === 'volumetric_flask', text: 'Volumetric Flask (Advanced)' })
+              ]) : null,
+              !isConceptOrChallenge ? el('select', {
+                class: 'input', 'aria-label': 'Hint & follow-up status',
+                style: 'width:100%',
+                onChange: (e) => {
+                  const v = e.target.value;
+                  selectedHintStatus = v.startsWith('hint:') ? v.slice(5) : '';
+                  selectedExtStatus = v.startsWith('ext:') ? v.slice(4) : '';
+                  page = 1;
+                  render();
+                }
+              }, [
+                el('option', { value: '', text: 'Hints & Follow-up: All' }),
+                el('option', { value: 'hint:has_2', selected: selectedHintStatus === 'has_2', text: 'Has 2 Hints' }),
+                el('option', { value: 'ext:has', selected: selectedExtStatus === 'has', text: 'Has Follow-up' })
+              ]) : null,
+              searchInput
+            ])
           ])
         );
 
@@ -6034,7 +6240,14 @@ async function initSession() {
           }
         } else if (id === 'sofa' || id === 'decor_plush_chair') {
           const p = entry.root.position;
-          state.playerAvatar?.setSitting(true, [p.x, p.z], entry.root.rotation.y, id === 'sofa' ? 0.22 : 0.28);
+          const rotY = entry.root.rotation.y;
+          const seatOff = 0.08;
+          state.playerAvatar?.setSitting(
+            true,
+            [p.x + Math.sin(rotY) * seatOff, p.z + Math.cos(rotY) * seatOff],
+            rotY,
+            id === 'sofa' ? 0.22 : 0.28
+          );
           state.playerAvatar?.say('Cozy break time!');
           sound.playPop();
         } else if (id === 'lamp' || id === 'f03' || id === 'beakers' || id === 'prism') {

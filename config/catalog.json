@@ -6170,7 +6170,7 @@
     ],
     "heightTier": "H",
     "slot": "wall",
-    "glbUrl": null,
+    "glbUrl": "/assets/models/led_screen.glb",
     "variants": [
       {
         "variant_id": "led_screen_1",
@@ -6292,7 +6292,7 @@
     ],
     "heightTier": "L",
     "slot": "surface",
-    "glbUrl": null,
+    "glbUrl": "/assets/models/digital_balance.glb",
     "variants": [
       {
         "variant_id": "digital_balance_1",
@@ -6414,7 +6414,7 @@
     ],
     "heightTier": "L",
     "slot": "surface",
-    "glbUrl": null,
+    "glbUrl": "/assets/models/magnetic_stirrer.glb",
     "variants": [
       {
         "variant_id": "magnetic_stirrer_1",
@@ -6536,7 +6536,7 @@
     ],
     "heightTier": "M",
     "slot": "surface",
-    "glbUrl": null,
+    "glbUrl": "/assets/models/smart_spectrometer.glb",
     "variants": [
       {
         "variant_id": "smart_spectrometer_1",
@@ -6658,7 +6658,7 @@
     ],
     "heightTier": "L",
     "slot": "surface",
-    "glbUrl": null,
+    "glbUrl": "/assets/models/glass_crystal_set.glb",
     "variants": [
       {
         "variant_id": "glass_crystal_set_1",
@@ -6780,7 +6780,7 @@
     ],
     "heightTier": "M",
     "slot": "surface",
-    "glbUrl": null,
+    "glbUrl": "/assets/models/glass_gold_burette.glb",
     "variants": [
       {
         "variant_id": "glass_gold_burette_1",
@@ -6902,7 +6902,7 @@
     ],
     "heightTier": "H",
     "slot": "wall",
-    "glbUrl": null,
+    "glbUrl": "/assets/models/neon_molecule_art.glb",
     "variants": [
       {
         "variant_id": "neon_molecule_art_1",
@@ -7024,7 +7024,7 @@
     ],
     "heightTier": "H",
     "slot": "floor",
-    "glbUrl": null,
+    "glbUrl": "/assets/models/display_cabinet.glb",
     "variants": [
       {
         "variant_id": "display_cabinet_1",
@@ -7128,6 +7128,581 @@
             "color": "#A78BFA",
             "emissive": "#A78BFA",
             "emissiveIntensity": 0.55
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "side_table",
+    "name": "Oak Lab Side Table",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 16,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "slot": "floor",
+    "glbUrl": "/assets/models/side_table.glb",
+    "variants": [
+      {
+        "variant_id": "side_table_1",
+        "name": "Warm Oak",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#B77D4A",
+            "roughness": 0.48,
+            "metalness": 0.12
+          },
+          "mat_accent": {
+            "color": "#D97706",
+            "roughness": 0.28,
+            "metalness": 0.65
+          },
+          "mat_liquid": {
+            "color": "#6EE7B7",
+            "emissive": "#6EE7B7",
+            "emissiveIntensity": 0.45
+          }
+        }
+      },
+      {
+        "variant_id": "side_table_2",
+        "name": "Walnut Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#5E3B24",
+            "roughness": 0.48,
+            "metalness": 0.12
+          },
+          "mat_accent": {
+            "color": "#F59E0B",
+            "roughness": 0.28,
+            "metalness": 0.65
+          },
+          "mat_liquid": {
+            "color": "#38BDF8",
+            "emissive": "#38BDF8",
+            "emissiveIntensity": 0.45
+          }
+        }
+      },
+      {
+        "variant_id": "side_table_3",
+        "name": "Sage Birch",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#8AA896",
+            "roughness": 0.48,
+            "metalness": 0.12
+          },
+          "mat_accent": {
+            "color": "#334155",
+            "roughness": 0.28,
+            "metalness": 0.65
+          },
+          "mat_liquid": {
+            "color": "#A7F3D0",
+            "emissive": "#A7F3D0",
+            "emissiveIntensity": 0.45
+          }
+        }
+      },
+      {
+        "variant_id": "side_table_4",
+        "name": "Ivory Nordic",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F1ECE1",
+            "roughness": 0.48,
+            "metalness": 0.12
+          },
+          "mat_accent": {
+            "color": "#C58D56",
+            "roughness": 0.28,
+            "metalness": 0.65
+          },
+          "mat_liquid": {
+            "color": "#7DD3FC",
+            "emissive": "#7DD3FC",
+            "emissiveIntensity": 0.45
+          }
+        }
+      },
+      {
+        "variant_id": "side_table_5",
+        "name": "Slate Studio",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#475569",
+            "roughness": 0.48,
+            "metalness": 0.12
+          },
+          "mat_accent": {
+            "color": "#94A3B8",
+            "roughness": 0.28,
+            "metalness": 0.65
+          },
+          "mat_liquid": {
+            "color": "#FDE047",
+            "emissive": "#FDE047",
+            "emissiveIntensity": 0.45
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "coffee_table",
+    "name": "Cozy Lab Tea Table",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 22,
+    "is_free": false,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "L",
+    "slot": "floor",
+    "glbUrl": "/assets/models/coffee_table.glb",
+    "variants": [
+      {
+        "variant_id": "coffee_table_1",
+        "name": "Honey Oak",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#C58D56",
+            "roughness": 0.48,
+            "metalness": 0.12
+          },
+          "mat_accent": {
+            "color": "#0D9488",
+            "roughness": 0.28,
+            "metalness": 0.65
+          },
+          "mat_liquid": {
+            "color": "#5EEAD4",
+            "emissive": "#5EEAD4",
+            "emissiveIntensity": 0.45
+          }
+        }
+      },
+      {
+        "variant_id": "coffee_table_2",
+        "name": "Espresso",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#4A2F20",
+            "roughness": 0.48,
+            "metalness": 0.12
+          },
+          "mat_accent": {
+            "color": "#D97706",
+            "roughness": 0.28,
+            "metalness": 0.65
+          },
+          "mat_liquid": {
+            "color": "#FDE047",
+            "emissive": "#FDE047",
+            "emissiveIntensity": 0.45
+          }
+        }
+      },
+      {
+        "variant_id": "coffee_table_3",
+        "name": "Mint Cream",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F5F0E6",
+            "roughness": 0.48,
+            "metalness": 0.12
+          },
+          "mat_accent": {
+            "color": "#10B981",
+            "roughness": 0.28,
+            "metalness": 0.65
+          },
+          "mat_liquid": {
+            "color": "#6EE7B7",
+            "emissive": "#6EE7B7",
+            "emissiveIntensity": 0.45
+          }
+        }
+      },
+      {
+        "variant_id": "coffee_table_4",
+        "name": "Rosewood",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#7C3A30",
+            "roughness": 0.48,
+            "metalness": 0.12
+          },
+          "mat_accent": {
+            "color": "#F59E0B",
+            "roughness": 0.28,
+            "metalness": 0.65
+          },
+          "mat_liquid": {
+            "color": "#FDA4AF",
+            "emissive": "#FDA4AF",
+            "emissiveIntensity": 0.45
+          }
+        }
+      },
+      {
+        "variant_id": "coffee_table_5",
+        "name": "Ash Grey",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#94A3B8",
+            "roughness": 0.48,
+            "metalness": 0.12
+          },
+          "mat_accent": {
+            "color": "#334155",
+            "roughness": 0.28,
+            "metalness": 0.65
+          },
+          "mat_liquid": {
+            "color": "#7DD3FC",
+            "emissive": "#7DD3FC",
+            "emissiveIntensity": 0.45
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_bookcase",
+    "name": "Multi-Tier Display Shelf",
+    "kind": "furniture",
+    "min_level": 2,
+    "price": 26,
+    "is_free": false,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "H",
+    "slot": "floor",
+    "glbUrl": "/assets/models/wall_bookcase.glb",
+    "variants": [
+      {
+        "variant_id": "wall_bookcase_1",
+        "name": "Classic Oak",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#A46F3D",
+            "roughness": 0.48,
+            "metalness": 0.12
+          },
+          "mat_accent": {
+            "color": "#D97706",
+            "roughness": 0.28,
+            "metalness": 0.65
+          },
+          "mat_liquid": {
+            "color": "#34D399",
+            "emissive": "#34D399",
+            "emissiveIntensity": 0.45
+          }
+        }
+      },
+      {
+        "variant_id": "wall_bookcase_2",
+        "name": "White & Mint",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F8FAFC",
+            "roughness": 0.48,
+            "metalness": 0.12
+          },
+          "mat_accent": {
+            "color": "#14B8A6",
+            "roughness": 0.28,
+            "metalness": 0.65
+          },
+          "mat_liquid": {
+            "color": "#38BDF8",
+            "emissive": "#38BDF8",
+            "emissiveIntensity": 0.45
+          }
+        }
+      },
+      {
+        "variant_id": "wall_bookcase_3",
+        "name": "Walnut Gold",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#523420",
+            "roughness": 0.48,
+            "metalness": 0.12
+          },
+          "mat_accent": {
+            "color": "#F59E0B",
+            "roughness": 0.28,
+            "metalness": 0.65
+          },
+          "mat_liquid": {
+            "color": "#FBBF24",
+            "emissive": "#FBBF24",
+            "emissiveIntensity": 0.45
+          }
+        }
+      },
+      {
+        "variant_id": "wall_bookcase_4",
+        "name": "Sage Timber",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#6C8E7B",
+            "roughness": 0.48,
+            "metalness": 0.12
+          },
+          "mat_accent": {
+            "color": "#C58D56",
+            "roughness": 0.28,
+            "metalness": 0.65
+          },
+          "mat_liquid": {
+            "color": "#6EE7B7",
+            "emissive": "#6EE7B7",
+            "emissiveIntensity": 0.45
+          }
+        }
+      },
+      {
+        "variant_id": "wall_bookcase_5",
+        "name": "Charcoal Lab",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#334155",
+            "roughness": 0.48,
+            "metalness": 0.12
+          },
+          "mat_accent": {
+            "color": "#38BDF8",
+            "roughness": 0.28,
+            "metalness": 0.65
+          },
+          "mat_liquid": {
+            "color": "#A78BFA",
+            "emissive": "#A78BFA",
+            "emissiveIntensity": 0.45
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "corner_console",
+    "name": "Brass Lab Display Console",
+    "kind": "furniture",
+    "min_level": 3,
+    "price": 28,
+    "is_free": false,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "M",
+    "slot": "floor",
+    "glbUrl": "/assets/models/corner_console.glb",
+    "variants": [
+      {
+        "variant_id": "corner_console_1",
+        "name": "Oak & Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#B07744",
+            "roughness": 0.48,
+            "metalness": 0.12
+          },
+          "mat_accent": {
+            "color": "#D97706",
+            "roughness": 0.28,
+            "metalness": 0.65
+          },
+          "mat_liquid": {
+            "color": "#38BDF8",
+            "emissive": "#38BDF8",
+            "emissiveIntensity": 0.45
+          }
+        }
+      },
+      {
+        "variant_id": "corner_console_2",
+        "name": "Navy & Gold",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1E3A5F",
+            "roughness": 0.48,
+            "metalness": 0.12
+          },
+          "mat_accent": {
+            "color": "#F59E0B",
+            "roughness": 0.28,
+            "metalness": 0.65
+          },
+          "mat_liquid": {
+            "color": "#FDE047",
+            "emissive": "#FDE047",
+            "emissiveIntensity": 0.45
+          }
+        }
+      },
+      {
+        "variant_id": "corner_console_3",
+        "name": "Emerald Studio",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1E5B48",
+            "roughness": 0.48,
+            "metalness": 0.12
+          },
+          "mat_accent": {
+            "color": "#C99B3B",
+            "roughness": 0.28,
+            "metalness": 0.65
+          },
+          "mat_liquid": {
+            "color": "#6EE7B7",
+            "emissive": "#6EE7B7",
+            "emissiveIntensity": 0.45
+          }
+        }
+      },
+      {
+        "variant_id": "corner_console_4",
+        "name": "Cream Marble",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#EDE6D8",
+            "roughness": 0.48,
+            "metalness": 0.12
+          },
+          "mat_accent": {
+            "color": "#B45309",
+            "roughness": 0.28,
+            "metalness": 0.65
+          },
+          "mat_liquid": {
+            "color": "#FB7185",
+            "emissive": "#FB7185",
+            "emissiveIntensity": 0.45
+          }
+        }
+      },
+      {
+        "variant_id": "corner_console_5",
+        "name": "Obsidian Pro",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1E293B",
+            "roughness": 0.48,
+            "metalness": 0.12
+          },
+          "mat_accent": {
+            "color": "#94A3B8",
+            "roughness": 0.28,
+            "metalness": 0.65
+          },
+          "mat_liquid": {
+            "color": "#38BDF8",
+            "emissive": "#38BDF8",
+            "emissiveIntensity": 0.45
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "skill_fast_2h",
+    "name": "Speed Catalyst (+2h)",
+    "kind": "skill",
+    "min_level": 1,
+    "price": 10,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": "skill",
+    "glbUrl": null,
+    "variants": [
+      {
+        "variant_id": "skill_fast_2h_1",
+        "name": "+2h Speed-Up",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#38BDF8"
+          },
+          "mat_accent": {
+            "color": "#0284C7"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "skill_fast_5h",
+    "name": "Turbo Catalyst (+5h)",
+    "kind": "skill",
+    "min_level": 1,
+    "price": 22,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": "skill",
+    "glbUrl": null,
+    "variants": [
+      {
+        "variant_id": "skill_fast_5h_1",
+        "name": "+5h Speed-Up",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#10B981"
+          },
+          "mat_accent": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "skill_fast_10h",
+    "name": "Super Catalyst (+10h)",
+    "kind": "skill",
+    "min_level": 2,
+    "price": 38,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": "skill",
+    "glbUrl": null,
+    "variants": [
+      {
+        "variant_id": "skill_fast_10h_1",
+        "name": "+10h Speed-Up",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F59E0B"
+          },
+          "mat_accent": {
+            "color": "#B45309"
           }
         }
       }

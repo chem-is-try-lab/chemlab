@@ -47,7 +47,7 @@ const VALID_SKIN_COLORS = new Set(SKIN_COLOR_CHOICES.map(([id]) => id));
 const MALE_ONLY_HAIRSTYLES = new Set(['short_classic', 'side_part', 'slick_back']);
 
 export const VALID_STARTER_STYLES = new Set([
-  'classic', 'greenhouse', 'cleanroom', 'apothecary', 'observatory', 'marine', 'school_lab',
+  'classic', 'greenhouse', 'cleanroom', 'apothecary', 'observatory', 'marine', 'gold_vault', 'copper_earth', 'school_lab',
   'nordic_glass', 'kyoto_zen', 'cyber_quantum', 'art_deco', 'steampunk_brass', 'crystal_cavern', 'paris_atelier', 'aurora_ice'
 ]);
 export const VALID_WALL_STYLES = new Set([...WALL_STYLE_CHOICES.map(([id]) => id), ...WALL_DESIGN_CHOICES.map(([id]) => id)]);
@@ -86,7 +86,8 @@ function validatePose(pose) {
 }
 
 const SURFACE_HOST_ITEMS = new Set([
-  'bench', 'bench_extra', 'titrate', 'f09', 'shelf', 'cabinet', 'cupboard', 'hood', 'f08', 'display_cabinet'
+  'bench', 'bench_extra', 'titrate', 'f09', 'shelf', 'cabinet', 'cupboard', 'hood', 'f08', 'display_cabinet',
+  'side_table', 'coffee_table', 'wall_bookcase', 'corner_console'
 ]);
 const SURFACE_ONLY_ITEMS = new Set([
   'f03', 'glass_crystal_set', 'glass_gold_burette', 'digital_balance', 'magnetic_stirrer',
@@ -95,7 +96,8 @@ const SURFACE_ONLY_ITEMS = new Set([
 const WALL_ONLY_ITEMS = new Set(['led_screen', 'neon_molecule_art']);
 const FLOOR_ONLY_ITEMS = new Set([
   'stool', 'f01', 'sofa', 'decor_plush_chair', 'bench', 'bench_extra', 'titrate',
-  'cupboard', 'shelf', 'cabinet', 'f08', 'f09', 'tap', 'sink', 'hood', 'display_cabinet'
+  'cupboard', 'shelf', 'cabinet', 'f08', 'f09', 'tap', 'sink', 'hood', 'display_cabinet',
+  'side_table', 'coffee_table', 'wall_bookcase', 'corner_console'
 ]);
 const VALID_WALL_SLOTS = new Set(['back_left', 'back_right', 'left_front']);
 

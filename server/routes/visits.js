@@ -283,6 +283,16 @@ export default async function visitRoutes(fastify) {
              INNER JOIN (
                SELECT qid, MAX(version) AS max_ver FROM questions_sample WHERE pool = 'visit' GROUP BY qid
              ) latest ON latest.qid = q.qid AND latest.max_ver = q.version
+             WHERE q.qid NOT IN (SELECT qid FROM runs WHERE student_id = ?)
+             ORDER BY random() LIMIT 1`
+          )
+          .get(auth.user.id) || db
+          .prepare(
+            `SELECT q.qid, q.version, q.payload
+             FROM questions_sample q
+             INNER JOIN (
+               SELECT qid, MAX(version) AS max_ver FROM questions_sample WHERE pool = 'visit' GROUP BY qid
+             ) latest ON latest.qid = q.qid AND latest.max_ver = q.version
              ORDER BY random() LIMIT 1`
           )
           .get();
@@ -541,10 +551,11 @@ export default async function visitRoutes(fastify) {
              FROM questions_sample q
              WHERE q.pool IN ('visit', 'teacher', 'main')
                AND q.qid NOT IN (SELECT qid FROM lab_challenges WHERE recipient_id = ?)
+               AND q.qid NOT IN (SELECT qid FROM runs WHERE student_id = ?)
              ORDER BY CASE WHEN q.pool = 'visit' THEN 0 WHEN q.pool = 'main' THEN 1 ELSE 2 END, random()
              LIMIT 1`
           )
-          .get(host.id) || db
+          .get(host.id, host.id) || db
           .prepare(
             `SELECT q.qid, q.version, q.unit
              FROM questions_sample q

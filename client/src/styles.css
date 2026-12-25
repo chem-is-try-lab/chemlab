@@ -2085,10 +2085,22 @@ body.visiting-mode .hud-bottom {
   transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
 }
 
-.btn.choice-btn.mcq-native-choice:hover {
-  border-color: #2c8a72;
-  background: #f0fdf8;
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  .btn.choice-btn.mcq-native-choice:hover {
+    border-color: #2c8a72;
+    background: #f0fdf8;
+    transform: translateY(-1px);
+  }
+}
+
+.mcq-native-choice:focus:not(:focus-visible),
+.choice-btn:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
+.mcq-fresh-choices {
+  pointer-events: none;
 }
 
 .btn.choice-btn.mcq-native-choice.wrong-tried {
@@ -2848,20 +2860,27 @@ body.visiting-mode .hud-bottom {
 
 .qbank-toolbar {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: stretch;
   gap: 10px;
-  padding: 10px 12px;
+  padding: 12px 14px;
   border-radius: 14px;
-  background: rgba(255, 252, 245, 0.92);
+  background: rgba(255, 252, 245, 0.96);
   border: 1px solid var(--border);
 }
 
 .qbank-filter-row {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
+}
+
+.qbank-select-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  align-items: center;
 }
 
 .qbank-search {
@@ -3441,4 +3460,38 @@ body.visiting-mode .hud-bottom {
   line-height: 17px;
   text-align: center;
   box-shadow: 0 2px 5px rgba(220, 38, 38, 0.35);
+}
+
+/* ── v14.0 Redesigned Bottom Dock, 1-Row Decor Tabs & Level-Up Celebration ── */
+.hud-bottom {
+  background: rgba(255, 251, 242, 0.94) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  border: 1.5px solid rgba(48, 73, 63, 0.14) !important;
+  box-shadow: 0 10px 28px rgba(36, 48, 60, 0.16) !important;
+}
+.hud-bottom .nav-btn {
+  border-radius: 12px !important;
+  transition: transform 0.12s ease, background 0.15s ease, color 0.15s ease;
+}
+.hud-bottom .nav-btn.active {
+  background: #1F7A63 !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 10px rgba(31, 122, 99, 0.28);
+}
+.decor-tabs-one-row {
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  gap: 5px !important;
+}
+.decor-tabs-one-row .tab-btn {
+  flex: 1 1 0;
+  white-space: nowrap !important;
+  padding: 6px 8px !important;
+  font-size: 12.5px !important;
+  min-height: 34px !important;
+}
+.levelup-card {
+  border: 2px solid #F59E0B !important;
+  background: linear-gradient(180deg, #FFFDF5 0%, #FEF7E0 100%) !important;
 }

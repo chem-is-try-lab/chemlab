@@ -187,34 +187,39 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
           }
 
           const choicesWrap = el('div', { style: 'display:flex;flex-direction:column;gap:10px;' });
+          let studyLocked = false;
           for (const [key, text] of Object.entries(cur.choices || {})) {
-            choicesWrap.appendChild(
-              el('button', {
-                class: 'btn choice-btn',
-                text: `${key}. ${text}`,
-                onClick: async () => {
-                  try {
-                    const res = await api.submitAnswer(cur.id, cur.rev, cur.phase, key);
-                    if (res.correct) {
-                      state.combo = (state.combo || 0) + 1;
-                      sound.playCorrect(state.combo);
-                      cinematic?.playSuccess({ colorHex: '#41EECE', avatar: state.playerAvatar });
-                      state.playerAvatar?.say(`+${res.exp || 0} EXP!`);
-                    } else {
-                      state.combo = 0;
-                      sound.playWrong();
-                      cinematic?.playCurious({ avatar: state.playerAvatar });
+            const cBtn = el('button', {
+              class: 'btn choice-btn',
+              text: `${key}. ${text}`,
+              onClick: async () => {
+                if (studyLocked) return;
+                studyLocked = true;
+                cBtn.blur?.();
+                for (const b of choicesWrap.children) b.disabled = true;
+                try {
+                  const res = await api.submitAnswer(cur.id, cur.rev, cur.phase, key);
+                  cBtn.classList.add(res.correct ? 'mcq-opt-correct' : 'mcq-opt-wrong');
+                  if (res.correct) {
+                    state.combo = (state.combo || 0) + 1;
+                    sound.playCorrect(state.combo);
+                    cinematic?.playSuccess({ colorHex: '#41EECE', avatar: state.playerAvatar });
+                    state.playerAvatar?.say(`+${res.exp || 0} EXP!`);
+                  } else {
+                    state.combo = 0;
+                    sound.playWrong();
+                    cinematic?.playCurious({ avatar: state.playerAvatar });
+                  }
+                  if (res.balance) {
+                    await refreshUser();
+                    const newLevel = state.boot?.me?.level || 1;
+                    if (newLevel > prevLevel) {
+                      sound.playLevelUp();
+                      showToast(`Level Up! Welcome to Lv.${newLevel}!`, 3800);
+                      onCelebration?.('#FFD166');
                     }
-                    if (res.balance) {
-                      await refreshUser();
-                      const newLevel = state.boot?.me?.level || 1;
-                      if (newLevel > prevLevel) {
-                        sound.playLevelUp();
-                        showToast(`Level Up! Welcome to Lv.${newLevel}!`, 3800);
-                        onCelebration?.('#FFD166');
-                      }
-                    }
-
+                  }
+                  setTimeout(() => {
                     if (res.phase === 'done') {
                       if (res.correct) onCelebration?.('#41EECE');
                       showDone(body, res);
@@ -231,12 +236,15 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
                     } else {
                       render({ ...cur, ...res });
                     }
-                  } catch (err) {
-                    showToast(err.message);
-                  }
+                  }, 420);
+                } catch (err) {
+                  studyLocked = false;
+                  for (const b of choicesWrap.children) b.disabled = false;
+                  showToast(err.message);
                 }
-              })
-            );
+              }
+            });
+            choicesWrap.appendChild(cBtn);
           }
           bodyWrap.appendChild(choicesWrap);
         } else if (cur.phase === 'extension') {
@@ -586,31 +594,38 @@ export async function openBasicPracticeDrawer({ drawer, state, refreshUser, show
           );
         }
         const wrap = el('div', { style: 'display:flex;flex-direction:column;gap:10px;' });
+        let bpLocked = false;
         for (const [key, text] of Object.entries(cur.choices || {})) {
-          wrap.appendChild(
-            el('button', {
-              class: 'btn choice-btn',
-              text: `${key}. ${text}`,
-              onClick: async () => {
-                try {
-                  const res = await api.answerBasicPractice(cur.id, key);
-                  if (!res.correct) {
-                    sound.playWrong();
-                    hintText = res.hint;
-                    state?.room?.cinematic?.playCurious({ avatar: state?.playerAvatar });
-                    renderQ({ ...cur, trials: res.trials });
-                    return;
-                  }
-                  sound.playCorrect(1);
-                  state?.room?.cinematic?.playSuccess({ colorHex: '#2DD4BF', avatar: state?.playerAvatar });
-                  onCelebration?.('#2DD4BF');
-                  state?.playerAvatar?.say(`+${res.exp} EXP!`);
-                  await refreshUser();
+          const bpBtn = el('button', {
+            class: 'btn choice-btn',
+            text: `${key}. ${text}`,
+            onClick: async () => {
+              if (bpLocked) return;
+              bpLocked = true;
+              bpBtn.blur?.();
+              for (const b of wrap.children) b.disabled = true;
+              try {
+                const res = await api.answerBasicPractice(cur.id, key);
+                if (!res.correct) {
+                  bpBtn.classList.add('mcq-opt-wrong');
+                  sound.playWrong();
+                  hintText = res.hint;
+                  state?.room?.cinematic?.playCurious({ avatar: state?.playerAvatar });
+                  setTimeout(() => renderQ({ ...cur, trials: res.trials }), 420);
+                  return;
+                }
+                bpBtn.classList.add('mcq-opt-correct');
+                sound.playCorrect(1);
+                state?.room?.cinematic?.playSuccess({ colorHex: '#2DD4BF', avatar: state?.playerAvatar });
+                onCelebration?.('#2DD4BF');
+                state?.playerAvatar?.say(`+${res.exp} EXP!`);
+                await refreshUser();
+                setTimeout(() => {
                   drawer.open('basic_practice', 'Daily Basic Practice', (doneBody) => {
                     const dw = el('div', { class: 'study-fullscreen-wrap' });
                     dw.appendChild(
-                      el('div', { class: 'card' }, [
-                        el('strong', { text: 'Correct!' }),
+                      el('div', { class: 'card mcq-result-card is-correct' }, [
+                        el('div', { class: 'mcq-result-banner' }, [svgIcon('check', 16), el('strong', { text: 'Correct!' })]),
                         el('p', {
                           text: `Earned +${res.exp} EXP on attempt #${res.trials}. Progress today: ${res.countToday}/${res.dailyCap}.`
                         }),
@@ -636,12 +651,15 @@ export async function openBasicPracticeDrawer({ drawer, state, refreshUser, show
                     }
                     doneBody.appendChild(dw);
                   }, null, fsOpts);
-                } catch (err) {
-                  showToast(err.message);
-                }
+                }, 420);
+              } catch (err) {
+                bpLocked = false;
+                for (const b of wrap.children) b.disabled = false;
+                showToast(err.message);
               }
-            })
-          );
+            }
+          });
+          wrap.appendChild(bpBtn);
         }
         fsWrap.appendChild(wrap);
         body.appendChild(fsWrap);
@@ -1043,7 +1061,7 @@ export async function openBenchAssistDrawer({
             const isWrong = wrongChoices.has(key);
             choiceList.appendChild(
               el('button', {
-                class: `btn choice-btn mcq-native-choice ${isWrong ? 'wrong-tried' : ''}`,
+                class: `btn choice-btn mcq-native-choice ${isWrong ? 'wrong-tried mcq-opt-wrong' : ''}`,
                 onClick: () => handleChoice(key)
               }, [
                 el('span', { class: 'mcq-choice-pill', text: key }),
@@ -1077,7 +1095,8 @@ export async function openBenchAssistDrawer({
           el('p', { class: 'muted', text: `Your main reward is secured. Solve this follow-up for bonus XP & CHEM coins (${cur.difficulty || 'Basic'}).` }),
           el('h3', { text: cur.stem })
         ]));
-        const choices = el('div', { class: 'mcq-choice-list' });
+        const choices = el('div', { class: 'mcq-choice-list mcq-fresh-choices' });
+        setTimeout(() => choices.classList.remove('mcq-fresh-choices'), 160);
         shell.appendChild(choices);
         let locked = false;
         const btnByKey = new Map();

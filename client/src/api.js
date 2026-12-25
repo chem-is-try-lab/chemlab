@@ -234,6 +234,7 @@ export const api = {
   getLabState: () => request('GET', '/me/lab-state'),
   startExperiment: (benchInvId, expId) => request('POST', '/experiments/start', { benchInvId, expId }, { idempotent: true }),
   collectExperiment: (expId) => request('POST', `/experiments/${expId}/collect`, {}, { idempotent: true }),
+  speedupExperiment: (expId, skillItemId) => request('POST', `/experiments/${expId}/speedup`, { skillItemId }, { idempotent: true }),
   startWashing: (apparatusIds) => request('POST', '/washing/start', { apparatusIds }, { idempotent: true }),
   buyMaterial: (materialId, qty = 1) => request('POST', '/materials/buy', { materialId, qty }, { idempotent: true }),
   startBasicPractice: () => request('POST', '/practice/basic', {}, { idempotent: true }),

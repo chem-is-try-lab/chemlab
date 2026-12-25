@@ -164,17 +164,30 @@ export default async function classroomRoutes(fastify) {
     const activeExpStmt = fastify.db.prepare(
       "SELECT COUNT(*) AS n FROM bench_experiments WHERE student_id = ? AND status = 'running'"
     );
+    const assistedExpStmt = fastify.db.prepare(
+      `SELECT COUNT(*) AS n
+       FROM bench_experiments be
+       WHERE be.student_id = ? AND be.status = 'running'
+         AND EXISTS (SELECT 1 FROM experiment_assists ea WHERE ea.bench_exp_id = be.id AND ea.visitor_id = ?)`
+    );
     const dupes = getDuplicateDisplayNames(fastify.db);
     const allMembers = fastify.db
       .prepare('SELECT id, username, display_name, role, avatar FROM students ORDER BY id ASC')
       .all()
-      .map((r) => ({
-        id: r.id,
-        display_name: publicDisplayName(r.username, r.display_name, dupes),
-        role: r.role,
-        avatar: resolvePublicAvatar(fastify.db, r.id, JSON.parse(r.avatar)),
-        activeExpCount: activeExpStmt.get(r.id).n
-      }));
+      .map((r) => {
+        const activeExpCount = activeExpStmt.get(r.id).n;
+        const assistedCount = r.id === auth.user.id ? 0 : assistedExpStmt.get(r.id, auth.user.id).n;
+        const unassistedCount = Math.max(0, activeExpCount - assistedCount);
+        return {
+          id: r.id,
+          display_name: publicDisplayName(r.username, r.display_name, dupes),
+          role: r.role,
+          avatar: resolvePublicAvatar(fastify.db, r.id, JSON.parse(r.avatar)),
+          activeExpCount,
+          assistedCount,
+          unassistedCount
+        };
+      });
 
     const peers = samplePeers(fastify.db, auth.user.id);
     const visitorSummary = getVisitorSummary(fastify.db, auth.user.id, hkDayStartSec(now));
@@ -344,6 +357,7 @@ export default async function classroomRoutes(fastify) {
         extension: p.extension || null
       };
     });
+    const challenges = concepts.filter((c) => c.pool === 'visit' || c.pool === 'teacher' || c.pool === 'basic');
     const paper1A = hkdseAll.filter((q) => q.source?.paper === '1A').length;
     const paper1B = hkdseAll.filter((q) => q.source?.paper === '1B').length;
     const paper2 = hkdseAll.filter((q) => q.source?.paper === '2').length;
@@ -359,7 +373,8 @@ export default async function classroomRoutes(fastify) {
         paper1A,
         paper1B,
         paper2,
-        conceptTotal: concepts.length
+        conceptTotal: concepts.length,
+        challengeTotal: challenges.length
       },
       pagination: {
         total: paged.total,
@@ -369,7 +384,8 @@ export default async function classroomRoutes(fastify) {
       },
       facets: paged.facets,
       hkdse: hasFilterParams ? paged.items : hkdseAll,
-      concepts
+      concepts,
+      challenges
     };
   });
 

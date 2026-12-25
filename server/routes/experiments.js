@@ -357,6 +357,60 @@ export default async function experimentRoutes(fastify) {
     return reply.code(outcome.status).send(outcome.body);
   });
 
+  const SKILL_SPEEDUP_SEC = {
+    skill_fast_2h: 2 * 3600,
+    skill_fast_5h: 5 * 3600,
+    skill_fast_10h: 10 * 3600
+  };
+
+  fastify.post('/experiments/:id/speedup', async (req, reply) => {
+    const auth = authenticate(fastify.db, req);
+    const benchExpId = Number(req.params.id);
+    if (!Number.isInteger(benchExpId) || benchExpId < 1) throw new ApiError(400, 'INVALID_EXPERIMENT_ID');
+    assertAllowedFields(req.body, ['skillItemId']);
+    const { skillItemId } = req.body;
+    const reduceSec = SKILL_SPEEDUP_SEC[skillItemId];
+    if (!reduceSec) throw new ApiError(422, 'INVALID_SKILL_CARD');
+
+    const key = req.headers['idempotency-key'];
+    const now = fastify.now();
+
+    const outcome = runIdempotentTx(
+      fastify.db,
+      { studentId: auth.user.id, key, method: req.method, path: req.url, body: req.body },
+      (db) => {
+        const exp = db
+          .prepare('SELECT id, student_id, status, ready_at FROM bench_experiments WHERE id = ?')
+          .get(benchExpId);
+        if (!exp) throw new ApiError(404, 'EXPERIMENT_NOT_FOUND');
+        if (exp.student_id !== auth.user.id) throw new ApiError(403, 'FORBIDDEN');
+        if (exp.status !== 'running') throw new ApiError(409, 'EXPERIMENT_NOT_RUNNING');
+        if (exp.ready_at <= now) throw new ApiError(409, 'EXPERIMENT_ALREADY_READY');
+
+        const inv = db
+          .prepare('SELECT id FROM inventory WHERE student_id = ? AND item_id = ? ORDER BY id ASC LIMIT 1')
+          .get(auth.user.id, skillItemId);
+        if (!inv) throw new ApiError(409, 'NO_SKILL_CARD');
+
+        db.prepare('DELETE FROM inventory WHERE id = ?').run(inv.id);
+        const nextReadyAt = Math.max(now, exp.ready_at - reduceSec);
+        db.prepare('UPDATE bench_experiments SET ready_at = ? WHERE id = ?').run(nextReadyAt, benchExpId);
+
+        return {
+          status: 200,
+          body: {
+            id: benchExpId,
+            ready_at: nextReadyAt,
+            remainingSec: Math.max(0, nextReadyAt - now),
+            isReady: nextReadyAt <= now
+          }
+        };
+      }
+    );
+
+    return reply.code(outcome.status).send(outcome.body);
+  });
+
   fastify.post('/experiments/:id/collect', async (req, reply) => {
     const auth = authenticate(fastify.db, req);
     const benchExpId = Number(req.params.id);

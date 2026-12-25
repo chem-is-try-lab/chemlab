@@ -46,7 +46,7 @@ const DEFAULT_CAM_POS = new T.Vector3(0.0, 4.25, 16.8);
 const DEFAULT_TARGET = new T.Vector3(0.0, 1.05, -0.35);
 const DEFAULT_CAM_DIST = DEFAULT_CAM_POS.distanceTo(DEFAULT_TARGET);
 const STARTER_STYLE_IDS = [
-  'classic', 'greenhouse', 'cleanroom', 'apothecary', 'observatory', 'marine', 'school_lab',
+  'classic', 'greenhouse', 'cleanroom', 'apothecary', 'observatory', 'marine', 'gold_vault', 'copper_earth', 'school_lab',
   'nordic_glass', 'kyoto_zen', 'cyber_quantum', 'art_deco', 'steampunk_brass', 'crystal_cavern', 'paris_atelier', 'aurora_ice'
 ];
 const STYLE_TRIM_PALETTES = {
@@ -56,6 +56,8 @@ const STYLE_TRIM_PALETTES = {
   apothecary: { trim: '#452819', wood: '#5E3923', plinth: '#2E1A10' },
   observatory: { trim: '#605485', wood: '#3E3960', plinth: '#221E38' },
   marine: { trim: '#3F6578', wood: '#5D8092', plinth: '#2A4554' },
+  gold_vault: { trim: '#D97706', wood: '#C58D56', plinth: '#6B441D' },
+  copper_earth: { trim: '#B85D3B', wood: '#8E5338', plinth: '#47281A' },
   school_lab: { trim: '#4F8A6E', wood: '#C58D56', plinth: '#5C432C' },
   nordic_glass: { trim: '#C6B69B', wood: '#D8CCB6', plinth: '#8B7D68' },
   kyoto_zen: { trim: '#5D7057', wood: '#9C734B', plinth: '#3B4837' },
@@ -82,6 +84,10 @@ const SURFACE_HEIGHTS = {
   hood: 0.92,
   f08: 1.48,
   display_cabinet: 1.56,
+  side_table: 0.68,
+  coffee_table: 0.46,
+  wall_bookcase: 1.52,
+  corner_console: 0.84,
   windowsill: 1.24
 };
 
@@ -1945,7 +1951,33 @@ export class LabRoom {
     grp.name = `StyleAccents_${styleId}`;
     const makeMat = (color, opts = {}) => new T.MeshStandardMaterial({ color, roughness: opts.roughness ?? 0.5, metalness: opts.metalness ?? 0.1, ...opts });
 
-    if (styleId === 'nordic_glass') {
+    if (styleId === 'gold_vault') {
+      const gold = makeMat('#F59E0B', { metalness: 0.85, roughness: 0.22 });
+      const amberGlow = makeMat('#FDE047', { emissive: '#F59E0B', emissiveIntensity: 0.85, roughness: 0.2 });
+      const arch = new T.Mesh(new T.TorusGeometry(1.45, 0.08, 12, 28, Math.PI), gold);
+      arch.position.set(0, 1.45, -4.85);
+      grp.add(arch);
+      for (const x of [-1.45, 1.45]) {
+        const col = new T.Mesh(new T.CylinderGeometry(0.08, 0.09, 1.45, 12), gold);
+        col.position.set(x, 0.725, -4.85);
+        const orb = new T.Mesh(new T.SphereGeometry(0.14, 14, 10), amberGlow);
+        orb.position.set(x, 1.62, -4.85);
+        grp.add(col, orb);
+      }
+    } else if (styleId === 'copper_earth') {
+      const copper = makeMat('#C86D44', { metalness: 0.78, roughness: 0.28 });
+      const zinc = makeMat('#94A3B8', { metalness: 0.65, roughness: 0.35 });
+      const coil = new T.Mesh(new T.TorusKnotGeometry(0.42, 0.045, 48, 8, 2, 3), copper);
+      coil.position.set(-2.4, 2.05, -4.82);
+      const rack = new T.Mesh(new T.BoxGeometry(2.6, 0.09, 0.24), zinc);
+      rack.position.set(2.2, 1.75, -4.78);
+      grp.add(coil, rack);
+      for (const [bx, col] of [[1.4, '#34D399'], [2.0, '#F59E0B'], [2.6, '#38BDF8']]) {
+        const jar = new T.Mesh(new T.CylinderGeometry(0.09, 0.09, 0.26, 12), makeMat(col, { transparent: true, opacity: 0.85 }));
+        jar.position.set(bx, 1.92, -4.78);
+        grp.add(jar);
+      }
+    } else if (styleId === 'nordic_glass') {
       const birch = makeMat('#DFD2BC', { roughness: 0.62 });
       const glass = makeMat('#DCEEFF', { roughness: 0.12, transparent: true, opacity: 0.35 });
       for (const x of [-3.2, -1.2, 1.2, 3.2]) {
@@ -2392,7 +2424,7 @@ export class LabRoom {
       this.roomGroup.add(shell);
       const schoolGrp = this._buildSchoolLabAccents();
       this.roomGroup.add(schoolGrp);
-      const extraStyles = ['nordic_glass', 'kyoto_zen', 'cyber_quantum', 'art_deco', 'steampunk_brass', 'crystal_cavern', 'paris_atelier', 'aurora_ice'];
+      const extraStyles = ['gold_vault', 'copper_earth', 'nordic_glass', 'kyoto_zen', 'cyber_quantum', 'art_deco', 'steampunk_brass', 'crystal_cavern', 'paris_atelier', 'aurora_ice'];
       const extraGroups = extraStyles.map((sid) => {
         const g = this._buildExtraStudentStyleAccents(sid);
         this.roomGroup.add(g);

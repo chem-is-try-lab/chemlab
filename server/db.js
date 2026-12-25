@@ -1091,4 +1091,25 @@ export function migrate(db) {
     }
     version = 17;
   }
+  if (version < 18) {
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const insItem = db.prepare('INSERT OR IGNORE INTO catalog_items VALUES(?,?,?,?,?,?,?,?,?,?,?)');
+      const updGlb = db.prepare('UPDATE catalog_items SET glb_url = ? WHERE item_id = ? AND (glb_url IS NULL OR glb_url != ?)');
+      const insVar = db.prepare('INSERT OR IGNORE INTO item_variants VALUES(?,?,?,?)');
+      for (const i of catalogItems) {
+        insItem.run(i.item_id, i.name, i.kind, i.min_level, i.price, +i.is_free, ...i.footprint, i.heightTier, i.slot, i.glbUrl);
+        if (i.glbUrl) updGlb.run(i.glbUrl, i.item_id, i.glbUrl);
+        for (const v of i.variants || []) {
+          insVar.run(v.variant_id, i.item_id, v.name, JSON.stringify(v.variantMaterialOverrides));
+        }
+      }
+      db.exec('PRAGMA user_version = 18;');
+      db.exec('COMMIT;');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
+    version = 18;
+  }
 }
