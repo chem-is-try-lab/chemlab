@@ -595,6 +595,11 @@ export default async function classroomRoutes(fastify) {
     });
     const sampleChallenges = concepts.filter((c) => c.pool === 'visit' || c.pool === 'teacher' || c.pool === 'basic');
     const dcBank = fastify.dailyChallengeBank;
+    const hasChallengeFilterParams =
+      req.query?.challengeTopic !== undefined ||
+      req.query?.challengeSearch !== undefined ||
+      req.query?.challengePage !== undefined ||
+      req.query?.challengePageSize !== undefined;
     const dcPaged = dcBank?.size > 0
       ? dcBank.queryForTeacher({
           topic: req.query?.challengeTopic || 'all',
@@ -603,7 +608,9 @@ export default async function classroomRoutes(fastify) {
           pageSize: Number(req.query?.challengePageSize) || 50
         })
       : { total: sampleChallenges.length, page: 1, pageSize: 50, totalPages: 1, topics: [], items: sampleChallenges };
-    const challenges = dcBank?.size > 0 ? dcPaged.items : sampleChallenges;
+    const challenges = dcBank?.size > 0
+      ? (hasChallengeFilterParams ? dcPaged.items : dcBank.listAllForTeacher())
+      : sampleChallenges;
     const paper1A = hkdseAll.filter((q) => q.source?.paper === '1A').length;
     const paper1B = hkdseAll.filter((q) => q.source?.paper === '1B').length;
     const paper2 = hkdseAll.filter((q) => q.source?.paper === '2').length;

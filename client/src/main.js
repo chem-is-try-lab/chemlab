@@ -1521,45 +1521,6 @@ function openAccountDrawer() {
       ])
     );
 
-    const oldIn = el('input', { class: 'input', type: 'password', placeholder: 'Current password' });
-    const newIn = el('input', { class: 'input', type: 'password', placeholder: 'New password (min 12 chars)' });
-    body.appendChild(
-      el('div', { class: 'card' }, [
-        el('strong', { text: 'Change Password' }),
-        oldIn,
-        newIn,
-        el('button', {
-          class: 'btn',
-          text: 'Update Password',
-          onClick: async () => {
-            try {
-              await api.changePassword(oldIn.value, newIn.value);
-              setCsrfToken('');
-              drawer.close();
-              showLoginOverlay('login', me.username);
-            } catch (err) {
-              showToast(err.message);
-            }
-          }
-        })
-      ])
-    );
-
-    body.appendChild(
-      el('button', {
-        class: 'btn danger',
-        text: 'Sign Out',
-        onClick: async () => {
-          await api.logout().catch(() => {});
-          setCsrfToken('');
-          state.visiting = null;
-          state.hostAvatar = null;
-          drawer.close();
-          showLoginOverlay('login');
-        }
-      })
-    );
-
     if (me.role === 'teacher') {
       const confirmIn = el('input', {
         class: 'input',
@@ -1567,7 +1528,7 @@ function openAccountDrawer() {
         autocomplete: 'off'
       });
       body.appendChild(
-        el('div', { class: 'card', style: 'border-color:#dc2626;background:rgba(254,226,226,0.45);' }, [
+        el('div', { class: 'card', style: 'border-color:#dc2626;background:rgba(254,226,226,0.55);' }, [
           el('strong', { style: 'color:#991b1b;', text: 'Danger Zone · Reset All Class Data' }),
           el('p', {
             class: 'muted',
@@ -1615,6 +1576,45 @@ function openAccountDrawer() {
         ])
       );
     }
+
+    const oldIn = el('input', { class: 'input', type: 'password', placeholder: 'Current password' });
+    const newIn = el('input', { class: 'input', type: 'password', placeholder: 'New password (6–12 chars)' });
+    body.appendChild(
+      el('div', { class: 'card' }, [
+        el('strong', { text: 'Change Password' }),
+        oldIn,
+        newIn,
+        el('button', {
+          class: 'btn',
+          text: 'Update Password',
+          onClick: async () => {
+            try {
+              await api.changePassword(oldIn.value, newIn.value);
+              setCsrfToken('');
+              drawer.close();
+              showLoginOverlay('login', me.username);
+            } catch (err) {
+              showToast(err.message);
+            }
+          }
+        })
+      ])
+    );
+
+    body.appendChild(
+      el('button', {
+        class: 'btn danger',
+        text: 'Sign Out',
+        onClick: async () => {
+          await api.logout().catch(() => {});
+          setCsrfToken('');
+          state.visiting = null;
+          state.hostAvatar = null;
+          drawer.close();
+          showLoginOverlay('login');
+        }
+      })
+    );
   });
 }
 
@@ -1659,10 +1659,18 @@ function openTeacherStatsDrawer() {
       );
 
       body.appendChild(
-        el('div', { class: 'tabs' }, [
-          el('button', { class: `tab-btn ${tab === 'students' ? 'active' : ''}`, text: 'Students', onClick: () => { tab = 'students'; render(); } }),
-          el('button', { class: `tab-btn ${tab === 'questions' ? 'active' : ''}`, text: 'Question Weakness', onClick: () => { tab = 'questions'; render(); } }),
-          el('button', { class: `tab-btn ${tab === 'topics' ? 'active' : ''}`, text: 'Topic Summary', onClick: () => { tab = 'topics'; render(); } })
+        el('div', { class: 'row', style: 'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;' }, [
+          el('div', { class: 'tabs', style: 'margin:0;' }, [
+            el('button', { class: `tab-btn ${tab === 'students' ? 'active' : ''}`, text: 'Students', onClick: () => { tab = 'students'; render(); } }),
+            el('button', { class: `tab-btn ${tab === 'questions' ? 'active' : ''}`, text: 'Question Weakness', onClick: () => { tab = 'questions'; render(); } }),
+            el('button', { class: `tab-btn ${tab === 'topics' ? 'active' : ''}`, text: 'Topic Summary', onClick: () => { tab = 'topics'; render(); } })
+          ]),
+          el('button', {
+            class: 'btn danger',
+            style: 'min-height:34px;padding:4px 12px;font-size:12.5px;',
+            text: 'Reset Class Data',
+            onClick: () => openAccountDrawer()
+          })
         ])
       );
 
@@ -5692,7 +5700,7 @@ async function openTeacherQuestionBankDrawer() {
           });
 
     const topics = new Map();
-    if (!isConceptOrChallenge) {
+    if (filter !== 'concepts') {
       for (const { topic } of sectionPool) {
         if (topic) topics.set(topic, (topics.get(topic) || 0) + 1);
       }
@@ -5713,9 +5721,12 @@ async function openTeacherQuestionBankDrawer() {
       ? pool.filter((item) => {
           const hay = [
             item.qid,
+            item.id,
             item.sourceLabel,
+            item.topic,
             item.unit,
             item.stem,
+            item.explanation,
             item.context,
             ...(item.statements || []),
             item.assertionReason?.statement1,
@@ -5943,6 +5954,9 @@ async function openTeacherQuestionBankDrawer() {
             }
 
             cardChildren.push(el('strong', { class: 'mcq-stem-text', text: q.stem }));
+            if (filter === 'challenges' && q.explanation) {
+              cardChildren.push(el('p', { class: 'muted', style: 'margin:4px 0 0;font-size:12.5px;', text: `Explanation: ${q.explanation}` }));
+            }
 
             if (q.assertionReason) {
               cardChildren.push(

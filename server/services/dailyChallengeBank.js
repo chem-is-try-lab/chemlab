@@ -11,6 +11,7 @@ function createEmptyDailyBank() {
     topics: [],
     allIds: [],
     getById: () => null,
+    listAllForTeacher: () => [],
     toClientPayload: () => null,
     pickForDailyPractice: () => null,
     pickForChallenge: () => null,
@@ -89,6 +90,7 @@ export function loadDailyChallengeBank({ filePath } = {}) {
     size: records.length,
     topics,
     allIds: records.map((r) => r.id),
+    listAllForTeacher: () => records,
     getById: (id) => byId.get(id) || null,
     toClientPayload: (rec) => {
       if (!rec) return null;
