@@ -748,12 +748,193 @@ html, body, #app {
   position: fixed;
   inset: 0;
   z-index: 30;
-  background: rgba(243, 236, 221, 0.88);
+  overflow: hidden;
+  background: linear-gradient(180deg, #b8e3ff 0%, #fff4e0 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: max(12px, env(safe-area-inset-top)) 14px 16px;
+}
+
+.intro-cinema-stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.intro-cinema-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.login-bg-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 54%;
+  pointer-events: none;
+  transition: opacity 0.45s ease;
+  z-index: 0;
+}
+
+.login-bg-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 250, 240, 0.14) 0%,
+    rgba(255, 250, 240, 0.0) 42%,
+    rgba(16, 36, 32, 0.14) 100%
+  );
+}
+
+.login-ambient-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.trailer-skip-btn,
+.title-replay-btn {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  right: 16px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(255, 251, 242, 0.92);
+  color: #1b2e2a;
+  border: 1.5px solid rgba(255, 255, 255, 0.75);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(15, 45, 38, 0.18);
   backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.title-login-dock {
+  position: fixed;
+  bottom: max(28px, calc(env(safe-area-inset-bottom) + 18px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  animation: loginPopUp 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.title-login-btn {
+  min-width: 268px;
+  padding: 18px 48px;
+  border-radius: 999px;
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: 0.10em;
+  color: #fffdf7;
+  background: linear-gradient(180deg, #22b58e 0%, #158569 100%);
+  border: 2.5px solid #fffdf7;
+  box-shadow: 0 7px 0 #0d5c48, 0 18px 34px rgba(15, 68, 55, 0.36);
+  cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.title-login-btn:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 #0d5c48, 0 6px 16px rgba(15, 68, 55, 0.28);
+}
+
+.login-card-top {
+  position: relative;
+  z-index: 4;
+  max-width: 410px;
+  width: 100%;
+  padding: 14px 16px;
+  gap: 9px;
+  border-radius: 18px;
+  background: rgba(255, 251, 242, 0.94);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1.5px solid rgba(255, 255, 255, 0.75);
+  box-shadow: 0 14px 36px rgba(10, 24, 22, 0.24);
+  display: flex;
+  flex-direction: column;
+}
+
+.login-card-enter {
+  animation: loginSlideDown 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.login-card-header {
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 16px;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.login-replay-btn,
+.login-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.login-field-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.login-card-top .input {
+  min-height: 40px;
+  padding: 8px 12px;
+  font-size: 14px;
+}
+
+.login-card-top .btn.primary {
+  min-height: 42px;
+  font-size: 14.5px;
+  font-weight: 800;
+}
+
+@keyframes loginPopUp {
+  from { opacity: 0; transform: translate(-50%, 16px) scale(0.92); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+@keyframes loginSlideDown {
+  from { opacity: 0; transform: translateY(-14px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .shop-preview-box {

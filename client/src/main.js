@@ -2,6 +2,7 @@ import './styles.css';
 import { api, setCsrfToken } from './api.js';
 import { chemCoinIcon, svgIcon } from './icons.js';
 import { LabRoom } from './room.js';
+import { mountStarIntroCinema } from './introCinema.js';
 import { LabAvatar } from './avatar.js';
 import { RoomInput } from './input.js';
 import { MovementController } from './joystick.js';
@@ -1265,73 +1266,195 @@ function updateHud() {
 }
 
 // ---------- Account / Login / Password ----------
-function showLoginOverlay(mode = 'login', prefillUser = '') {
-  loginRoot.innerHTML = '';
-  syncControlsVisibility();
-  const card = el('div', { class: 'drawer-card', style: 'max-width:400px;padding:20px;gap:12px;' });
+let hasPlayedIntroTrailer = false;
+let activeIntroCinema = null;
 
-  if (mode === 'login') {
-    const userIn = el('input', { class: 'input', placeholder: 'Username (e.g. s01 or Teacher)', value: prefillUser });
-    const passIn = el('input', { class: 'input', type: 'password', placeholder: 'Password' });
-    const submitBtn = el('button', {
-      class: 'btn primary',
-      text: 'Enter Chem Lab',
-      onClick: async () => {
-        try {
-          const res = await api.login(userIn.value.trim(), passIn.value);
-          setCsrfToken(res.csrf);
-          if (res.mustChange) {
-            state.pendingInitialPassword = passIn.value;
-            showLoginOverlay('mustChange', userIn.value.trim());
-          } else {
-            state.pendingInitialPassword = '';
-            loginRoot.innerHTML = '';
-            await initSession();
-          }
-        } catch (err) {
-          showToast(err.message);
-        }
-      }
-    });
-    card.append(
-      el('h2', { class: 'drawer-title', text: 'Luminous Chem Lab · Sign In' }),
-      el('p', { class: 'muted', text: 'HKDSE Chemistry Practice & Personal 3D Lab' }),
-      userIn,
-      passIn,
-      submitBtn
-    );
-  } else {
-    const newIn = el('input', { class: 'input', type: 'password', placeholder: 'New password (6–12 characters)', maxlength: '12' });
-    const confirmIn = el('input', { class: 'input', type: 'password', placeholder: 'Confirm new password (6–12 characters)', maxlength: '12' });
-    const submitBtn = el('button', {
-      class: 'btn primary',
-      text: 'Set Password & Sign In Again',
-      onClick: async () => {
-        try {
-          if (newIn.value !== confirmIn.value) {
-            showToast('Passwords do not match');
-            return;
-          }
-          await api.changePassword(state.pendingInitialPassword || '', newIn.value);
-          state.pendingInitialPassword = '';
-          setCsrfToken('');
-          showToast('Password updated — please sign in with your new password');
-          showLoginOverlay('login', prefillUser);
-        } catch (err) {
-          showToast(err.message);
-        }
-      }
-    });
-    card.append(
-      el('h2', { class: 'drawer-title', text: 'First Sign-In Password Update' }),
-      el('p', { class: 'muted', text: 'For security, enter your new password (6–12 characters) twice.' }),
-      newIn,
-      confirmIn,
-      submitBtn
-    );
+function clearLoginOverlay() {
+  if (activeIntroCinema) {
+    activeIntroCinema.destroy();
+    activeIntroCinema = null;
   }
+  loginRoot.innerHTML = '';
+}
 
-  loginRoot.appendChild(el('div', { class: 'login-overlay' }, [card]));
+function showLoginOverlay(mode = 'login', prefillUser = '', { forceTrailer = false } = {}) {
+  clearLoginOverlay();
+  syncControlsVisibility();
+
+  const overlay = el('div', { class: 'login-overlay' });
+  const stageHost = el('div', { class: 'intro-cinema-stage' });
+  overlay.appendChild(stageHost);
+  loginRoot.appendChild(overlay);
+
+  const buildLoginCard = (withEntrance = false) => {
+    const card = el('div', {
+      class: `login-card-top${withEntrance ? ' login-card-enter' : ''}`
+    });
+
+    if (mode === 'login') {
+      const userIn = el('input', {
+        class: 'input',
+        placeholder: 'Username (e.g. s01 or Teacher)',
+        value: prefillUser,
+        autocomplete: 'username'
+      });
+      const passIn = el('input', {
+        class: 'input',
+        type: 'password',
+        placeholder: 'Password',
+        autocomplete: 'current-password'
+      });
+      const submitBtn = el('button', {
+        class: 'btn primary',
+        text: 'Enter Chem Lab',
+        onClick: async () => {
+          try {
+            const res = await api.login(userIn.value.trim(), passIn.value);
+            setCsrfToken(res.csrf);
+            if (res.mustChange) {
+              state.pendingInitialPassword = passIn.value;
+              showLoginOverlay('mustChange', userIn.value.trim());
+            } else {
+              state.pendingInitialPassword = '';
+              clearLoginOverlay();
+              await initSession();
+            }
+          } catch (err) {
+            showToast(err.message);
+          }
+        }
+      });
+      const onEnter = (e) => {
+        if (e.key === 'Enter') submitBtn.click();
+      };
+      userIn.addEventListener('keydown', onEnter);
+      passIn.addEventListener('keydown', onEnter);
+
+      const backBtn = el('button', {
+        class: 'login-back-btn',
+        type: 'button',
+        text: 'Back',
+        onClick: () => {
+          hasPlayedIntroTrailer = true;
+          card.remove();
+          activeIntroCinema?.showLoginMode(false);
+          showTitleStage();
+        }
+      });
+
+      card.append(
+        el('div', { class: 'login-card-header' }, [
+          el('div', {}, [
+            el('h2', { class: 'drawer-title', style: 'font-size:18px;', text: 'STAR CHEMLAB · Sign In' }),
+            el('p', { class: 'muted', style: 'font-size:12px;margin:2px 0 0;', text: 'HKDSE Chemistry Practice & Personal 3D Lab' })
+          ]),
+          backBtn
+        ]),
+        el('div', { class: 'login-field-row' }, [userIn, passIn, submitBtn])
+      );
+    } else {
+      const newIn = el('input', { class: 'input', type: 'password', placeholder: 'New password (6–12 characters)', maxlength: '12' });
+      const confirmIn = el('input', { class: 'input', type: 'password', placeholder: 'Confirm new password (6–12 characters)', maxlength: '12' });
+      const submitBtn = el('button', {
+        class: 'btn primary',
+        text: 'Set Password & Sign In Again',
+        onClick: async () => {
+          try {
+            if (newIn.value !== confirmIn.value) {
+              showToast('Passwords do not match');
+              return;
+            }
+            await api.changePassword(state.pendingInitialPassword || '', newIn.value);
+            state.pendingInitialPassword = '';
+            setCsrfToken('');
+            showToast('Password updated — please sign in with your new password');
+            showLoginOverlay('login', prefillUser);
+          } catch (err) {
+            showToast(err.message);
+          }
+        }
+      });
+      const onEnter = (e) => {
+        if (e.key === 'Enter') submitBtn.click();
+      };
+      newIn.addEventListener('keydown', onEnter);
+      confirmIn.addEventListener('keydown', onEnter);
+
+      card.append(
+        el('div', { class: 'login-card-header' }, [
+          el('div', {}, [
+            el('h2', { class: 'drawer-title', style: 'font-size:18px;', text: 'First Sign-In Password Update' }),
+            el('p', { class: 'muted', style: 'font-size:12px;margin:2px 0 0;', text: 'For security, enter your new password (6–12 characters) twice.' })
+          ])
+        ]),
+        el('div', { class: 'login-field-row' }, [newIn, confirmIn, submitBtn])
+      );
+    }
+    return card;
+  };
+
+  let skipBtn = null;
+  const showTitleStage = () => {
+    skipBtn?.remove();
+    skipBtn = null;
+    if (overlay.querySelector('.title-login-dock') || overlay.querySelector('.login-card-top')) return;
+    const replayTitleBtn = el('button', {
+      class: 'title-replay-btn',
+      type: 'button',
+      onClick: () => {
+        replayTitleBtn.remove();
+        loginDock.remove();
+        skipBtn = el('button', {
+          class: 'trailer-skip-btn',
+          type: 'button',
+          text: 'Skip',
+          onClick: () => activeIntroCinema?.skipToTitle()
+        });
+        overlay.appendChild(skipBtn);
+        activeIntroCinema?.replay();
+      }
+    }, [svgIcon('rotate', 13), 'Replay']);
+
+    const loginDock = el('div', { class: 'title-login-dock' }, [
+      el('button', {
+        class: 'title-login-btn',
+        type: 'button',
+        text: 'LOGIN',
+        onClick: () => {
+          sound.playCorrect?.(1);
+          activeIntroCinema?.showLoginMode(true);
+          replayTitleBtn.remove();
+          loginDock.remove();
+          overlay.appendChild(buildLoginCard(true));
+        }
+      })
+    ]);
+    overlay.append(replayTitleBtn, loginDock);
+  };
+
+  const shouldPlayTrailer = mode === 'login' && ((!hasPlayedIntroTrailer && !prefillUser) || forceTrailer);
+  activeIntroCinema = mountStarIntroCinema(stageHost, {
+    skipIntro: !shouldPlayTrailer,
+    onTitleReady: () => {
+      hasPlayedIntroTrailer = true;
+      showTitleStage();
+    }
+  });
+
+  if (shouldPlayTrailer) {
+    skipBtn = el('button', {
+      class: 'trailer-skip-btn',
+      type: 'button',
+      text: 'Skip',
+      onClick: () => activeIntroCinema?.skipToTitle()
+    });
+    overlay.appendChild(skipBtn);
+  } else if (mode === 'mustChange' || prefillUser) {
+    activeIntroCinema.showLoginMode(true);
+    overlay.appendChild(buildLoginCard(false));
+  } else {
+    showTitleStage();
+  }
 }
 
 function openAccountDrawer() {
@@ -2944,7 +3067,7 @@ function openOnboardingWizard(startStep = 0) {
 
   const renderWizard = () => {
     destroyPreview();
-    drawer.open('onboarding', 'Welcome to Luminous Chem Lab', (body) => {
+    drawer.open('onboarding', 'Welcome to STAR CHEMLAB', (body) => {
       body.appendChild(
         el('div', { class: 'onboarding-steps' }, [
           ['1. Name', 0],
