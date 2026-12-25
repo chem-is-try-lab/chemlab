@@ -1308,11 +1308,16 @@ let hasPlayedIntroTrailer = false;
 let activeIntroCinema = null;
 
 function clearLoginOverlay() {
+  if (document.activeElement && typeof document.activeElement.blur === 'function') {
+    document.activeElement.blur();
+  }
   if (activeIntroCinema) {
     activeIntroCinema.destroy();
     activeIntroCinema = null;
   }
   loginRoot.innerHTML = '';
+  window.scrollTo(0, 0);
+  requestAnimationFrame(() => state.room?.resize?.());
 }
 
 function showLoginOverlay(mode = 'login', prefillUser = '', { forceTrailer = false } = {}) {
@@ -2669,7 +2674,7 @@ function openShopDrawer(initialTab = 'apparatus') {
             grid.appendChild(
               el('div', { class: 'starter-card' }, [
                 el('div', { class: 'starter-preview-wrap' }, [
-                  el('img', { class: 'starter-preview-img', src: makeStarterStylePreviewSvg(st), alt: st.name }),
+                  el('img', { class: 'starter-preview-img', src: st.previewUrl, alt: st.name }),
                   el('span', { class: 'thumb-lv-badge', text: `Lv.${st.min_level || 1}` })
                 ]),
                 el('strong', { class: 'starter-title', text: st.name }),
@@ -3542,7 +3547,7 @@ function openOnboardingWizard(startStep = 0) {
               onClick: () => { selectedId = st.id; renderStep2(); }
             }, [
               el('div', { class: 'starter-preview-wrap' }, [
-                el('img', { class: 'starter-preview-img', src: makeStarterStylePreviewSvg(st), alt: st.name }),
+                el('img', { class: 'starter-preview-img', src: st.previewUrl, alt: st.name }),
                 selectedId === st.id ? el('span', { class: 'starter-selected-pill' }, [svgIcon('check', 12), ' Selected']) : null
               ]),
               el('strong', { class: 'starter-title', text: st.name }),
@@ -3757,7 +3762,7 @@ function openStarterStyleModal({ firstTime = false, onApplied = null } = {}) {
               }
             }, [
               el('div', { class: 'starter-preview-wrap' }, [
-                el('img', { class: 'starter-preview-img', src: makeStarterStylePreviewSvg(st), alt: st.name }),
+                el('img', { class: 'starter-preview-img', src: st.previewUrl, alt: st.name }),
                 isSelected ? el('span', { class: 'starter-selected-pill' }, [svgIcon('check', 12), ' Selected']) : null
               ]),
               el('strong', { class: 'starter-title', text: st.name }),
@@ -3799,7 +3804,9 @@ function openStarterStyleModal({ firstTime = false, onApplied = null } = {}) {
         const selCupObj = cupItem?.variants?.find((v) => v.variant_id === selectedCupVar) || cupItem?.variants?.[0];
         body.appendChild(
           el('div', { class: 'starter-selection-preview' }, [
-            el('img', { src: makeStarterStylePreviewSvg(selectedStyleObj), alt: selectedStyleObj.name }),
+            selectedStyleObj.previewUrl
+              ? el('img', { src: selectedStyleObj.previewUrl, alt: selectedStyleObj.name })
+              : null,
             el('div', { class: 'finish-preview-actions' }, [
               el('strong', { text: selectedStyleObj.name }),
               el('div', { class: 'starter-selection-thumbs' }, [
@@ -4002,7 +4009,7 @@ function openLayoutDrawer(initialTab = 'place') {
                 : el('div', { class: 'item-thumb-wrap' }, [
                     el('img', {
                       class: 'item-thumb',
-                      src: activeStyleMeta ? makeStarterStylePreviewSvg(activeStyleMeta) : '/assets/previews/lab_classic.png',
+                      src: activeStyleMeta?.previewUrl || '/assets/previews/lab_classic.png',
                       alt: prop.label,
                       style: 'object-fit:cover;border-radius:10px;width:100%;height:100%;'
                     })
