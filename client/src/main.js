@@ -1,6 +1,6 @@
 import './styles.css';
 import { api, setCsrfToken } from './api.js';
-import { chemCoinIcon, svgIcon } from './icons.js';
+import { chemCoinIcon, dockIcon, svgIcon } from './icons.js';
 import { LabRoom } from './room.js';
 import { mountStarIntroCinema } from './introCinema.js';
 import { LabAvatar } from './avatar.js';
@@ -20,6 +20,7 @@ import {
   makeFacialFeatureSvg,
   makeProceduralItemThumbSvg,
   makeRoomFinishPreviewSvg,
+  makeStarterStylePreviewSvg,
   makeSurfaceSwatchSvg
 } from './finishPreview.js';
 import { sound } from './sound.js';
@@ -47,6 +48,7 @@ import {
   HAIR_COLOR_CHOICES,
   HAIR_STYLE_CHOICES,
   LIMITED_GIFT_ITEM_SET,
+  MALE_HAIR_STYLE_IDS,
   MOUTH_STYLE_CHOICES,
   NOSE_STYLE_CHOICES,
   RAW_MATERIALS,
@@ -67,6 +69,7 @@ import {
   STYLE_PACKAGE_SWITCH_PRICE,
   TAP_WASH_SPECS,
   WALL_COLOR_CHOICES,
+  WALL_DECOR_ITEM_IDS,
   WALL_DESIGN_CHOICES,
   WALL_STYLE_CHOICES,
   getMaxBenchesForLevel,
@@ -281,13 +284,15 @@ const SURFACE_HOST_ITEMS = new Set([
 ]);
 const SURFACE_ONLY_ITEMS = new Set([
   'f03', 'glass_crystal_set', 'glass_gold_burette', 'digital_balance', 'magnetic_stirrer',
-  'smart_spectrometer', 'gift_test_tube', 'gift_stationery', 'lim_crystal_flask', 'lim_brass_scope'
+  'smart_spectrometer', 'gift_test_tube', 'gift_stationery', 'lim_crystal_flask', 'lim_brass_scope',
+  'lamp_desk_brass', 'lamp_crystal_orb'
 ]);
-const WALL_ONLY_ITEMS = new Set(['led_screen', 'neon_molecule_art']);
+const WALL_ONLY_ITEMS = new Set(WALL_DECOR_ITEM_IDS);
+const WALL_DECOR_ITEM_SET = new Set(WALL_DECOR_ITEM_IDS);
 const FLOOR_ONLY_ITEMS = new Set([
   'stool', 'f01', 'sofa', 'decor_plush_chair', 'bench', 'bench_extra', 'titrate',
   'cupboard', 'shelf', 'cabinet', 'f08', 'f09', 'tap', 'sink', 'hood', 'display_cabinet',
-  'side_table', 'coffee_table', 'wall_bookcase', 'corner_console'
+  'side_table', 'coffee_table', 'wall_bookcase', 'corner_console', 'lamp_pendant_stand'
 ]);
 const SURFACE_HEIGHTS = {
   bench: 0.80,
@@ -401,10 +406,26 @@ function validateDraftPlacement(draftPlacements, candidate) {
   }
 
   if (layer === 'wall') {
-    if (!WALL_SLOT_CHOICES.some(([id]) => id === candidate.wallSlot)) return false;
-    return !draftPlacements.some(
-      (p) => p.id !== candidate.id && p.layer === 'wall' && p.wallSlot === candidate.wallSlot
-    );
+    if (!WALL_ONLY_ITEMS.has(item.item_id)) return false;
+    const face = candidate.wallFace;
+    const u = candidate.wallU;
+    const y = candidate.wallY;
+    if (!['back', 'left', 'right'].includes(face) || typeof u !== 'number' || typeof y !== 'number') return false;
+    const wallLen = face === 'back' ? gridW : gridD;
+    const span = Math.max(0.7, (item.footprint?.[0] || 1) * 0.85);
+    const halfU = span * 0.5;
+    const halfY = 0.41;
+    if (u < halfU || u > wallLen - halfU || y < 0.95 || y > 2.75) return false;
+    return !draftPlacements.some((p) => {
+      if (p.id === candidate.id || p.layer !== 'wall') return false;
+      const pFace = p.wallFace || (p.wallSlot === 'left_front' ? 'left' : 'back');
+      if (pFace !== face) return false;
+      const pItem = state.catalogById.get(p.item_id);
+      const pSpan = Math.max(0.7, (pItem?.footprint?.[0] || p.w || 1) * 0.85);
+      const pu = typeof p.wallU === 'number' ? p.wallU : (p.wallSlot === 'back_right' ? 7.4 : p.wallSlot === 'left_front' ? 7.4 : 2.6);
+      const py = typeof p.wallY === 'number' ? p.wallY : 1.95;
+      return Math.abs(u - pu) < halfU + pSpan * 0.5 - 0.04 && Math.abs(y - py) < halfY + 0.41 - 0.04;
+    });
   }
 
   if (SURFACE_ONLY_ITEMS.has(item.item_id) || WALL_ONLY_ITEMS.has(item.item_id)) return false;
@@ -452,10 +473,14 @@ function validateDraftPlacement(draftPlacements, candidate) {
   return visited.size >= 6;
 }
 
-function buildPlacementCandidate(inv, item, x, z, rotation, draftPlacements) {
+function buildPlacementCandidate(inv, item, x, z, rotation, draftPlacements, clientX = null, clientY = null) {
   if (WALL_ONLY_ITEMS.has(item.item_id)) {
-    const used = new Set(draftPlacements.filter((p) => p.id !== inv.id && p.layer === 'wall').map((p) => p.wallSlot));
-    const slot = WALL_SLOT_CHOICES.map(([id]) => id).find((id) => !used.has(id)) || WALL_SLOT_CHOICES[0][0];
+    const hit = (clientX !== null && clientY !== null) ? state.room?.pickWallPoint?.(clientX, clientY) : null;
+    const { gridW } = getRoomDimensions(state.editDraft?.shell_style || state.lab?.shell_style || {});
+    const wallFace = hit?.wallFace || 'back';
+    const wallU = hit?.wallU ?? Math.round((gridW * 0.5) * 20) / 20;
+    const wallY = hit?.wallY ?? 1.95;
+    const rot = wallFace === 'left' ? 90 : wallFace === 'right' ? 270 : 0;
     return {
       candidate: {
         id: inv.id,
@@ -463,11 +488,13 @@ function buildPlacementCandidate(inv, item, x, z, rotation, draftPlacements) {
         variant_id: inv.variant_id,
         x: 0,
         z: 0,
-        rotation: slot === 'left_front' ? 90 : 0,
+        rotation: rot,
         w: item.footprint[0],
         d: item.footprint[1],
         layer: 'wall',
-        wallSlot: slot
+        wallFace,
+        wallU,
+        wallY
       },
       host: null
     };
@@ -1191,43 +1218,54 @@ function updateHud() {
   const practiceAlerts = pendingChallenges + (basicDone < 1 ? 1 : 0);
   const freeShopAlerts = Math.max(0, 2 - (me.free_items_claimed || 0));
   const questAlerts = !me.checkedInToday ? 1 : 0;
+  const isTeacher = me.role === 'teacher';
   const nav = el('div', { class: 'hud-bottom' }, [
-    el('button', {
-      class: `nav-btn ${drawer.currentName === 'basic_practice' ? 'active' : ''}`,
-      onClick: () =>
-        openBasicPracticeDrawer({
-          drawer,
-          state,
-          refreshUser: refreshUserData,
-          showToast,
-          onCelebration: triggerCelebration
-        })
-    }, [
-      svgIcon('flask', 16),
-      el('span', { text: 'Practice' }),
-      practiceAlerts > 0 ? el('span', { class: 'nav-badge', text: String(practiceAlerts) }) : null
-    ]),
+    isTeacher
+      ? el('button', {
+          class: `nav-btn ${drawer.currentName === 'teacher_stats' ? 'active' : ''}`,
+          onClick: () => openTeacherStatsDrawer()
+        }, [
+          dockIcon('stats', 24),
+          el('span', { text: 'Stats' })
+        ])
+      : el('button', {
+          class: `nav-btn ${drawer.currentName === 'basic_practice' ? 'active' : ''}`,
+          onClick: () =>
+            openBasicPracticeDrawer({
+              drawer,
+              state,
+              refreshUser: refreshUserData,
+              showToast,
+              onCelebration: triggerCelebration
+            })
+        }, [
+          dockIcon('practice', 24),
+          el('span', { text: 'Practice' }),
+          practiceAlerts > 0 ? el('span', { class: 'nav-badge', text: String(practiceAlerts) }) : null
+        ]),
     el('button', {
       class: `nav-btn ${drawer.currentName === 'shop' ? 'active' : ''}`,
       onClick: () => openShopDrawer('free')
     }, [
-      svgIcon('shop', 16),
+      dockIcon('shop', 24),
       el('span', { text: 'Shop' }),
-      freeShopAlerts > 0 ? el('span', { class: 'nav-badge', text: String(freeShopAlerts) }) : null
+      !isTeacher && freeShopAlerts > 0 ? el('span', { class: 'nav-badge', text: String(freeShopAlerts) }) : null
     ]),
     el('button', {
       class: `nav-btn ${state.editMode ? 'active' : ''}`,
       onClick: enterEditMode
-    }, [svgIcon('decor', 16), el('span', { text: 'Decor' })]),
-    el('button', {
-      class: `nav-btn ${drawer.currentName === 'question_history' ? 'active' : ''}`,
-      onClick: () => openQuestionHistoryDrawer({ drawer, state, showToast })
-    }, [svgIcon('check', 16), el('span', { text: 'History' })]),
+    }, [dockIcon('decor', 24), el('span', { text: 'Decor' })]),
+    !isTeacher
+      ? el('button', {
+          class: `nav-btn ${drawer.currentName === 'question_history' ? 'active' : ''}`,
+          onClick: () => openQuestionHistoryDrawer({ drawer, state, showToast })
+        }, [dockIcon('history', 24), el('span', { text: 'History' })])
+      : null,
     el('button', {
       class: `nav-btn ${drawer.currentName === 'visits' ? 'active' : ''}`,
       onClick: () => openVisitsDrawer('peers')
     }, [
-      svgIcon('users', 16),
+      dockIcon('visit', 24),
       el('span', { text: 'Visit' }),
       (state.boot.me.unreadNotesCount || 0) > 0
         ? el('span', { class: 'unread-badge', text: String(state.boot.me.unreadNotesCount) })
@@ -1237,9 +1275,9 @@ function updateHud() {
       class: `nav-btn ${drawer.currentName === 'quests' ? 'active' : ''}`,
       onClick: () => openQuestsDrawer('quests')
     }, [
-      svgIcon(state.boot.me.checkedInToday ? 'award' : 'gift', 16),
+      dockIcon('quests', 24),
       el('span', { text: 'Quests' }),
-      questAlerts > 0 ? el('span', { class: 'nav-badge', text: String(questAlerts) }) : null
+      !isTeacher && questAlerts > 0 ? el('span', { class: 'nav-badge', text: String(questAlerts) }) : null
     ])
   ]);
   hudRoot.appendChild(nav);
@@ -1521,6 +1559,210 @@ function openAccountDrawer() {
         }
       })
     );
+
+    if (me.role === 'teacher') {
+      const confirmIn = el('input', {
+        class: 'input',
+        placeholder: 'Type RESET to confirm',
+        autocomplete: 'off'
+      });
+      body.appendChild(
+        el('div', { class: 'card', style: 'border-color:#dc2626;background:rgba(254,226,226,0.45);' }, [
+          el('strong', { style: 'color:#991b1b;', text: 'Danger Zone · Reset All Class Data' }),
+          el('p', {
+            class: 'muted',
+            text: 'Clears all student progress, answered questions, experiments, layouts, visits, and student accounts. Your Teacher account stays signed in.'
+          }),
+          confirmIn,
+          el('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap;' }, [
+            el('button', {
+              class: 'btn danger',
+              text: 'Clear All Data & Student Accounts',
+              onClick: async () => {
+                if (confirmIn.value.trim() !== 'RESET') {
+                  showToast('Type RESET in the box first');
+                  return;
+                }
+                try {
+                  const res = await api.resetAllData('RESET', 'clear_all');
+                  confirmIn.value = '';
+                  await refreshUserData();
+                  showToast(`Cleared all data & ${res.deletedStudents} student accounts`);
+                } catch (err) {
+                  showToast(err.message);
+                }
+              }
+            }),
+            el('button', {
+              class: 'btn amber',
+              text: 'Reset & Re-seed Fresh s01–s30',
+              onClick: async () => {
+                if (confirmIn.value.trim() !== 'RESET') {
+                  showToast('Type RESET in the box first');
+                  return;
+                }
+                try {
+                  const res = await api.resetAllData('RESET', 'reseed_clean');
+                  confirmIn.value = '';
+                  await refreshUserData();
+                  showToast(`Reset complete · ${res.seededStudents} fresh student accounts ready`);
+                } catch (err) {
+                  showToast(err.message);
+                }
+              }
+            })
+          ])
+        ])
+      );
+    }
+  });
+}
+
+function openTeacherStatsDrawer() {
+  let tab = 'students';
+  let topicFilter = 'all';
+  let searchFilter = '';
+  let statsData = null;
+  let loadError = '';
+
+  const render = () => {
+    const prevScroll = drawerRoot.querySelector('.drawer-body')?.scrollTop || 0;
+    drawer.open('teacher_stats', 'Class Analytics & Question Stats', (body) => {
+      if (loadError) {
+        body.appendChild(el('p', { text: loadError }));
+        return;
+      }
+      if (!statsData) {
+        body.appendChild(el('p', { class: 'muted', text: 'Loading student & question analytics…' }));
+        return;
+      }
+      const sum = statsData.summary || {};
+      body.appendChild(
+        el('div', { class: 'stat-summary-grid' }, [
+          el('div', { class: 'stat-box' }, [
+            el('div', { class: 'stat-num', text: `${sum.checkedInToday ?? 0}/${sum.totalStudents ?? 0}` }),
+            el('div', { class: 'stat-lbl', text: 'Active Today' })
+          ]),
+          el('div', { class: 'stat-box' }, [
+            el('div', { class: 'stat-num', text: String(sum.totalAnswered ?? 0) }),
+            el('div', { class: 'stat-lbl', text: 'Questions Done' })
+          ]),
+          el('div', { class: 'stat-box' }, [
+            el('div', { class: 'stat-num', text: sum.avgFirstTryAccuracyPct !== null ? `${sum.avgFirstTryAccuracyPct}%` : '—' }),
+            el('div', { class: 'stat-lbl', text: '1st-Try Accuracy' })
+          ]),
+          el('div', { class: 'stat-box' }, [
+            el('div', { class: 'stat-num', text: String(sum.totalAssistsGiven ?? 0) }),
+            el('div', { class: 'stat-lbl', text: 'Lab Assists' })
+          ])
+        ])
+      );
+
+      body.appendChild(
+        el('div', { class: 'tabs' }, [
+          el('button', { class: `tab-btn ${tab === 'students' ? 'active' : ''}`, text: 'Students', onClick: () => { tab = 'students'; render(); } }),
+          el('button', { class: `tab-btn ${tab === 'questions' ? 'active' : ''}`, text: 'Question Weakness', onClick: () => { tab = 'questions'; render(); } }),
+          el('button', { class: `tab-btn ${tab === 'topics' ? 'active' : ''}`, text: 'Topic Summary', onClick: () => { tab = 'topics'; render(); } })
+        ])
+      );
+
+      if (tab === 'students') {
+        const list = statsData.students || [];
+        if (list.length === 0) {
+          body.appendChild(el('p', { class: 'muted', text: 'No student accounts found.' }));
+          return;
+        }
+        const wrap = el('div', { class: 'list' });
+        for (const s of list) {
+          wrap.appendChild(
+            el('div', { class: 'card' }, [
+              el('div', { class: 'row', style: 'justify-content:space-between;align-items:center;' }, [
+                el('strong', { text: `${s.display_name} (${s.username})` }),
+                el('span', { class: `badge ${s.checkedInToday ? '' : 'muted'}`, text: `Lv.${s.level} · ${s.checkedInToday ? 'Checked In' : 'Offline'}` })
+              ]),
+              el('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap;font-size:12px;' }, [
+                el('span', { class: 'badge amber', text: `${s.exp} EXP · ${s.tokens} Coins` }),
+                el('span', { class: 'badge', text: `Answered: ${s.totalAnswered}` }),
+                el('span', { class: 'badge', text: `1st-Try: ${s.accuracyPct !== null ? `${s.accuracyPct}%` : '—'}` }),
+                el('span', { class: 'badge', text: `Assists: ${s.assistsGiven}` }),
+                el('span', { class: 'badge', text: `Active Exp: ${s.activeExperiments}` })
+              ])
+            ])
+          );
+        }
+        body.appendChild(wrap);
+      } else if (tab === 'topics') {
+        const topics = statsData.topicStats || [];
+        if (topics.length === 0) {
+          body.appendChild(el('p', { class: 'muted', text: 'No answered questions recorded yet.' }));
+          return;
+        }
+        const wrap = el('div', { class: 'list' });
+        for (const t of topics) {
+          const weak = t.accuracyPct < 60;
+          wrap.appendChild(
+            el('div', { class: 'card', style: weak ? 'border-color:#dc2626;' : '' }, [
+              el('div', { class: 'row', style: 'justify-content:space-between;align-items:center;' }, [
+                el('strong', { text: t.topic }),
+                el('span', { class: `badge ${weak ? 'danger' : ''}`, text: `${t.accuracyPct}% 1st-try` })
+              ]),
+              el('span', { class: 'muted', style: 'font-size:12px;', text: `${t.attempts} attempts · ${t.uniqueStudents} students · avg ${t.avgTrials} trials` })
+            ])
+          );
+        }
+        body.appendChild(wrap);
+      } else {
+        const qList = statsData.questionStats || [];
+        const allTopics = ['all', ...new Set(qList.map((q) => q.topic).filter(Boolean))];
+        const topicSel = el('select', { class: 'input' }, allTopics.map((tp) =>
+          el('option', { value: tp, text: tp === 'all' ? 'All Topics' : tp, ...(tp === topicFilter ? { selected: 'selected' } : {}) })
+        ));
+        topicSel.addEventListener('change', () => { topicFilter = topicSel.value; render(); });
+        const searchIn = el('input', { class: 'input', placeholder: 'Search QID or question text…', value: searchFilter });
+        searchIn.addEventListener('input', () => { searchFilter = searchIn.value; render(); });
+        body.appendChild(el('div', { class: 'row', style: 'gap:8px;' }, [topicSel, searchIn]));
+
+        const qStr = searchFilter.trim().toLowerCase();
+        const filtered = qList.filter((q) => {
+          if (topicFilter !== 'all' && q.topic !== topicFilter) return false;
+          if (qStr && !q.qid.toLowerCase().includes(qStr) && !q.stem.toLowerCase().includes(qStr) && !q.topic.toLowerCase().includes(qStr)) return false;
+          return true;
+        });
+        if (filtered.length === 0) {
+          body.appendChild(el('p', { class: 'muted', text: 'No question attempts match your filter yet.' }));
+          return;
+        }
+        const wrap = el('div', { class: 'list' });
+        for (const q of filtered) {
+          const weak = q.accuracyPct < 60;
+          wrap.appendChild(
+            el('div', { class: 'card', style: weak ? 'border-color:#dc2626;' : '' }, [
+              el('div', { class: 'row', style: 'justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;' }, [
+                el('strong', { text: `${q.sourceLabel || q.qid} · ${q.topic}` }),
+                el('span', { class: `badge ${weak ? 'danger' : ''}`, text: `${q.accuracyPct}% (${q.firstTryCorrect}/${q.attempts})` })
+              ]),
+              q.stem ? el('p', { style: 'margin:4px 0;font-size:13px;', text: q.stem }) : null,
+              el('span', { class: 'muted', style: 'font-size:12px;', text: `${q.attempts} attempts · ${q.uniqueStudents} students · avg ${q.avgTrials} trials · Ans: ${q.answer || '—'}` })
+            ])
+          );
+        }
+        body.appendChild(wrap);
+      }
+    });
+    const nextBody = drawerRoot.querySelector('.drawer-body');
+    if (nextBody && prevScroll > 0) {
+      nextBody.scrollTop = prevScroll;
+      requestAnimationFrame(() => { if (nextBody.isConnected) nextBody.scrollTop = prevScroll; });
+    }
+  };
+
+  render();
+  api.getTeacherStats().then((res) => {
+    statsData = res;
+    render();
+  }).catch((err) => {
+    loadError = err.message || 'Failed to load teacher stats';
+    render();
   });
 }
 
@@ -1533,7 +1775,7 @@ function computeNextStepHints() {
   const hints = [];
   const me = state.boot?.me;
   const ls = state.labState;
-  if (!me) return hints;
+  if (!me || me.role === 'teacher') return hints;
 
   const pendingChal = ls?.pendingChallengesCount || 0;
   if (pendingChal > 0) {
@@ -1853,10 +2095,11 @@ function renderWardrobeEditor({ body, render, onStageReady }) {
 
   const trackedKeys = [
     'gender', 'skinColor', 'hairStyle', 'hairColor', 'coatStyle', 'coatColor',
-    'eyeStyle', 'browStyle', 'earStyle', 'mouthStyle', 'noseStyle'
+    'eyeStyle', 'browStyle', 'earStyle', 'mouthStyle', 'noseStyle',
+    'Head', 'Face', 'Body', 'Back'
   ];
   const isDirty = () =>
-    trackedKeys.some((k) => (draftAvatar[k] || '') !== (savedAvatar[k] || ''));
+    trackedKeys.some((k) => (draftAvatar[k] ?? '') !== (savedAvatar[k] ?? ''));
 
   const avCanvas = el('canvas');
   body.appendChild(
@@ -1872,9 +2115,13 @@ function renderWardrobeEditor({ body, render, onStageReady }) {
   const rerender = () => DrawerController.preserveScroll(body, () => {
     controlsWrap.innerHTML = '';
     const isTeacher = state.boot?.me?.role === 'teacher';
-    const curGender = isTeacher ? (draftAvatar.gender || 'male') : 'female';
+    const curGender = isTeacher ? 'male' : 'female';
     const curSkin = draftAvatar.skinColor || 'peach';
-    const curStyle = draftAvatar.hairStyle === 'spiky' ? 'ponytail' : (draftAvatar.hairStyle || (curGender === 'male' ? 'short_classic' : 'bob'));
+    const maleSet = new Set(MALE_HAIR_STYLE_IDS);
+    const rawHair = draftAvatar.hairStyle === 'spiky' ? 'ponytail' : draftAvatar.hairStyle;
+    const curStyle = isTeacher
+      ? (maleSet.has(rawHair) ? rawHair : 'short_classic')
+      : (rawHair && !maleSet.has(rawHair) ? rawHair : 'bob');
     const curColor = draftAvatar.hairColor || 'chestnut';
     const curCoatStyle = draftAvatar.coatStyle || 'classic';
     const curCoatColor = draftAvatar.coatColor || 'ivory_mint';
@@ -1938,22 +2185,6 @@ function renderWardrobeEditor({ body, render, onStageReady }) {
     };
 
     if (subTab === 'appearance') {
-      if (isTeacher) {
-        controlsWrap.appendChild(el('strong', { text: 'Character Style' }));
-        controlsWrap.appendChild(
-          el('div', { class: 'style-chip-grid' }, GENDER_CHOICES.map(([id, label]) =>
-            el('button', {
-              class: `style-chip ${curGender === id ? 'active' : ''}`,
-              text: label,
-              onClick: () => updateDraft({
-                gender: id,
-                hairStyle: id === 'male' ? 'short_classic' : 'bob'
-              })
-            })
-          ))
-        );
-      }
-
       controlsWrap.appendChild(el('strong', { text: `Skin Tone (${SKIN_COLOR_CHOICES.length})` }));
       controlsWrap.appendChild(
         el('div', { class: 'color-dot-grid' }, SKIN_COLOR_CHOICES.map(([id, label, hex]) =>
@@ -1968,8 +2199,8 @@ function renderWardrobeEditor({ body, render, onStageReady }) {
       );
 
       const allowedHairs = isTeacher
-        ? HAIR_STYLE_CHOICES
-        : HAIR_STYLE_CHOICES.filter(([id]) => !['short_classic', 'side_part', 'slick_back'].includes(id));
+        ? HAIR_STYLE_CHOICES.filter(([id]) => maleSet.has(id))
+        : HAIR_STYLE_CHOICES.filter(([id]) => !maleSet.has(id));
 
       controlsWrap.appendChild(el('strong', { text: `Hairstyles (${allowedHairs.length})` }));
       controlsWrap.appendChild(
@@ -2042,6 +2273,56 @@ function renderWardrobeEditor({ body, render, onStageReady }) {
         })
       ))
     );
+
+    const accSlots = [['Head', 'Headwear'], ['Face', 'Eyewear'], ['Body', 'Lab Coat & Outfit'], ['Back', 'Back & Aura']];
+    for (const [slot, label] of accSlots) {
+      const owned = state.inventory.filter((inv) => state.catalogById.get(inv.item_id)?.slot === slot);
+      controlsWrap.appendChild(el('strong', { text: label }));
+      if (owned.length === 0) {
+        controlsWrap.appendChild(el('p', { class: 'muted', text: `No ${label.toLowerCase()} owned yet — visit the Shop!` }));
+        continue;
+      }
+      const wGrid = el('div', { class: 'grid-cards' });
+      for (const inv of owned) {
+        const item = state.catalogById.get(inv.item_id);
+        const v = item.variants.find((x) => x.variant_id === inv.variant_id);
+        const equipped = draftAvatar[slot] === inv.id;
+        wGrid.appendChild(
+          el('div', { class: `card ${equipped ? 'selected' : ''}` }, [
+            el('div', { class: 'item-thumb-wrap' }, [
+              el('img', { class: 'item-thumb', src: getItemThumbUrl(item, inv.variant_id), alt: item.name })
+            ]),
+            el('strong', { text: item.name }),
+            el('span', { class: 'muted', text: v?.name || '' }),
+            el('button', {
+              class: `btn ${equipped ? '' : 'primary'}`,
+              text: equipped ? 'Unequip' : 'Equip',
+              onClick: async () => {
+                const nextDraft = { ...draftAvatar };
+                if (equipped) delete nextDraft[slot];
+                else nextDraft[slot] = inv.id;
+                try {
+                  const res = await api.saveAvatar(state.lab.avatar_rev, nextDraft);
+                  draftAvatar = nextDraft;
+                  Object.assign(savedAvatar, nextDraft);
+                  if (equipped) delete savedAvatar[slot];
+                  state.lab.avatar = { ...nextDraft };
+                  state.lab.avatar_rev = res.avatar_rev;
+                  stg?.showAvatar(avatarIdsToVariantMap(draftAvatar), state.catalogById);
+                  await refreshUserData();
+                  await refreshScene();
+                  rerender();
+                  showToast(equipped ? `Unequipped ${item.name}` : `Equipped ${item.name}`);
+                } catch (err) {
+                  showToast(err.message);
+                }
+              }
+            })
+          ])
+        );
+      }
+      controlsWrap.appendChild(wGrid);
+    }
   });
 
   rerender();
@@ -2089,16 +2370,19 @@ function openShopDrawer(initialTab = 'apparatus') {
       ['skills', 'Skill Cards']
     ],
     decoration: [
-      ['furniture', 'Furniture'],
+      ['furniture', 'Furniture & Lamps'],
+      ['wall_items', 'Wall Items'],
       ['wall_floor', 'Textures & Colours'],
       ['lab_style', 'Lab Styles'],
       ['floorplan', 'Floorplan']
     ],
     wardrobe: [
-      ['hair_coat', 'Hair & Coat'],
       ['wear', 'Accessories']
     ]
   };
+
+  const isVariantOwned = (itemId, variantId) =>
+    state.inventory.some((x) => x.item_id === itemId && x.variant_id === variantId);
 
   const getTabItems = () => {
     const visible = state.catalog.filter((i) => !i.limitedOnly && !LIMITED_GIFT_ITEM_SET.has(i.item_id));
@@ -2109,9 +2393,18 @@ function openShopDrawer(initialTab = 'apparatus') {
     }
     if (subTab === 'benches_taps') return visible.filter((i) => SHOP_BENCH_TAP_SET.has(i.item_id));
     if (subTab === 'skills') return visible.filter((i) => i.kind === 'skill');
-    if (subTab === 'furniture') return visible.filter((i) => DECOR_ITEM_SET.has(i.item_id) && !SHOP_APPARATUS_SET.has(i.item_id));
-    if (subTab === 'wall_floor') return visible.filter((i) => i.kind === 'theme');
-    if (subTab === 'wear') return visible.filter((i) => i.kind === 'wear');
+    if (subTab === 'furniture') return visible.filter((i) => DECOR_ITEM_SET.has(i.item_id) && !SHOP_APPARATUS_SET.has(i.item_id) && !WALL_DECOR_ITEM_SET.has(i.item_id));
+    if (subTab === 'wall_items') return visible.filter((i) => WALL_DECOR_ITEM_SET.has(i.item_id));
+    if (subTab === 'wall_floor') {
+      return visible.filter(
+        (i) => i.kind === 'theme' && (i.variants || []).some((v) => !isVariantOwned(i.item_id, v.variant_id))
+      );
+    }
+    if (subTab === 'wear') {
+      return visible.filter(
+        (i) => i.kind === 'wear' && (i.variants || []).some((v) => !isVariantOwned(i.item_id, v.variant_id))
+      );
+    }
     return [];
   };
 
@@ -2358,28 +2651,37 @@ function openShopDrawer(initialTab = 'apparatus') {
               })
             ])
           );
+          const unownedShopStyles = STARTER_LABS.filter((st) => st.shopOnly && !unlockedStyles.has(st.id));
+          if (unownedShopStyles.length === 0) {
+            body.appendChild(
+              el('div', { class: 'card' }, [
+                el('strong', { text: 'All Premium Lab Styles Unlocked!' }),
+                el('p', { class: 'muted', text: 'Switch between your owned starter & premium styles in Decor -> Styles.' })
+              ])
+            );
+            return;
+          }
           const grid = el('div', { class: 'starter-style-grid' });
-          for (const st of STARTER_LABS) {
-            const isCur = curStyle === st.id && alreadyChosen;
-            const needsUnlock = Boolean(st.shopOnly) && !unlockedStyles.has(st.id);
-            const itemPrice = needsUnlock ? (st.price || 60) : (alreadyChosen ? STYLE_PACKAGE_SWITCH_PRICE : 0);
-            const lockedLv = needsUnlock && me.level < (st.min_level || 1);
-            const cantAfford = !isCur && itemPrice > 0 && me.tokens < itemPrice;
+          for (const st of unownedShopStyles) {
+            const isCur = false;
+            const needsUnlock = true;
+            const itemPrice = st.price || 60;
+            const lockedLv = me.level < (st.min_level || 1);
+            const cantAfford = itemPrice > 0 && me.tokens < itemPrice;
             grid.appendChild(
-              el('div', { class: `starter-card ${isCur ? 'selected' : ''}` }, [
+              el('div', { class: 'starter-card' }, [
                 el('div', { class: 'starter-preview-wrap' }, [
-                  el('img', { class: 'starter-preview-img', src: st.previewUrl, alt: st.name }),
-                  isCur ? el('span', { class: 'starter-selected-pill' }, [svgIcon('check', 12), ' Active']) : null,
-                  st.shopOnly ? el('span', { class: 'thumb-lv-badge', text: needsUnlock ? `Lv.${st.min_level || 1}` : 'Unlocked' }) : null
+                  el('img', { class: 'starter-preview-img', src: makeStarterStylePreviewSvg(st), alt: st.name }),
+                  el('span', { class: 'thumb-lv-badge', text: `Lv.${st.min_level || 1}` })
                 ]),
                 el('strong', { class: 'starter-title', text: st.name }),
                 el('span', { class: 'starter-tagline muted', text: st.tagline }),
                 el('div', { class: 'starter-highlights' }, st.highlights.map((h) => el('span', { class: 'badge', text: h }))),
                 el('button', {
-                  class: `btn ${isCur ? '' : itemPrice > 0 ? 'amber' : 'primary'}`,
-                  disabled: isCur || lockedLv || cantAfford,
+                  class: 'btn amber',
+                  disabled: lockedLv || cantAfford,
                   onClick: () => performRoomUpgrade('style_package', st.id, st.name)
-                }, isCur ? 'Active Style' : lockedLv ? `Needs Lv.${st.min_level}` : itemPrice > 0 ? priceChildren(needsUnlock ? 'Unlock · ' : 'Switch · ', itemPrice) : 'Choose Free')
+                }, lockedLv ? `Needs Lv.${st.min_level}` : priceChildren('Unlock · ', itemPrice))
               ])
             );
           }
@@ -2460,87 +2762,96 @@ function openShopDrawer(initialTab = 'apparatus') {
           const unlockedFloors = new Set(curShell.unlockedFloorDesigns || []);
           const unlockedPacks = new Set(curShell.unlockedColorPacks || []);
 
-          body.appendChild(el('strong', { text: 'New Wall Textures & Patterns' }));
-          body.appendChild(el('div', { class: 'grid-cards' }, SHOP_WALL_DESIGNS.map((wd) => {
-            const owned = unlockedWalls.has(wd.id);
-            const isActive = curShell.wallStyle === wd.id;
-            const locked = !owned && me.level < wd.min_level;
-            const cantAfford = !owned && me.tokens < wd.price;
-            return el('div', { class: `card ${isActive ? 'selected' : ''}` }, [
-              el('img', { class: 'finish-swatch-banner', src: makeSurfaceSwatchSvg('wall', wd.id, wd.previewHex), alt: wd.name }),
-              el('strong', { style: 'font-size:13.5px;', text: wd.name }),
-              el('span', { class: 'muted', style: 'font-size:12px;', text: wd.desc }),
-              el('button', {
-                class: `btn ${isActive ? '' : owned ? 'primary' : 'amber'}`,
-                disabled: isActive || locked || cantAfford,
-                onClick: () => performRoomUpgrade('wall_design', wd.id, wd.name)
-              }, isActive ? 'Active' : owned ? 'Apply' : locked ? `Lv.${wd.min_level}` : priceChildren('', wd.price))
-            ]);
-          })));
+          const unownedWalls = SHOP_WALL_DESIGNS.filter((wd) => !unlockedWalls.has(wd.id));
+          if (unownedWalls.length > 0) {
+            body.appendChild(el('strong', { text: 'New Wall Textures & Patterns' }));
+            body.appendChild(el('div', { class: 'grid-cards' }, unownedWalls.map((wd) => {
+              const locked = me.level < wd.min_level;
+              const cantAfford = me.tokens < wd.price;
+              return el('div', { class: 'card' }, [
+                el('img', { class: 'finish-swatch-banner', src: makeSurfaceSwatchSvg('wall', wd.id, wd.previewHex), alt: wd.name }),
+                el('strong', { style: 'font-size:13.5px;', text: wd.name }),
+                el('span', { class: 'muted', style: 'font-size:12px;', text: wd.desc }),
+                el('button', {
+                  class: 'btn amber',
+                  disabled: locked || cantAfford,
+                  onClick: () => performRoomUpgrade('wall_design', wd.id, wd.name)
+                }, locked ? `Lv.${wd.min_level}` : priceChildren('', wd.price))
+              ]);
+            })));
+          }
 
-          body.appendChild(el('strong', { text: 'New Floor Textures & Patterns' }));
-          body.appendChild(el('div', { class: 'grid-cards' }, SHOP_FLOOR_DESIGNS.map((fd) => {
-            const owned = unlockedFloors.has(fd.id);
-            const isActive = curShell.floorStyle === fd.id;
-            const locked = !owned && me.level < fd.min_level;
-            const cantAfford = !owned && me.tokens < fd.price;
-            return el('div', { class: `card ${isActive ? 'selected' : ''}` }, [
-              el('img', { class: 'finish-swatch-banner', src: makeSurfaceSwatchSvg('floor', fd.id, fd.previewHex), alt: fd.name }),
-              el('strong', { style: 'font-size:13.5px;', text: fd.name }),
-              el('span', { class: 'muted', style: 'font-size:12px;', text: fd.desc }),
-              el('button', {
-                class: `btn ${isActive ? '' : owned ? 'primary' : 'amber'}`,
-                disabled: isActive || locked || cantAfford,
-                onClick: () => performRoomUpgrade('floor_design', fd.id, fd.name)
-              }, isActive ? 'Active' : owned ? 'Apply' : locked ? `Lv.${fd.min_level}` : priceChildren('', fd.price))
-            ]);
-          })));
+          const unownedFloors = SHOP_FLOOR_DESIGNS.filter((fd) => !unlockedFloors.has(fd.id));
+          if (unownedFloors.length > 0) {
+            body.appendChild(el('strong', { text: 'New Floor Textures & Patterns' }));
+            body.appendChild(el('div', { class: 'grid-cards' }, unownedFloors.map((fd) => {
+              const locked = me.level < fd.min_level;
+              const cantAfford = me.tokens < fd.price;
+              return el('div', { class: 'card' }, [
+                el('img', { class: 'finish-swatch-banner', src: makeSurfaceSwatchSvg('floor', fd.id, fd.previewHex), alt: fd.name }),
+                el('strong', { style: 'font-size:13.5px;', text: fd.name }),
+                el('span', { class: 'muted', style: 'font-size:12px;', text: fd.desc }),
+                el('button', {
+                  class: 'btn amber',
+                  disabled: locked || cantAfford,
+                  onClick: () => performRoomUpgrade('floor_design', fd.id, fd.name)
+                }, locked ? `Lv.${fd.min_level}` : priceChildren('', fd.price))
+              ]);
+            })));
+          }
 
-          body.appendChild(el('strong', { text: 'Curated Colour Palettes' }));
-          body.appendChild(el('div', { class: 'grid-cards' }, SHOP_COLOR_PACKS.map((pk) => {
-            const owned = unlockedPacks.has(pk.id);
-            const locked = !owned && me.level < pk.min_level;
-            const cantAfford = !owned && me.tokens < pk.price;
-            return el('div', { class: 'card' }, [
-              el('div', { class: 'palette-strip' }, pk.swatches.map((hex) => el('span', { style: `background:${hex};` }))),
-              el('strong', { style: 'font-size:13.5px;', text: pk.name }),
-              el('span', { class: 'muted', style: 'font-size:12px;', text: pk.desc }),
-              el('button', {
-                class: `btn ${owned ? 'primary' : 'amber'}`,
-                disabled: locked || cantAfford,
-                onClick: () => performRoomUpgrade('color_pack', pk.id, pk.name)
-              }, owned ? 'Apply Palette' : locked ? `Lv.${pk.min_level}` : priceChildren('', pk.price))
-            ]);
-          })));
+          const unownedPacks = SHOP_COLOR_PACKS.filter((pk) => !unlockedPacks.has(pk.id));
+          if (unownedPacks.length > 0) {
+            body.appendChild(el('strong', { text: 'Curated Colour Palettes' }));
+            body.appendChild(el('div', { class: 'grid-cards' }, unownedPacks.map((pk) => {
+              const locked = me.level < pk.min_level;
+              const cantAfford = me.tokens < pk.price;
+              return el('div', { class: 'card' }, [
+                el('div', { class: 'palette-strip' }, pk.swatches.map((hex) => el('span', { style: `background:${hex};` }))),
+                el('strong', { style: 'font-size:13.5px;', text: pk.name }),
+                el('span', { class: 'muted', style: 'font-size:12px;', text: pk.desc }),
+                el('button', {
+                  class: 'btn amber',
+                  disabled: locked || cantAfford,
+                  onClick: () => performRoomUpgrade('color_pack', pk.id, pk.name)
+                }, locked ? `Lv.${pk.min_level}` : priceChildren('', pk.price))
+              ]);
+            })));
+          }
 
-          body.appendChild(el('strong', { text: 'Special Metallic & Premium Finishes (Usable on Any Item)' }));
           const unlockedFinishes = new Set(curShell.unlockedFinishes || []);
-          body.appendChild(el('div', { class: 'grid-cards' }, SHOP_SPECIAL_FINISHES.map((fin) => {
-            const owned = unlockedFinishes.has(fin.id);
-            const locked = !owned && me.level < fin.min_level;
-            const cantAfford = !owned && me.tokens < fin.price;
-            return el('div', { class: `card ${owned ? 'selected' : ''}` }, [
-              el('div', {
-                class: 'finish-swatch-banner',
-                style: `height:44px;border-radius:8px;background:linear-gradient(135deg, ${fin.color} 0%, ${fin.accent} 55%, ${fin.color} 100%);border:1px solid rgba(0,0,0,0.15);`
-              }),
-              el('strong', { style: 'font-size:13.5px;', text: fin.name }),
-              el('span', { class: 'muted', style: 'font-size:12px;', text: fin.desc }),
-              el('button', {
-                class: `btn ${owned ? '' : 'amber'}`,
-                disabled: owned || locked || cantAfford,
-                onClick: () => performRoomUpgrade('special_finish', fin.id, fin.name)
-              }, owned ? 'Unlocked (Apply in Decor)' : locked ? `Lv.${fin.min_level}` : priceChildren('Unlock · ', fin.price))
-            ]);
-          })));
+          const unownedFinishes = SHOP_SPECIAL_FINISHES.filter((fin) => !unlockedFinishes.has(fin.id));
+          if (unownedFinishes.length > 0) {
+            body.appendChild(el('strong', { text: 'Special Metallic & Premium Finishes (Usable on Any Item)' }));
+            body.appendChild(el('div', { class: 'grid-cards' }, unownedFinishes.map((fin) => {
+              const locked = me.level < fin.min_level;
+              const cantAfford = me.tokens < fin.price;
+              return el('div', { class: 'card' }, [
+                el('div', {
+                  class: 'finish-swatch-banner',
+                  style: `height:44px;border-radius:8px;background:linear-gradient(135deg, ${fin.color} 0%, ${fin.accent} 55%, ${fin.color} 100%);border:1px solid rgba(0,0,0,0.15);`
+                }),
+                el('strong', { style: 'font-size:13.5px;', text: fin.name }),
+                el('span', { class: 'muted', style: 'font-size:12px;', text: fin.desc }),
+                el('button', {
+                  class: 'btn amber',
+                  disabled: locked || cantAfford,
+                  onClick: () => performRoomUpgrade('special_finish', fin.id, fin.name)
+                }, locked ? `Lv.${fin.min_level}` : priceChildren('Unlock · ', fin.price))
+              ]);
+            })));
+          }
 
-          body.appendChild(el('strong', { text: 'Preview & Apply Unlocked Finishes' }));
-          renderSurfaceFinishControls({
-            body,
-            curShell,
-            onPatch: (patch, msg) => saveShellChangeInstant({ ...curShell, ...patch }, msg)
-          });
-          body.appendChild(el('strong', { text: 'Color Theme Packs' }));
+          if (unownedWalls.length === 0 && unownedFloors.length === 0 && unownedPacks.length === 0 && unownedFinishes.length === 0 && list.length === 0) {
+            body.appendChild(
+              el('div', { class: 'card' }, [
+                el('strong', { text: 'All Textures, Palettes & Finishes Owned!' }),
+                el('p', { class: 'muted', text: 'Apply and mix your owned wall/floor textures and colours in Decor -> Styles.' })
+              ])
+            );
+          } else if (list.length > 0) {
+            body.appendChild(el('strong', { text: 'Color Theme Packs' }));
+          }
         }
 
         // ----- Default Grid View (Apparatus, Benches & Taps, Skills, Furniture, Themes, Accessories) -----
@@ -3233,7 +3544,7 @@ function openOnboardingWizard(startStep = 0) {
               onClick: () => { selectedId = st.id; renderStep2(); }
             }, [
               el('div', { class: 'starter-preview-wrap' }, [
-                el('img', { class: 'starter-preview-img', src: st.previewUrl, alt: st.name }),
+                el('img', { class: 'starter-preview-img', src: makeStarterStylePreviewSvg(st), alt: st.name }),
                 selectedId === st.id ? el('span', { class: 'starter-selected-pill' }, [svgIcon('check', 12), ' Selected']) : null
               ]),
               el('strong', { class: 'starter-title', text: st.name }),
@@ -3448,7 +3759,7 @@ function openStarterStyleModal({ firstTime = false, onApplied = null } = {}) {
               }
             }, [
               el('div', { class: 'starter-preview-wrap' }, [
-                el('img', { class: 'starter-preview-img', src: st.previewUrl, alt: st.name }),
+                el('img', { class: 'starter-preview-img', src: makeStarterStylePreviewSvg(st), alt: st.name }),
                 isSelected ? el('span', { class: 'starter-selected-pill' }, [svgIcon('check', 12), ' Selected']) : null
               ]),
               el('strong', { class: 'starter-title', text: st.name }),
@@ -3490,9 +3801,7 @@ function openStarterStyleModal({ firstTime = false, onApplied = null } = {}) {
         const selCupObj = cupItem?.variants?.find((v) => v.variant_id === selectedCupVar) || cupItem?.variants?.[0];
         body.appendChild(
           el('div', { class: 'starter-selection-preview' }, [
-            selectedStyleObj.previewUrl
-              ? el('img', { src: selectedStyleObj.previewUrl, alt: selectedStyleObj.name })
-              : null,
+            el('img', { src: makeStarterStylePreviewSvg(selectedStyleObj), alt: selectedStyleObj.name }),
             el('div', { class: 'finish-preview-actions' }, [
               el('strong', { text: selectedStyleObj.name }),
               el('div', { class: 'starter-selection-thumbs' }, [
@@ -3606,32 +3915,13 @@ function openLayoutDrawer(initialTab = 'place') {
               actionRow.push(
                 el('button', {
                   class: 'btn primary',
-                  text: freeWallSlot ? 'Hang on Wall' : 'Wall Full (3/3)',
-                  disabled: !freeWallSlot,
-                  onClick: async (e) => {
+                  text: 'Hang on Wall',
+                  onClick: (e) => {
                     e.stopPropagation();
-                    if (!freeWallSlot) return;
-                    const candidate = {
-                      id: inv.id,
-                      item_id: inv.item_id,
-                      variant_id: inv.variant_id,
-                      x: 0,
-                      z: 0,
-                      rotation: freeWallSlot === 'left_front' ? 90 : 0,
-                      w: item.footprint[0],
-                      d: item.footprint[1],
-                      layer: 'wall',
-                      wallSlot: freeWallSlot
-                    };
-                    if (!validateDraftPlacement(state.editDraft.placements, candidate)) {
-                      showToast('No free wall slot left');
-                      return;
-                    }
-                    pushUndo();
-                    state.editDraft.placements.push(candidate);
-                    await refreshScene();
-                    await autoSaveEditDraft(`Mounted ${item.name} on wall`);
-                    render();
+                    state.selectedInvToPlace = inv;
+                    state.selectedPlacedId = null;
+                    drawer.close();
+                    showToast(`Tap any wall (back, left, or right) to hang ${item.name}`);
                   }
                 })
               );
@@ -3714,7 +4004,7 @@ function openLayoutDrawer(initialTab = 'place') {
                 : el('div', { class: 'item-thumb-wrap' }, [
                     el('img', {
                       class: 'item-thumb',
-                      src: activeStyleMeta?.previewUrl || '/assets/previews/lab_classic.png',
+                      src: activeStyleMeta ? makeStarterStylePreviewSvg(activeStyleMeta) : '/assets/previews/lab_classic.png',
                       alt: prop.label,
                       style: 'object-fit:cover;border-radius:10px;width:100%;height:100%;'
                     })
@@ -3955,41 +4245,6 @@ function openLayoutDrawer(initialTab = 'place') {
           render,
           onStageReady: (stg) => { avatarPreviewStage = stg; }
         });
-
-        const slots = [['Head', 'Headwear'], ['Face', 'Eyewear'], ['Body', 'Lab Coat & Outfit'], ['Back', 'Back & Aura']];
-        for (const [slot, label] of slots) {
-          const owned = state.inventory.filter((inv) => state.catalogById.get(inv.item_id)?.slot === slot);
-          body.appendChild(el('strong', { text: label }));
-          if (owned.length === 0) {
-            body.appendChild(el('p', { class: 'muted', text: `No ${label.toLowerCase()} owned yet — visit the Shop!` }));
-            continue;
-          }
-          const wGrid = el('div', { class: 'grid-cards' });
-          for (const inv of owned) {
-            const item = state.catalogById.get(inv.item_id);
-            const v = item.variants.find((x) => x.variant_id === inv.variant_id);
-            const equipped = draftAvatar[slot] === inv.id;
-            wGrid.appendChild(
-              el('div', { class: `card ${equipped ? 'selected' : ''}` }, [
-                el('div', { class: 'item-thumb-wrap' }, [
-                  el('img', { class: 'item-thumb', src: getItemThumbUrl(item, inv.variant_id), alt: item.name })
-                ]),
-                el('strong', { text: item.name }),
-                el('span', { class: 'muted', text: v?.name || '' }),
-                el('button', {
-                  class: `btn ${equipped ? '' : 'primary'}`,
-                  text: equipped ? 'Unequip' : 'Equip',
-                  onClick: async () => {
-                    if (equipped) delete draftAvatar[slot];
-                    else draftAvatar[slot] = inv.id;
-                    await saveDraftAvatar(equipped ? `Unequipped ${item.name}` : `Equipped ${item.name}`);
-                  }
-                })
-              ])
-            );
-          }
-          body.appendChild(wGrid);
-        }
       }
     }, destroyAvatarPreview);
     const nextBody = drawerRoot.querySelector('.drawer-body');
@@ -5052,11 +5307,11 @@ async function openVisitsDrawer(initialTab = 'peers') {
             el('div', { class: 'card' }, [
               el('strong', { text: p.display_name }),
               el('span', {
-                class: hasUnassisted ? 'badge' : allAssisted ? 'badge amber' : 'muted',
+                class: hasUnassisted ? 'badge' : allAssisted ? 'badge green' : 'muted',
                 text: hasUnassisted
                   ? `Needs Assist (${p.unassistedCount})`
                   : allAssisted
-                    ? 'Assisted'
+                    ? 'Assisted all setup'
                     : 'No Setup'
               }),
               el('button', {
@@ -6407,7 +6662,7 @@ async function initSession() {
         updateHud();
         showToast(`Selected ${label || propId} — tap floor to move, or Rotate!`);
       },
-      onGridHover: async ({ x, z }) => {
+      onGridHover: async ({ x, z, clientX = null, clientY = null }) => {
         if (!state.editMode) return;
         // Moving an already-placed item or default prop: show a lightweight target ring (no bulky ghost drag)
         if (state.selectedShellObject) {
@@ -6419,7 +6674,7 @@ async function initSession() {
           const inv = state.inventory.find((i) => i.id === state.selectedPlacedId);
           if (!inv) return;
           const item = state.catalogById.get(inv.item_id);
-          const { candidate } = buildPlacementCandidate(inv, item, x, z, state.placeRotation, state.editDraft.placements);
+          const { candidate } = buildPlacementCandidate(inv, item, x, z, state.placeRotation, state.editDraft.placements, clientX, clientY);
           const valid = validateDraftPlacement(state.editDraft.placements, candidate);
           state.room.setSelectedTile(x, z);
           state.room.showMoveTargetDot(x, z, valid);
@@ -6428,9 +6683,13 @@ async function initSession() {
         const inv = state.selectedInvToPlace;
         if (!inv) return;
         const item = state.catalogById.get(inv.item_id);
-        const { candidate, host } = buildPlacementCandidate(inv, item, x, z, state.placeRotation, state.editDraft.placements);
+        const { candidate, host } = buildPlacementCandidate(inv, item, x, z, state.placeRotation, state.editDraft.placements, clientX, clientY);
         const valid = validateDraftPlacement(state.editDraft.placements, candidate);
         state.room.setSelectedTile(x, z);
+        if (candidate.layer === 'wall') {
+          state.room.clearPreview();
+          return;
+        }
         await state.room.showPreview(
           item,
           inv.variant_id,
@@ -6443,7 +6702,7 @@ async function initSession() {
           { layer: candidate.layer, surfaceY: host ? (SURFACE_HEIGHTS[host.item_id] ?? 0.80) : 0 }
         );
       },
-      onGridTap: async ({ x, z }) => {
+      onGridTap: async ({ x, z, clientX = null, clientY = null }) => {
         if (!state.editMode) return;
         if (state.selectedShellObject) {
           const propId = state.selectedShellObject;
@@ -6481,9 +6740,18 @@ async function initSession() {
           const inv = state.selectedInvToPlace ||
             state.inventory.find((i) => i.id === state.selectedPlacedId);
           const item = state.catalogById.get(inv.item_id);
-          const { candidate } = buildPlacementCandidate(inv, item, x, z, state.placeRotation, state.editDraft.placements);
+          if (WALL_ONLY_ITEMS.has(item.item_id)) {
+            const wallHit = (clientX !== null && clientY !== null) ? state.room?.pickWallPoint?.(clientX, clientY) : null;
+            if (!wallHit) {
+              showToast('Tap directly on the back, left, or right wall to hang this item');
+              return;
+            }
+          }
+          const { candidate } = buildPlacementCandidate(inv, item, x, z, state.placeRotation, state.editDraft.placements, clientX, clientY);
           if (!validateDraftPlacement(state.editDraft.placements, candidate)) {
-            if (SURFACE_ONLY_ITEMS.has(item.item_id)) {
+            if (WALL_ONLY_ITEMS.has(item.item_id)) {
+              showToast('Cannot hang here — overlaps another wall item or wall edge');
+            } else if (SURFACE_ONLY_ITEMS.has(item.item_id)) {
               showToast('Place glassware & instruments on a bench, shelf, fume hood, or window sill');
             } else if (FLOOR_ONLY_ITEMS.has(item.item_id)) {
               showToast('Chairs & floor furniture must be placed on clear floor');

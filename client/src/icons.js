@@ -214,3 +214,65 @@ export function chemCoinIcon(size = 18) {
     '<circle cx="19.5" cy="7.5" r="1.15" fill="#FFFFFF" opacity="0.9"/>';
   return svg;
 }
+
+const DOCK_THEMES = {
+  practice: {
+    bg1: '#34D399',
+    bg2: '#059669',
+    rim: '#047857',
+    art: '<path d="M12.5 7.5h7M14 7.5v4.8l-4 6.7a1.8 1.8 0 0 0 1.5 2.7h9a1.8 1.8 0 0 0 1.5-2.7l-4-6.7V7.5" fill="#E6FFFA" stroke="#064E3B" stroke-width="1.6" stroke-linejoin="round"/><path d="M11.6 17.5h8.8l1 1.7a1 1 0 0 1-.8 1.5h-9.2a1 1 0 0 1-.8-1.5l1-1.7Z" fill="#FBBF24"/><circle cx="15" cy="14" r="1.1" fill="#10B981"/><circle cx="17.5" cy="12" r="0.9" fill="#34D399"/>'
+  },
+  stats: {
+    bg1: '#60A5FA',
+    bg2: '#2563EB',
+    rim: '#1D4ED8',
+    art: '<rect x="8.5" y="16" width="3.5" height="6.5" rx="1.2" fill="#FDE047" stroke="#1E3A8A" stroke-width="1.2"/><rect x="14.2" y="12" width="3.5" height="10.5" rx="1.2" fill="#6EE7B7" stroke="#1E3A8A" stroke-width="1.2"/><rect x="20" y="8.5" width="3.5" height="14" rx="1.2" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="1.2"/><path d="M9 12.5 15 8.5 22 6.5" fill="none" stroke="#FDE047" stroke-width="1.7" stroke-linecap="round"/>'
+  },
+  shop: {
+    bg1: '#FBBF24',
+    bg2: '#D97706',
+    rim: '#B45309',
+    art: '<path d="M9.5 11.5h13l1.2 10.5a1.5 1.5 0 0 1-1.5 1.7H9.8a1.5 1.5 0 0 1-1.5-1.7l1.2-10.5Z" fill="#FFFBEB" stroke="#78350F" stroke-width="1.6" stroke-linejoin="round"/><path d="M12.5 11.5V9.5a3.5 3.5 0 0 1 7 0v2" fill="none" stroke="#78350F" stroke-width="1.7" stroke-linecap="round"/><circle cx="16" cy="17.2" r="2.3" fill="#F59E0B" stroke="#78350F" stroke-width="1.1"/>'
+  },
+  decor: {
+    bg1: '#F472B6',
+    bg2: '#DB2777',
+    rim: '#9D174D',
+    art: '<rect x="8" y="8.5" width="7" height="7" rx="1.8" fill="#FFF1F2" stroke="#831843" stroke-width="1.3"/><rect x="17" y="8.5" width="7" height="7" rx="1.8" fill="#FDE68A" stroke="#831843" stroke-width="1.3"/><rect x="8" y="17.5" width="7" height="7" rx="1.8" fill="#A7F3D0" stroke="#831843" stroke-width="1.3"/><rect x="17" y="17.5" width="7" height="7" rx="1.8" fill="#BAE6FD" stroke="#831843" stroke-width="1.3"/>'
+  },
+  history: {
+    bg1: '#38BDF8',
+    bg2: '#0284C7',
+    rim: '#0369A1',
+    art: '<rect x="9.5" y="7.5" width="13" height="16.5" rx="2.2" fill="#F0F9FF" stroke="#0C4A6E" stroke-width="1.5"/><path d="M12.5 12h7M12.5 15.8h5M12.5 19.6l2 2 4-4.2" fill="none" stroke="#0284C7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>'
+  },
+  visit: {
+    bg1: '#A78BFA',
+    bg2: '#7C3AED',
+    rim: '#5B21B6',
+    art: '<circle cx="13" cy="12" r="3.2" fill="#FEF3C7" stroke="#4C1D95" stroke-width="1.3"/><path d="M7.5 22.5a5.5 5.5 0 0 1 11 0" fill="#DDD6FE" stroke="#4C1D95" stroke-width="1.4" stroke-linecap="round"/><circle cx="20.5" cy="13.2" r="2.4" fill="#FBCFE8" stroke="#4C1D95" stroke-width="1.2"/><path d="M18.2 22.5a4.5 4.5 0 0 1 6.3-3.6" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/>'
+  },
+  quests: {
+    bg1: '#FB923C',
+    bg2: '#EA580C',
+    rim: '#9A3412',
+    art: '<polygon points="16,7 18.8,12.5 24.8,13.4 20.4,17.6 21.5,23.5 16,20.6 10.5,23.5 11.6,17.6 7.2,13.4 13.2,12.5" fill="#FEF08A" stroke="#7C2D12" stroke-width="1.4" stroke-linejoin="round"/>'
+  }
+};
+
+export function dockIcon(name, size = 24) {
+  const th = DOCK_THEMES[name] || DOCK_THEMES.practice;
+  const gid = `dockG_${name}`;
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('width', String(size));
+  svg.setAttribute('height', String(size));
+  svg.setAttribute('viewBox', '0 0 32 32');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', 'dock-color-icon');
+  svg.innerHTML =
+    `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${th.bg1}"/><stop offset="100%" stop-color="${th.bg2}"/></linearGradient></defs>` +
+    `<rect x="1.5" y="1.5" width="29" height="29" rx="9.5" fill="url(#${gid})" stroke="${th.rim}" stroke-width="1.4"/>` +
+    `<rect x="3.2" y="3.2" width="25.6" height="12" rx="7" fill="#FFFFFF" opacity="0.22"/>` +
+    th.art;
+  return svg;
+}

@@ -131,6 +131,10 @@ export const BASIC_PRACTICE_RULES={
  }
 };
 
+export const MALE_HAIR_STYLE_IDS=[
+ 'short_classic','side_part','slick_back','academic_wave','ivy_crop','professor_tidy'
+];
+
 export const HAIR_STYLE_CHOICES=[
  ['bob','Classic Bob'],
  ['ponytail','High Ponytail'],
@@ -138,9 +142,16 @@ export const HAIR_STYLE_CHOICES=[
  ['wavy','Wavy Long'],
  ['pigtails','Twin Pigtails'],
  ['braid','Side Braid'],
+ ['hime_cut','Hime Straight'],
+ ['half_up','Half-Up Ribbon'],
+ ['pixie_bob','Soft Pixie Bob'],
+ ['long_curl','Long Curls'],
  ['short_classic','Short Classic'],
  ['side_part','Neat Side Part'],
- ['slick_back','Slicked Back']
+ ['slick_back','Slicked Back'],
+ ['academic_wave','Academic Wave'],
+ ['ivy_crop','Ivy League Crop'],
+ ['professor_tidy','Professor Tidy']
 ];
 
 export const GENDER_CHOICES=[
@@ -149,18 +160,23 @@ export const GENDER_CHOICES=[
 ];
 
 export const EYE_STYLE_CHOICES=[
- ['bright','Bright Sparkle','#2A211C'],
- ['calm','Calm Almond','#0F766E'],
- ['curious','Wide Curious','#2563EB'],
- ['scholar','Scholarly','#6D28D9'],
- ['cheerful','Cheerful Wink','#92400E']
+ ['bright','Bright Round','#141820'],
+ ['calm','Calm Almond','#141820'],
+ ['curious','Wide Curious','#141820'],
+ ['scholar','Sharp Scholar','#141820'],
+ ['cheerful','Happy Wink','#141820'],
+ ['crescent','Crescent Smile','#141820'],
+ ['starry','Starry Sparkle','#141820'],
+ ['sleepy','Gentle Droop','#141820']
 ];
 
 export const BROW_STYLE_CHOICES=[
  ['soft','Soft Arch'],
  ['classic','Classic Straight'],
- ['bold','Bold'],
- ['gentle','Gentle Curve']
+ ['bold','Bold Thick'],
+ ['gentle','Gentle Curve'],
+ ['angled','Sharp Angled'],
+ ['thin','Fine Slim']
 ];
 
 export const EAR_STYLE_CHOICES=[
@@ -490,10 +506,20 @@ export const FUTURE_APPARATUS_NOTES={
 export const SHOP_APPARATUS_IDS=[...APPARATUS_IDS,...FUTURE_APPARATUS_IDS];
 export const SHOP_BENCH_TAP_IDS=['bench_extra','tap_brass','tap_sensor','tap_copper','tap_crystal','sink'];
 
+export const WALL_DECOR_ITEM_IDS=[
+ 'led_screen','neon_molecule_art',
+ 'wall_blackboard','wall_whiteboard','wall_clock_classic','wall_clock_modern',
+ 'wall_clock_digital','wall_timetable','wall_sconce_lamp','wall_neon_light',
+ 'wall_banner','wall_poster_safety'
+];
 export const DECOR_ITEM_IDS=[
  'side_table','coffee_table','wall_bookcase','corner_console',
  'led_screen','digital_balance','magnetic_stirrer','smart_spectrometer',
  'glass_crystal_set','glass_gold_burette','neon_molecule_art','display_cabinet',
+ 'wall_blackboard','wall_whiteboard','wall_clock_classic','wall_clock_modern',
+ 'wall_clock_digital','wall_timetable','wall_sconce_lamp','wall_neon_light',
+ 'wall_banner','wall_poster_safety',
+ 'lamp_pendant_stand','lamp_desk_brass','lamp_crystal_orb',
  'decor_arch_lamp','decor_terrarium','decor_neon_dna','decor_plush_chair',
  'decor_globe','decor_jelly_tank','decor_library','decor_tea_cart',
  'sofa','shelf','cabinet','trolley','observatory',

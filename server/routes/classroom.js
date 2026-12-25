@@ -12,6 +12,7 @@ import {
   setCsrfCookie
 } from '../http.js';
 import { normalizeDisplayName, sha256Hex } from '../services/auth.js';
+import { provisionClassroom } from '../scripts/provision.js';
 import { examCountdown, hkDay } from '../services/clock.js';
 import { ApiError } from '../services/transactions.js';
 import {
@@ -302,6 +303,241 @@ export default async function classroomRoutes(fastify) {
     };
   });
 
+  fastify.get('/teacher/stats', async (req) => {
+    const auth = authenticate(fastify.db, req);
+    if (auth.user.role !== 'teacher') {
+      throw new ApiError(403, 'TEACHER_ONLY');
+    }
+    const today = hkDay(fastify.now());
+    const studentRows = fastify.db
+      .prepare(
+        `SELECT s.id, s.username, s.display_name, s.level, s.exp, s.tokens,
+                CASE WHEN d.checked_at IS NOT NULL THEN 1 ELSE 0 END AS checked_in_today,
+                COALESCE(d.streak, 0) AS streak,
+                (SELECT COUNT(*) FROM answered_questions aq WHERE aq.student_id = s.id) AS total_answered,
+                (SELECT COALESCE(SUM(aq.first_try), 0) FROM answered_questions aq WHERE aq.student_id = s.id) AS first_try_hits,
+                (SELECT COUNT(*) FROM experiment_assists ea WHERE ea.visitor_id = s.id AND ea.solved_at IS NOT NULL) AS assists_given,
+                (SELECT COUNT(*) FROM visit_logs vl WHERE vl.visitor_id = s.id) AS visits_made,
+                (SELECT COUNT(*) FROM bench_experiments be WHERE be.student_id = s.id AND be.status = 'running') AS active_experiments,
+                (SELECT COUNT(*) FROM basic_practice_runs bp WHERE bp.student_id = s.id AND bp.solved = 1) AS basic_practice_count,
+                (SELECT COUNT(*) FROM lab_challenges lc WHERE lc.recipient_id = s.id AND lc.status = 'completed') AS challenges_completed,
+                (SELECT MAX(aq.answered_at) FROM answered_questions aq WHERE aq.student_id = s.id) AS last_answered_at
+         FROM students s
+         LEFT JOIN daily_logs d ON d.student_id = s.id AND d.day = ?
+         WHERE s.role = 'student'
+         ORDER BY s.id ASC`
+      )
+      .all(today);
+
+    let checkedInToday = 0;
+    let totalAnswered = 0;
+    let sumFirstHits = 0;
+    let totalAssistsGiven = 0;
+    let totalActiveExperiments = 0;
+
+    const students = studentRows.map((r) => {
+      if (r.checked_in_today) checkedInToday++;
+      const ans = Number(r.total_answered || 0);
+      const hits = Number(r.first_try_hits || 0);
+      const assists = Number(r.assists_given || 0);
+      const activeExp = Number(r.active_experiments || 0);
+      totalAnswered += ans;
+      sumFirstHits += hits;
+      totalAssistsGiven += assists;
+      totalActiveExperiments += activeExp;
+      return {
+        id: r.id,
+        username: r.username,
+        display_name: r.display_name,
+        level: r.level,
+        exp: r.exp,
+        tokens: r.tokens,
+        checkedInToday: r.checked_in_today === 1,
+        streak: r.streak,
+        totalAnswered: ans,
+        firstTryHits: hits,
+        accuracyPct: ans > 0 ? Math.round((hits * 100) / ans) : null,
+        assistsGiven: assists,
+        visitsMade: Number(r.visits_made || 0),
+        activeExperiments: activeExp,
+        basicPracticeCount: Number(r.basic_practice_count || 0),
+        challengesCompleted: Number(r.challenges_completed || 0),
+        lastActiveAt: r.last_answered_at || null
+      };
+    });
+
+    const topicRows = fastify.db
+      .prepare(
+        `SELECT aq.topic,
+                COUNT(*) AS attempts,
+                COALESCE(SUM(aq.first_try), 0) AS first_try_correct,
+                AVG(aq.trials) AS avg_trials,
+                COUNT(DISTINCT aq.student_id) AS unique_students
+         FROM answered_questions aq
+         JOIN students s ON s.id = aq.student_id AND s.role = 'student'
+         GROUP BY aq.topic
+         ORDER BY (CAST(COALESCE(SUM(aq.first_try), 0) AS REAL) / COUNT(*)) ASC, attempts DESC`
+      )
+      .all();
+
+    const topicStats = topicRows.map((t) => {
+      const attempts = Number(t.attempts || 0);
+      const firstTryCorrect = Number(t.first_try_correct || 0);
+      return {
+        topic: t.topic || 'General',
+        attempts,
+        firstTryCorrect,
+        accuracyPct: attempts > 0 ? Math.round((firstTryCorrect * 100) / attempts) : 0,
+        avgTrials: Number((t.avg_trials || 1).toFixed(2)),
+        uniqueStudents: Number(t.unique_students || 0)
+      };
+    });
+
+    const qRows = fastify.db
+      .prepare(
+        `SELECT aq.qid,
+                aq.source_kind,
+                aq.topic,
+                aq.difficulty,
+                COUNT(*) AS attempts,
+                COUNT(DISTINCT aq.student_id) AS unique_students,
+                COALESCE(SUM(aq.first_try), 0) AS first_try_correct,
+                AVG(aq.trials) AS avg_trials
+         FROM answered_questions aq
+         JOIN students s ON s.id = aq.student_id AND s.role = 'student'
+         GROUP BY aq.qid
+         ORDER BY (CAST(COALESCE(SUM(aq.first_try), 0) AS REAL) / COUNT(*)) ASC, attempts DESC
+         LIMIT 250`
+      )
+      .all();
+
+    const sampleStmt = fastify.db.prepare(
+      'SELECT payload FROM questions_sample WHERE qid = ? ORDER BY version DESC LIMIT 1'
+    );
+    const questionStats = qRows.map((q) => {
+      const attempts = Number(q.attempts || 0);
+      const firstTryCorrect = Number(q.first_try_correct || 0);
+      let stem = '';
+      let answer = '';
+      let sourceLabel = q.source_kind;
+      const mcq = fastify.mcqBank?.getById?.(q.qid) || fastify.mcqBank?.getAnyById?.(q.qid);
+      if (mcq) {
+        stem = mcq.stem || '';
+        answer = mcq.answer || '';
+        sourceLabel = mcq.sourceLabel || 'HKDSE';
+      } else {
+        const dc = fastify.dailyChallengeBank?.getById?.(q.qid);
+        if (dc) {
+          stem = dc.stem || '';
+          answer = dc.answer || '';
+          sourceLabel = `Daily Challenge (${dc.id})`;
+        } else {
+          const sRow = sampleStmt.get(q.qid);
+          if (sRow) {
+            const p = JSON.parse(sRow.payload || '{}');
+            stem = p.stem || '';
+            answer = p.answer || '';
+          }
+        }
+      }
+      return {
+        qid: q.qid,
+        source_kind: q.source_kind,
+        sourceLabel,
+        topic: q.topic || 'General',
+        difficulty: q.difficulty || 'Basic',
+        attempts,
+        uniqueStudents: Number(q.unique_students || 0),
+        firstTryCorrect,
+        accuracyPct: attempts > 0 ? Math.round((firstTryCorrect * 100) / attempts) : 0,
+        avgTrials: Number((q.avg_trials || 1).toFixed(2)),
+        stem,
+        answer
+      };
+    });
+
+    return {
+      today,
+      summary: {
+        totalStudents: students.length,
+        checkedInToday,
+        totalAnswered,
+        avgFirstTryAccuracyPct: totalAnswered > 0 ? Math.round((sumFirstHits * 100) / totalAnswered) : null,
+        totalAssistsGiven,
+        totalActiveExperiments
+      },
+      students,
+      topicStats,
+      questionStats
+    };
+  });
+
+  fastify.post('/teacher/reset-all-data', async (req) => {
+    const auth = authenticate(fastify.db, req);
+    if (auth.user.role !== 'teacher') {
+      throw new ApiError(403, 'TEACHER_ONLY');
+    }
+    assertAllowedFields(req.body, ['confirmText', 'mode']);
+    if (req.body.confirmText !== 'RESET') {
+      throw new ApiError(400, 'CONFIRM_RESET_REQUIRED');
+    }
+    const mode = req.body.mode === 'reseed_clean' ? 'reseed_clean' : 'clear_all';
+    const now = fastify.now();
+
+    let deletedStudents = 0;
+    fastify.db.exec('BEGIN IMMEDIATE');
+    try {
+      const stuCount = fastify.db.prepare("SELECT COUNT(*) AS n FROM students WHERE role = 'student'").get().n;
+      deletedStudents = Number(stuCount || 0);
+
+      const wipeAllTables = [
+        'answered_questions',
+        'lab_notes',
+        'lab_challenges',
+        'basic_practice_runs',
+        'experiment_assists',
+        'bench_experiments',
+        'student_apparatus',
+        'student_materials',
+        'receipts',
+        'ledger',
+        'quest_progress',
+        'special_quests',
+        'simulations',
+        'daily_logs',
+        'question_attempts',
+        'runs',
+        'visit_logs'
+      ];
+      for (const tbl of wipeAllTables) {
+        fastify.db.exec(`DELETE FROM ${tbl}`);
+      }
+      fastify.db.exec("DELETE FROM lab_layouts WHERE student_id IN (SELECT id FROM students WHERE role = 'student')");
+      fastify.db.exec("DELETE FROM inventory WHERE student_id IN (SELECT id FROM students WHERE role = 'student')");
+      fastify.db.exec("DELETE FROM sessions WHERE student_id IN (SELECT id FROM students WHERE role = 'student')");
+      fastify.db.exec("DELETE FROM students WHERE role = 'student'");
+      fastify.db.exec('COMMIT');
+    } catch (err) {
+      fastify.db.exec('ROLLBACK');
+      throw err;
+    }
+
+    let seededStudents = 0;
+    if (mode === 'reseed_clean') {
+      await provisionClassroom(fastify.db, { now, studentCount: 30 });
+      seededStudents = Number(
+        fastify.db.prepare("SELECT COUNT(*) AS n FROM students WHERE role = 'student'").get().n || 0
+      );
+    }
+
+    return {
+      ok: true,
+      mode,
+      deletedStudents,
+      seededStudents
+    };
+  });
+
   fastify.get('/teacher/question-bank', async (req) => {
     const auth = authenticate(fastify.db, req);
     if (auth.user.role !== 'teacher') {
@@ -357,7 +593,17 @@ export default async function classroomRoutes(fastify) {
         extension: p.extension || null
       };
     });
-    const challenges = concepts.filter((c) => c.pool === 'visit' || c.pool === 'teacher' || c.pool === 'basic');
+    const sampleChallenges = concepts.filter((c) => c.pool === 'visit' || c.pool === 'teacher' || c.pool === 'basic');
+    const dcBank = fastify.dailyChallengeBank;
+    const dcPaged = dcBank?.size > 0
+      ? dcBank.queryForTeacher({
+          topic: req.query?.challengeTopic || 'all',
+          search: req.query?.challengeSearch || '',
+          page: Number(req.query?.challengePage) || 1,
+          pageSize: Number(req.query?.challengePageSize) || 50
+        })
+      : { total: sampleChallenges.length, page: 1, pageSize: 50, totalPages: 1, topics: [], items: sampleChallenges };
+    const challenges = dcBank?.size > 0 ? dcPaged.items : sampleChallenges;
     const paper1A = hkdseAll.filter((q) => q.source?.paper === '1A').length;
     const paper1B = hkdseAll.filter((q) => q.source?.paper === '1B').length;
     const paper2 = hkdseAll.filter((q) => q.source?.paper === '2').length;
@@ -374,13 +620,20 @@ export default async function classroomRoutes(fastify) {
         paper1B,
         paper2,
         conceptTotal: concepts.length,
-        challengeTotal: challenges.length
+        challengeTotal: dcBank?.size > 0 ? dcBank.size : sampleChallenges.length
       },
       pagination: {
         total: paged.total,
         page: paged.page,
         pageSize: paged.pageSize,
         totalPages: paged.totalPages
+      },
+      challengePagination: {
+        total: dcPaged.total,
+        page: dcPaged.page,
+        pageSize: dcPaged.pageSize,
+        totalPages: dcPaged.totalPages,
+        topics: dcPaged.topics
       },
       facets: paged.facets,
       hkdse: hasFilterParams ? paged.items : hkdseAll,

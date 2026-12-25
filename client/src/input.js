@@ -35,7 +35,7 @@ export class RoomInput {
     if (pt.x < -(hw + 0.15) || pt.x > hw + 0.15 || pt.z < -(hd + 0.15) || pt.z > hd + 0.15) return null;
     const gx = Math.max(0, Math.min(gw, pt.x + hw));
     const gz = Math.max(0, Math.min(gd, pt.z + hd));
-    return { x: roundStep(gx), z: roundStep(gz) };
+    return { x: roundStep(gx), z: roundStep(gz), clientX: e.clientX, clientY: e.clientY };
   }
 
   _onDown(e) {
@@ -52,6 +52,9 @@ export class RoomInput {
     if (!this.dragging && e.pointerType === 'touch') return;
     const pt = this._hitFloorPoint(e);
     if (pt) this.callbacks.onGridHover?.(pt);
+    else if (this.callbacks.hasActiveSelection?.()) {
+      this.callbacks.onGridHover?.({ x: (this.room.gridW || 10) / 2, z: (this.room.gridD || 10) / 2, clientX: e.clientX, clientY: e.clientY });
+    }
   }
 
   _onUp(e) {
@@ -129,6 +132,8 @@ export class RoomInput {
       const pt = this._hitFloorPoint(e);
       if (pt) {
         this.callbacks.onGridTap?.(pt);
+      } else if (this.callbacks.hasActiveSelection?.()) {
+        this.callbacks.onGridTap?.({ x: (this.room.gridW || 10) / 2, z: (this.room.gridD || 10) / 2, clientX: e.clientX, clientY: e.clientY });
       }
     }
   }

@@ -7707,5 +7707,1006 @@
         }
       }
     ]
+  },
+  {
+    "item_id": "wall_blackboard",
+    "name": "Classic Chalkboard",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 14,
+    "is_free": false,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "M",
+    "slot": "wall",
+    "glbUrl": "/assets/models/wall_blackboard.glb",
+    "variants": [
+      {
+        "variant_id": "wall_blackboard_1",
+        "name": "Oak & Forest Slate",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#9A673A"
+          },
+          "mat_accent": {
+            "color": "#1F4A3A"
+          },
+          "mat_liquid": {
+            "color": "#F8FAFC"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_blackboard_2",
+        "name": "Walnut & Charcoal",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#5E3F2B"
+          },
+          "mat_accent": {
+            "color": "#252B33"
+          },
+          "mat_liquid": {
+            "color": "#FDE047"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_blackboard_3",
+        "name": "White Oak & Navy",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#C9B18C"
+          },
+          "mat_accent": {
+            "color": "#1E3A5F"
+          },
+          "mat_liquid": {
+            "color": "#E2E8F0"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_blackboard_4",
+        "name": "Espresso & Moss",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#433024"
+          },
+          "mat_accent": {
+            "color": "#2C4A34"
+          },
+          "mat_liquid": {
+            "color": "#93C5FD"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_whiteboard",
+    "name": "Magnetic Whiteboard",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 15,
+    "is_free": false,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "M",
+    "slot": "wall",
+    "glbUrl": "/assets/models/wall_whiteboard.glb",
+    "variants": [
+      {
+        "variant_id": "wall_whiteboard_1",
+        "name": "Silver & Pure White",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F8FAFC"
+          },
+          "mat_accent": {
+            "color": "#94A3B8"
+          },
+          "mat_liquid": {
+            "color": "#2563EB"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_whiteboard_2",
+        "name": "Teal Frame",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F5FAF8"
+          },
+          "mat_accent": {
+            "color": "#2A8C76"
+          },
+          "mat_liquid": {
+            "color": "#E11D48"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_whiteboard_3",
+        "name": "Brass Frame",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#FFFDF7"
+          },
+          "mat_accent": {
+            "color": "#C89B3C"
+          },
+          "mat_liquid": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_whiteboard_4",
+        "name": "Graphite Frame",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F1F5F9"
+          },
+          "mat_accent": {
+            "color": "#334155"
+          },
+          "mat_liquid": {
+            "color": "#F59E0B"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_clock_classic",
+    "name": "Brass Pendulum Clock",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 11,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "slot": "wall",
+    "glbUrl": "/assets/models/wall_clock_classic.glb",
+    "variants": [
+      {
+        "variant_id": "wall_clock_classic_1",
+        "name": "Mahogany & Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#6E3B2B"
+          },
+          "mat_accent": {
+            "color": "#D4A039"
+          },
+          "mat_liquid": {
+            "color": "#FBBF24"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_clock_classic_2",
+        "name": "Oak & Copper",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#A87447"
+          },
+          "mat_accent": {
+            "color": "#C8734A"
+          },
+          "mat_liquid": {
+            "color": "#F59E0B"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_clock_classic_3",
+        "name": "Ivory & Gold",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#E8DFCF"
+          },
+          "mat_accent": {
+            "color": "#D8A838"
+          },
+          "mat_liquid": {
+            "color": "#FDE68A"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_clock_classic_4",
+        "name": "Obsidian & Silver",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#2A303B"
+          },
+          "mat_accent": {
+            "color": "#CBD5E1"
+          },
+          "mat_liquid": {
+            "color": "#38BDF8"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_clock_modern",
+    "name": "Hexagon Atom Clock",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 12,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "slot": "wall",
+    "glbUrl": "/assets/models/wall_clock_modern.glb",
+    "variants": [
+      {
+        "variant_id": "wall_clock_modern_1",
+        "name": "Mint & Graphite",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#2B3A42"
+          },
+          "mat_accent": {
+            "color": "#4FB39A"
+          },
+          "mat_liquid": {
+            "color": "#6EE7B7"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_clock_modern_2",
+        "name": "Snow & Rose Gold",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F1F5F9"
+          },
+          "mat_accent": {
+            "color": "#D99B8C"
+          },
+          "mat_liquid": {
+            "color": "#F472B6"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_clock_modern_3",
+        "name": "Navy & Cyan",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1E293B"
+          },
+          "mat_accent": {
+            "color": "#38BDF8"
+          },
+          "mat_liquid": {
+            "color": "#22D3EE"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_clock_modern_4",
+        "name": "Sage & Oak",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#8FB39E"
+          },
+          "mat_accent": {
+            "color": "#A87447"
+          },
+          "mat_liquid": {
+            "color": "#FDE047"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_clock_digital",
+    "name": "LED Digital Lab Clock",
+    "kind": "furniture",
+    "min_level": 2,
+    "price": 16,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "slot": "wall",
+    "glbUrl": "/assets/models/wall_clock_digital.glb",
+    "variants": [
+      {
+        "variant_id": "wall_clock_digital_1",
+        "name": "Cyan Matrix",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1E293B"
+          },
+          "mat_accent": {
+            "color": "#38BDF8"
+          },
+          "mat_liquid": {
+            "color": "#22D3EE"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_clock_digital_2",
+        "name": "Emerald Matrix",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1F2937"
+          },
+          "mat_accent": {
+            "color": "#34D399"
+          },
+          "mat_liquid": {
+            "color": "#10B981"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_clock_digital_3",
+        "name": "Amber Timer",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#292524"
+          },
+          "mat_accent": {
+            "color": "#FBBF24"
+          },
+          "mat_liquid": {
+            "color": "#F59E0B"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_clock_digital_4",
+        "name": "Magenta Lab",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#2E1065"
+          },
+          "mat_accent": {
+            "color": "#F472B6"
+          },
+          "mat_liquid": {
+            "color": "#E879F9"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_timetable",
+    "name": "Lab Class Timetable",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 10,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "slot": "wall",
+    "glbUrl": "/assets/models/wall_timetable.glb",
+    "variants": [
+      {
+        "variant_id": "wall_timetable_1",
+        "name": "Warm Oak",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#A87447"
+          },
+          "mat_accent": {
+            "color": "#267F68"
+          },
+          "mat_liquid": {
+            "color": "#F59E0B"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_timetable_2",
+        "name": "Pastel Mint",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#7EB5A6"
+          },
+          "mat_accent": {
+            "color": "#E07A5F"
+          },
+          "mat_liquid": {
+            "color": "#FDE047"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_timetable_3",
+        "name": "Slate Blue",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#475569"
+          },
+          "mat_accent": {
+            "color": "#2563EB"
+          },
+          "mat_liquid": {
+            "color": "#38BDF8"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_timetable_4",
+        "name": "Walnut & Gold",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#6C4B33"
+          },
+          "mat_accent": {
+            "color": "#B45309"
+          },
+          "mat_liquid": {
+            "color": "#FCD34D"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_sconce_lamp",
+    "name": "Wall Sconce Lamp",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 13,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "slot": "wall",
+    "glbUrl": "/assets/models/wall_sconce_lamp.glb",
+    "variants": [
+      {
+        "variant_id": "wall_sconce_lamp_1",
+        "name": "Brass & Cream",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D4A039"
+          },
+          "mat_accent": {
+            "color": "#5B4B44"
+          },
+          "mat_liquid": {
+            "color": "#FEF08A"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_sconce_lamp_2",
+        "name": "Copper & Sage",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#C8734A"
+          },
+          "mat_accent": {
+            "color": "#4E7A69"
+          },
+          "mat_liquid": {
+            "color": "#FDE68A"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_sconce_lamp_3",
+        "name": "Matte Black",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#2A303B"
+          },
+          "mat_accent": {
+            "color": "#94A3B8"
+          },
+          "mat_liquid": {
+            "color": "#FED7AA"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_sconce_lamp_4",
+        "name": "Milk White & Gold",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F1ECE1"
+          },
+          "mat_accent": {
+            "color": "#D8A838"
+          },
+          "mat_liquid": {
+            "color": "#FEF9C3"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_neon_light",
+    "name": "Benzene Neon Light",
+    "kind": "furniture",
+    "min_level": 2,
+    "price": 20,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "slot": "wall",
+    "glbUrl": "/assets/models/wall_neon_light.glb",
+    "variants": [
+      {
+        "variant_id": "wall_neon_light_1",
+        "name": "Electric Cyan",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1E293B"
+          },
+          "mat_accent": {
+            "color": "#38BDF8"
+          },
+          "mat_liquid": {
+            "color": "#22D3EE"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_neon_light_2",
+        "name": "Sakura Neon",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#2E1E2E"
+          },
+          "mat_accent": {
+            "color": "#F472B6"
+          },
+          "mat_liquid": {
+            "color": "#FB7185"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_neon_light_3",
+        "name": "Emerald Plasma",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#142923"
+          },
+          "mat_accent": {
+            "color": "#34D399"
+          },
+          "mat_liquid": {
+            "color": "#10B981"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_neon_light_4",
+        "name": "Amber Gold",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#292218"
+          },
+          "mat_accent": {
+            "color": "#FBBF24"
+          },
+          "mat_liquid": {
+            "color": "#F59E0B"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_banner",
+    "name": "Chemistry House Banner",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 11,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "slot": "wall",
+    "glbUrl": "/assets/models/wall_banner.glb",
+    "variants": [
+      {
+        "variant_id": "wall_banner_1",
+        "name": "Emerald & Gold",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1F6E58"
+          },
+          "mat_accent": {
+            "color": "#D4A039"
+          },
+          "mat_liquid": {
+            "color": "#FDE047"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_banner_2",
+        "name": "Royal Navy",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#243B6B"
+          },
+          "mat_accent": {
+            "color": "#93C5FD"
+          },
+          "mat_liquid": {
+            "color": "#FBBF24"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_banner_3",
+        "name": "Crimson Flame",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#9F2D3A"
+          },
+          "mat_accent": {
+            "color": "#FDE047"
+          },
+          "mat_liquid": {
+            "color": "#FB923C"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_banner_4",
+        "name": "Violet Quantum",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#5B3A8C"
+          },
+          "mat_accent": {
+            "color": "#C4B5FD"
+          },
+          "mat_liquid": {
+            "color": "#38BDF8"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_poster_safety",
+    "name": "Lab Safety Rules Poster",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 9,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "slot": "wall",
+    "glbUrl": "/assets/models/wall_poster_safety.glb",
+    "variants": [
+      {
+        "variant_id": "wall_poster_safety_1",
+        "name": "Classic Green",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#9A673A"
+          },
+          "mat_accent": {
+            "color": "#15803D"
+          },
+          "mat_liquid": {
+            "color": "#22C55E"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_poster_safety_2",
+        "name": "Alert Amber",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#475569"
+          },
+          "mat_accent": {
+            "color": "#D97706"
+          },
+          "mat_liquid": {
+            "color": "#FBBF24"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_poster_safety_3",
+        "name": "Ocean Blue",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#334155"
+          },
+          "mat_accent": {
+            "color": "#0284C7"
+          },
+          "mat_liquid": {
+            "color": "#38BDF8"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_poster_safety_4",
+        "name": "Coral Studio",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#8C5E4A"
+          },
+          "mat_accent": {
+            "color": "#E11D48"
+          },
+          "mat_liquid": {
+            "color": "#FB7185"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "lamp_pendant_stand",
+    "name": "Arc Floor Lamp",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 18,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "H",
+    "slot": "floor",
+    "glbUrl": "/assets/models/lamp_pendant_stand.glb",
+    "variants": [
+      {
+        "variant_id": "lamp_pendant_stand_1",
+        "name": "Brushed Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D4A039"
+          },
+          "mat_accent": {
+            "color": "#374151"
+          },
+          "mat_liquid": {
+            "color": "#FEF08A"
+          }
+        }
+      },
+      {
+        "variant_id": "lamp_pendant_stand_2",
+        "name": "Sage & Oak",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#5E9982"
+          },
+          "mat_accent": {
+            "color": "#A87447"
+          },
+          "mat_liquid": {
+            "color": "#FEF9C3"
+          }
+        }
+      },
+      {
+        "variant_id": "lamp_pendant_stand_3",
+        "name": "Matte Obsidian",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#262C36"
+          },
+          "mat_accent": {
+            "color": "#94A3B8"
+          },
+          "mat_liquid": {
+            "color": "#FDE68A"
+          }
+        }
+      },
+      {
+        "variant_id": "lamp_pendant_stand_4",
+        "name": "Blush Pearl",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#E5B4BE"
+          },
+          "mat_accent": {
+            "color": "#C89B3C"
+          },
+          "mat_liquid": {
+            "color": "#FFFBEB"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "lamp_desk_brass",
+    "name": "Banker Brass Desk Lamp",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 14,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": "surface",
+    "glbUrl": "/assets/models/lamp_desk_brass.glb",
+    "variants": [
+      {
+        "variant_id": "lamp_desk_brass_1",
+        "name": "Emerald & Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#166534"
+          },
+          "mat_accent": {
+            "color": "#D4A039"
+          },
+          "mat_liquid": {
+            "color": "#FEF08A"
+          }
+        }
+      },
+      {
+        "variant_id": "lamp_desk_brass_2",
+        "name": "Cobalt & Silver",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1E40AF"
+          },
+          "mat_accent": {
+            "color": "#CBD5E1"
+          },
+          "mat_liquid": {
+            "color": "#E0F2FE"
+          }
+        }
+      },
+      {
+        "variant_id": "lamp_desk_brass_3",
+        "name": "Burgundy & Gold",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#881337"
+          },
+          "mat_accent": {
+            "color": "#D8A838"
+          },
+          "mat_liquid": {
+            "color": "#FDE68A"
+          }
+        }
+      },
+      {
+        "variant_id": "lamp_desk_brass_4",
+        "name": "Cream & Copper",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#E7DEC8"
+          },
+          "mat_accent": {
+            "color": "#C8734A"
+          },
+          "mat_liquid": {
+            "color": "#FEF9C3"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "lamp_crystal_orb",
+    "name": "Crystal Orb Table Lamp",
+    "kind": "furniture",
+    "min_level": 2,
+    "price": 17,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": "surface",
+    "glbUrl": "/assets/models/lamp_crystal_orb.glb",
+    "variants": [
+      {
+        "variant_id": "lamp_crystal_orb_1",
+        "name": "Warm Amber",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#6C4B33"
+          },
+          "mat_accent": {
+            "color": "#D4A039"
+          },
+          "mat_liquid": {
+            "color": "#FDE68A"
+          }
+        }
+      },
+      {
+        "variant_id": "lamp_crystal_orb_2",
+        "name": "Aurora Cyan",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#334155"
+          },
+          "mat_accent": {
+            "color": "#38BDF8"
+          },
+          "mat_liquid": {
+            "color": "#67E8F9"
+          }
+        }
+      },
+      {
+        "variant_id": "lamp_crystal_orb_3",
+        "name": "Rose Quartz",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#7C4A58"
+          },
+          "mat_accent": {
+            "color": "#F472B6"
+          },
+          "mat_liquid": {
+            "color": "#FBCFE8"
+          }
+        }
+      },
+      {
+        "variant_id": "lamp_crystal_orb_4",
+        "name": "Mint Moon",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#2F5246"
+          },
+          "mat_accent": {
+            "color": "#6EE7B7"
+          },
+          "mat_liquid": {
+            "color": "#A7F3D0"
+          }
+        }
+      }
+    ]
   }
 ]

@@ -10,6 +10,7 @@ import { examDate as DEFAULT_EXAM_DATE, QUESTION_DB_PATH as DEFAULT_QUESTION_PAT
 import { openDatabase, openDatabaseWithRetry } from './db.js';
 import { assertProductionPaths, importQuestionsFromFile } from './services/import.js';
 import { loadMcqBank } from './services/mcqBank.js';
+import { loadDailyChallengeBank } from './services/dailyChallengeBank.js';
 import { createGithubBackupManager } from './services/githubBackup.js';
 import { ApiError } from './services/transactions.js';
 import authRoutes from './routes/auth.js';
@@ -46,6 +47,7 @@ export async function buildApp(opts = {}) {
     importQuestionsFromFile(db, questionDbPath);
   }
   const mcqBank = loadMcqBank({ mcqBankDir: opts.mcqBankDir });
+  const dailyChallengeBank = loadDailyChallengeBank({ filePath: opts.dailyChallengePath });
 
   const fastify = Fastify({
     logger: false,
@@ -60,6 +62,7 @@ export async function buildApp(opts = {}) {
 
   fastify.decorate('db', db);
   fastify.decorate('mcqBank', mcqBank);
+  fastify.decorate('dailyChallengeBank', dailyChallengeBank);
   fastify.decorate('now', opts.now ?? (() => Math.floor(Date.now() / 1000)));
   fastify.decorate('examDate', examDate);
   fastify.decorate('giftRollFn', opts.giftRollFn ?? null);

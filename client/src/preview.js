@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { model } from '../models.js';
-import { applyAvatarAppearance } from './avatar.js';
+import { applyAvatarAppearance, resolveCatalogItemByVariant } from './avatar.js';
 import { buildExperimentRig } from './benchSim.js';
 
 function disposeObjectMaterials(root) {
@@ -195,8 +195,7 @@ export class ShopPreviewStage {
 
     for (const [slot, variantId] of Object.entries(avatarVariantMap || {})) {
       if (!variantId || ['gender', 'skinColor', 'hairStyle', 'hairColor', 'coatStyle', 'coatColor', 'eyeStyle', 'browStyle', 'earStyle', 'mouthStyle', 'noseStyle'].includes(slot)) continue;
-      const itemId = String(variantId).split('_')[0];
-      const item = catalogById?.get(itemId);
+      const item = resolveCatalogItemByVariant(catalogById, variantId);
       if (!item) continue;
       const variant = item.variants?.find((v) => v.variant_id === variantId) || item.variants?.[0];
       const sock = obj.getObjectByName(`Socket_${slot}`);
@@ -207,6 +206,8 @@ export class ShopPreviewStage {
         disposeObjectMaterials(obj);
         return;
       }
+      if (slot === 'Head') acc.position.y += 0.03;
+      if (slot === 'Face') acc.position.z += 0.02;
       sock.add(acc);
     }
 

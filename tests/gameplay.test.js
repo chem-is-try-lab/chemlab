@@ -387,9 +387,11 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
     // 12. Solo Daily Practice strictly 1/day, EXP only, NEVER repeating across days (06:00 HKT reset)
     const seenBasicQids = new Set();
     const bp1 = (await app.inject({ method: 'POST', url: '/api/v1/practice/basic', headers: s1.headers(), payload: {} })).json();
-    const row1 = db.prepare('SELECT b.qid, q.payload FROM basic_practice_runs b JOIN questions_sample q ON q.qid = b.qid AND q.version = b.version WHERE b.id = ?').get(bp1.id);
-    seenBasicQids.add(row1.qid);
-    const bAns1 = (await app.inject({ method: 'POST', url: `/api/v1/practice/basic/${bp1.id}/answer`, headers: s1.headers(), payload: { choice: JSON.parse(row1.payload).answer } })).json();
+    const runRow1 = db.prepare('SELECT qid, version FROM basic_practice_runs WHERE id = ?').get(bp1.id);
+    const ans1 = app.dailyChallengeBank?.getById(runRow1.qid)?.answer ||
+      JSON.parse(db.prepare('SELECT payload FROM questions_sample WHERE qid = ? AND version = ?').get(runRow1.qid, runRow1.version).payload).answer;
+    seenBasicQids.add(runRow1.qid);
+    const bAns1 = (await app.inject({ method: 'POST', url: `/api/v1/practice/basic/${bp1.id}/answer`, headers: s1.headers(), payload: { choice: ans1 } })).json();
     assert.equal(bAns1.correct, true);
     assert.equal(bAns1.exp, 10);
     assert.equal(bAns1.countToday, 1);
@@ -403,9 +405,11 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
     nowSec += 24 * 3600;
     s1 = await loginAndActivate(app, 's01', 'Pass01!', 'Pass01!');
     const bp2 = (await app.inject({ method: 'POST', url: '/api/v1/practice/basic', headers: s1.headers(), payload: {} })).json();
-    const row2 = db.prepare('SELECT b.qid, q.payload FROM basic_practice_runs b JOIN questions_sample q ON q.qid = b.qid AND q.version = b.version WHERE b.id = ?').get(bp2.id);
-    assert.equal(seenBasicQids.has(row2.qid), false, `Repeated basic question ${row2.qid} on Day 2`);
-    const bAns2 = (await app.inject({ method: 'POST', url: `/api/v1/practice/basic/${bp2.id}/answer`, headers: s1.headers(), payload: { choice: JSON.parse(row2.payload).answer } })).json();
+    const runRow2 = db.prepare('SELECT qid, version FROM basic_practice_runs WHERE id = ?').get(bp2.id);
+    const ans2 = app.dailyChallengeBank?.getById(runRow2.qid)?.answer ||
+      JSON.parse(db.prepare('SELECT payload FROM questions_sample WHERE qid = ? AND version = ?').get(runRow2.qid, runRow2.version).payload).answer;
+    assert.equal(seenBasicQids.has(runRow2.qid), false, `Repeated basic question ${runRow2.qid} on Day 2`);
+    const bAns2 = (await app.inject({ method: 'POST', url: `/api/v1/practice/basic/${bp2.id}/answer`, headers: s1.headers(), payload: { choice: ans2 } })).json();
     assert.equal(bAns2.correct, true);
 
     // 12b. Greet classmate (+10 EXP) & teacher (+15 EXP), plus send challenge to lab owner -> accept & earn +8 CHEM coins / +14 EXP!
@@ -429,8 +433,10 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
     assert.ok(inbox.pending.some((c) => c.id === chalId));
 
     const acc = (await app.inject({ method: 'POST', url: `/api/v1/challenges/${chalId}/accept`, headers: s1.headers(), payload: {} })).json();
-    const cQ = JSON.parse(db.prepare('SELECT payload FROM lab_challenges lc JOIN questions_sample q ON q.qid = lc.qid AND q.version = lc.version WHERE lc.id = ?').get(chalId).payload);
-    const cAns = (await app.inject({ method: 'POST', url: `/api/v1/challenges/${chalId}/answer`, headers: s1.headers(), payload: { rev: acc.rev, choice: cQ.answer } })).json();
+    const lcRow = db.prepare('SELECT qid, version FROM lab_challenges WHERE id = ?').get(chalId);
+    const cAnswer = app.dailyChallengeBank?.getById(lcRow.qid)?.answer ||
+      JSON.parse(db.prepare('SELECT payload FROM questions_sample WHERE qid = ? AND version = ?').get(lcRow.qid, lcRow.version).payload).answer;
+    const cAns = (await app.inject({ method: 'POST', url: `/api/v1/challenges/${chalId}/answer`, headers: s1.headers(), payload: { rev: acc.rev, choice: cAnswer } })).json();
     assert.equal(cAns.correct, true);
     assert.equal(cAns.token, 8);
     assert.equal(cAns.exp, 14);

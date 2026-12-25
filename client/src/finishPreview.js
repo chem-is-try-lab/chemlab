@@ -1,4 +1,7 @@
 import {
+  FLOOR_COLOR_HEX,
+  RUG_COLOR_HEX,
+  WALL_COLOR_HEX,
   resolveFloorFinish,
   resolveRugFinish,
   resolveWallFinish
@@ -275,23 +278,31 @@ export function makeProceduralItemThumbSvg(item, variantId = '') {
 export function makeFacialFeatureSvg(kind, id) {
   let inner = '';
   if (kind === 'eye') {
-    const col = id === 'calm' ? '#323B48' : id === 'curious' ? '#3B2B23' : id === 'scholar' ? '#283845' : id === 'cheerful' ? '#422E27' : '#2A2421';
+    const col = '#141820';
     if (id === 'cheerful') {
       inner = `<path d="M10 26 Q24 14 38 26" fill="none" stroke="${col}" stroke-width="3.5" stroke-linecap="round"/><circle cx="38" cy="24" r="2.2" fill="#F472B6"/>`;
+    } else if (id === 'crescent') {
+      inner = `<path d="M10 27 Q24 15 38 27" fill="none" stroke="${col}" stroke-width="3.8" stroke-linecap="round"/>`;
+    } else if (id === 'sleepy') {
+      inner = `<ellipse cx="24" cy="27" rx="10.5" ry="6" fill="${col}"/><path d="M10 21 L38 21" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round"/><circle cx="27" cy="25" r="2" fill="#fff"/>`;
+    } else if (id === 'starry') {
+      inner = `<ellipse cx="24" cy="24" rx="10.5" ry="11" fill="${col}"/><polygon points="27,16 28.5,19.5 32,21 28.5,22.5 27,26 25.5,22.5 22,21 25.5,19.5" fill="#fff"/><circle cx="20" cy="28" r="2" fill="#fff"/>`;
     } else if (id === 'calm') {
-      inner = `<ellipse cx="24" cy="25" rx="11" ry="6.5" fill="${col}"/><path d="M11 22 Q24 17 37 22" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round"/><circle cx="27" cy="23" r="2" fill="#fff"/>`;
+      inner = `<ellipse cx="24" cy="25" rx="11" ry="6.5" fill="${col}"/><path d="M11 22 Q24 17 37 22" fill="none" stroke="#141820" stroke-width="2.5" stroke-linecap="round"/><circle cx="27" cy="23" r="2" fill="#fff"/>`;
     } else if (id === 'scholar') {
-      inner = `<ellipse cx="24" cy="25" rx="9.5" ry="9" fill="${col}"/><circle cx="27" cy="22" r="2.5" fill="#fff"/><rect x="10" y="14" width="28" height="20" rx="6" fill="none" stroke="#475569" stroke-width="2"/>`;
+      inner = `<ellipse cx="24" cy="25" rx="9.5" ry="9" fill="${col}"/><path d="M12 19 L36 21" fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round"/><circle cx="27" cy="22" r="2.5" fill="#fff"/>`;
     } else if (id === 'curious') {
       inner = `<circle cx="24" cy="24" r="11.5" fill="${col}"/><circle cx="28" cy="20" r="3.5" fill="#fff"/><circle cx="20" cy="28" r="1.8" fill="#fff"/>`;
     } else {
       inner = `<ellipse cx="24" cy="24" rx="10" ry="10.5" fill="${col}"/><circle cx="27.5" cy="20" r="3.2" fill="#fff"/><circle cx="21" cy="27" r="1.5" fill="#fff"/>`;
     }
   } else if (kind === 'brow') {
-    if (id === 'classic') inner = `<path d="M9 26 L39 24" fill="none" stroke="#4A3528" stroke-width="3.6" stroke-linecap="round"/>`;
-    else if (id === 'bold') inner = `<path d="M9 26 Q24 21 39 24" fill="none" stroke="#2D1E16" stroke-width="5.5" stroke-linecap="round"/>`;
-    else if (id === 'gentle') inner = `<path d="M9 28 Q24 17 39 26" fill="none" stroke="#4A3528" stroke-width="3.2" stroke-linecap="round"/>`;
-    else inner = `<path d="M9 26 Q24 19 39 25" fill="none" stroke="#4A3528" stroke-width="3" stroke-linecap="round"/>`;
+    if (id === 'classic') inner = `<path d="M9 26 L39 24" fill="none" stroke="#3B2820" stroke-width="3.6" stroke-linecap="round"/>`;
+    else if (id === 'bold') inner = `<path d="M9 26 Q24 21 39 24" fill="none" stroke="#1F1510" stroke-width="5.8" stroke-linecap="round"/>`;
+    else if (id === 'gentle') inner = `<path d="M9 28 Q24 17 39 26" fill="none" stroke="#3B2820" stroke-width="3.2" stroke-linecap="round"/>`;
+    else if (id === 'angled') inner = `<path d="M9 28 L25 18 L39 24" fill="none" stroke="#2D1E16" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+    else if (id === 'thin') inner = `<path d="M10 25 Q24 21 38 25" fill="none" stroke="#4A3528" stroke-width="2" stroke-linecap="round"/>`;
+    else inner = `<path d="M9 26 Q24 19 39 25" fill="none" stroke="#3B2820" stroke-width="3" stroke-linecap="round"/>`;
   } else if (kind === 'ear') {
     const stud = id === 'pearl_stud'
       ? `<circle cx="24" cy="31" r="4" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>`
@@ -310,4 +321,46 @@ export function makeFacialFeatureSvg(kind, id) {
     else inner = `<ellipse cx="24" cy="25" rx="5" ry="4" fill="#E5A98A" stroke="#C0865E" stroke-width="1.6"/>`;
   }
   return `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">${inner}</svg>`)}`;
+}
+
+const STYLE_ACCENT_HEX = {
+  classic: '#7A4520',
+  greenhouse: '#4CA868',
+  cleanroom: '#64748B',
+  apothecary: '#8C3E27',
+  observatory: '#4F46E5',
+  marine: '#0284C7',
+  gold_vault: '#F59E0B',
+  copper_earth: '#C8734A',
+  nordic_glass: '#64748B',
+  kyoto_zen: '#EC4899',
+  cyber_quantum: '#06B6D4',
+  art_deco: '#FBBF24',
+  steampunk_brass: '#D97706',
+  crystal_cavern: '#A855F7',
+  paris_atelier: '#3B82F6',
+  aurora_ice: '#22D3EE'
+};
+
+export function makeStarterStylePreviewSvg(styleObj) {
+  const s = styleObj?.shell_style || {};
+  const wallHex = WALL_COLOR_HEX[s.wallColor] || '#D4C4AA';
+  const floorHex = FLOOR_COLOR_HEX[s.floorColor] || '#9D683A';
+  const rugHex = RUG_COLOR_HEX[s.rugColor] || '#68A18D';
+  const trimHex = STYLE_ACCENT_HEX[styleObj?.id] || '#267F68';
+  const bx = Math.round(16 + ((styleObj?.benchPose?.x ?? 4) / 10) * 148);
+  const by = Math.round(78 + ((styleObj?.benchPose?.z ?? 3) / 10) * 34);
+  const cx = Math.round(16 + ((styleObj?.cupboardPose?.x ?? 1) / 10) * 150);
+  const tx = Math.round(16 + ((styleObj?.tapPose?.x ?? 8) / 10) * 150);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 130">
+    <rect width="200" height="76" fill="${wallHex}"/>
+    <rect y="68" width="200" height="8" fill="${trimHex}"/>
+    <rect y="76" width="200" height="54" fill="${floorHex}"/>
+    <ellipse cx="100" cy="105" rx="46" ry="15" fill="${rugHex}" stroke="${trimHex}" stroke-width="2"/>
+    <rect x="64" y="18" width="72" height="36" rx="4" fill="#1F3B32" stroke="${trimHex}" stroke-width="3"/>
+    <rect x="${cx}" y="34" width="26" height="44" rx="3" fill="${trimHex}" stroke="#fff" stroke-width="1.2"/>
+    <rect x="${tx}" y="52" width="16" height="26" rx="3" fill="#CBD5E1" stroke="${trimHex}" stroke-width="1.5"/>
+    <rect x="${bx}" y="${by}" width="38" height="18" rx="4" fill="${trimHex}" stroke="#fff" stroke-width="1.5"/>
+  </svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }

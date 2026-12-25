@@ -545,6 +545,34 @@ export default async function visitRoutes(fastify) {
           throw new ApiError(409, 'RECIPIENT_CHALLENGE_LIMIT', { dailyCap: 5 });
         }
 
+        if (fastify.dailyChallengeBank?.size > 0) {
+          const seenRows = db
+            .prepare('SELECT DISTINCT qid FROM lab_challenges WHERE recipient_id = ?')
+            .all(host.id);
+          const excludeIds = new Set(seenRows.map((r) => r.qid));
+          const excludeCoreIds = new Set(
+            seenRows.map((r) => fastify.dailyChallengeBank.getById(r.qid)?.coreId).filter(Boolean)
+          );
+          const dcPick = fastify.dailyChallengeBank.pickForChallenge({ excludeIds, excludeCoreIds });
+          if (dcPick) {
+            const ins = db
+              .prepare(
+                `INSERT INTO lab_challenges(sender_id, recipient_id, visit_id, day, qid, version, status, phase, trials, rev, created_at)
+                 VALUES(?, ?, ?, ?, ?, 1, 'pending', 'main', 0, 0, ?)`
+              )
+              .run(auth.user.id, host.id, visit.id, today, dcPick.id, now);
+            const dupes = getDuplicateDisplayNames(db);
+            return {
+              status: 201,
+              body: {
+                id: Number(ins.lastInsertRowid),
+                recipientName: publicDisplayName(host.username, host.display_name, dupes),
+                unit: dcPick.topic
+              }
+            };
+          }
+        }
+
         const nextQ = db
           .prepare(
             `SELECT q.qid, q.version, q.unit
@@ -594,28 +622,31 @@ export default async function visitRoutes(fastify) {
     const dupes = getDuplicateDisplayNames(fastify.db);
     const rows = fastify.db
       .prepare(
-        `SELECT c.*, s.username, s.display_name, q.unit
+        `SELECT c.*, s.username, s.display_name, q.unit AS sample_unit
          FROM lab_challenges c
          JOIN students s ON s.id = c.sender_id
-         JOIN questions_sample q ON q.qid = c.qid AND q.version = c.version
+         LEFT JOIN questions_sample q ON q.qid = c.qid AND q.version = c.version
          WHERE c.recipient_id = ?
          ORDER BY CASE WHEN c.status = 'pending' THEN 0 ELSE 1 END, c.id DESC
          LIMIT 40`
       )
       .all(auth.user.id);
 
-    const mapped = rows.map((r) => ({
-      id: r.id,
-      sender_id: r.sender_id,
-      sender_name: publicDisplayName(r.username, r.display_name, dupes),
-      unit: r.unit,
-      status: r.status,
-      phase: r.phase,
-      coins_awarded: r.coins_awarded + r.ext_coins,
-      exp_awarded: r.exp_awarded,
-      created_at: r.created_at,
-      completed_at: r.completed_at
-    }));
+    const mapped = rows.map((r) => {
+      const dc = fastify.dailyChallengeBank?.getById(r.qid);
+      return {
+        id: r.id,
+        sender_id: r.sender_id,
+        sender_name: publicDisplayName(r.username, r.display_name, dupes),
+        unit: dc?.topic || r.sample_unit || 'Chemistry',
+        status: r.status,
+        phase: r.phase,
+        coins_awarded: r.coins_awarded + r.ext_coins,
+        exp_awarded: r.exp_awarded,
+        created_at: r.created_at,
+        completed_at: r.completed_at
+      };
+    });
     const today = hkDay(fastify.now());
     const todayCount = fastify.db
       .prepare('SELECT COUNT(*) AS n FROM lab_challenges WHERE recipient_id = ? AND day = ?')
@@ -636,10 +667,10 @@ export default async function visitRoutes(fastify) {
 
     const row = fastify.db
       .prepare(
-        `SELECT c.*, s.username, s.display_name, q.payload, q.unit
+        `SELECT c.*, s.username, s.display_name, q.payload, q.unit AS sample_unit
          FROM lab_challenges c
          JOIN students s ON s.id = c.sender_id
-         JOIN questions_sample q ON q.qid = c.qid AND q.version = c.version
+         LEFT JOIN questions_sample q ON q.qid = c.qid AND q.version = c.version
          WHERE c.id = ? AND c.recipient_id = ?`
       )
       .get(chalId, auth.user.id);
@@ -647,6 +678,18 @@ export default async function visitRoutes(fastify) {
     if (row.status === 'completed') throw new ApiError(409, 'CHALLENGE_ALREADY_COMPLETED');
 
     const dupes = getDuplicateDisplayNames(fastify.db);
+    const dc = fastify.dailyChallengeBank?.getById(row.qid);
+    if (dc) {
+      return reply.code(200).send({
+        id: row.id,
+        rev: row.rev,
+        phase: 'main',
+        trials: row.trials,
+        senderName: publicDisplayName(row.username, row.display_name, dupes),
+        ...fastify.dailyChallengeBank.toClientPayload(dc)
+      });
+    }
+    if (!row.payload) throw new ApiError(404, 'QUESTION_NOT_FOUND');
     const q = JSON.parse(row.payload);
     if (row.phase === 'extension' && q.extension) {
       return reply.code(200).send({
@@ -654,7 +697,7 @@ export default async function visitRoutes(fastify) {
         rev: row.rev,
         phase: 'extension',
         senderName: publicDisplayName(row.username, row.display_name, dupes),
-        unit: row.unit,
+        unit: row.sample_unit,
         stem: q.extension.stem
       });
     }
@@ -664,7 +707,7 @@ export default async function visitRoutes(fastify) {
       phase: 'main',
       trials: row.trials,
       senderName: publicDisplayName(row.username, row.display_name, dupes),
-      unit: row.unit,
+      unit: row.sample_unit,
       stem: q.stem,
       choices: q.choices
     });
@@ -688,9 +731,9 @@ export default async function visitRoutes(fastify) {
       (db) => {
         const row = db
           .prepare(
-            `SELECT c.*, q.payload
+            `SELECT c.*, q.payload, q.unit AS sample_unit
              FROM lab_challenges c
-             JOIN questions_sample q ON q.qid = c.qid AND q.version = c.version
+             LEFT JOIN questions_sample q ON q.qid = c.qid AND q.version = c.version
              WHERE c.id = ? AND c.recipient_id = ?`
           )
           .get(chalId, auth.user.id);
@@ -699,7 +742,13 @@ export default async function visitRoutes(fastify) {
         if (row.rev !== rev) throw new ApiError(409, 'STALE_REV', { rev: row.rev, phase: row.phase });
         if (row.phase !== 'main') throw new ApiError(422, 'INVALID_STAGE');
 
-        const q = JSON.parse(row.payload);
+        const dc = fastify.dailyChallengeBank?.getById(row.qid);
+        const q = dc
+          ? { unit: dc.topic, choices: dc.choices, answer: dc.answer, explanation: dc.explanation }
+          : row.payload
+            ? { ...JSON.parse(row.payload), unit: row.sample_unit }
+            : null;
+        if (!q) throw new ApiError(404, 'QUESTION_NOT_FOUND');
         if (!Object.prototype.hasOwnProperty.call(q.choices, choice)) {
           throw new ApiError(422, 'INVALID_CHOICE');
         }
@@ -710,6 +759,10 @@ export default async function visitRoutes(fastify) {
           db.prepare(
             "UPDATE lab_challenges SET status = 'completed', phase = 'done', trials = ?, rev = ?, coins_awarded = 0, exp_awarded = 0, completed_at = ? WHERE id = ?"
           ).run(nextTrials, nextRev, now, chalId);
+          db.prepare(
+            `INSERT INTO answered_questions(student_id, qid, source_kind, topic, difficulty, apparatus, trials, first_try, xp_awarded, tokens_awarded, answered_at)
+             VALUES(?, ?, 'challenge', ?, 'Basic', 'beaker', ?, 0, 0, 0, ?)`
+          ).run(auth.user.id, row.qid, q.unit || 'General', nextTrials, now);
           return {
             status: 200,
             body: {
@@ -719,7 +772,8 @@ export default async function visitRoutes(fastify) {
               trials: nextTrials,
               token: 0,
               exp: 0,
-              answer: q.answer
+              answer: q.answer,
+              explanation: q.explanation || ''
             }
           };
         }
@@ -729,9 +783,22 @@ export default async function visitRoutes(fastify) {
         db.prepare(
           "UPDATE lab_challenges SET status = 'completed', phase = 'done', trials = ?, rev = ?, coins_awarded = ?, exp_awarded = ?, completed_at = ? WHERE id = ?"
         ).run(nextTrials, nextRev, coins, exp, now, chalId);
+        db.prepare(
+          `INSERT INTO answered_questions(student_id, qid, source_kind, topic, difficulty, apparatus, trials, first_try, xp_awarded, tokens_awarded, answered_at)
+           VALUES(?, ?, 'challenge', ?, 'Basic', 'beaker', ?, ?, ?, ?, ?)`
+        ).run(auth.user.id, row.qid, q.unit || 'General', nextTrials, nextTrials === 1 ? 1 : 0, exp, coins, now);
         return {
           status: 200,
-          body: { correct: true, phase: 'done', rev: nextRev, token: coins, exp, answer: q.answer, balance }
+          body: {
+            correct: true,
+            phase: 'done',
+            rev: nextRev,
+            token: coins,
+            exp,
+            answer: q.answer,
+            explanation: q.explanation || '',
+            balance
+          }
         };
       }
     );

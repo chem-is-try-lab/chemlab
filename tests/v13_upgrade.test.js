@@ -191,12 +191,14 @@ test('v13 Comprehensive Upgrade: Auth, Onboarding, Teacher Lock, 8 Styles, Finis
 
     // Self practice endpoint gives 10 XP, 5 Coins
     const bpStart = (await app.inject({ method: 'POST', url: '/api/v1/practice/basic', headers: s2.headers(), payload: {} })).json();
-    const bpRow = db.prepare('SELECT q.payload FROM basic_practice_runs b JOIN questions_sample q ON q.qid=b.qid AND q.version=b.version WHERE b.id=?').get(bpStart.id);
+    const bpRun = db.prepare('SELECT qid, version FROM basic_practice_runs WHERE id = ?').get(bpStart.id);
+    const bpAnswer = app.dailyChallengeBank?.getById(bpRun.qid)?.answer ||
+      JSON.parse(db.prepare('SELECT payload FROM questions_sample WHERE qid=? AND version=?').get(bpRun.qid, bpRun.version).payload).answer;
     const bpAns = (await app.inject({
       method: 'POST',
       url: `/api/v1/practice/basic/${bpStart.id}/answer`,
       headers: s2.headers(),
-      payload: { choice: JSON.parse(bpRow.payload).answer }
+      payload: { choice: bpAnswer }
     })).json();
     assert.equal(bpAns.exp, 10);
     assert.equal(bpAns.mol, 5);
@@ -338,7 +340,7 @@ test('v13 Non-destructive Migration preserves existing accounts & data', () => {
     assert.equal(row.display_name, 'ExistingStu');
     assert.equal(row.tokens, 88);
     assert.equal(row.onboarding_step, 3);
-    assert.equal(migrated.prepare('PRAGMA user_version').get().user_version, 18);
+    assert.equal(migrated.prepare('PRAGMA user_version').get().user_version, 19);
   } finally {
     migrated.close();
     rmSync(dir, { recursive: true, force: true });

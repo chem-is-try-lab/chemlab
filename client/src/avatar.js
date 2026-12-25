@@ -16,7 +16,19 @@ const APPEARANCE_KEYS = new Set([
   'gender', 'skinColor', 'hairStyle', 'hairColor', 'coatStyle', 'coatColor',
   'eyeStyle', 'browStyle', 'earStyle', 'mouthStyle', 'noseStyle'
 ]);
-const EYE_COLOR_MAP = Object.fromEntries(EYE_STYLE_CHOICES.map(([id, , hex]) => [id, hex]));
+const CUSTOM_FEMALE_HAIRSTYLES = new Set(['hime_cut', 'half_up', 'pixie_bob', 'long_curl']);
+const MALE_HAIRSTYLES = new Set(['short_classic', 'side_part', 'slick_back', 'academic_wave', 'ivy_crop', 'professor_tidy']);
+
+export function resolveCatalogItemByVariant(catalogById, variantId) {
+  if (!catalogById || !variantId) return null;
+  for (const item of catalogById.values()) {
+    if (item?.variants?.some((v) => v.variant_id === variantId)) {
+      return item;
+    }
+  }
+  const fallbackId = String(variantId).split('_')[0];
+  return catalogById.get(fallbackId) || null;
+}
 
 let cachedFabricTex = null;
 function getFabricWeaveTexture(highRes = false) {
@@ -48,26 +60,226 @@ function getFabricWeaveTexture(highRes = false) {
 function buildMaleHairGroup(styleId, hairHex) {
   const grp = new T.Group();
   grp.name = `CustomMaleHair_${styleId}`;
-  const mat = new T.MeshStandardMaterial({ color: hairHex, roughness: 0.62, metalness: 0.04 });
-  const cap = new T.Mesh(new T.SphereGeometry(0.305, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.56), mat);
+  const mat = new T.MeshStandardMaterial({ color: hairHex, roughness: 0.58, metalness: 0.06 });
+  const cap = new T.Mesh(new T.SphereGeometry(0.306, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.56), mat);
   cap.position.set(0, 0.04, -0.015);
   grp.add(cap);
+  // Sideburns
+  for (const sx of [-0.265, 0.265]) {
+    const sb = new T.Mesh(new T.BoxGeometry(0.055, 0.14, 0.10), mat);
+    sb.position.set(sx, 0.02, 0.03);
+    grp.add(sb);
+  }
   if (styleId === 'side_part') {
-    const swoop = new T.Mesh(new T.BoxGeometry(0.32, 0.10, 0.16), mat);
-    swoop.position.set(0.06, 0.21, 0.19);
-    swoop.rotation.z = -0.22;
-    grp.add(swoop);
+    const swoop = new T.Mesh(new T.BoxGeometry(0.34, 0.105, 0.17), mat);
+    swoop.position.set(0.05, 0.215, 0.18);
+    swoop.rotation.z = -0.24;
+    const wave = new T.Mesh(new T.SphereGeometry(0.14, 14, 10), mat);
+    wave.scale.set(1.2, 0.55, 0.9);
+    wave.position.set(-0.08, 0.25, 0.12);
+    grp.add(swoop, wave);
   } else if (styleId === 'slick_back') {
-    const crest = new T.Mesh(new T.CylinderGeometry(0.14, 0.18, 0.28, 14), mat);
+    const crest = new T.Mesh(new T.CylinderGeometry(0.14, 0.19, 0.30, 14), mat);
     crest.rotation.x = Math.PI * 0.42;
-    crest.position.set(0, 0.24, 0.02);
-    grp.add(crest);
+    crest.position.set(0, 0.245, 0.02);
+    const backTrim = new T.Mesh(new T.BoxGeometry(0.38, 0.14, 0.10), mat);
+    backTrim.position.set(0, 0.02, -0.24);
+    grp.add(crest, backTrim);
+  } else if (styleId === 'academic_wave') {
+    for (const [x, y, z, rz] of [[-0.08, 0.22, 0.19, 0.22], [0.09, 0.23, 0.18, -0.28], [0, 0.27, 0.05, 0]]) {
+      const curl = new T.Mesh(new T.SphereGeometry(0.12, 14, 12), mat);
+      curl.scale.set(1.1, 0.72, 1.0);
+      curl.position.set(x, y, z);
+      curl.rotation.z = rz;
+      grp.add(curl);
+    }
+  } else if (styleId === 'ivy_crop') {
+    const topDeck = new T.Mesh(new T.BoxGeometry(0.36, 0.09, 0.30), mat);
+    topDeck.position.set(0, 0.26, 0.02);
+    const frontPeak = new T.Mesh(new T.BoxGeometry(0.30, 0.065, 0.12), mat);
+    frontPeak.position.set(0, 0.20, 0.21);
+    frontPeak.rotation.x = -0.35;
+    grp.add(topDeck, frontPeak);
+  } else if (styleId === 'professor_tidy') {
+    const dome = new T.Mesh(new T.SphereGeometry(0.28, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.45), mat);
+    dome.position.set(0, 0.075, -0.02);
+    const partL = new T.Mesh(new T.BoxGeometry(0.19, 0.07, 0.15), mat);
+    partL.position.set(-0.11, 0.20, 0.17);
+    partL.rotation.z = 0.28;
+    const partR = new T.Mesh(new T.BoxGeometry(0.19, 0.07, 0.15), mat);
+    partR.position.set(0.11, 0.20, 0.17);
+    partR.rotation.z = -0.28;
+    grp.add(dome, partL, partR);
   } else {
     // short_classic
     const fringe = new T.Mesh(new T.BoxGeometry(0.38, 0.085, 0.14), mat);
-    fringe.position.set(0, 0.16, 0.21);
-    fringe.rotation.x = 0.25;
+    fringe.position.set(0, 0.175, 0.20);
+    fringe.rotation.x = 0.22;
     grp.add(fringe);
+  }
+  return grp;
+}
+
+function buildCustomFemaleHairGroup(styleId, hairHex) {
+  const grp = new T.Group();
+  grp.name = `CustomFemaleHair_${styleId}`;
+  const mat = new T.MeshStandardMaterial({ color: hairHex, roughness: 0.56, metalness: 0.05 });
+  const ribbonMat = new T.MeshStandardMaterial({ color: '#E47760', roughness: 0.4 });
+  const cap = new T.Mesh(new T.SphereGeometry(0.312, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.58), mat);
+  cap.position.set(0, 0.04, -0.015);
+  grp.add(cap);
+
+  if (styleId === 'hime_cut') {
+    const bangs = new T.Mesh(new T.BoxGeometry(0.36, 0.08, 0.12), mat);
+    bangs.position.set(0, 0.155, 0.22);
+    for (const sx of [-0.27, 0.27]) {
+      const cheekLock = new T.Mesh(new T.BoxGeometry(0.08, 0.28, 0.10), mat);
+      cheekLock.position.set(sx, -0.02, 0.08);
+      grp.add(cheekLock);
+    }
+    const backCurtain = new T.Mesh(new T.BoxGeometry(0.52, 0.44, 0.14), mat);
+    backCurtain.position.set(0, -0.10, -0.22);
+    grp.add(bangs, backCurtain);
+  } else if (styleId === 'half_up') {
+    const bangsL = new T.Mesh(new T.BoxGeometry(0.16, 0.075, 0.11), mat);
+    bangsL.position.set(-0.10, 0.16, 0.21);
+    bangsL.rotation.z = 0.22;
+    const bangsR = new T.Mesh(new T.BoxGeometry(0.16, 0.075, 0.11), mat);
+    bangsR.position.set(0.10, 0.16, 0.21);
+    bangsR.rotation.z = -0.22;
+    const topKnot = new T.Mesh(new T.SphereGeometry(0.13, 16, 12), mat);
+    topKnot.position.set(0, 0.34, -0.08);
+    const bow = new T.Mesh(new T.BoxGeometry(0.14, 0.055, 0.045), ribbonMat);
+    bow.position.set(0, 0.28, -0.18);
+    const backFlow = new T.Mesh(new T.CylinderGeometry(0.24, 0.29, 0.36, 16, 1, false, Math.PI * 0.65, Math.PI * 0.7), mat);
+    backFlow.position.set(0, -0.06, -0.06);
+    grp.add(bangsL, bangsR, topKnot, bow, backFlow);
+  } else if (styleId === 'pixie_bob') {
+    const sweep = new T.Mesh(new T.BoxGeometry(0.34, 0.09, 0.15), mat);
+    sweep.position.set(0.03, 0.175, 0.20);
+    sweep.rotation.z = -0.20;
+    for (const sx of [-0.26, 0.26]) {
+      const tuft = new T.Mesh(new T.SphereGeometry(0.11, 12, 10), mat);
+      tuft.scale.set(0.75, 1.35, 0.9);
+      tuft.position.set(sx, 0.01, -0.02);
+      grp.add(tuft);
+    }
+    grp.add(sweep);
+  } else {
+    // long_curl
+    const bangs = new T.Mesh(new T.BoxGeometry(0.34, 0.075, 0.12), mat);
+    bangs.position.set(0, 0.165, 0.21);
+    for (const sx of [-0.25, 0.25]) {
+      for (let i = 0; i < 3; i++) {
+        const ringlet = new T.Mesh(new T.SphereGeometry(0.095, 12, 10), mat);
+        ringlet.position.set(sx, 0.04 - i * 0.11, -0.06 - i * 0.02);
+        grp.add(ringlet);
+      }
+    }
+    const back = new T.Mesh(new T.CylinderGeometry(0.22, 0.27, 0.42, 14, 1, false, Math.PI * 0.65, Math.PI * 0.7), mat);
+    back.position.set(0, -0.10, -0.05);
+    grp.add(bangs, back);
+  }
+  return grp;
+}
+
+function buildEyesMesh(eyeStyle = 'bright') {
+  const grp = new T.Group();
+  grp.name = 'CustomFaceEyes';
+  const blackMat = new T.MeshStandardMaterial({ color: '#141820', roughness: 0.22, metalness: 0.06 });
+  const scleraMat = new T.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.3 });
+  const shineMat = new T.MeshBasicMaterial({ color: '#FFFFFF' });
+
+  for (const side of [-1, 1]) {
+    const eyeGrp = new T.Group();
+    eyeGrp.position.set(side * 0.102, 0.012, 0.292);
+    eyeGrp.rotation.y = side * 0.26;
+
+    if (eyeStyle === 'cheerful' && side === 1) {
+      // Happy winking right eye
+      const wink = new T.Mesh(new T.TorusGeometry(0.030, 0.0085, 8, 16, Math.PI), blackMat);
+      wink.position.set(0, -0.004, 0.01);
+      eyeGrp.add(wink);
+    } else if (eyeStyle === 'crescent') {
+      const arc = new T.Mesh(new T.TorusGeometry(0.032, 0.009, 8, 16, Math.PI), blackMat);
+      arc.position.set(0, -0.006, 0.01);
+      eyeGrp.add(arc);
+    } else if (eyeStyle === 'sleepy') {
+      const sclera = new T.Mesh(new T.SphereGeometry(0.034, 14, 12), scleraMat);
+      sclera.scale.set(1.05, 0.62, 0.32);
+      const iris = new T.Mesh(new T.SphereGeometry(0.025, 14, 12), blackMat);
+      iris.scale.set(1.0, 0.68, 0.38);
+      iris.position.set(0, -0.004, 0.007);
+      const lid = new T.Mesh(new T.BoxGeometry(0.072, 0.012, 0.016), blackMat);
+      lid.position.set(0, 0.014, 0.011);
+      const hi = new T.Mesh(new T.SphereGeometry(0.007, 8, 8), shineMat);
+      hi.position.set(-0.008, 0.002, 0.016);
+      eyeGrp.add(sclera, iris, lid, hi);
+    } else {
+      const isCalm = eyeStyle === 'calm';
+      const isCurious = eyeStyle === 'curious';
+      const isScholar = eyeStyle === 'scholar';
+      const isStarry = eyeStyle === 'starry';
+      const rx = isCurious ? 1.18 : isCalm ? 1.08 : isScholar ? 0.96 : 1.05;
+      const ry = isCurious ? 1.24 : isCalm ? 0.78 : isScholar ? 0.92 : 1.10;
+
+      const sclera = new T.Mesh(new T.SphereGeometry(0.036, 14, 12), scleraMat);
+      sclera.scale.set(rx, ry, 0.30);
+      const iris = new T.Mesh(new T.SphereGeometry(0.027, 14, 12), blackMat);
+      iris.scale.set(rx, ry, 0.38);
+      iris.position.set(0, 0, 0.006);
+
+      const hi1 = new T.Mesh(new T.SphereGeometry(isStarry ? 0.010 : 0.0085, 8, 8), shineMat);
+      hi1.position.set(-0.009, 0.010, 0.017);
+      const hi2 = new T.Mesh(new T.SphereGeometry(isStarry ? 0.0065 : 0.0045, 8, 8), shineMat);
+      hi2.position.set(0.009, -0.008, 0.016);
+      eyeGrp.add(sclera, iris, hi1, hi2);
+
+      if (isScholar || isCalm) {
+        const lash = new T.Mesh(new T.BoxGeometry(0.070, 0.010, 0.014), blackMat);
+        lash.position.set(side * 0.004, 0.028 * ry, 0.010);
+        lash.rotation.z = side * (isScholar ? -0.14 : -0.06);
+        eyeGrp.add(lash);
+      }
+      if (isStarry) {
+        const star = new T.Mesh(new T.OctahedronGeometry(0.008, 0), shineMat);
+        star.position.set(0.006, 0.010, 0.017);
+        eyeGrp.add(star);
+      }
+    }
+    grp.add(eyeGrp);
+  }
+  return grp;
+}
+
+function buildBrowsMesh(browStyle = 'soft', hairHex = '#3B2820') {
+  const grp = new T.Group();
+  grp.name = 'CustomFaceBrows';
+  const browMat = new T.MeshStandardMaterial({ color: hairHex, roughness: 0.55 });
+  for (const side of [-1, 1]) {
+    let w = 0.064;
+    let h = 0.013;
+    let y = 0.088;
+    let rz = 0;
+    if (browStyle === 'bold') {
+      w = 0.076; h = 0.022; y = 0.088; rz = side * 0.05;
+    } else if (browStyle === 'classic') {
+      w = 0.068; h = 0.014; y = 0.086; rz = 0;
+    } else if (browStyle === 'gentle') {
+      w = 0.062; h = 0.012; y = 0.088; rz = side * 0.22;
+    } else if (browStyle === 'angled') {
+      w = 0.072; h = 0.014; y = 0.090; rz = -side * 0.24;
+    } else if (browStyle === 'thin') {
+      w = 0.062; h = 0.007; y = 0.090; rz = -side * 0.08;
+    } else {
+      // soft
+      w = 0.064; h = 0.013; y = 0.090; rz = -side * 0.14;
+    }
+    const brow = new T.Mesh(new T.CapsuleGeometry(h * 0.5, w, 4, 8), browMat);
+    brow.rotation.z = Math.PI / 2 + rz;
+    brow.rotation.y = side * 0.26;
+    brow.position.set(side * 0.102, y, 0.292);
+    grp.add(brow);
   }
   return grp;
 }
@@ -109,7 +321,8 @@ export function applyAvatarAppearance(root, avatarVariantMap = {}, { highRes = n
   const fabricTex = getFabricWeaveTexture(isHighRes);
   const rawHair = avatarVariantMap?.hairStyle || 'bob';
   const chosenHair = rawHair === 'spiky' ? 'ponytail' : rawHair;
-  const isMaleHair = chosenHair === 'short_classic' || chosenHair === 'side_part' || chosenHair === 'slick_back';
+  const isMaleHair = MALE_HAIRSTYLES.has(chosenHair);
+  const isCustomFemaleHair = CUSTOM_FEMALE_HAIRSTYLES.has(chosenHair);
   const chosenCoat = avatarVariantMap?.coatStyle || 'classic';
   const chosenHairHex = HAIR_COLOR_HEX[avatarVariantMap?.hairColor] || HAIR_COLOR_HEX.chestnut;
   const coatPal = COAT_COLOR_BY_ID.get(avatarVariantMap?.coatColor) || COAT_COLOR_BY_ID.get('ivory_mint');
@@ -118,7 +331,7 @@ export function applyAvatarAppearance(root, avatarVariantMap = {}, { highRes = n
   const earStyle = avatarVariantMap?.earStyle || 'classic';
   const mouthStyle = avatarVariantMap?.mouthStyle || 'smile';
   const noseStyle = avatarVariantMap?.noseStyle || 'classic';
-  const eyeHex = EYE_COLOR_MAP[eyeStyle] || '#2A211C';
+  const eyeHex = '#141820'; // Strictly black eyes
   const skinHex = SKIN_COLOR_HEX[avatarVariantMap?.skinColor] || null;
 
   let headAnchor = null;
@@ -129,50 +342,23 @@ export function applyAvatarAppearance(root, avatarVariantMap = {}, { highRes = n
     if (o.name === 'ButtonNose') noseNode = o;
     if (o.name === 'Smile') o.visible = false;
     if (o.name?.startsWith('HairStyle_')) {
-      o.visible = !isMaleHair && o.name === `HairStyle_${chosenHair}`;
+      o.visible = !isMaleHair && !isCustomFemaleHair && o.name === `HairStyle_${chosenHair}`;
     }
     if (o.name?.startsWith('CoatStyle_')) {
       o.visible = o.name === `CoatStyle_${chosenCoat}`;
     }
-    if (o.name?.startsWith('Brow_')) {
-      const side = o.name.endsWith('_-1') ? -1 : 1;
-      if (o.userData.baseY == null) o.userData.baseY = o.position.y;
-      if (browStyle === 'bold') {
-        o.scale.set(1.38, 1.6, 1.15);
-        o.rotation.z = 0;
-        o.position.y = o.userData.baseY + 0.004;
-      } else if (browStyle === 'classic') {
-        o.scale.set(1.22, 1.0, 1.0);
-        o.rotation.z = 0;
-        o.position.y = o.userData.baseY - 0.004;
-      } else if (browStyle === 'gentle') {
-        o.scale.set(1.0, 0.9, 1.0);
-        o.rotation.z = side * 0.22;
-        o.position.y = o.userData.baseY;
-      } else {
-        // soft
-        o.scale.set(1.0, 0.85, 1.0);
-        o.rotation.z = -side * 0.14;
-        o.position.y = o.userData.baseY + 0.006;
-      }
+    if (
+      o.name?.startsWith('Brow_') ||
+      o.name?.startsWith('Iris_') ||
+      o.name?.startsWith('Sclera_') ||
+      o.name?.startsWith('Lash_') ||
+      o.name?.startsWith('CatchHi_') ||
+      o.name?.startsWith('CatchLo_')
+    ) {
+      o.visible = false;
     }
     if (o.name?.startsWith('Ear_')) {
       o.scale.setScalar(earStyle === 'classic' ? 1.0 : 1.12);
-    }
-    if (o.name?.startsWith('Iris_')) {
-      const s = eyeStyle === 'curious' ? 1.2 : eyeStyle === 'cheerful' ? 1.14 : eyeStyle === 'calm' ? 0.92 : 1.05;
-      o.scale.set(s, eyeStyle === 'calm' ? 0.72 : eyeStyle === 'scholar' ? 0.88 : s, 1.0);
-    }
-    if (o.name?.startsWith('Sclera_')) {
-      o.scale.set(1.0, eyeStyle === 'calm' ? 0.78 : eyeStyle === 'curious' ? 1.14 : 1.0, 1.0);
-    }
-    if (o.name?.startsWith('Lash_')) {
-      o.scale.set(eyeStyle === 'cheerful' || eyeStyle === 'curious' ? 1.26 : 1.0, eyeStyle === 'calm' ? 0.75 : 1.0, 1.0);
-    }
-    if (o.name?.startsWith('CatchHi_') || o.name?.startsWith('CatchLo_')) {
-      o.visible = eyeStyle !== 'calm';
-      const cs = eyeStyle === 'cheerful' ? 1.55 : eyeStyle === 'curious' ? 1.35 : eyeStyle === 'scholar' ? 0.85 : 1.0;
-      o.scale.setScalar(cs);
     }
     if (o.isMesh) {
       const mats = [o.material].flat();
@@ -218,18 +404,28 @@ export function applyAvatarAppearance(root, avatarVariantMap = {}, { highRes = n
     else noseNode.scale.set(1.15, 1.15, 1.15);
   }
 
-  // Attach procedural male hair, mouth, and ear studs anchored directly to HeadRoot (flush with head)
+  // Attach procedural hair, eyes, brows, mouth, and ear studs directly to HeadRoot
   const anchor = headAnchor || noseNode?.parent || root;
   root.traverse((o) => {
-    if (o.name?.startsWith('CustomMaleHair_') || o.name === 'CustomFaceMouth' || o.name?.startsWith('CustomEarStud_')) {
+    if (
+      o.name?.startsWith('CustomMaleHair_') ||
+      o.name?.startsWith('CustomFemaleHair_') ||
+      o.name === 'CustomFaceEyes' ||
+      o.name === 'CustomFaceBrows' ||
+      o.name === 'CustomFaceMouth' ||
+      o.name?.startsWith('CustomEarStud_')
+    ) {
       o.parent?.remove(o);
     }
   });
 
   if (isMaleHair) {
-    const hairGrp = buildMaleHairGroup(chosenHair, chosenHairHex);
-    anchor.add(hairGrp);
+    anchor.add(buildMaleHairGroup(chosenHair, chosenHairHex));
+  } else if (isCustomFemaleHair) {
+    anchor.add(buildCustomFemaleHairGroup(chosenHair, chosenHairHex));
   }
+  anchor.add(buildEyesMesh(eyeStyle));
+  anchor.add(buildBrowsMesh(browStyle, chosenHairHex));
   const mouth = buildMouthMesh(mouthStyle);
   mouth.position.set(0, -0.092, 0.296);
   anchor.add(mouth);
@@ -394,13 +590,14 @@ export class LabAvatar {
 
     for (const [slot, variantId] of Object.entries(avatarVariantMap || {})) {
       if (!variantId || APPEARANCE_KEYS.has(slot)) continue;
-      const itemId = variantId.split('_')[0];
-      const item = catalogById?.get(itemId);
+      const item = resolveCatalogItemByVariant(catalogById, variantId);
       if (!item) continue;
       const variant = item.variants.find((v) => v.variant_id === variantId) || item.variants[0];
       const socket = this.root.getObjectByName(`Socket_${slot}`);
       if (socket) {
         const wearObj = await model(item, variant?.variantMaterialOverrides || {});
+        if (slot === 'Head') wearObj.position.y += 0.03;
+        if (slot === 'Face') wearObj.position.z += 0.02;
         socket.add(wearObj);
       }
     }

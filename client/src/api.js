@@ -211,6 +211,8 @@ export const api = {
   claimQuest: (id) => request('POST', `/quests/${id}/claim`, {}, { idempotent: true }),
   createQuest: (q) => request('POST', '/teacher/quests', q, { idempotent: true }),
   getTeacherOverview: () => request('GET', '/teacher/overview'),
+  getTeacherStats: () => request('GET', '/teacher/stats'),
+  resetAllData: (confirmText, mode = 'clear_all') => request('POST', '/teacher/reset-all-data', { confirmText, mode }),
   getTeacherQuestionBank: (params = null) => {
     if (!params) return request('GET', '/teacher/question-bank');
     const qs = new URLSearchParams();

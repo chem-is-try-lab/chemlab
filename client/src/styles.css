@@ -221,6 +221,16 @@ html, body, #app {
   color: #7c3b13;
 }
 
+.badge.green {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.badge.danger {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
 .hud-actions {
   pointer-events: auto;
   display: flex;
@@ -3654,6 +3664,15 @@ body.visiting-mode .hud-bottom {
 .hud-bottom .nav-btn {
   border-radius: 12px !important;
   transition: transform 0.12s ease, background 0.15s ease, color 0.15s ease;
+}
+.hud-bottom .nav-btn .dock-color-icon {
+  display: block;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 4px rgba(15, 23, 42, 0.18));
+  transition: transform 0.14s ease;
+}
+.hud-bottom .nav-btn:hover .dock-color-icon {
+  transform: translateY(-2px) scale(1.06);
 }
 .hud-bottom .nav-btn.active {
   background: #1F7A63 !important;

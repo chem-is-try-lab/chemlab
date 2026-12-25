@@ -13,6 +13,7 @@ import {
   GENDER_CHOICES,
   HAIR_COLOR_CHOICES,
   HAIR_STYLE_CHOICES,
+  MALE_HAIR_STYLE_IDS,
   MOUTH_STYLE_CHOICES,
   NOSE_STYLE_CHOICES,
   ROOM_SHAPE_BY_ID,
@@ -44,7 +45,7 @@ const VALID_EAR_STYLES = new Set(EAR_STYLE_CHOICES.map(([id]) => id));
 const VALID_MOUTH_STYLES = new Set(MOUTH_STYLE_CHOICES.map(([id]) => id));
 const VALID_NOSE_STYLES = new Set(NOSE_STYLE_CHOICES.map(([id]) => id));
 const VALID_SKIN_COLORS = new Set(SKIN_COLOR_CHOICES.map(([id]) => id));
-const MALE_ONLY_HAIRSTYLES = new Set(['short_classic', 'side_part', 'slick_back']);
+const MALE_ONLY_HAIRSTYLES = new Set(MALE_HAIR_STYLE_IDS);
 
 export const VALID_STARTER_STYLES = new Set([
   'classic', 'greenhouse', 'cleanroom', 'apothecary', 'observatory', 'marine', 'gold_vault', 'copper_earth', 'school_lab',
@@ -91,15 +92,27 @@ const SURFACE_HOST_ITEMS = new Set([
 ]);
 const SURFACE_ONLY_ITEMS = new Set([
   'f03', 'glass_crystal_set', 'glass_gold_burette', 'digital_balance', 'magnetic_stirrer',
-  'smart_spectrometer', 'gift_test_tube', 'gift_stationery', 'lim_crystal_flask', 'lim_brass_scope'
+  'smart_spectrometer', 'gift_test_tube', 'gift_stationery', 'lim_crystal_flask', 'lim_brass_scope',
+  'lamp_desk_brass', 'lamp_crystal_orb'
 ]);
-const WALL_ONLY_ITEMS = new Set(['led_screen', 'neon_molecule_art']);
+const WALL_ONLY_ITEMS = new Set([
+  'led_screen', 'neon_molecule_art',
+  'wall_blackboard', 'wall_whiteboard', 'wall_clock_classic', 'wall_clock_modern',
+  'wall_clock_digital', 'wall_timetable', 'wall_sconce_lamp', 'wall_neon_light',
+  'wall_banner', 'wall_poster_safety'
+]);
 const FLOOR_ONLY_ITEMS = new Set([
   'stool', 'f01', 'sofa', 'decor_plush_chair', 'bench', 'bench_extra', 'titrate',
   'cupboard', 'shelf', 'cabinet', 'f08', 'f09', 'tap', 'sink', 'hood', 'display_cabinet',
-  'side_table', 'coffee_table', 'wall_bookcase', 'corner_console'
+  'side_table', 'coffee_table', 'wall_bookcase', 'corner_console', 'lamp_pendant_stand'
 ]);
 const VALID_WALL_SLOTS = new Set(['back_left', 'back_right', 'left_front']);
+const VALID_WALL_FACES = new Set(['back', 'left', 'right']);
+const LEGACY_WALL_SLOT_POS = {
+  back_left: { wallFace: 'back', wallU: 2.6, wallY: 1.95 },
+  back_right: { wallFace: 'back', wallU: 7.4, wallY: 1.95 },
+  left_front: { wallFace: 'left', wallU: 7.4, wallY: 1.95 }
+};
 
 const ENTRANCE_OBB = getPlacementObb({ x: 9, z: 9, w: 1, d: 1, rotation: 0 });
 const round2 = (v) => Math.round(v * 100) / 100;
@@ -297,7 +310,10 @@ export function validateLabPlacements(db, studentId, { theme_id, placements, she
 
   const unlockedFinishes = new Set(shell_style?.unlockedFinishes || []);
   for (const p of placements) {
-    assertAllowedFields(p, ['id', 'item_id', 'variant_id', 'x', 'z', 'rotation', 'w', 'd', 'layer', 'hostId', 'wallSlot', 'customFinish']);
+    assertAllowedFields(p, [
+      'id', 'item_id', 'variant_id', 'x', 'z', 'rotation', 'w', 'd',
+      'layer', 'hostId', 'wallSlot', 'wallFace', 'wallU', 'wallY', 'customFinish'
+    ]);
     if (!Number.isInteger(p.id) || p.id < 1) throw new ApiError(422, 'INVALID_PLACEMENT_ID');
     if (seenIds.has(p.id)) throw new ApiError(422, 'DUPLICATE_PLACEMENT_ID');
     seenIds.add(p.id);
@@ -325,7 +341,7 @@ export function validateLabPlacements(db, studentId, { theme_id, placements, she
   const placedObbs = [];
   const floorById = new Map();
   const surfaceCounts = new Map();
-  const usedWallSlots = new Set();
+  const usedWallBoxes = [];
   const normalized = [];
 
   // Pass 1: Validate all continuous freeform floor placements with exact 2D OBB non-overlap
@@ -389,7 +405,7 @@ export function validateLabPlacements(db, studentId, { theme_id, placements, she
   for (const { p, inv, layer } of parsedItems) {
     if (layer === 'floor') continue;
     if (layer === 'surface') {
-      if (inv.w !== 1 || inv.d !== 1 || inv.height_tier === 'H' || FLOOR_ONLY_ITEMS.has(inv.item_id)) {
+      if (WALL_ONLY_ITEMS.has(inv.item_id) || inv.w !== 1 || inv.d !== 1 || inv.height_tier === 'H' || FLOOR_ONLY_ITEMS.has(inv.item_id)) {
         throw new ApiError(422, 'ITEM_NOT_SURFACE_ELIGIBLE');
       }
       if (p.hostId === 'windowsill') {
@@ -436,21 +452,57 @@ export function validateLabPlacements(db, studentId, { theme_id, placements, she
         ...(p.customFinish ? { customFinish: p.customFinish } : {})
       });
     } else if (layer === 'wall') {
-      if (!VALID_WALL_SLOTS.has(p.wallSlot) || usedWallSlots.has(p.wallSlot)) {
-        throw new ApiError(422, 'WALL_SLOT_OCCUPIED');
+      if (!WALL_ONLY_ITEMS.has(inv.item_id)) {
+        throw new ApiError(422, 'ITEM_NOT_WALL_ELIGIBLE');
       }
-      usedWallSlots.add(p.wallSlot);
+      let wallFace = p.wallFace;
+      let wallU = p.wallU;
+      let wallY = p.wallY;
+      if (!wallFace && p.wallSlot && VALID_WALL_SLOTS.has(p.wallSlot)) {
+        const mapped = LEGACY_WALL_SLOT_POS[p.wallSlot];
+        wallFace = mapped.wallFace;
+        wallU = mapped.wallU * (wallFace === 'back' ? gridW / 10 : gridD / 10);
+        wallY = mapped.wallY;
+      }
+      if (!VALID_WALL_FACES.has(wallFace)) {
+        throw new ApiError(422, 'INVALID_WALL_FACE');
+      }
+      if (typeof wallU !== 'number' || !Number.isFinite(wallU) || typeof wallY !== 'number' || !Number.isFinite(wallY)) {
+        throw new ApiError(422, 'INVALID_WALL_COORDS');
+      }
+      const wallSpan = Math.max(0.7, inv.w * 0.85);
+      const wallH = 0.82;
+      const wallLen = wallFace === 'back' ? gridW : gridD;
+      const u = round2(wallU);
+      const y = round2(wallY);
+      if (u < wallSpan * 0.5 || u > wallLen - wallSpan * 0.5 || y < 0.95 || y > 2.75) {
+        throw new ApiError(422, 'WALL_OUT_OF_BOUNDS');
+      }
+      const halfU = wallSpan * 0.5;
+      const halfY = wallH * 0.5;
+      for (const wb of usedWallBoxes) {
+        if (wb.wallFace !== wallFace) continue;
+        if (Math.abs(u - wb.u) < halfU + wb.halfU - 0.04 && Math.abs(y - wb.y) < halfY + wb.halfY - 0.04) {
+          throw new ApiError(422, 'WALL_COLLISION');
+        }
+      }
+      usedWallBoxes.push({ wallFace, u, y, halfU, halfY });
+      const rot = wallFace === 'left' ? 90 : wallFace === 'right' ? 270 : 0;
       normalized.push({
         id: inv.id,
         item_id: inv.item_id,
         variant_id: inv.variant_id,
         x: 0,
         z: 0,
-        rotation: p.wallSlot === 'left_front' ? 90 : 0,
+        rotation: rot,
         w: inv.w,
         d: inv.d,
         layer: 'wall',
-        wallSlot: p.wallSlot
+        wallFace,
+        wallU: u,
+        wallY: y,
+        ...(p.wallSlot ? { wallSlot: p.wallSlot } : {}),
+        ...(p.customFinish ? { customFinish: p.customFinish } : {})
       });
     }
   }
@@ -510,6 +562,7 @@ export function validateAvatarSlots(db, studentId, avatar) {
       if (val === null) continue;
       if (!VALID_GENDERS.has(val)) throw new ApiError(422, 'INVALID_AVATAR');
       if (stuRole !== 'teacher' && val === 'male') throw new ApiError(403, 'STUDENT_FEMALE_ONLY');
+      if (stuRole === 'teacher' && val === 'female') throw new ApiError(403, 'TEACHER_MALE_ONLY');
       cleaned.gender = val;
       continue;
     }
@@ -555,6 +608,9 @@ export function validateAvatarSlots(db, studentId, avatar) {
       if (!VALID_HAIR_STYLES.has(normalized)) throw new ApiError(422, 'INVALID_HAIR_STYLE');
       if (stuRole !== 'teacher' && MALE_ONLY_HAIRSTYLES.has(normalized)) {
         throw new ApiError(403, 'STUDENT_FEMALE_ONLY');
+      }
+      if (stuRole === 'teacher' && !MALE_ONLY_HAIRSTYLES.has(normalized)) {
+        throw new ApiError(403, 'TEACHER_MALE_ONLY');
       }
       cleaned.hairStyle = normalized;
       continue;

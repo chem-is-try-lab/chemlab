@@ -50,23 +50,23 @@ const STARTER_STYLE_IDS = [
   'nordic_glass', 'kyoto_zen', 'cyber_quantum', 'art_deco', 'steampunk_brass', 'crystal_cavern', 'paris_atelier', 'aurora_ice'
 ];
 const STYLE_TRIM_PALETTES = {
-  classic: { trim: '#6E4224', wood: '#8F5B32', plinth: '#422616' },
-  greenhouse: { trim: '#526F4F', wood: '#698A65', plinth: '#384D36' },
-  cleanroom: { trim: '#526A7C', wood: '#6C879B', plinth: '#354857' },
-  apothecary: { trim: '#452819', wood: '#5E3923', plinth: '#2E1A10' },
-  observatory: { trim: '#605485', wood: '#3E3960', plinth: '#221E38' },
-  marine: { trim: '#3F6578', wood: '#5D8092', plinth: '#2A4554' },
-  gold_vault: { trim: '#D97706', wood: '#C58D56', plinth: '#6B441D' },
-  copper_earth: { trim: '#B85D3B', wood: '#8E5338', plinth: '#47281A' },
-  school_lab: { trim: '#4F8A6E', wood: '#C58D56', plinth: '#5C432C' },
-  nordic_glass: { trim: '#C6B69B', wood: '#D8CCB6', plinth: '#8B7D68' },
-  kyoto_zen: { trim: '#5D7057', wood: '#9C734B', plinth: '#3B4837' },
-  cyber_quantum: { trim: '#0EA5E9', wood: '#334155', plinth: '#0F172A' },
-  art_deco: { trim: '#C99B3B', wood: '#2B5B4E', plinth: '#1E3F36' },
-  steampunk_brass: { trim: '#B86B35', wood: '#593425', plinth: '#3A2117' },
-  crystal_cavern: { trim: '#8B5CF6', wood: '#3B4268', plinth: '#1E2138' },
-  paris_atelier: { trim: '#C89B6E', wood: '#E7D5C8', plinth: '#967663' },
-  aurora_ice: { trim: '#38BDF8', wood: '#9BB7C9', plinth: '#2A4559' }
+  classic: { trim: '#7A4520', wood: '#9C6234', plinth: '#422616' },
+  greenhouse: { trim: '#4CA868', wood: '#7BC98E', plinth: '#2F6B43' },
+  cleanroom: { trim: '#94A3B8', wood: '#F1F5F9', plinth: '#64748B' },
+  apothecary: { trim: '#5E2918', wood: '#8C3E27', plinth: '#2B130B' },
+  observatory: { trim: '#4F46E5', wood: '#312E81', plinth: '#1E1B4B' },
+  marine: { trim: '#0284C7', wood: '#0E7490', plinth: '#164E63' },
+  gold_vault: { trim: '#F59E0B', wood: '#1B4332', plinth: '#0F291E' },
+  copper_earth: { trim: '#C8734A', wood: '#475569', plinth: '#1E293B' },
+  school_lab: { trim: '#267F68', wood: '#C58D56', plinth: '#4A3525' },
+  nordic_glass: { trim: '#64748B', wood: '#94A3B8', plinth: '#334155' },
+  kyoto_zen: { trim: '#EC4899', wood: '#D6CBB8', plinth: '#9D174D' },
+  cyber_quantum: { trim: '#06B6D4', wood: '#1E293B', plinth: '#090D16' },
+  art_deco: { trim: '#FBBF24', wood: '#7F1D1D', plinth: '#450A0A' },
+  steampunk_brass: { trim: '#D97706', wood: '#593425', plinth: '#3A2117' },
+  crystal_cavern: { trim: '#A855F7', wood: '#3B4268', plinth: '#1E1B4B' },
+  paris_atelier: { trim: '#3B82F6', wood: '#E2DACB', plinth: '#1D4ED8' },
+  aurora_ice: { trim: '#22D3EE', wood: '#CFFAFE', plinth: '#155E75' }
 };
 const ZERO_MAT = new T.Matrix4().makeScale(0, 0, 0);
 const tmpObj = new T.Object3D();
@@ -2777,9 +2777,22 @@ export class LabRoom {
         setGlassQuality(obj, this.qualityMode === 'high');
 
         if (p.layer === 'wall') {
-          const [wx, wy, wz, wry] = WALL_SLOT_TRANSFORMS[p.wallSlot || 'back_left'] || WALL_SLOT_TRANSFORMS.back_left;
-          obj.position.set(wx * (this.gridW / 10), wy, wz * (this.gridD / 10));
-          obj.rotation.y = wry;
+          if (p.wallFace && typeof p.wallU === 'number' && typeof p.wallY === 'number') {
+            if (p.wallFace === 'left') {
+              obj.position.set(-halfW + 0.08, p.wallY, p.wallU - halfD);
+              obj.rotation.y = Math.PI / 2;
+            } else if (p.wallFace === 'right') {
+              obj.position.set(halfW - 0.08, p.wallY, p.wallU - halfD);
+              obj.rotation.y = -Math.PI / 2;
+            } else {
+              obj.position.set(p.wallU - halfW, p.wallY, -halfD + 0.08);
+              obj.rotation.y = 0;
+            }
+          } else {
+            const [wx, wy, wz, wry] = WALL_SLOT_TRANSFORMS[p.wallSlot || 'back_left'] || WALL_SLOT_TRANSFORMS.back_left;
+            obj.position.set(wx * (this.gridW / 10), wy, wz * (this.gridD / 10));
+            obj.rotation.y = wry;
+          }
         } else if (p.layer === 'surface' && p.hostId === 'windowsill') {
           const siblings = placements.filter((x) => x.layer === 'surface' && x.hostId === 'windowsill');
           const idx = Math.max(0, siblings.findIndex((x) => x.id === p.id));
@@ -3285,6 +3298,46 @@ export class LabRoom {
     }
   }
 
+  pickWallPoint(clientX, clientY) {
+    if (!Number.isFinite(clientX) || !Number.isFinite(clientY)) return null;
+    const rect = this.canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    const ndc = new T.Vector2(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -((clientY - rect.top) / rect.height) * 2 + 1
+    );
+    this.raycaster.setFromCamera(ndc, this.camera);
+    const gw = this.gridW || 10;
+    const gd = this.gridD || 10;
+    const hw = gw / 2;
+    const hd = gd / 2;
+    const planes = [
+      { face: 'back', plane: new T.Plane(new T.Vector3(0, 0, 1), hd), len: gw },
+      { face: 'left', plane: new T.Plane(new T.Vector3(1, 0, 0), hw), len: gd },
+      { face: 'right', plane: new T.Vector3(-1, 0, 0), len: gd }
+    ];
+    planes[2] = { face: 'right', plane: new T.Plane(new T.Vector3(-1, 0, 0), hw), len: gd };
+    let best = null;
+    let bestDist = Infinity;
+    const pt = new T.Vector3();
+    for (const entry of planes) {
+      if (!this.raycaster.ray.intersectPlane(entry.plane, pt)) continue;
+      if (pt.y < 0.7 || pt.y > 3.1) continue;
+      const u = entry.face === 'back' ? pt.x + hw : pt.z + hd;
+      if (u < 0.2 || u > entry.len - 0.2) continue;
+      const d = this.raycaster.ray.origin.distanceTo(pt);
+      if (d < bestDist) {
+        bestDist = d;
+        best = {
+          wallFace: entry.face,
+          wallU: Math.round(Math.max(0.5, Math.min(entry.len - 0.5, u)) * 20) / 20,
+          wallY: Math.round(Math.max(1.05, Math.min(2.65, pt.y)) * 20) / 20
+        };
+      }
+    }
+    return best;
+  }
+
   _updateOcclusionFading() {
     // Zero transparency/ghosting when walking near items.
     // Simply skip (hide) wall-side or dead-end items that block the current camera orbit angle.
@@ -3303,9 +3356,15 @@ export class LabRoom {
       if (!this.showAll) {
         const p = entry.placement || {};
         if (p.layer === 'wall') {
-          const slot = p.wallSlot || 'back_left';
-          if ((slot === 'back_left' || slot === 'back_right') && hideBack) skip = true;
-          else if (slot === 'left_front' && hideLeft) skip = true;
+          if (p.wallFace) {
+            if (p.wallFace === 'back' && hideBack) skip = true;
+            else if (p.wallFace === 'left' && hideLeft) skip = true;
+            else if (p.wallFace === 'right' && hideRight) skip = true;
+          } else {
+            const slot = p.wallSlot || 'back_left';
+            if ((slot === 'back_left' || slot === 'back_right') && hideBack) skip = true;
+            else if (slot === 'left_front' && hideLeft) skip = true;
+          }
         } else {
           const w = p.w || 1;
           const d = p.d || 1;

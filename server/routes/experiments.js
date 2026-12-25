@@ -618,32 +618,78 @@ export default async function experimentRoutes(fastify) {
         // Resume any open unsolved run from today
         const active = db
           .prepare(
-            `SELECT b.id, b.qid, b.version, b.trials, q.payload
+            `SELECT b.id, b.qid, b.version, b.trials
              FROM basic_practice_runs b
-             JOIN questions_sample q ON q.qid = b.qid AND q.version = b.version
              WHERE b.student_id = ? AND b.day = ? AND b.solved = 0
              ORDER BY b.id DESC LIMIT 1`
           )
           .get(auth.user.id, today);
 
         if (active) {
-          const q = JSON.parse(active.payload);
-          return {
-            status: 200,
-            body: {
-              id: active.id,
-              unit: q.unit,
-              stem: q.stem,
-              choices: q.choices,
-              trials: active.trials,
-              countToday: daily.basic_count,
-              dailyCap: BASIC_PRACTICE_RULES.dailyCap
-            }
-          };
+          const dc = fastify.dailyChallengeBank?.getById(active.qid);
+          if (dc) {
+            return {
+              status: 200,
+              body: {
+                id: active.id,
+                ...fastify.dailyChallengeBank.toClientPayload(dc),
+                trials: active.trials,
+                countToday: daily.basic_count,
+                dailyCap: BASIC_PRACTICE_RULES.dailyCap
+              }
+            };
+          }
+          const qRow = db
+            .prepare('SELECT payload FROM questions_sample WHERE qid = ? AND version = ?')
+            .get(active.qid, active.version);
+          if (qRow) {
+            const q = JSON.parse(qRow.payload);
+            return {
+              status: 200,
+              body: {
+                id: active.id,
+                unit: q.unit,
+                stem: q.stem,
+                choices: q.choices,
+                trials: active.trials,
+                countToday: daily.basic_count,
+                dailyCap: BASIC_PRACTICE_RULES.dailyCap
+              }
+            };
+          }
         }
 
         if (daily.basic_count >= BASIC_PRACTICE_RULES.dailyCap) {
           throw new ApiError(409, 'BASIC_DAILY_LIMIT', { dailyCap: BASIC_PRACTICE_RULES.dailyCap });
+        }
+
+        if (fastify.dailyChallengeBank?.size > 0) {
+          const seenRows = db
+            .prepare('SELECT DISTINCT qid FROM basic_practice_runs WHERE student_id = ?')
+            .all(auth.user.id);
+          const excludeIds = new Set(seenRows.map((r) => r.qid));
+          const excludeCoreIds = new Set(
+            seenRows.map((r) => fastify.dailyChallengeBank.getById(r.qid)?.coreId).filter(Boolean)
+          );
+          const dcPick = fastify.dailyChallengeBank.pickForDailyPractice({ excludeIds, excludeCoreIds });
+          if (dcPick) {
+            const ins = db
+              .prepare(
+                `INSERT INTO basic_practice_runs(student_id, day, qid, version, trials, solved, exp_awarded, created_at)
+                 VALUES(?, ?, ?, 1, 0, 0, 0, ?)`
+              )
+              .run(auth.user.id, today, dcPick.id, now);
+            return {
+              status: 201,
+              body: {
+                id: Number(ins.lastInsertRowid),
+                ...fastify.dailyChallengeBank.toClientPayload(dcPick),
+                trials: 0,
+                countToday: daily.basic_count,
+                dailyCap: BASIC_PRACTICE_RULES.dailyCap
+              }
+            };
+          }
         }
 
         const nextQ = db
@@ -703,16 +749,32 @@ export default async function experimentRoutes(fastify) {
       (db) => {
         const run = db
           .prepare(
-            `SELECT b.*, q.payload
+            `SELECT b.*
              FROM basic_practice_runs b
-             JOIN questions_sample q ON q.qid = b.qid AND q.version = b.version
              WHERE b.id = ? AND b.student_id = ?`
           )
           .get(runId, auth.user.id);
         if (!run) throw new ApiError(404, 'RUN_NOT_FOUND');
         if (run.solved) throw new ApiError(409, 'ALREADY_SOLVED');
 
-        const q = JSON.parse(run.payload);
+        const dc = fastify.dailyChallengeBank?.getById(run.qid);
+        let q = null;
+        if (dc) {
+          q = {
+            unit: dc.topic,
+            stem: dc.stem,
+            choices: dc.choices,
+            answer: dc.answer,
+            hint: dc.explanation,
+            concept: { explanation: dc.explanation }
+          };
+        } else {
+          const qRow = db
+            .prepare('SELECT payload FROM questions_sample WHERE qid = ? AND version = ?')
+            .get(run.qid, run.version);
+          if (!qRow) throw new ApiError(404, 'QUESTION_NOT_FOUND');
+          q = JSON.parse(qRow.payload);
+        }
         if (!Object.prototype.hasOwnProperty.call(q.choices, choice)) {
           throw new ApiError(422, 'INVALID_CHOICE');
         }
