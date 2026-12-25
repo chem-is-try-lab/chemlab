@@ -104,7 +104,7 @@ export class DrawerController {
     const backdrop = el(
       'div',
       {
-        class: `drawer-backdrop ${options.cinematic ? 'cinematic' : ''} ${options.fullscreen ? 'fullscreen' : ''} ${options.questionMode ? 'question-mode' : ''} ${options.wide ? 'wide' : ''}`,
+        class: `drawer-backdrop ${options.cinematic ? 'cinematic' : ''} ${options.fullscreen ? 'fullscreen' : ''} ${options.questionMode ? 'question-mode' : ''} ${options.wide ? 'wide' : ''} ${options.upperMid ? 'upper-mid' : ''}`,
         onClick: (e) => {
           if (e.target === backdrop) this.close();
         }

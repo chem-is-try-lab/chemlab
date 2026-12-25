@@ -51,18 +51,19 @@ export default async function authRoutes(fastify) {
     assertAllowedFields(req.body, ['username', 'password']);
 
     const { username, password } = req.body;
-    if (typeof username !== 'string' || typeof password !== 'string' || !username || !password) {
+    if (typeof username !== 'string' || typeof password !== 'string' || !username.trim() || !password) {
       throw new ApiError(400, 'INVALID_CREDENTIALS_FORMAT');
     }
+    const cleanUser = username.trim();
 
-    const retryAfter = limiter.check(username, req.ip || '127.0.0.1');
+    const retryAfter = limiter.check(cleanUser.toLowerCase(), req.ip || '127.0.0.1');
     if (retryAfter > 0) {
       throw new ApiError(429, 'RATE_LIMITED', { retryAfter });
     }
 
     const user = fastify.db
-      .prepare('SELECT id, username, password_hash, must_change FROM students WHERE username = ?')
-      .get(username);
+      .prepare('SELECT id, username, password_hash, must_change FROM students WHERE LOWER(username) = LOWER(?)')
+      .get(cleanUser);
 
     if (!user) {
       // Burn comparable scrypt time or reject
@@ -92,7 +93,9 @@ export default async function authRoutes(fastify) {
     assertAllowedFields(req.body, ['old', 'new']);
 
     const { old: oldPassword, new: newPassword } = req.body;
-    if (typeof oldPassword !== 'string' || typeof newPassword !== 'string') {
+    const isFirstChange = auth.user.must_change === 1;
+    const hasOld = typeof oldPassword === 'string' && oldPassword.length > 0;
+    if ((!isFirstChange && typeof oldPassword !== 'string') || typeof newPassword !== 'string') {
       throw new ApiError(400, 'INVALID_PASSWORD_FORMAT');
     }
     if (newPassword.length < 6) {
@@ -101,7 +104,7 @@ export default async function authRoutes(fastify) {
     if (newPassword.length > 12) {
       throw new ApiError(422, 'PASSWORD_TOO_LONG');
     }
-    if (newPassword === oldPassword) {
+    if (hasOld && newPassword === oldPassword) {
       throw new ApiError(422, 'PASSWORD_UNCHANGED');
     }
 
@@ -110,9 +113,13 @@ export default async function authRoutes(fastify) {
       .get(auth.user.id);
     if (!row) throw new ApiError(401, 'UNAUTHORIZED');
 
-    const ok = await verifyPassword(oldPassword, row.password_hash);
-    if (!ok) {
-      throw new ApiError(401, 'INVALID_OLD_PASSWORD');
+    if (!isFirstChange || hasOld) {
+      const ok = await verifyPassword(oldPassword, row.password_hash);
+      if (!ok) {
+        throw new ApiError(401, 'INVALID_OLD_PASSWORD');
+      }
+    } else if (await verifyPassword(newPassword, row.password_hash)) {
+      throw new ApiError(422, 'PASSWORD_UNCHANGED');
     }
 
     const nextHash = await hashPassword(newPassword);

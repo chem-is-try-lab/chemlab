@@ -790,7 +790,7 @@ export async function openBenchAssistDrawer({
         }
         wrap.appendChild(grid);
         body.appendChild(wrap);
-      }, () => done(null), drawerOpts);
+      }, () => done(null), { ...drawerOpts, fullscreen: false, upperMid: true });
     });
     if (!chosenApparatus) return;
   }
@@ -805,6 +805,7 @@ export async function openBenchAssistDrawer({
   let activePageIdx = 0;
 
   const renderAssist = (cur) => {
+    document.activeElement?.blur?.();
     const figures = Array.isArray(cur.figures) ? cur.figures : (Array.isArray(cur.images) ? cur.images : []);
     const choiceFigures = cur.choiceFigures && typeof cur.choiceFigures === 'object' ? cur.choiceFigures : null;
     if (activePageIdx >= figures.length) activePageIdx = 0;
@@ -870,14 +871,14 @@ export async function openBenchAssistDrawer({
               drawer.open('bench_assist', title, (doneBody) => {
                 const dw = el('div', { class: 'study-fullscreen-wrap' });
                 dw.appendChild(
-                  el('div', { class: 'card', style: 'gap:10px;' }, [
+                  el('div', { class: 'card mcq-result-card is-correct', style: 'gap:10px;' }, [
                     el('div', { class: 'mcq-meta-bar' }, [
                       (res.sourceLabel || cur.sourceLabel)
                         ? el('span', { class: 'mcq-source-pill', text: `Source: ${res.sourceLabel || cur.sourceLabel}` })
                         : null,
                       el('span', { class: 'mcq-verified-pill' }, [svgIcon('check', 13), 'Solved'])
                     ]),
-                    el('strong', { text: 'Bench Assist Complete!' }),
+                    el('strong', { class: 'mcq-result-heading', text: 'Bench Assist Complete!' }),
                     res.explanation ? el('p', { text: res.explanation }) : null,
                     el('p', {
                       text: `Earned +${res.mol} CHEM coins and +${res.exp} EXP (Attempt #${res.trials}).`
@@ -1072,12 +1073,14 @@ export async function openBenchAssistDrawer({
         const choices = el('div', { class: 'mcq-choice-list' });
         shell.appendChild(choices);
         let locked = false;
+        const btnByKey = new Map();
         for (const [key, label] of Object.entries(cur.extensionChoices)) {
-          choices.appendChild(el('button', {
+          const btn = el('button', {
             class: 'btn choice-btn mcq-native-choice',
             onClick: async () => {
               if (locked) return;
               locked = true;
+              btn.blur?.();
               for (const b of choices.children) b.disabled = true;
               let res;
               try {
@@ -1088,11 +1091,24 @@ export async function openBenchAssistDrawer({
                 showToast(err.message);
                 return;
               }
-              const feedback = el('div', { class: 'card', role: 'status', style: 'overflow-wrap:anywhere' }, [
-                el('strong', { text: res.correct ? 'Correct! +' + res.mol + ' CHEM coins' : 'You chose ' + key + '. Your main reward is safe.' }),
-                el('p', { text: res.answer + '. ' + cur.extensionChoices[res.answer] }),
+              if (res.correct) {
+                btn.classList.add('mcq-opt-correct');
+              } else {
+                btn.classList.add('mcq-opt-wrong');
+                btnByKey.get(res.answer)?.classList.add('mcq-opt-correct');
+              }
+              const feedback = el('div', {
+                class: `card mcq-result-card ${res.correct ? 'is-correct' : 'is-wrong'}`,
+                role: 'status',
+                style: 'overflow-wrap:anywhere'
+              }, [
+                el('div', { class: 'mcq-result-banner' }, [
+                  svgIcon(res.correct ? 'check' : 'x', 16),
+                  el('strong', { text: res.correct ? `Correct! +${res.mol} CHEM coins` : `Wrong (${key}) · Answer is ${res.answer}` })
+                ]),
+                el('p', { style: 'margin:0;font-weight:700;', text: `${res.answer}. ${cur.extensionChoices[res.answer] || ''}` }),
                 el('strong', { text: 'Worked explanation' }),
-                el('p', { text: res.reference })
+                el('p', { style: 'margin:0;', text: res.reference })
               ]);
               shell.appendChild(feedback);
               feedback.scrollIntoView({ block: 'nearest' });
@@ -1101,7 +1117,9 @@ export async function openBenchAssistDrawer({
               await onAssistDone?.('done');
               if (res.balance) await refreshUser();
             }
-          }, [el('span', { class: 'mcq-choice-pill', text: key }), el('span', { class: 'mcq-choice-text', text: label })]));
+          }, [el('span', { class: 'mcq-choice-pill', text: key }), el('span', { class: 'mcq-choice-text', text: label })]);
+          btnByKey.set(key, btn);
+          choices.appendChild(btn);
         }
       } else if (cur.phase === 'extension') {
         shell.appendChild(

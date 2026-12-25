@@ -773,7 +773,7 @@ function updateHud() {
               sound.playClick();
               openTeacherQuestionBankDrawer();
             }
-          }, [svgIcon('flask', 14), ' Q&A Bank'])
+          }, [svgIcon('flask', 14), ' Q&A'])
         : null,
       el('button', {
         class: 'icon-btn',
@@ -927,7 +927,7 @@ function updateHud() {
         el('button', {
           class: 'btn',
           style: 'min-height:34px;padding:4px 10px',
-          text: 'Return Home',
+          text: 'Home',
           onClick: async () => {
             sound.playClick();
             state.visiting = null;
@@ -950,7 +950,7 @@ function updateHud() {
       el('div', { class: 'edit-toolbar' }, [
         el('button', {
           class: 'btn',
-          text: 'Items & Look',
+          text: 'Items',
           onClick: openLayoutDrawer
         }),
         el('button', {
@@ -1002,7 +1002,7 @@ function updateHud() {
         }),
         el('span', {
           class: `auto-save-pill ${state.autoSaving ? 'saving' : ''}`,
-          text: state.autoSaving ? 'Saving…' : 'Tap floor to move'
+          text: state.autoSaving ? 'Saving…' : 'Tap floor'
         }),
         el('button', {
           class: 'icon-btn',
@@ -1105,8 +1105,10 @@ function showLoginOverlay(mode = 'login', prefillUser = '') {
           const res = await api.login(userIn.value.trim(), passIn.value);
           setCsrfToken(res.csrf);
           if (res.mustChange) {
+            state.pendingInitialPassword = passIn.value;
             showLoginOverlay('mustChange', userIn.value.trim());
           } else {
+            state.pendingInitialPassword = '';
             loginRoot.innerHTML = '';
             await initSession();
           }
@@ -1123,14 +1125,19 @@ function showLoginOverlay(mode = 'login', prefillUser = '') {
       submitBtn
     );
   } else {
-    const oldIn = el('input', { class: 'input', type: 'password', placeholder: 'Initial password' });
     const newIn = el('input', { class: 'input', type: 'password', placeholder: 'New password (6–12 characters)', maxlength: '12' });
+    const confirmIn = el('input', { class: 'input', type: 'password', placeholder: 'Confirm new password (6–12 characters)', maxlength: '12' });
     const submitBtn = el('button', {
       class: 'btn primary',
       text: 'Set Password & Sign In Again',
       onClick: async () => {
         try {
-          await api.changePassword(oldIn.value, newIn.value);
+          if (newIn.value !== confirmIn.value) {
+            showToast('Passwords do not match');
+            return;
+          }
+          await api.changePassword(state.pendingInitialPassword || '', newIn.value);
+          state.pendingInitialPassword = '';
           setCsrfToken('');
           showToast('Password updated — please sign in with your new password');
           showLoginOverlay('login', prefillUser);
@@ -1141,9 +1148,9 @@ function showLoginOverlay(mode = 'login', prefillUser = '') {
     });
     card.append(
       el('h2', { class: 'drawer-title', text: 'First Sign-In Password Update' }),
-      el('p', { class: 'muted', text: 'For security, set a new password of 6–12 characters on your first sign-in.' }),
-      oldIn,
+      el('p', { class: 'muted', text: 'For security, enter your new password (6–12 characters) twice.' }),
       newIn,
+      confirmIn,
       submitBtn
     );
   }
@@ -1375,18 +1382,15 @@ function renderSurfaceFinishControls({ body, curShell, onPatch, presets = null }
           alt: 'Lab finish preview'
         }),
         el('div', { class: 'finish-preview-actions' }, [
-          el('strong', { style: 'font-size:13.5px;', text: 'Preview only — your lab updates after you tap Apply' }),
-          el('span', {
-            class: 'muted',
-            style: 'font-size:12px;',
-            text: hasPending ? `Pending: ${changedLabels.join(', ')}` : 'Pick a preset, texture, or colour below to preview.'
-          }),
+          hasPending
+            ? el('span', { class: 'muted', style: 'font-size:11.5px;font-weight:700;', text: `Pending: ${changedLabels.join(', ')}` })
+            : null,
           el('div', { class: 'row', style: 'justify-content:flex-start;gap:8px;' }, [
             el('button', {
               class: 'btn primary',
-              style: 'min-height:38px;padding:6px 14px;font-size:13px;',
+              style: 'min-height:34px;padding:4px 12px;font-size:12.5px;',
               disabled: !hasPending,
-              text: 'Apply Changes',
+              text: 'Apply',
               onClick: async () => {
                 if (!hasPending) return;
                 await onPatch(
@@ -1398,7 +1402,7 @@ function renderSurfaceFinishControls({ body, curShell, onPatch, presets = null }
             }),
             el('button', {
               class: 'btn',
-              style: 'min-height:38px;padding:6px 12px;font-size:13px;',
+              style: 'min-height:34px;padding:4px 10px;font-size:12.5px;',
               disabled: !hasPending,
               text: 'Reset',
               onClick: () => {
@@ -4076,14 +4080,15 @@ function openBenchExperimentDrawer(benchInvId) {
           ))
         ]);
 
+        const listCardsWrap = el('div', { class: 'setup-exp-list' });
         for (const exp of expList) {
           const locked = me.level < exp.min_level;
           const allAppOk = exp.apparatus.every((id) => apparatusList.some((a) => a.item_id === id && a.state === 'clean'));
           const allMatOk = Object.entries(exp.materials).every(([id, need]) => (materialsMap[id] ?? 0) >= need);
           const ready = !locked && allAppOk && allMatOk;
-          leftPane.appendChild(
+          listCardsWrap.appendChild(
             el('button', {
-              class: `card ${selectedExp?.id === exp.id ? 'selected' : ''}`,
+              class: `card setup-exp-card ${selectedExp?.id === exp.id ? 'selected' : ''}`,
               style: 'text-align:left;cursor:pointer;border-width:2px;',
               onClick: () => { selectedExpId = exp.id; render(); }
             }, [
@@ -4095,6 +4100,7 @@ function openBenchExperimentDrawer(benchInvId) {
             ])
           );
         }
+        leftPane.appendChild(listCardsWrap);
 
         const rightPane = el('div', { class: 'setup-detail-pane' });
         if (selectedExp) {
@@ -6095,7 +6101,12 @@ async function initSession() {
       }
     });
 
-    window.addEventListener('resize', () => state.room?.resize());
+    const resetViewportScroll = () => {
+      if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
+      state.room?.resize();
+    };
+    window.addEventListener('resize', resetViewportScroll);
+    window.visualViewport?.addEventListener('resize', resetViewportScroll);
     let lastTs = performance.now();
     const tick = (ts) => {
       const dt = Math.min(0.1, (ts - lastTs) / 1000);

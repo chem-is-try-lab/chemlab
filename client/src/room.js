@@ -42,8 +42,8 @@ const LED_COVE_COLORS = {
   night: '#FFE2A4'
 };
 
-const DEFAULT_CAM_POS = new T.Vector3(0.0, 6.85, 13.2);
-const DEFAULT_TARGET = new T.Vector3(0.0, 0.85, -0.35);
+const DEFAULT_CAM_POS = new T.Vector3(0.0, 5.4, 14.8);
+const DEFAULT_TARGET = new T.Vector3(0.0, 0.9, -0.35);
 const DEFAULT_CAM_DIST = DEFAULT_CAM_POS.distanceTo(DEFAULT_TARGET);
 const STARTER_STYLE_IDS = [
   'classic', 'greenhouse', 'cleanroom', 'apothecary', 'observatory', 'marine', 'school_lab',
@@ -210,14 +210,20 @@ function createWoodFloorTextures(baseHex = '#9D683A', size = 2048, anisotropy = 
 
   const map = new T.CanvasTexture(albedoCanvas);
   map.colorSpace = T.SRGBColorSpace;
+  map.wrapS = T.RepeatWrapping;
+  map.wrapT = T.RepeatWrapping;
   map.anisotropy = anisotropy;
 
   const bumpMap = new T.CanvasTexture(bumpCanvas);
   bumpMap.colorSpace = T.NoColorSpace;
+  bumpMap.wrapS = T.RepeatWrapping;
+  bumpMap.wrapT = T.RepeatWrapping;
   bumpMap.anisotropy = anisotropy;
 
   const roughnessMap = new T.CanvasTexture(roughCanvas);
   roughnessMap.colorSpace = T.NoColorSpace;
+  roughnessMap.wrapS = T.RepeatWrapping;
+  roughnessMap.wrapT = T.RepeatWrapping;
   roughnessMap.anisotropy = anisotropy;
 
   return { map, bumpMap, roughnessMap };
@@ -694,11 +700,17 @@ function createFloorStyleTextures(design = 'warm_oak', colorHex = '#9D683A', siz
 
   const map = new T.CanvasTexture(c);
   map.colorSpace = T.SRGBColorSpace;
+  map.wrapS = T.RepeatWrapping;
+  map.wrapT = T.RepeatWrapping;
   map.anisotropy = anisotropy;
   const bumpMap = new T.CanvasTexture(b);
   bumpMap.colorSpace = T.NoColorSpace;
+  bumpMap.wrapS = T.RepeatWrapping;
+  bumpMap.wrapT = T.RepeatWrapping;
   const roughnessMap = new T.CanvasTexture(r);
   roughnessMap.colorSpace = T.NoColorSpace;
+  roughnessMap.wrapS = T.RepeatWrapping;
+  roughnessMap.wrapT = T.RepeatWrapping;
   return { map, bumpMap, roughnessMap };
 }
 
@@ -1376,7 +1388,7 @@ export class LabRoom {
     this.controls.enablePan = true;
     this.controls.panSpeed = 0.65;
     this.controls.minDistance = 3.2;
-    this.controls.maxDistance = 19.5;
+    this.controls.maxDistance = 21.5;
     this.controls.minPolarAngle = Math.PI * 0.14;
     this.controls.maxPolarAngle = Math.PI * 0.46;
     this.controls.minAzimuthAngle = -Infinity;
@@ -2081,6 +2093,23 @@ export class LabRoom {
           mat.envMapIntensity = 0.18;
           mat.needsUpdate = true;
         } else if (mat.name === 'mat_floor') {
+          if (o.geometry?.attributes?.position && o.geometry?.attributes?.uv && !o.geometry.userData?.planarFloorUvFixed) {
+            const pos = o.geometry.attributes.position;
+            const norm = o.geometry.attributes.normal;
+            const uv = o.geometry.attributes.uv;
+            const ox = o.position.x || 0;
+            const oz = o.position.z || 0;
+            for (let i = 0; i < pos.count; i++) {
+              const ny = norm ? norm.getY(i) : 1;
+              if (ny > 0.5) {
+                const wx = pos.getX(i) + ox;
+                const wz = pos.getZ(i) + oz;
+                uv.setXY(i, (wx + 5.0) / 10.0, (wz + 5.0) / 10.0);
+              }
+            }
+            uv.needsUpdate = true;
+            o.geometry.userData.planarFloorUvFixed = true;
+          }
           this.shellMaterials.floor.push(mat);
           mat.map = this.woodFloorTex.map;
           mat.bumpMap = this.woodFloorTex.bumpMap;
@@ -2407,7 +2436,7 @@ export class LabRoom {
     }
     if (this.controls) {
       const spanScale = Math.max(this.gridW, this.gridD) / 10;
-      this.controls.maxDistance = Math.min(22.0, 18.5 * spanScale);
+      this.controls.maxDistance = Math.min(24.0, 20.5 * spanScale);
       if (sizeChanged) {
         const defaultPos = DEFAULT_CAM_POS.clone().multiply(new T.Vector3(this.gridW / 10, Math.max(1, spanScale * 0.96), this.gridD / 10));
         this.camera.position.copy(defaultPos);

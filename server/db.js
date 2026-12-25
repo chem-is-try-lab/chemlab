@@ -1,4 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
+import { randomBytes, scryptSync } from 'node:crypto';
 import { readFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -898,7 +899,7 @@ export function migrate(db) {
               styleChosen: true,
               wallStyle: 'school_tile',
               wallColor: 'cream',
-              floorStyle: 'oak_plank',
+              floorStyle: 'warm_oak',
               floorColor: 'honey',
               wallArt: 'periodic_classic',
               rugStyle: 'none',
@@ -907,7 +908,7 @@ export function migrate(db) {
               unlockedSizes: [...new Set(['standard', 'expanded', ...(prevShell.unlockedSizes || [])])],
               unlockedShapes: [...new Set(['square', ...(prevShell.unlockedShapes || [])])],
               unlockedWallDesigns: [...new Set(['school_tile', ...(prevShell.unlockedWallDesigns || [])])],
-              unlockedFloorDesigns: [...new Set(['oak_plank', 'epoxy_lab', ...(prevShell.unlockedFloorDesigns || [])])],
+              unlockedFloorDesigns: [...new Set(['warm_oak', 'epoxy_lab', ...(prevShell.unlockedFloorDesigns || [])])],
               unlockedColorPacks: [...new Set(prevShell.unlockedColorPacks || [])]
             };
             db.prepare('UPDATE lab_layouts SET revision = revision + 1, placements = ?, shell_style = ?, updated_at = ? WHERE student_id = ?')
@@ -1010,9 +1011,9 @@ export function migrate(db) {
             const brightShell = {
               ...shell,
               wallColor: 'cream',
-              floorStyle: 'oak_plank',
+              floorStyle: 'warm_oak',
               floorColor: 'honey',
-              unlockedFloorDesigns: [...new Set(['oak_plank', ...(shell.unlockedFloorDesigns || [])])]
+              unlockedFloorDesigns: [...new Set(['warm_oak', ...(shell.unlockedFloorDesigns || [])])]
             };
             db.prepare('UPDATE lab_layouts SET revision = revision + 1, shell_style = ?, updated_at = ? WHERE student_id = ?')
               .run(JSON.stringify(brightShell), Math.floor(Date.now() / 1000), teacher.id);
@@ -1026,5 +1027,38 @@ export function migrate(db) {
       throw err;
     }
     version = 15;
+  }
+  if (version < 16) {
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const teacher = db.prepare("SELECT id, username, must_change FROM students WHERE role = 'teacher'").get();
+      if (teacher) {
+        if (teacher.username !== 'Teacher' && !db.prepare("SELECT id FROM students WHERE username = 'Teacher'").get()) {
+          db.prepare("UPDATE students SET username = 'Teacher' WHERE id = ?").run(teacher.id);
+        }
+        if (teacher.must_change === 1) {
+          const salt = randomBytes(16);
+          const derived = scryptSync('pokemon', salt, 64, { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 });
+          const hash = `scrypt$32768$8$3$${salt.toString('base64url')}$${derived.toString('base64url')}`;
+          db.prepare('UPDATE students SET password_hash = ? WHERE id = ?').run(hash, teacher.id);
+        }
+        const layout = db.prepare('SELECT shell_style FROM lab_layouts WHERE student_id = ?').get(teacher.id);
+        if (layout) {
+          const shell = JSON.parse(layout.shell_style || '{}');
+          if (shell.floorStyle === 'oak_plank') {
+            shell.floorStyle = 'warm_oak';
+            shell.unlockedFloorDesigns = [...new Set(['warm_oak', ...(shell.unlockedFloorDesigns || []).filter((x) => x !== 'oak_plank')])];
+            db.prepare('UPDATE lab_layouts SET revision = revision + 1, shell_style = ?, updated_at = ? WHERE student_id = ?')
+              .run(JSON.stringify(shell), Math.floor(Date.now() / 1000), teacher.id);
+          }
+        }
+      }
+      db.exec('PRAGMA user_version = 16;');
+      db.exec('COMMIT;');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
+    version = 16;
   }
 }
