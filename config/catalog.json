@@ -4528,13 +4528,13 @@
           },
           "mat_accent": {
             "color": "#2D7A47",
-            "metalness": 0.10,
+            "metalness": 0.1,
             "roughness": 0.48
           },
           "mat_liquid": {
             "color": "#FDE68A",
             "emissive": "#F59E0B",
-            "emissiveIntensity": 0.60
+            "emissiveIntensity": 0.6
           }
         }
       },
@@ -8795,36 +8795,60 @@
         "variant_id": "decor_goldfish_tank_1",
         "name": "Oak & Aqua",
         "variantMaterialOverrides": {
-          "mat_primary": { "color": "#8B5E3C" },
-          "mat_accent": { "color": "#1E8449" },
-          "mat_liquid": { "color": "#38BDF8" }
+          "mat_primary": {
+            "color": "#8B5E3C"
+          },
+          "mat_accent": {
+            "color": "#1E8449"
+          },
+          "mat_liquid": {
+            "color": "#38BDF8"
+          }
         }
       },
       {
         "variant_id": "decor_goldfish_tank_2",
         "name": "Walnut & Emerald",
         "variantMaterialOverrides": {
-          "mat_primary": { "color": "#4A3222" },
-          "mat_accent": { "color": "#145A32" },
-          "mat_liquid": { "color": "#2DD4BF" }
+          "mat_primary": {
+            "color": "#4A3222"
+          },
+          "mat_accent": {
+            "color": "#145A32"
+          },
+          "mat_liquid": {
+            "color": "#2DD4BF"
+          }
         }
       },
       {
         "variant_id": "decor_goldfish_tank_3",
         "name": "Ivory & Reef",
         "variantMaterialOverrides": {
-          "mat_primary": { "color": "#E5E7EB" },
-          "mat_accent": { "color": "#059669" },
-          "mat_liquid": { "color": "#60A5FA" }
+          "mat_primary": {
+            "color": "#E5E7EB"
+          },
+          "mat_accent": {
+            "color": "#059669"
+          },
+          "mat_liquid": {
+            "color": "#60A5FA"
+          }
         }
       },
       {
         "variant_id": "decor_goldfish_tank_4",
         "name": "Obsidian & Lagoon",
         "variantMaterialOverrides": {
-          "mat_primary": { "color": "#1F2937" },
-          "mat_accent": { "color": "#10B981" },
-          "mat_liquid": { "color": "#22D3EE" }
+          "mat_primary": {
+            "color": "#1F2937"
+          },
+          "mat_accent": {
+            "color": "#10B981"
+          },
+          "mat_liquid": {
+            "color": "#22D3EE"
+          }
         }
       }
     ]
@@ -8848,32 +8872,48 @@
         "variant_id": "plant_monstera_1",
         "name": "Terracotta Leaf",
         "variantMaterialOverrides": {
-          "mat_primary": { "color": "#C26D4A" },
-          "mat_accent": { "color": "#2E7D32" }
+          "mat_primary": {
+            "color": "#C26D4A"
+          },
+          "mat_accent": {
+            "color": "#2E7D32"
+          }
         }
       },
       {
         "variant_id": "plant_monstera_2",
         "name": "Cream Ceramic",
         "variantMaterialOverrides": {
-          "mat_primary": { "color": "#EDE4D3" },
-          "mat_accent": { "color": "#1B5E20" }
+          "mat_primary": {
+            "color": "#EDE4D3"
+          },
+          "mat_accent": {
+            "color": "#1B5E20"
+          }
         }
       },
       {
         "variant_id": "plant_monstera_3",
         "name": "Sage Glaze",
         "variantMaterialOverrides": {
-          "mat_primary": { "color": "#7D9B84" },
-          "mat_accent": { "color": "#388E3C" }
+          "mat_primary": {
+            "color": "#7D9B84"
+          },
+          "mat_accent": {
+            "color": "#388E3C"
+          }
         }
       },
       {
         "variant_id": "plant_monstera_4",
         "name": "Slate Planter",
         "variantMaterialOverrides": {
-          "mat_primary": { "color": "#374151" },
-          "mat_accent": { "color": "#43A047" }
+          "mat_primary": {
+            "color": "#374151"
+          },
+          "mat_accent": {
+            "color": "#43A047"
+          }
         }
       }
     ]
@@ -8897,32 +8937,48 @@
         "variant_id": "plant_bonsai_1",
         "name": "Celadon Tray",
         "variantMaterialOverrides": {
-          "mat_primary": { "color": "#5B8A72" },
-          "mat_accent": { "color": "#2E7D32" }
+          "mat_primary": {
+            "color": "#5B8A72"
+          },
+          "mat_accent": {
+            "color": "#2E7D32"
+          }
         }
       },
       {
         "variant_id": "plant_bonsai_2",
         "name": "Cobalt Tray",
         "variantMaterialOverrides": {
-          "mat_primary": { "color": "#2B4C7E" },
-          "mat_accent": { "color": "#33691E" }
+          "mat_primary": {
+            "color": "#2B4C7E"
+          },
+          "mat_accent": {
+            "color": "#33691E"
+          }
         }
       },
       {
         "variant_id": "plant_bonsai_3",
         "name": "Sakura Blossom",
         "variantMaterialOverrides": {
-          "mat_primary": { "color": "#3F3A36" },
-          "mat_accent": { "color": "#F48FB1" }
+          "mat_primary": {
+            "color": "#3F3A36"
+          },
+          "mat_accent": {
+            "color": "#F48FB1"
+          }
         }
       },
       {
         "variant_id": "plant_bonsai_4",
         "name": "Autumn Maple",
         "variantMaterialOverrides": {
-          "mat_primary": { "color": "#78513A" },
-          "mat_accent": { "color": "#D97706" }
+          "mat_primary": {
+            "color": "#78513A"
+          },
+          "mat_accent": {
+            "color": "#D97706"
+          }
         }
       }
     ]
@@ -8946,36 +9002,60 @@
         "variant_id": "plant_cactus_trio_1",
         "name": "Warm Terracotta",
         "variantMaterialOverrides": {
-          "mat_primary": { "color": "#C46D48" },
-          "mat_accent": { "color": "#3B8246" },
-          "mat_liquid": { "color": "#F472B6" }
+          "mat_primary": {
+            "color": "#C46D48"
+          },
+          "mat_accent": {
+            "color": "#3B8246"
+          },
+          "mat_liquid": {
+            "color": "#F472B6"
+          }
         }
       },
       {
         "variant_id": "plant_cactus_trio_2",
         "name": "Sandstone Pot",
         "variantMaterialOverrides": {
-          "mat_primary": { "color": "#D4B895" },
-          "mat_accent": { "color": "#2F855A" },
-          "mat_liquid": { "color": "#FBBF24" }
+          "mat_primary": {
+            "color": "#D4B895"
+          },
+          "mat_accent": {
+            "color": "#2F855A"
+          },
+          "mat_liquid": {
+            "color": "#FBBF24"
+          }
         }
       },
       {
         "variant_id": "plant_cactus_trio_3",
         "name": "Teal Ceramic",
         "variantMaterialOverrides": {
-          "mat_primary": { "color": "#0F766E" },
-          "mat_accent": { "color": "#4ADE80" },
-          "mat_liquid": { "color": "#FB7185" }
+          "mat_primary": {
+            "color": "#0F766E"
+          },
+          "mat_accent": {
+            "color": "#4ADE80"
+          },
+          "mat_liquid": {
+            "color": "#FB7185"
+          }
         }
       },
       {
         "variant_id": "plant_cactus_trio_4",
         "name": "Charcoal Tray",
         "variantMaterialOverrides": {
-          "mat_primary": { "color": "#334155" },
-          "mat_accent": { "color": "#22C55E" },
-          "mat_liquid": { "color": "#F59E0B" }
+          "mat_primary": {
+            "color": "#334155"
+          },
+          "mat_accent": {
+            "color": "#22C55E"
+          },
+          "mat_liquid": {
+            "color": "#F59E0B"
+          }
         }
       }
     ]
@@ -8999,32 +9079,48 @@
         "variant_id": "plant_hanging_fern_1",
         "name": "Ivory & Emerald",
         "variantMaterialOverrides": {
-          "mat_primary": { "color": "#ECE5D5" },
-          "mat_accent": { "color": "#2D7A47" }
+          "mat_primary": {
+            "color": "#ECE5D5"
+          },
+          "mat_accent": {
+            "color": "#2D7A47"
+          }
         }
       },
       {
         "variant_id": "plant_hanging_fern_2",
         "name": "Clay & Mint",
         "variantMaterialOverrides": {
-          "mat_primary": { "color": "#B86B4B" },
-          "mat_accent": { "color": "#34A853" }
+          "mat_primary": {
+            "color": "#B86B4B"
+          },
+          "mat_accent": {
+            "color": "#34A853"
+          }
         }
       },
       {
         "variant_id": "plant_hanging_fern_3",
         "name": "Walnut & Moss",
         "variantMaterialOverrides": {
-          "mat_primary": { "color": "#5C4033" },
-          "mat_accent": { "color": "#1E6B38" }
+          "mat_primary": {
+            "color": "#5C4033"
+          },
+          "mat_accent": {
+            "color": "#1E6B38"
+          }
         }
       },
       {
         "variant_id": "plant_hanging_fern_4",
         "name": "Slate & Sage",
         "variantMaterialOverrides": {
-          "mat_primary": { "color": "#475569" },
-          "mat_accent": { "color": "#52B788" }
+          "mat_primary": {
+            "color": "#475569"
+          },
+          "mat_accent": {
+            "color": "#52B788"
+          }
         }
       }
     ]
@@ -9048,8 +9144,12 @@
         "variant_id": "skill_assist_energy_1",
         "name": "+2 Assists",
         "variantMaterialOverrides": {
-          "mat_primary": { "color": "#0EA5E9" },
-          "mat_accent": { "color": "#0369A1" }
+          "mat_primary": {
+            "color": "#0EA5E9"
+          },
+          "mat_accent": {
+            "color": "#0369A1"
+          }
         }
       }
     ]
@@ -9073,8 +9173,320 @@
         "variant_id": "skill_double_reward_1",
         "name": "x2 XP & Coins",
         "variantMaterialOverrides": {
-          "mat_primary": { "color": "#A855F7" },
-          "mat_accent": { "color": "#7E22CE" }
+          "mat_primary": {
+            "color": "#A855F7"
+          },
+          "mat_accent": {
+            "color": "#7E22CE"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_poster_periodic",
+    "name": "Periodic Table Wall Chart",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 12,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "slot": "wall",
+    "glbUrl": "/assets/models/wall_poster_periodic.glb",
+    "variants": [
+      {
+        "variant_id": "wall_poster_periodic_1",
+        "name": "Classic Oak",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#9A673A"
+          },
+          "mat_accent": {
+            "color": "#0F766E"
+          },
+          "mat_liquid": {
+            "color": "#22D3EE"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_poster_periodic_2",
+        "name": "Slate Modern",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#334155"
+          },
+          "mat_accent": {
+            "color": "#0284C7"
+          },
+          "mat_liquid": {
+            "color": "#38BDF8"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_poster_periodic_3",
+        "name": "Imperial Gold",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#B45309"
+          },
+          "mat_accent": {
+            "color": "#D97706"
+          },
+          "mat_liquid": {
+            "color": "#FBBF24"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_poster_periodic_4",
+        "name": "Coral Studio",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#8C5E4A"
+          },
+          "mat_accent": {
+            "color": "#E11D48"
+          },
+          "mat_liquid": {
+            "color": "#FB7185"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_art_molecular",
+    "name": "Molecular Art Framed Print",
+    "kind": "furniture",
+    "min_level": 2,
+    "price": 16,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "slot": "wall",
+    "glbUrl": "/assets/models/wall_art_molecular.glb",
+    "variants": [
+      {
+        "variant_id": "wall_art_molecular_1",
+        "name": "Classic Oak",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#9A673A"
+          },
+          "mat_accent": {
+            "color": "#0F766E"
+          },
+          "mat_liquid": {
+            "color": "#22D3EE"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_art_molecular_2",
+        "name": "Slate Modern",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#334155"
+          },
+          "mat_accent": {
+            "color": "#0284C7"
+          },
+          "mat_liquid": {
+            "color": "#38BDF8"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_art_molecular_3",
+        "name": "Imperial Gold",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#B45309"
+          },
+          "mat_accent": {
+            "color": "#D97706"
+          },
+          "mat_liquid": {
+            "color": "#FBBF24"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_art_molecular_4",
+        "name": "Coral Studio",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#8C5E4A"
+          },
+          "mat_accent": {
+            "color": "#E11D48"
+          },
+          "mat_liquid": {
+            "color": "#FB7185"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_frame_honor",
+    "name": "Chemistry Honour Award Frame",
+    "kind": "furniture",
+    "min_level": 3,
+    "price": 20,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "slot": "wall",
+    "glbUrl": "/assets/models/wall_frame_honor.glb",
+    "variants": [
+      {
+        "variant_id": "wall_frame_honor_1",
+        "name": "Classic Oak",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#9A673A"
+          },
+          "mat_accent": {
+            "color": "#0F766E"
+          },
+          "mat_liquid": {
+            "color": "#22D3EE"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_frame_honor_2",
+        "name": "Slate Modern",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#334155"
+          },
+          "mat_accent": {
+            "color": "#0284C7"
+          },
+          "mat_liquid": {
+            "color": "#38BDF8"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_frame_honor_3",
+        "name": "Imperial Gold",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#B45309"
+          },
+          "mat_accent": {
+            "color": "#D97706"
+          },
+          "mat_liquid": {
+            "color": "#FBBF24"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_frame_honor_4",
+        "name": "Coral Studio",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#8C5E4A"
+          },
+          "mat_accent": {
+            "color": "#E11D48"
+          },
+          "mat_liquid": {
+            "color": "#FB7185"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_poster_flame",
+    "name": "Flame Test Spectrum Chart",
+    "kind": "furniture",
+    "min_level": 2,
+    "price": 14,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "slot": "wall",
+    "glbUrl": "/assets/models/wall_poster_flame.glb",
+    "variants": [
+      {
+        "variant_id": "wall_poster_flame_1",
+        "name": "Classic Oak",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#9A673A"
+          },
+          "mat_accent": {
+            "color": "#0F766E"
+          },
+          "mat_liquid": {
+            "color": "#22D3EE"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_poster_flame_2",
+        "name": "Slate Modern",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#334155"
+          },
+          "mat_accent": {
+            "color": "#0284C7"
+          },
+          "mat_liquid": {
+            "color": "#38BDF8"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_poster_flame_3",
+        "name": "Imperial Gold",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#B45309"
+          },
+          "mat_accent": {
+            "color": "#D97706"
+          },
+          "mat_liquid": {
+            "color": "#FBBF24"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_poster_flame_4",
+        "name": "Coral Studio",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#8C5E4A"
+          },
+          "mat_accent": {
+            "color": "#E11D48"
+          },
+          "mat_liquid": {
+            "color": "#FB7185"
+          }
         }
       }
     ]

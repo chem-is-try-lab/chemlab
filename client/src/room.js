@@ -9,6 +9,7 @@ import { model, setGlassQuality } from '../models.js';
 import { CinematicLabController } from './cinematic.js';
 import { BenchSimulationManager } from './benchSim.js';
 import { CupboardDisplayManager } from './cupboardDisplay.js';
+import { attachWallItemArt, updateWallArtAnimations } from './wallArt.js';
 import {
   SHOP_SPECIAL_FINISHES_BY_ID,
   getRoomDimensions,
@@ -2775,6 +2776,7 @@ export class LabRoom {
         }
         const obj = await model(item, baseOverrides);
         setGlassQuality(obj, this.qualityMode === 'high');
+        attachWallItemArt(obj, p.item_id, p.variant_id, baseOverrides);
 
         if (p.layer === 'wall') {
           if (p.wallFace && typeof p.wallU === 'number' && typeof p.wallY === 'number') {
@@ -3300,6 +3302,7 @@ export class LabRoom {
 
     this.cinematic?.update(dt);
     this.benchSims?.update(dt);
+    updateWallArtAnimations(this.scene, dt);
     const aqT = performance.now() * 0.001;
     for (const entry of this.placedEntries) {
       if (!entry.aquarium) continue;

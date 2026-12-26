@@ -100,7 +100,8 @@ const WALL_ONLY_ITEMS = new Set([
   'led_screen', 'neon_molecule_art',
   'wall_blackboard', 'wall_whiteboard', 'wall_clock_classic', 'wall_clock_modern',
   'wall_clock_digital', 'wall_timetable', 'wall_sconce_lamp', 'wall_neon_light',
-  'wall_banner', 'wall_poster_safety'
+  'wall_banner', 'wall_poster_safety',
+  'wall_poster_periodic', 'wall_art_molecular', 'wall_frame_honor', 'wall_poster_flame'
 ]);
 const FLOOR_ONLY_ITEMS = new Set([
   'stool', 'f01', 'sofa', 'decor_plush_chair', 'bench', 'bench_extra', 'titrate',

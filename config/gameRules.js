@@ -510,7 +510,8 @@ export const WALL_DECOR_ITEM_IDS=[
  'led_screen','neon_molecule_art',
  'wall_blackboard','wall_whiteboard','wall_clock_classic','wall_clock_modern',
  'wall_clock_digital','wall_timetable','wall_sconce_lamp','wall_neon_light',
- 'wall_banner','wall_poster_safety'
+ 'wall_banner','wall_poster_safety',
+ 'wall_poster_periodic','wall_art_molecular','wall_frame_honor','wall_poster_flame'
 ];
 export const DECOR_ITEM_IDS=[
  'side_table','coffee_table','wall_bookcase','corner_console',
@@ -519,6 +520,7 @@ export const DECOR_ITEM_IDS=[
  'wall_blackboard','wall_whiteboard','wall_clock_classic','wall_clock_modern',
  'wall_clock_digital','wall_timetable','wall_sconce_lamp','wall_neon_light',
  'wall_banner','wall_poster_safety',
+ 'wall_poster_periodic','wall_art_molecular','wall_frame_honor','wall_poster_flame',
  'lamp_pendant_stand','lamp_desk_brass','lamp_crystal_orb',
  'decor_neon_dna','decor_plush_chair',
  'decor_goldfish_tank','plant_monstera','plant_bonsai','plant_cactus_trio','plant_hanging_fern'

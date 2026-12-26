@@ -3,7 +3,7 @@ import { randomBytes, scryptSync } from 'node:crypto';
 import { readFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { seed, items as catalogItems } from './catalog.js';
+import { seed, syncCatalog, items as catalogItems } from './catalog.js';
 import { getPlacementObb, obbIntersects } from '../client/src/pathing.js';
 import { APPARATUS_IDS, NON_WASHABLE_APPARATUS_IDS, STARTER_PACK } from '../config/gameConfig.js';
 import { pickStarterAnimalIds } from '../config/animalSkins.js';
@@ -34,6 +34,7 @@ export function openDatabase(dbPath) {
     db.exec('PRAGMA user_version = 22;');
   } else {
     migrate(db);
+    syncCatalog(db);
   }
   return db;
 }

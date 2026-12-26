@@ -3993,3 +3993,75 @@ body.visiting-mode .hud-bottom {
   background: linear-gradient(180deg, #fffbeb 0%, #fffdf7 100%);
   box-shadow: 0 4px 16px rgba(245, 158, 11, 0.22);
 }
+
+/* ===== v25: Sticky Bottom Save Look / Apply Changes Footer ===== */
+.drawer-sticky-footer {
+  position: sticky;
+  bottom: -16px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 14px -16px -16px -16px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: rgba(255, 252, 245, 0.96);
+  backdrop-filter: blur(10px);
+  border-top: 1.5px solid rgba(15, 118, 110, 0.2);
+  box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.08);
+}
+.btn-reset-footer {
+  min-width: 90px;
+  min-height: 44px;
+  font-weight: 700;
+  border-radius: 12px;
+}
+.btn-save-prominent {
+  flex: 1;
+  min-height: 46px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  border-radius: 12px;
+  color: #fff;
+  background: #94a3b8;
+  border: none;
+  box-shadow: none;
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+.btn-save-prominent.is-dirty {
+  background: linear-gradient(135deg, #059669 0%, #0d9488 55%, #d97706 100%);
+  box-shadow: 0 6px 20px rgba(5, 150, 105, 0.42), 0 0 0 2px rgba(251, 191, 36, 0.55);
+  animation: savePulseGlow 1.8s ease-in-out infinite;
+}
+.btn-save-prominent.is-dirty:active {
+  transform: scale(0.98);
+}
+@keyframes savePulseGlow {
+  0%, 100% { box-shadow: 0 6px 20px rgba(5, 150, 105, 0.4), 0 0 0 2px rgba(251, 191, 36, 0.5); }
+  50% { box-shadow: 0 8px 26px rgba(5, 150, 105, 0.6), 0 0 0 4px rgba(251, 191, 36, 0.8); }
+}
+
+/* ===== v25: Enhanced Per-Item + Inner Highlight Tour ===== */
+.tour-key-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 6px;
+}
+.tour-key-pill {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  color: #92400e;
+  border: 1px solid rgba(217, 119, 6, 0.35);
+}
+.tour-sub-label {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #0f766e;
+}

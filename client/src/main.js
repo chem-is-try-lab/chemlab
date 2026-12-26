@@ -973,7 +973,7 @@ function updateHud() {
               }
             }, [svgIcon(readyCount > 0 ? 'sparkles' : 'clock', 13), readyCount > 0 ? ` ${readyCount} Ready!` : ` ${activeExps.length}/${totalBenches}`])
           : null,
-        !me.checkedInToday
+        me.role !== 'teacher' && !me.checkedInToday
           ? el('button', {
               class: 'badge amber hud-pill-btn',
               title: 'Open your Daily Check-In Gift Box!',
@@ -1388,15 +1388,17 @@ function updateHud() {
         ? el('span', { class: 'unread-badge', text: String(state.boot.me.unreadNotesCount) })
         : null
     ]),
-    el('button', {
-      class: `nav-btn ${drawer.currentName === 'quests' ? 'active' : ''}`,
-      'data-tour': 'dock-quests',
-      onClick: () => openQuestsDrawer('quests')
-    }, [
-      dockIcon('quests', 24),
-      el('span', { text: 'Quests' }),
-      !isTeacher && questAlerts > 0 ? el('span', { class: 'nav-badge', text: String(questAlerts) }) : null
-    ])
+    !isTeacher
+      ? el('button', {
+          class: `nav-btn ${drawer.currentName === 'quests' ? 'active' : ''}`,
+          'data-tour': 'dock-quests',
+          onClick: () => openQuestsDrawer('quests')
+        }, [
+          dockIcon('quests', 24),
+          el('span', { text: 'Quests' }),
+          questAlerts > 0 ? el('span', { class: 'nav-badge', text: String(questAlerts) }) : null
+        ])
+      : null
   ]);
   hudRoot.appendChild(nav);
 
@@ -1730,7 +1732,8 @@ function getTourActions() {
         });
       }
     },
-    openVisit: () => openVisitsDrawer('peers')
+    openVisit: () => openVisitsDrawer('peers'),
+    openQuests: () => openQuestsDrawer('quests')
   };
 }
 
@@ -2238,37 +2241,11 @@ function renderSurfaceFinishControls({ body, curShell, onPatch, presets = null }
           alt: 'Lab finish preview'
         }),
         el('div', { class: 'finish-preview-actions' }, [
-          hasPending
-            ? el('span', { class: 'muted', style: 'font-size:11.5px;font-weight:700;', text: `Pending: ${changedLabels.join(', ')}` })
-            : null,
-          el('div', { class: 'row', style: 'justify-content:flex-start;gap:8px;' }, [
-            el('button', {
-              class: 'btn primary',
-              style: 'min-height:34px;padding:4px 12px;font-size:12.5px;',
-              disabled: !hasPending,
-              text: 'Apply',
-              onClick: async () => {
-                if (!hasPending) return;
-                await onPatch(
-                  { ...pending },
-                  pendingLabel || 'Applied new lab finish',
-                  { light: pendingLight }
-                );
-              }
-            }),
-            el('button', {
-              class: 'btn',
-              style: 'min-height:34px;padding:4px 10px;font-size:12.5px;',
-              disabled: !hasPending,
-              text: 'Reset',
-              onClick: () => {
-                pending = {};
-                pendingLight = null;
-                pendingLabel = '';
-                rerender();
-              }
-            })
-          ])
+          el('span', {
+            class: 'muted',
+            style: 'font-size:11.5px;font-weight:700;',
+            text: hasPending ? `Pending: ${changedLabels.join(', ')} (tap Apply Changes below)` : 'Preview only · tap Apply Changes below to save'
+          })
         ])
       ])
     );
@@ -2397,6 +2374,34 @@ function renderSurfaceFinishControls({ body, curShell, onPatch, presets = null }
         })
       ))
     );
+    container.appendChild(
+      el('div', { class: 'drawer-sticky-footer' }, [
+        el('button', {
+          class: 'btn btn-reset-footer',
+          disabled: !hasPending,
+          text: 'Reset',
+          onClick: () => {
+            pending = {};
+            pendingLight = null;
+            pendingLabel = '';
+            rerender();
+          }
+        }),
+        el('button', {
+          class: `btn btn-save-prominent ${hasPending ? 'is-dirty' : ''}`,
+          disabled: !hasPending,
+          text: hasPending ? 'Apply Changes' : 'Applied',
+          onClick: async () => {
+            if (!hasPending) return;
+            await onPatch(
+              { ...pending },
+              pendingLabel || 'Applied new lab finish',
+              { light: pendingLight }
+            );
+          }
+        })
+      ])
+    );
   });
 
   rerender();
@@ -2468,37 +2473,15 @@ function renderWardrobeEditor({ body, render, onStageReady, onControllerReady })
         el('div', { class: 'tabs', style: 'margin:0;' }, [
           el('button', {
             class: `tab-btn ${subTab === 'appearance' ? 'active' : ''}`,
+            'data-tour': 'inner-look-appearance',
             text: 'Appearance (Face & Hair)',
             onClick: () => { subTab = 'appearance'; rerender(); }
           }),
           el('button', {
             class: `tab-btn ${subTab === 'wardrobe' ? 'active' : ''}`,
+            'data-tour': 'inner-look-wardrobe',
             text: 'Wardrobe (Coat & Outfit)',
             onClick: () => { subTab = 'wardrobe'; rerender(); }
-          })
-        ]),
-        el('div', { class: 'row', style: 'gap:8px;' }, [
-          el('button', {
-            class: 'btn',
-            disabled: !dirty,
-            text: 'Reset',
-            onClick: () => {
-              draftAvatar = { ...savedAvatar };
-              stg?.showAvatar(avatarIdsToVariantMap(draftAvatar), state.catalogById);
-              rerender();
-            }
-          }),
-          el('button', {
-            class: 'btn primary',
-            disabled: !dirty,
-            text: 'Save Look',
-            onClick: async () => {
-              try {
-                await saveLook();
-              } catch (err) {
-                showToast(err.message);
-              }
-            }
           })
         ])
       ])
@@ -2558,8 +2541,7 @@ function renderWardrobeEditor({ body, render, onStageReady, onControllerReady })
             ))
           );
         }
-        return;
-      }
+      } else {
 
       controlsWrap.appendChild(el('strong', { text: `Skin Tone (${SKIN_COLOR_CHOICES.length})` }));
       controlsWrap.appendChild(
@@ -2602,8 +2584,8 @@ function renderWardrobeEditor({ body, render, onStageReady, onControllerReady })
           })
         ))
       );
-      return;
-    }
+      }
+    } else {
 
     controlsWrap.appendChild(el('strong', { text: 'Lab Coat Design (4)' }));
     controlsWrap.appendChild(
@@ -2680,6 +2662,33 @@ function renderWardrobeEditor({ body, render, onStageReady, onControllerReady })
       }
       controlsWrap.appendChild(wGrid);
     }
+    }
+    controlsWrap.appendChild(
+      el('div', { class: 'drawer-sticky-footer' }, [
+        el('button', {
+          class: 'btn btn-reset-footer',
+          disabled: !dirty,
+          text: 'Reset',
+          onClick: () => {
+            draftAvatar = { ...savedAvatar };
+            stg?.showAvatar(avatarIdsToVariantMap(draftAvatar), state.catalogById);
+            rerender();
+          }
+        }),
+        el('button', {
+          class: `btn btn-save-prominent ${dirty ? 'is-dirty' : ''}`,
+          disabled: !dirty,
+          text: dirty ? 'Save Look' : 'Look Saved',
+          onClick: async () => {
+            try {
+              await saveLook();
+            } catch (err) {
+              showToast(err.message);
+            }
+          }
+        })
+      ])
+    );
   });
 
   rerender();
@@ -2840,15 +2849,22 @@ function openShopDrawer(initialTab = 'apparatus') {
       previewStage = null;
     }
 
-    const priceChildren = (prefix, amount) => [prefix, chemCoinIcon(14), String(amount)];
+    const isTeacherShop = me.role === 'teacher';
+    const priceChildren = (prefix, amount) => (
+      isTeacherShop
+        ? [el('span', { text: 'FREE · Teacher' })]
+        : [prefix, chemCoinIcon(14), String(amount)]
+    );
 
     drawer.open(
       'shop',
-      el('span', { class: 'icon-label' }, ['Lab Shop · ', chemCoinIcon(17), ` ${me.tokens} · Free ${me.free_items_claimed}/${FREE_CLAIM_LIMIT}`]),
+      isTeacherShop
+        ? el('span', { class: 'icon-label' }, ['Lab Shop · Teacher Free Access'])
+        : el('span', { class: 'icon-label' }, ['Lab Shop · ', chemCoinIcon(17), ` ${me.tokens} · Free ${me.free_items_claimed}/${FREE_CLAIM_LIMIT}`]),
       (body) => {
         // Primary 3-Pillar Tabs
         body.appendChild(
-          el('div', { class: 'tabs' }, [
+          el('div', { class: 'tabs', 'data-tour': 'inner-shop-tabs' }, [
             ['apparatus', 'Apparatus (Experiments)'],
             ['decoration', 'Decoration (Room & Furniture)'],
             ['wardrobe', 'Appearance']
@@ -2907,7 +2923,7 @@ function openShopDrawer(initialTab = 'apparatus') {
           const mGrid = el('div', { class: 'grid-cards materials-grid' });
           for (const mat of RAW_MATERIALS) {
             const have = mats[mat.id] ?? 0;
-            const locked = me.level < mat.min_level;
+            const locked = !isTeacherShop && me.level < mat.min_level;
             mGrid.appendChild(
               el('div', {
                 class: `card chem-card ${pMat.id === mat.id ? 'selected' : ''}`,
@@ -2916,7 +2932,7 @@ function openShopDrawer(initialTab = 'apparatus') {
               }, [
                 el('div', { class: 'item-thumb-wrap' }, [
                   el('img', { class: 'item-thumb', src: makeChemicalPreviewSvg(mat), alt: mat.name }),
-                  el('span', { class: 'thumb-lv-badge', text: `Lv.${mat.min_level}` })
+                  el('span', { class: 'thumb-lv-badge', text: isTeacherShop ? 'FREE' : `Lv.${mat.min_level}` })
                 ]),
                 el('strong', { class: 'chem-card-title', text: mat.name }),
                 el('div', { class: 'chem-meta-row' }, [
@@ -2927,7 +2943,7 @@ function openShopDrawer(initialTab = 'apparatus') {
                 el('div', { class: 'chem-buy-row' }, [
                   el('button', {
                     class: 'btn amber',
-                    disabled: locked || me.tokens < mat.price,
+                    disabled: locked || (!isTeacherShop && me.tokens < mat.price),
                     onClick: async (e) => {
                       e.stopPropagation();
                       try {
@@ -2943,7 +2959,7 @@ function openShopDrawer(initialTab = 'apparatus') {
                   }, locked ? `Lv.${mat.min_level}` : priceChildren('Buy ×1 · ', mat.price)),
                   el('button', {
                     class: 'btn',
-                    disabled: locked || me.tokens < mat.price * 5,
+                    disabled: locked || (!isTeacherShop && me.tokens < mat.price * 5),
                     onClick: async (e) => {
                       e.stopPropagation();
                       try {
@@ -2956,7 +2972,7 @@ function openShopDrawer(initialTab = 'apparatus') {
                         showToast(err.message);
                       }
                     }
-                  }, priceChildren('×5 · ', mat.price * 5))
+                  }, isTeacherShop ? 'Free ×5' : priceChildren('×5 · ', mat.price * 5))
                 ])
               ])
             );
@@ -3162,8 +3178,8 @@ function openShopDrawer(initialTab = 'apparatus') {
           for (const tier of ROOM_SIZE_TIERS) {
             const isActive = activeSize === tier.id;
             const unlocked = unlockedSizes.has(tier.id);
-            const locked = !unlocked && me.level < tier.min_level;
-            const cantAfford = !unlocked && me.tokens < tier.price;
+            const locked = !isTeacherShop && !unlocked && me.level < tier.min_level;
+            const cantAfford = !isTeacherShop && !unlocked && me.tokens < tier.price;
             const { gridW, gridD } = getRoomDimensions({ ...curShell, roomSize: tier.id });
             sizeGrid.appendChild(
               el('div', { class: `card ${isActive ? 'selected' : ''}` }, [
@@ -3190,8 +3206,8 @@ function openShopDrawer(initialTab = 'apparatus') {
           for (const opt of ROOM_SHAPE_OPTIONS) {
             const isActive = activeShape === opt.id;
             const unlocked = unlockedShapes.has(opt.id);
-            const locked = !unlocked && me.level < opt.min_level;
-            const cantAfford = !unlocked && me.tokens < opt.price;
+            const locked = !isTeacherShop && !unlocked && me.level < opt.min_level;
+            const cantAfford = !isTeacherShop && !unlocked && me.tokens < opt.price;
             const { gridW, gridD } = getRoomDimensions({ ...curShell, roomShape: opt.id });
             shapeGrid.appendChild(
               el('div', { class: `card ${isActive ? 'selected' : ''}` }, [
@@ -3229,8 +3245,8 @@ function openShopDrawer(initialTab = 'apparatus') {
           if (unownedWalls.length > 0) {
             body.appendChild(el('strong', { text: 'New Wall Textures & Patterns' }));
             body.appendChild(el('div', { class: 'grid-cards' }, unownedWalls.map((wd) => {
-              const locked = me.level < wd.min_level;
-              const cantAfford = me.tokens < wd.price;
+              const locked = !isTeacherShop && me.level < wd.min_level;
+              const cantAfford = !isTeacherShop && me.tokens < wd.price;
               return el('div', { class: 'card' }, [
                 el('img', { class: 'finish-swatch-banner', src: makeSurfaceSwatchSvg('wall', wd.id, wd.previewHex), alt: wd.name }),
                 el('strong', { style: 'font-size:13.5px;', text: wd.name }),
@@ -3248,8 +3264,8 @@ function openShopDrawer(initialTab = 'apparatus') {
           if (unownedFloors.length > 0) {
             body.appendChild(el('strong', { text: 'New Floor Textures & Patterns' }));
             body.appendChild(el('div', { class: 'grid-cards' }, unownedFloors.map((fd) => {
-              const locked = me.level < fd.min_level;
-              const cantAfford = me.tokens < fd.price;
+              const locked = !isTeacherShop && me.level < fd.min_level;
+              const cantAfford = !isTeacherShop && me.tokens < fd.price;
               return el('div', { class: 'card' }, [
                 el('img', { class: 'finish-swatch-banner', src: makeSurfaceSwatchSvg('floor', fd.id, fd.previewHex), alt: fd.name }),
                 el('strong', { style: 'font-size:13.5px;', text: fd.name }),
@@ -3267,8 +3283,8 @@ function openShopDrawer(initialTab = 'apparatus') {
           if (unownedPacks.length > 0) {
             body.appendChild(el('strong', { text: 'Curated Colour Palettes' }));
             body.appendChild(el('div', { class: 'grid-cards' }, unownedPacks.map((pk) => {
-              const locked = me.level < pk.min_level;
-              const cantAfford = me.tokens < pk.price;
+              const locked = !isTeacherShop && me.level < pk.min_level;
+              const cantAfford = !isTeacherShop && me.tokens < pk.price;
               return el('div', { class: 'card' }, [
                 el('div', { class: 'palette-strip' }, pk.swatches.map((hex) => el('span', { style: `background:${hex};` }))),
                 el('strong', { style: 'font-size:13.5px;', text: pk.name }),
@@ -3287,8 +3303,8 @@ function openShopDrawer(initialTab = 'apparatus') {
           if (unownedFinishes.length > 0) {
             body.appendChild(el('strong', { text: 'Special Metallic & Premium Finishes (Usable on Any Item)' }));
             body.appendChild(el('div', { class: 'grid-cards' }, unownedFinishes.map((fin) => {
-              const locked = me.level < fin.min_level;
-              const cantAfford = me.tokens < fin.price;
+              const locked = !isTeacherShop && me.level < fin.min_level;
+              const cantAfford = !isTeacherShop && me.tokens < fin.price;
               return el('div', { class: 'card' }, [
                 el('div', {
                   class: 'finish-swatch-banner',
@@ -3386,14 +3402,14 @@ function openShopDrawer(initialTab = 'apparatus') {
           const effectivePrice = isExtraBench ? (benchTier?.price ?? item.price) : item.price;
           const benchMaxed = isExtraBench && !benchTier;
 
-          const locked = me.level < effectiveMinLevel;
+          const locked = !isTeacherShop && me.level < effectiveMinLevel;
           const alreadyOwnedSingle =
             benchMaxed ||
             (item.kind === 'wear' && state.inventory.some((x) => x.item_id === item.item_id && x.variant_id === curVar.variant_id)) ||
             (item.kind === 'theme' && state.inventory.some((x) => x.item_id === item.item_id));
           const alreadyClaimedFreeItem = item.is_free && state.inventory.some((x) => x.item_id === item.item_id && x.source === 'free');
-          const canClaimFree = item.is_free && !alreadyClaimedFreeItem && me.free_items_claimed < FREE_CLAIM_LIMIT;
-          const cantAfford = !canClaimFree && me.tokens < effectivePrice;
+          const canClaimFree = !isTeacherShop && item.is_free && !alreadyClaimedFreeItem && me.free_items_claimed < FREE_CLAIM_LIMIT;
+          const cantAfford = !isTeacherShop && !canClaimFree && me.tokens < effectivePrice;
 
           const swatchRow = el('div', { class: 'swatches' });
           if (item.variants.length > 1) {
@@ -6295,7 +6311,7 @@ function openDailyGiftModal() {
 
 function maybeAutoPopDailyGift() {
   const me = state.boot?.me;
-  if (!me || me.must_change || me.checkedInToday) return;
+  if (!me || me.role === 'teacher' || me.must_change || me.checkedInToday) return;
   if (me.onboarding_step !== undefined && me.onboarding_step < 3) return;
   if (state.visiting || state.editMode || drawer.currentName) return;
   const key = `chemlab_gift_prompted_${me.id}_${getTodayHkKey()}`;

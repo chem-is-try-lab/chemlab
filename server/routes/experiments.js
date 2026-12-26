@@ -778,17 +778,20 @@ export default async function experimentRoutes(fastify) {
       fastify.db,
       { studentId: auth.user.id, key, method: req.method, path: req.url, body: req.body },
       (db) => {
+        const isTeacher = auth.user.role === 'teacher';
         const mat = RAW_MATERIALS_BY_ID.get(materialId);
         const stu = db.prepare('SELECT level, tokens FROM students WHERE id = ?').get(auth.user.id);
-        if (stu.level < mat.min_level) {
+        if (!isTeacher && stu.level < mat.min_level) {
           throw new ApiError(409, 'LEVEL_TOO_LOW', { min_level: mat.min_level });
         }
-        const cost = mat.price * qty;
-        const upd = db
-          .prepare('UPDATE students SET tokens = tokens - ? WHERE id = ? AND tokens >= ?')
-          .run(cost, auth.user.id, cost);
-        if (Number(upd.changes) !== 1) {
-          throw new ApiError(409, 'INSUFFICIENT_TOKENS');
+        const cost = isTeacher ? 0 : mat.price * qty;
+        if (cost > 0) {
+          const upd = db
+            .prepare('UPDATE students SET tokens = tokens - ? WHERE id = ? AND tokens >= ?')
+            .run(cost, auth.user.id, cost);
+          if (Number(upd.changes) !== 1) {
+            throw new ApiError(409, 'INSUFFICIENT_TOKENS');
+          }
         }
 
         db.prepare(

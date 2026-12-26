@@ -180,9 +180,10 @@ export default async function labRoutes(fastify) {
           throw new ApiError(403, 'LIMITED_GIFT_ONLY');
         }
 
+        const isTeacher = auth.user.role === 'teacher';
         const stu = db.prepare('SELECT level, tokens FROM students WHERE id = ?').get(auth.user.id);
-        let requiredLevel = cat.min_level;
-        let actualPrice = cat.price;
+        let requiredLevel = isTeacher ? 1 : cat.min_level;
+        let actualPrice = isTeacher ? 0 : cat.price;
 
         if (cat.item_id === 'bench_extra') {
           const ownedExtra = db
@@ -192,11 +193,13 @@ export default async function labRoutes(fastify) {
           if (!tier) {
             throw new ApiError(409, 'BENCH_LIMIT_EXCEEDED', { maxBenches: 5 });
           }
-          requiredLevel = tier.min_level;
-          actualPrice = tier.price;
+          if (!isTeacher) {
+            requiredLevel = tier.min_level;
+            actualPrice = tier.price;
+          }
         }
 
-        if (stu.level < requiredLevel) {
+        if (!isTeacher && stu.level < requiredLevel) {
           throw new ApiError(409, 'LEVEL_TOO_LOW', { min_level: requiredLevel });
         }
 
@@ -212,11 +215,13 @@ export default async function labRoutes(fastify) {
           if (owned) throw new ApiError(409, 'ALREADY_OWNED');
         }
 
-        const upd = db
-          .prepare('UPDATE students SET tokens = tokens - ? WHERE id = ? AND level >= ? AND tokens >= ?')
-          .run(actualPrice, auth.user.id, requiredLevel, actualPrice);
-        if (Number(upd.changes) !== 1) {
-          throw new ApiError(409, 'INSUFFICIENT_TOKENS');
+        if (actualPrice > 0) {
+          const upd = db
+            .prepare('UPDATE students SET tokens = tokens - ? WHERE id = ? AND level >= ? AND tokens >= ?')
+            .run(actualPrice, auth.user.id, requiredLevel, actualPrice);
+          if (Number(upd.changes) !== 1) {
+            throw new ApiError(409, 'INSUFFICIENT_TOKENS');
+          }
         }
 
         const ins = db
@@ -541,25 +546,31 @@ export default async function labRoutes(fastify) {
         } else if (type === 'special_finish') {
           const def = SHOP_SPECIAL_FINISHES_BY_ID.get(value);
           if (!def) throw new ApiError(422, 'INVALID_SHELL_STYLE');
+          const isTeacher = auth.user.role === 'teacher';
           if (!nextShell.unlockedFinishes.includes(value)) {
-            if (stu.level < def.min_level) throw new ApiError(409, 'LEVEL_TOO_LOW', { min_level: def.min_level });
-            price = def.price;
-            const updTok = db.prepare('UPDATE students SET tokens = tokens - ? WHERE id = ? AND tokens >= ?').run(price, auth.user.id, price);
-            if (Number(updTok.changes) !== 1) throw new ApiError(409, 'INSUFFICIENT_TOKENS');
-            db.prepare('INSERT INTO ledger(student_id, event, dt, dx, created_at) VALUES(?, ?, ?, 0, ?)')
-              .run(auth.user.id, `special_finish:${value}`, -price, now);
+            if (!isTeacher && stu.level < def.min_level) throw new ApiError(409, 'LEVEL_TOO_LOW', { min_level: def.min_level });
+            price = isTeacher ? 0 : def.price;
+            if (price > 0) {
+              const updTok = db.prepare('UPDATE students SET tokens = tokens - ? WHERE id = ? AND tokens >= ?').run(price, auth.user.id, price);
+              if (Number(updTok.changes) !== 1) throw new ApiError(409, 'INSUFFICIENT_TOKENS');
+              db.prepare('INSERT INTO ledger(student_id, event, dt, dx, created_at) VALUES(?, ?, ?, 0, ?)')
+                .run(auth.user.id, `special_finish:${value}`, -price, now);
+            }
             nextShell.unlockedFinishes.push(value);
           }
         } else if (type === 'wall_design') {
           const def = SHOP_WALL_DESIGNS_BY_ID.get(value);
           if (!def) throw new ApiError(422, 'INVALID_SHELL_STYLE');
+          const isTeacher = auth.user.role === 'teacher';
           if (!nextShell.unlockedWallDesigns.includes(value)) {
-            if (stu.level < def.min_level) throw new ApiError(409, 'LEVEL_TOO_LOW', { min_level: def.min_level });
-            price = def.price;
-            const updTok = db.prepare('UPDATE students SET tokens = tokens - ? WHERE id = ? AND tokens >= ?').run(price, auth.user.id, price);
-            if (Number(updTok.changes) !== 1) throw new ApiError(409, 'INSUFFICIENT_TOKENS');
-            db.prepare('INSERT INTO ledger(student_id, event, dt, dx, created_at) VALUES(?, ?, ?, 0, ?)')
-              .run(auth.user.id, `wall_design:${value}`, -price, now);
+            if (!isTeacher && stu.level < def.min_level) throw new ApiError(409, 'LEVEL_TOO_LOW', { min_level: def.min_level });
+            price = isTeacher ? 0 : def.price;
+            if (price > 0) {
+              const updTok = db.prepare('UPDATE students SET tokens = tokens - ? WHERE id = ? AND tokens >= ?').run(price, auth.user.id, price);
+              if (Number(updTok.changes) !== 1) throw new ApiError(409, 'INSUFFICIENT_TOKENS');
+              db.prepare('INSERT INTO ledger(student_id, event, dt, dx, created_at) VALUES(?, ?, ?, 0, ?)')
+                .run(auth.user.id, `wall_design:${value}`, -price, now);
+            }
             nextShell.unlockedWallDesigns.push(value);
           }
           nextShell.wallStyle = value;
@@ -567,13 +578,16 @@ export default async function labRoutes(fastify) {
         } else if (type === 'floor_design') {
           const def = SHOP_FLOOR_DESIGNS_BY_ID.get(value);
           if (!def) throw new ApiError(422, 'INVALID_SHELL_STYLE');
+          const isTeacher = auth.user.role === 'teacher';
           if (!nextShell.unlockedFloorDesigns.includes(value)) {
-            if (stu.level < def.min_level) throw new ApiError(409, 'LEVEL_TOO_LOW', { min_level: def.min_level });
-            price = def.price;
-            const updTok = db.prepare('UPDATE students SET tokens = tokens - ? WHERE id = ? AND tokens >= ?').run(price, auth.user.id, price);
-            if (Number(updTok.changes) !== 1) throw new ApiError(409, 'INSUFFICIENT_TOKENS');
-            db.prepare('INSERT INTO ledger(student_id, event, dt, dx, created_at) VALUES(?, ?, ?, 0, ?)')
-              .run(auth.user.id, `floor_design:${value}`, -price, now);
+            if (!isTeacher && stu.level < def.min_level) throw new ApiError(409, 'LEVEL_TOO_LOW', { min_level: def.min_level });
+            price = isTeacher ? 0 : def.price;
+            if (price > 0) {
+              const updTok = db.prepare('UPDATE students SET tokens = tokens - ? WHERE id = ? AND tokens >= ?').run(price, auth.user.id, price);
+              if (Number(updTok.changes) !== 1) throw new ApiError(409, 'INSUFFICIENT_TOKENS');
+              db.prepare('INSERT INTO ledger(student_id, event, dt, dx, created_at) VALUES(?, ?, ?, 0, ?)')
+                .run(auth.user.id, `floor_design:${value}`, -price, now);
+            }
             nextShell.unlockedFloorDesigns.push(value);
           }
           nextShell.floorStyle = value;
@@ -581,13 +595,16 @@ export default async function labRoutes(fastify) {
         } else if (type === 'color_pack') {
           const def = SHOP_COLOR_PACKS_BY_ID.get(value);
           if (!def) throw new ApiError(422, 'INVALID_SHELL_STYLE');
+          const isTeacher = auth.user.role === 'teacher';
           if (!nextShell.unlockedColorPacks.includes(value)) {
-            if (stu.level < def.min_level) throw new ApiError(409, 'LEVEL_TOO_LOW', { min_level: def.min_level });
-            price = def.price;
-            const updTok = db.prepare('UPDATE students SET tokens = tokens - ? WHERE id = ? AND tokens >= ?').run(price, auth.user.id, price);
-            if (Number(updTok.changes) !== 1) throw new ApiError(409, 'INSUFFICIENT_TOKENS');
-            db.prepare('INSERT INTO ledger(student_id, event, dt, dx, created_at) VALUES(?, ?, ?, 0, ?)')
-              .run(auth.user.id, `color_pack:${value}`, -price, now);
+            if (!isTeacher && stu.level < def.min_level) throw new ApiError(409, 'LEVEL_TOO_LOW', { min_level: def.min_level });
+            price = isTeacher ? 0 : def.price;
+            if (price > 0) {
+              const updTok = db.prepare('UPDATE students SET tokens = tokens - ? WHERE id = ? AND tokens >= ?').run(price, auth.user.id, price);
+              if (Number(updTok.changes) !== 1) throw new ApiError(409, 'INSUFFICIENT_TOKENS');
+              db.prepare('INSERT INTO ledger(student_id, event, dt, dx, created_at) VALUES(?, ?, ?, 0, ?)')
+                .run(auth.user.id, `color_pack:${value}`, -price, now);
+            }
             nextShell.unlockedColorPacks.push(value);
           }
           nextShell.wallColor = def.wallColor;
@@ -597,9 +614,10 @@ export default async function labRoutes(fastify) {
         } else if (type === 'room_size') {
           const tier = ROOM_SIZE_BY_ID.get(value);
           if (!tier) throw new ApiError(422, 'INVALID_SHELL_STYLE');
+          const isTeacher = auth.user.role === 'teacher';
           if (!nextShell.unlockedSizes.includes(value)) {
-            if (stu.level < tier.min_level) throw new ApiError(409, 'LEVEL_TOO_LOW', { min_level: tier.min_level });
-            price = tier.price;
+            if (!isTeacher && stu.level < tier.min_level) throw new ApiError(409, 'LEVEL_TOO_LOW', { min_level: tier.min_level });
+            price = isTeacher ? 0 : tier.price;
             if (price > 0) {
               const updTok = db.prepare('UPDATE students SET tokens = tokens - ? WHERE id = ? AND tokens >= ?').run(price, auth.user.id, price);
               if (Number(updTok.changes) !== 1) throw new ApiError(409, 'INSUFFICIENT_TOKENS');
@@ -639,9 +657,10 @@ export default async function labRoutes(fastify) {
         } else if (type === 'room_shape') {
           const opt = ROOM_SHAPE_BY_ID.get(value);
           if (!opt) throw new ApiError(422, 'INVALID_SHELL_STYLE');
+          const isTeacher = auth.user.role === 'teacher';
           if (!nextShell.unlockedShapes.includes(value)) {
-            if (stu.level < opt.min_level) throw new ApiError(409, 'LEVEL_TOO_LOW', { min_level: opt.min_level });
-            price = opt.price;
+            if (!isTeacher && stu.level < opt.min_level) throw new ApiError(409, 'LEVEL_TOO_LOW', { min_level: opt.min_level });
+            price = isTeacher ? 0 : opt.price;
             if (price > 0) {
               const updTok = db.prepare('UPDATE students SET tokens = tokens - ? WHERE id = ? AND tokens >= ?').run(price, auth.user.id, price);
               if (Number(updTok.changes) !== 1) throw new ApiError(409, 'INSUFFICIENT_TOKENS');

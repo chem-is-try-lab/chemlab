@@ -2,6 +2,7 @@ import * as T from 'three';
 import { model } from '../models.js';
 import { applyAvatarAppearance, resolveCatalogItemByVariant } from './avatar.js';
 import { updateTopTierAura } from './animalSkins.js';
+import { attachWallItemArt, updateWallArtAnimations } from './wallArt.js';
 import { buildExperimentRig } from './benchSim.js';
 
 function disposeObjectMaterials(root) {
@@ -137,6 +138,7 @@ export class ShopPreviewStage {
         s.turntable.rotation.y = this.dragYaw;
       }
       updateTopTierAura(s.turntable, dt);
+      updateWallArtAnimations(s.turntable, dt);
       s.renderer.render(s.scene, s.camera);
       s.rafId = requestAnimationFrame(tick);
     };
@@ -161,6 +163,7 @@ export class ShopPreviewStage {
       disposeObjectMaterials(obj);
       return;
     }
+    attachWallItemArt(obj, item.item_id, variant?.variant_id, variant?.variantMaterialOverrides);
 
     if (s.currentModel) {
       s.turntable.remove(s.currentModel);

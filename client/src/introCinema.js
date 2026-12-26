@@ -16,7 +16,15 @@ const ELEMENTS = [
   { sym: 'Cu', num: '29', accent: '#F59E0B' },
   { sym: 'Ag', num: '47', accent: '#CBD5E1' },
   { sym: 'Fe', num: '26', accent: '#FB923C' },
-  { sym: 'Ne', num: '10', accent: '#22D3EE' }
+  { sym: 'Ne', num: '10', accent: '#22D3EE' },
+  { sym: 'Cl', num: '17', accent: '#4ADE80' },
+  { sym: 'K', num: '19', accent: '#C084FC' },
+  { sym: 'Mg', num: '12', accent: '#60A5FA' },
+  { sym: 'Ca', num: '20', accent: '#FBBF24' },
+  { sym: 'Zn', num: '30', accent: '#93C5FD' },
+  { sym: 'Br', num: '35', accent: '#F87171' },
+  { sym: 'I', num: '53', accent: '#A855F7' },
+  { sym: 'He', num: '2', accent: '#34D399' }
 ];
 
 function easeOutCubic(t) {
@@ -237,29 +245,51 @@ function drawMonumentalTitle(ctx, cx, cy, scale, t, compact = false) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  // Deep shadow / extrusion
+  // True 3D Extruded Beveled Metallic "STAR" (same design, deep 3D stack)
+  const depthSteps = compact ? 5 : 9;
   ctx.font = `900 ${starSize}px -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif`;
-  ctx.lineWidth = compact ? 6 : 10;
-  ctx.strokeStyle = '#07151B';
-  ctx.strokeText('STAR', 0, starY + (compact ? 2 : 4));
+  for (let d = depthSteps; d >= 1; d--) {
+    const ox = d * (compact ? 0.55 : 0.9);
+    const oy = d * (compact ? 0.95 : 1.55);
+    ctx.lineWidth = compact ? 5 : 8;
+    ctx.strokeStyle = d === depthSteps ? '#040C10' : '#4A2E08';
+    ctx.strokeText('STAR', ox, starY + oy);
+    ctx.fillStyle = d <= 2 ? '#8A5B14' : '#573609';
+    ctx.fillText('STAR', ox, starY + oy);
+  }
+  // Crisp metallic bevel rim
+  ctx.lineWidth = compact ? 2.5 : 4;
+  ctx.strokeStyle = '#FFF9DB';
+  ctx.strokeText('STAR', 0, starY);
 
   const goldGrad = ctx.createLinearGradient(0, starY - starSize * 0.5, 0, starY + starSize * 0.5);
-  goldGrad.addColorStop(0, '#FFF3C4');
-  goldGrad.addColorStop(0.45, '#E5B454');
-  goldGrad.addColorStop(1, '#B47B1D');
+  goldGrad.addColorStop(0, '#FFF8DC');
+  goldGrad.addColorStop(0.32, '#F7D070');
+  goldGrad.addColorStop(0.55, '#E5B454');
+  goldGrad.addColorStop(1, '#9E6614');
   ctx.fillStyle = goldGrad;
   ctx.fillText('STAR', 0, starY);
 
-  // Brushed Platinum-Teal "CHEMLAB"
+  // True 3D Extruded Beveled Platinum-Teal "CHEMLAB"
   ctx.font = `900 ${chemSize}px -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif`;
-  ctx.lineWidth = compact ? 6 : 10;
-  ctx.strokeStyle = '#07151B';
-  ctx.strokeText('CHEMLAB', 0, chemY + (compact ? 2 : 4));
+  for (let d = depthSteps; d >= 1; d--) {
+    const ox = d * (compact ? 0.55 : 0.9);
+    const oy = d * (compact ? 0.95 : 1.55);
+    ctx.lineWidth = compact ? 5 : 8;
+    ctx.strokeStyle = d === depthSteps ? '#040C10' : '#0B363A';
+    ctx.strokeText('CHEMLAB', ox, chemY + oy);
+    ctx.fillStyle = d <= 2 ? '#0F766E' : '#0B4649';
+    ctx.fillText('CHEMLAB', ox, chemY + oy);
+  }
+  ctx.lineWidth = compact ? 2.5 : 4;
+  ctx.strokeStyle = '#E6FFFA';
+  ctx.strokeText('CHEMLAB', 0, chemY);
 
   const platGrad = ctx.createLinearGradient(0, chemY - chemSize * 0.5, 0, chemY + chemSize * 0.5);
   platGrad.addColorStop(0, '#FFFFFF');
-  platGrad.addColorStop(0.55, '#D4ECE8');
-  platGrad.addColorStop(1, '#2DD4BF');
+  platGrad.addColorStop(0.42, '#D9F5F0');
+  platGrad.addColorStop(0.72, '#5EEAD4');
+  platGrad.addColorStop(1, '#0D9488');
   ctx.fillStyle = platGrad;
   ctx.fillText('CHEMLAB', 0, chemY);
 
@@ -502,24 +532,25 @@ function buildLabStage(container) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.94;
+  renderer.toneMappingExposure = 1.04;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
 
   scene = new T.Scene();
-  scene.background = new T.Color('#D5ECFA');
+  scene.background = new T.Color('#CFE8FA');
   pmrem = new T.PMREMGenerator(renderer);
   envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
   scene.environment = envRT.texture;
-  scene.environmentIntensity = 0.38;
+  scene.environmentIntensity = 0.50;
 
-  camera = new T.PerspectiveCamera(42, 1, 0.1, 45);
-  camera.position.set(-1.10, 1.62, 4.35);
-  camera.lookAt(0, 0.96, 0.0);
+  camera = new T.PerspectiveCamera(44, 1, 0.1, 45);
+  camera.position.set(-1.35, 1.96, 5.75);
+  camera.lookAt(0, 0.92, -0.35);
 
   composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  bloomPass = new UnrealBloomPass(new T.Vector2(800, 600), 0.11, 0.35, 0.94);
+  // Shot 2: Solid crisp daylight colors with zero hazy bloom wash
+  bloomPass = new UnrealBloomPass(new T.Vector2(800, 600), 0.0, 0.0, 1.0);
   composer.addPass(bloomPass);
   composer.addPass(new OutputPass());
 
@@ -742,11 +773,12 @@ function buildLabStage(container) {
     loadAsset('decor_terrarium.glb'),
     loadAsset('decor_arch_lamp.glb'),
     loadAsset('decor_library.glb'),
-    loadHost([0.04, 0, -0.26], 0.96, 0.0, 'HairStyle_wavy', 'CoatStyle_ribbon', '#5A3620', '#10B981'),
-    loadHost([-0.98, 0, -0.76], 0.92, 0.30, 'HairStyle_pigtails', 'CoatStyle_cardigan', '#6E3A24', '#F43F5E'),
-    loadHost([-0.40, 0, -1.04], 0.92, 0.14, 'HairStyle_ponytail', 'CoatStyle_blazer', '#1E293B', '#0EA5E9'),
-    loadHost([0.86, 0, -0.74], 0.92, -0.28, 'HairStyle_bun', 'CoatStyle_classic', '#B87333', '#8B5CF6')
-  ]).then(([bench, crystal, beakers, burette, cupboard, dna, terrarium, archLamp, library, protag, c1, c2, c3]) => {
+    loadHost([0.04, 0, -0.18], 0.96, 0.0, 'HairStyle_wavy', 'CoatStyle_ribbon', '#5A3620', '#10B981'),
+    loadHost([-1.32, 0, -1.30], 0.90, 0.32, 'HairStyle_pigtails', 'CoatStyle_cardigan', '#6E3A24', '#F43F5E'),
+    loadHost([-0.48, 0, -1.56], 0.90, 0.12, 'HairStyle_ponytail', 'CoatStyle_blazer', '#1E293B', '#0EA5E9'),
+    loadHost([0.62, 0, -1.52], 0.90, -0.16, 'HairStyle_bun', 'CoatStyle_classic', '#B87333', '#8B5CF6'),
+    loadHost([1.32, 0, -1.26], 0.90, -0.34, 'HairStyle_bob', 'CoatStyle_ribbon', '#3B2820', '#F59E0B')
+  ]).then(([bench, crystal, beakers, burette, cupboard, dna, terrarium, archLamp, library, protag, c1, c2, c3, c4]) => {
     if (destroyed) return;
     if (protag?.handR) {
       const vGeo = new T.CylinderGeometry(0.022, 0.022, 0.11, 14);
@@ -817,7 +849,7 @@ function buildLabStage(container) {
       scene.add(library);
     }
     animated.protag = protag;
-    animated.cheers = [c1, c2, c3].filter(Boolean);
+    animated.cheers = [c1, c2, c3, c4].filter(Boolean);
   });
 
   const resize = (w, h) => {
@@ -831,10 +863,10 @@ function buildLabStage(container) {
 
   const renderFrame = (t) => {
     if (destroyed) return;
-    camera.position.x = -0.85 + Math.sin(t * 0.38) * 0.34;
-    camera.position.y = 1.62 + Math.sin(t * 0.65) * 0.04;
-    camera.position.z = 4.35 + Math.cos(t * 0.38) * 0.16;
-    camera.lookAt(0, 0.96, 0.0);
+    camera.position.x = -1.05 + Math.sin(t * 0.34) * 0.42;
+    camera.position.y = 1.96 + Math.sin(t * 0.65) * 0.04;
+    camera.position.z = 5.75 + Math.cos(t * 0.34) * 0.18;
+    camera.lookAt(0, 0.92, -0.35);
 
     if (animated.protag) {
       const p = animated.protag;
@@ -882,8 +914,8 @@ export function mountStarIntroCinema(container, { skipIntro = false, onTitleRead
   stage.appendChild(fxCanvas);
   const ctx = fxCanvas.getContext('2d');
 
-  // Build 116 3D-projected swarming symbols targeting exact STAR CHEMLAB letter strokes
-  const targets = sampleLogoTargets(116);
+  // Build 216 3D-projected swarming symbols targeting exact STAR CHEMLAB letter strokes
+  const targets = sampleLogoTargets(216);
   const liquidColors = ['#34D399', '#FBBF24', '#38BDF8', '#FB7185'];
   const particles = targets.map((pt, i) => {
     const ang = (i / Math.max(1, targets.length)) * Math.PI * 6;

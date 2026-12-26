@@ -1,6 +1,18 @@
 import {readFileSync} from 'node:fs';
 import {LIMITED_GIFT_ITEM_SET} from '../config/gameConfig.js';
 export const items=JSON.parse(readFileSync(new URL('../config/catalog.json',import.meta.url)));
+export function syncCatalog(db){
+ db.exec('BEGIN IMMEDIATE');
+ try{
+ const insItem=db.prepare('INSERT OR IGNORE INTO catalog_items VALUES(?,?,?,?,?,?,?,?,?,?,?)');
+ const insVar=db.prepare('INSERT OR IGNORE INTO item_variants VALUES(?,?,?,?)');
+ for(const i of items){
+ insItem.run(i.item_id,i.name,i.kind,i.min_level,i.price,+i.is_free,...i.footprint,i.heightTier,i.slot,i.glbUrl);
+ for(const v of i.variants)insVar.run(v.variant_id,i.item_id,v.name,JSON.stringify(v.variantMaterialOverrides));
+ }
+ db.exec('COMMIT');
+ }catch(e){db.exec('ROLLBACK');throw e}
+}
 export function seed(db){
  db.exec('BEGIN IMMEDIATE');
  try{
