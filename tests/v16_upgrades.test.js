@@ -128,7 +128,7 @@ test('v16 assist stamina, coin refill, skill cards, washing auto-queue + speedup
     const h = await hashPassword('pass1234');
     app.db.prepare(
       "INSERT INTO students(username, password_hash, must_change, onboarding_step, display_name, role, level, exp, tokens, assist_energy, assist_energy_updated_at) VALUES('s01', ?, 0, 3, 'Alice', 'student', 2, 100, 100, 2, ?)"
-    ).run(h, nowSec - 600); // 1200s remaining until next regen (4 * 300s -> 4 coins)
+    ).run(h, nowSec - 600); // 1200s remaining until next regen (1 coin / 10 min -> 2 coins)
     app.db.prepare(
       "INSERT INTO students(username, password_hash, must_change, onboarding_step, display_name, role, level, exp, tokens) VALUES('s02', ?, 0, 3, 'Bob', 'student', 2, 100, 50)"
     ).run(h);
@@ -146,7 +146,7 @@ test('v16 assist stamina, coin refill, skill cards, washing auto-queue + speedup
     });
     assert.equal(refill.statusCode, 200);
     assert.equal(refill.json().energy, 3);
-    assert.equal(refill.json().cost, 8);
+    assert.equal(refill.json().cost, 2);
 
     // Regen +1 after 1800s
     nowSec += 1800;

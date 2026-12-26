@@ -1325,7 +1325,7 @@ export async function openBenchAssistDrawer({
     const actions = [];
     if (isEnergy) {
       const nextSec = state?.boot?.me?.assistEnergyNextSec || 1800;
-      const cost = Math.max(2, Math.min(12, Math.ceil(nextSec / 300) * 2));
+      const cost = Math.max(1, Math.min(3, Math.ceil(nextSec / 600)));
       actions.push(
         el('button', {
           class: 'btn primary',

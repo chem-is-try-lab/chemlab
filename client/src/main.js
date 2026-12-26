@@ -129,6 +129,7 @@ const state = {
   room: null,
   playerAvatar: null,
   hostAvatar: null,
+  hostLiveTarget: null,
   movement: null,
   activePrompt: null,
   lastPromptKey: '',
@@ -682,6 +683,7 @@ async function refreshScene({ respawn = false } = {}) {
     state.hostAvatar.spawnSafe(placements);
     state.room.setActors([state.playerAvatar, state.hostAvatar]);
   } else {
+    state.hostLiveTarget = null;
     if (state.hostAvatar) {
       state.hostAvatar.destroy();
       state.hostAvatar = null;
@@ -841,7 +843,7 @@ function openAssistEnergyDrawer() {
     const energy = me.assistEnergy ?? 4;
     const max = me.assistEnergyMax ?? 4;
     const nextSec = me.assistEnergyNextSec ?? 0;
-    const cost = Math.max(2, Math.min(12, Math.ceil((nextSec || 1800) / 300) * 2));
+    const cost = Math.max(1, Math.min(3, Math.ceil((nextSec || 1800) / 600)));
     const hasDrink = (state.inventory || []).some((inv) => inv.item_id === 'skill_assist_energy');
     drawer.open('assist_energy', 'Assist Energy', (body) => {
       body.appendChild(
@@ -851,7 +853,7 @@ function openAssistEnergyDrawer() {
             `${energy} / ${max}`
           ]),
           el('div', { class: 'badge', style: 'align-self:center;background:#BAE6FD;color:#0C4A6E;', text: nextSec > 0 ? `+1 Energy in ${fmtDuration(nextSec)}` : 'Energy Full (+1 every 30m)' }),
-          el('p', { class: 'muted', style: 'margin:0;font-size:12.5px;', text: 'Use Assist Energy to help classmates with their bench experiments and earn XP & CHEM coins.' }),
+          el('p', { class: 'muted', style: 'margin:0;font-size:12.5px;', text: 'Assist classmates with bench experiments to earn XP & CHEM coins. Refill rate: 1 coin per 10 mins remaining.' }),
           energy < max
             ? el('button', {
                 class: 'btn primary',
@@ -928,7 +930,7 @@ function updateHud() {
   const pendingChallenges = state.labState?.pendingChallengesCount || 0;
   const topStack = el('div', { class: 'hud-top-stack' });
   const topBar = el('div', { class: 'hud-top' }, [
-    el('div', { class: 'hud-pill' }, [
+    el('div', { class: 'hud-pill', 'data-tour': 'hud-pill' }, [
       el('strong', { class: 'mobile-hide', text: dayText }),
       el('div', { class: 'hud-stats' }, [
         el('span', { class: 'badge', 'data-tour': 'hud-level', title: `EXP ${me.exp}${nextLvMin > curLvMin ? ` / ${nextLvMin}` : ' (Max)'}` }, [
@@ -1095,30 +1097,20 @@ function updateHud() {
       );
     }
   }
-  hudRoot.appendChild(topStack);
-
   if (state.visiting) {
     const v = state.visiting;
     const isTeacher = v.host.role === 'teacher';
     const greetExp = isTeacher ? GREET_REWARD.teacherExp : GREET_REWARD.classmateExp;
     const assistExp = v.lab?.experiments?.find(e => e.myAssistPhase === 'extension') || (v.lab?.experiments || []).find((e) => !e.assistedByMe) || null;
     const anyExp = (v.lab?.experiments || [])[0] || null;
-    hudRoot.appendChild(
+    const visitRefillCost = Math.max(1, Math.min(3, Math.ceil((state.boot.me.assistEnergyNextSec || 1800) / 600)));
+    topStack.appendChild(
       el('div', { class: 'visit-banner visit-hud-bar' }, [
         el('span', {
           class: 'mobile-hide',
           style: 'font-weight:700;',
           text: `Visiting ${v.host.display_name}`
         }),
-        !isTeacher
-          ? el('span', {
-              class: 'badge energy-hud-pill',
-              style: 'font-size:11.5px;display:inline-flex;align-items:center;gap:4px;'
-            }, [
-              energyLogoIcon(15),
-              `${state.boot.me.assistEnergy ?? 4}/${state.boot.me.assistEnergyMax ?? 4}${state.boot.me.assistEnergyNextSec > 0 ? ` (${fmtDuration(state.boot.me.assistEnergyNextSec)})` : ''}`
-            ])
-          : null,
         !isTeacher && (state.boot.me.assistEnergy ?? 4) < (state.boot.me.assistEnergyMax ?? 4)
           ? el('button', {
               class: 'btn',
@@ -1133,7 +1125,7 @@ function updateHud() {
                   showToast(err.message);
                 }
               }
-            }, ['+1 (', chemCoinIcon(12), String(Math.max(2, Math.min(12, Math.ceil((state.boot.me.assistEnergyNextSec || 1800) / 300) * 2))), ')'])
+            }, ['+1 Energy (', chemCoinIcon(12), String(visitRefillCost), ')'])
           : null,
         assistExp
           ? el('button', {
@@ -1243,6 +1235,7 @@ function updateHud() {
       ])
     );
   }
+  hudRoot.appendChild(topStack);
 
   if (state.editMode) {
     const selEntry = state.selectedPlacedId
@@ -6053,9 +6046,19 @@ async function openVisitsDrawer(initialTab = 'peers') {
         const energy = state.boot.me.assistEnergy ?? 4;
         const maxEnergy = state.boot.me.assistEnergyMax ?? 4;
         const nextSec = state.boot.me.assistEnergyNextSec ?? 0;
-        const refillCost = Math.max(2, Math.min(12, Math.ceil((nextSec || 1800) / 300) * 2));
+        const refillCost = Math.max(1, Math.min(3, Math.ceil((nextSec || 1800) / 600)));
+        const memberAvatarThumb = (member) => {
+          const skinId = member?.avatar?.animalSkin || 'human';
+          const toneIdx = String(member?.avatar?.animalTone ?? '0');
+          const isT = member?.role === 'teacher';
+          return el('img', {
+            class: `visit-member-thumb ${isT ? 'teacher' : ''}`,
+            src: renderAnimal3DThumb(skinId, toneIdx, { isTeacher: isT }),
+            alt: member?.display_name || 'Member'
+          });
+        };
         body.appendChild(
-          el('div', { class: 'row', style: 'justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;' }, [
+          el('div', { class: 'row', 'data-tour': 'visit-energy-bar', style: 'justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;' }, [
             el('div', { style: 'display:flex;gap:6px;align-items:center;flex-wrap:wrap;' }, [
               el('span', {
                 class: 'badge',
@@ -6100,9 +6103,12 @@ async function openVisitsDrawer(initialTab = 'peers') {
           body.appendChild(
             el('div', { class: 'card', style: 'background:#fdecd8;padding:8px 12px;' }, [
               el('div', { class: 'row', style: 'justify-content:space-between;align-items:center;gap:8px;' }, [
-                el('div', { style: 'min-width:0;' }, [
-                  el('strong', { class: 'icon-label', style: 'font-size:13.5px;' }, [svgIcon('grad', 15), ` ${teacher.display_name}`]),
-                  el('div', { class: 'muted', style: 'font-size:11.5px;', text: 'Assist 1/day · Challenge every 2h' })
+                el('div', { class: 'visit-member-row' }, [
+                  memberAvatarThumb(teacher),
+                  el('div', { style: 'min-width:0;' }, [
+                    el('strong', { class: 'icon-label', style: 'font-size:13.5px;' }, [svgIcon('grad', 15), ` ${teacher.display_name}`]),
+                    el('div', { class: 'muted', style: 'font-size:11.5px;', text: 'Assist 1/day · Challenge every 2h' })
+                  ])
                 ]),
                 el('button', {
                   class: 'btn amber',
@@ -6131,15 +6137,20 @@ async function openVisitsDrawer(initialTab = 'peers') {
           const allAssisted = (p.activeExpCount || 0) > 0 && !hasUnassisted;
           grid.appendChild(
             el('div', { class: 'card' }, [
-              el('strong', { text: p.display_name }),
-              el('span', {
-                class: hasUnassisted ? 'badge' : allAssisted ? 'badge green' : 'muted',
-                text: hasUnassisted
-                  ? `Needs Assist (${p.unassistedCount})`
-                  : allAssisted
-                    ? 'Assisted all setup'
-                    : 'No Setup'
-              }),
+              el('div', { class: 'visit-member-row' }, [
+                memberAvatarThumb(p),
+                el('div', { class: 'visit-member-info' }, [
+                  el('strong', { text: p.display_name }),
+                  el('span', {
+                    class: hasUnassisted ? 'badge' : allAssisted ? 'badge green' : 'muted',
+                    text: hasUnassisted
+                      ? `Needs Assist (${p.unassistedCount})`
+                      : allAssisted
+                        ? 'Assisted all setup'
+                        : 'No Setup'
+                  })
+                ])
+              ]),
               el('button', {
                 class: 'btn primary',
                 text: 'Visit Lab',
@@ -7818,13 +7829,28 @@ async function initSession() {
         if (lastPresenceLabId !== labOwnerId) {
           for (const entry of remotePeers.values()) entry.avatar.destroy();
           remotePeers.clear();
+          state.hostLiveTarget = null;
           lastPresenceLabId = labOwnerId;
         }
         try {
           const pos = state.playerAvatar.group.position;
           const yaw = state.playerAvatar.group.rotation.y;
           const res = await api.sendPresenceHeartbeat(labOwnerId, pos.x, pos.z, yaw);
-          const peers = res?.peers || [];
+          const visitHostId = state.visiting?.host?.id ?? null;
+          const myId = state.boot.me.id;
+          const rawPeers = res?.peers || [];
+          const hostLivePeer = visitHostId ? rawPeers.find((p) => p.id === visitHostId) : null;
+          if (hostLivePeer) {
+            state.hostLiveTarget = {
+              tx: hostLivePeer.x,
+              tz: hostLivePeer.z,
+              tyaw: hostLivePeer.yaw || 0,
+              liveAt: performance.now()
+            };
+          } else {
+            state.hostLiveTarget = null;
+          }
+          const peers = rawPeers.filter((p) => p.id !== myId && p.id !== visitHostId);
           const activeIds = new Set(peers.map((p) => p.id));
           for (const [pid, entry] of remotePeers.entries()) {
             if (!activeIds.has(pid)) {
@@ -7869,8 +7895,20 @@ async function initSession() {
         state.playerAvatar.update(dt);
       }
       if (state.hostAvatar && state.playerAvatar) {
-        const dist = state.hostAvatar.group.position.distanceTo(state.playerAvatar.group.position);
-        state.hostAvatar.setNearbyPlayer(dist <= 1.85 ? state.playerAvatar.group.position : null);
+        if (state.hostLiveTarget && performance.now() - state.hostLiveTarget.liveAt < 10_000) {
+          const gp = state.hostAvatar.group.position;
+          const dx = state.hostLiveTarget.tx - gp.x;
+          const dz = state.hostLiveTarget.tz - gp.z;
+          const moving = Math.hypot(dx, dz) > 0.04;
+          gp.x += dx * Math.min(1, dt * 6);
+          gp.z += dz * Math.min(1, dt * 6);
+          state.hostAvatar.group.rotation.y += (state.hostLiveTarget.tyaw - state.hostAvatar.group.rotation.y) * Math.min(1, dt * 6);
+          state.hostAvatar.playClip(moving ? 'Walk' : 'Idle');
+          state.hostAvatar.setNearbyPlayer(null);
+        } else {
+          const dist = state.hostAvatar.group.position.distanceTo(state.playerAvatar.group.position);
+          state.hostAvatar.setNearbyPlayer(dist <= 1.85 ? state.playerAvatar.group.position : null);
+        }
         state.hostAvatar.update(dt);
       }
       for (const entry of remotePeers.values()) {

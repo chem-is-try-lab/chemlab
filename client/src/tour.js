@@ -139,13 +139,14 @@ function buildTourSteps(role, actions = {}) {
 
   return [
     {
-      selector: '[data-tour="hud-level"]',
+      selector: '[data-tour="hud-pill"]',
+      fallbackSelector: '[data-tour="hud-level"]',
       subLabel: 'Step 1 · Top Bar',
       title: 'Level, CHEM Coins & Energy',
-      pills: ['Lv & EXP', 'CHEM Coins', 'Assist Energy'],
+      pills: ['Lv & EXP', 'CHEM Coins', '1 Coin / 10m Refill'],
       bullets: [
-        'Earn EXP & CHEM Coins from experiments and questions to unlock new gear.',
-        'Energy refills +1 every 30 mins (max 4) for assisting classmates.'
+        'Earn EXP & CHEM Coins from experiments and questions.',
+        'Tap the Energy pill anytime to refill +1 Assist Energy (1 Coin per 10 mins left).'
       ],
       enter: () => actions.closeDrawer?.()
     },
@@ -155,8 +156,8 @@ function buildTourSteps(role, actions = {}) {
       title: 'Your Personal 3D Lab',
       pills: ['Tap Bench = Experiment', 'Tap Sink = Wash'],
       bullets: [
-        'Tap your Lab Bench to set up or check experiments. Wash dirty glassware at the Sink!',
-        'Drag the screen to rotate the camera or tap the floor to walk.'
+        'Tap your Bench to start or check experiments; wash used glassware at the Sink.',
+        'Drag to rotate the camera or tap the floor to walk around.'
       ],
       enter: () => actions.closeDrawer?.()
     },
@@ -166,19 +167,19 @@ function buildTourSteps(role, actions = {}) {
       title: 'Practice & Challenges',
       pills: ['Daily Practice', 'Classmate Challenges'],
       bullets: [
-        'Tap Practice to answer quick HKDSE concepts and classmate challenges every day.'
+        'Tap Practice for daily HKDSE questions and challenges left by classmates.'
       ],
       enter: () => actions.closeDrawer?.()
     },
     {
-      selector: '.drawer .tab-btn, .drawer .card',
+      selector: '.drawer-body',
       fallbackSelector: '.drawer',
       subLabel: 'Step 4 · Inside Practice',
-      title: 'Solve Questions for EXP & Coins',
-      pills: ['1st-Try Bonus', 'No Repeats After Mastery'],
+      title: 'Answer Questions & Mastery',
+      pills: ['1st-Try Bonus', 'Hints on Retry'],
       bullets: [
-        'Choose Daily Practice or reply to Challenges sent by classmates.',
-        'Questions answered right on the 1st try are marked mastered!'
+        'Read the full question card and pick A–D; wrong answers unlock Hints below.',
+        'Questions solved on the 1st try are mastered and will not repeat.'
       ],
       cardDock: 'bottom',
       enter: () => actions.openPractice?.()
@@ -187,9 +188,9 @@ function buildTourSteps(role, actions = {}) {
       selector: '[data-tour="dock-shop"]',
       subLabel: 'Step 5 · Tool 2',
       title: 'Lab Shop',
-      pills: ['2 Free Starters', 'Skins & Wall Art'],
+      pills: ['Buy Furniture & Art', 'Buy Animal Skins'],
       bullets: [
-        'Tap Shop to claim your 2 free starter apparatus and buy furniture, chemicals & skins.'
+        'Tap Shop to buy new Furniture, Wall Art, Apparatus & Animal Skins (plus claim 2 free starters).'
       ],
       enter: () => actions.closeDrawer?.()
     },
@@ -197,86 +198,62 @@ function buildTourSteps(role, actions = {}) {
       selector: '[data-tour="inner-shop-tabs"]',
       fallbackSelector: '.drawer',
       subLabel: 'Step 6 · Inside Shop',
-      title: '3 Main Shop Categories',
-      pills: ['Apparatus', 'Decoration', 'Appearance'],
+      title: 'Shop Categories',
+      pills: ['Apparatus', 'Decoration', 'Animal Skins'],
       bullets: [
-        'Switch between Apparatus, Room Decoration (including LED TV & Posters), and Animal Skins.'
-      ],
-      cardDock: 'bottom',
-      enter: () => actions.openShop?.()
-    },
-    {
-      selector: '.drawer .grid-cards .card',
-      fallbackSelector: '.drawer',
-      subLabel: 'Step 7 · Inside Shop',
-      title: 'Preview & Claim Free Gear',
-      pills: ['Live 3D Preview', 'Function Cards'],
-      bullets: [
-        'Tap any card to preview it in 3D above, then tap Claim Free or Buy.'
+        'Browse Apparatus, Room Decoration (LED TV, Posters, Lighting) and Today’s Special / Precious Skins.'
       ],
       cardDock: 'bottom',
       enter: () => actions.openShop?.()
     },
     {
       selector: '[data-tour="dock-decor"]',
-      subLabel: 'Step 8 · Tool 3',
-      title: 'My Items & Look',
-      pills: ['Animal Skins', 'Place & Rotate'],
+      subLabel: 'Step 7 · Tool 3',
+      title: 'My Items · Lab Decoration',
+      pills: ['Place & Move', 'Lab Styles & Skins'],
       bullets: [
-        'Tap My Items to change your 3D character look, place furniture, or switch lab styles.'
+        'Tap My Items to arrange your owned furniture, switch Lab Styles, or wear unlocked skins.'
       ],
       enter: () => actions.closeDrawer?.()
     },
     {
-      selector: '[data-tour="inner-look-appearance"]',
-      fallbackSelector: '.drawer .tabs',
-      subLabel: 'Step 9 · Inside My Items',
-      title: 'Customize 3D Look & Styles',
-      pills: ['2 Starter Animal Skins', '8 Free Presets'],
+      selector: '.drawer .tabs',
+      fallbackSelector: '.drawer',
+      subLabel: 'Step 8 · Inside My Items',
+      title: 'Decorate & Save Look',
+      pills: ['Inventory & Placed', 'Save Look'],
       bullets: [
-        'Switch between Appearance, Wardrobe, Inventory & Lab Styles tabs here.'
+        'Place items on the floor, tables, or walls, customize your look, then tap Save Look.'
       ],
       cardDock: 'bottom',
       enter: () => actions.openLook?.()
     },
     {
-      selector: '.drawer .drawer-sticky-footer',
-      fallbackSelector: '.drawer',
-      subLabel: 'Step 10 · Inside My Items',
-      title: 'Tap Save Look to Apply',
-      pills: ['Sticky Bottom Bar', 'Instant 3D Update'],
-      bullets: [
-        'After picking a skin, coat, or lab colour, tap the bright Save Look button at the bottom.'
-      ],
-      cardDock: 'top',
-      enter: () => actions.openLook?.()
-    },
-    {
       selector: '[data-tour="dock-visit"]',
-      subLabel: 'Step 11 · Tool 4',
+      subLabel: 'Step 9 · Tool 4',
       title: 'Visit Classmates & Teacher',
-      pills: ['Assist = +20% Bonus', 'Challenge Teacher'],
+      pills: ['Assist = +20% Bonus', 'Cheer & Leave Notes'],
       bullets: [
-        'Tap Visit to tour classmates’ labs, assist their experiments, and challenge the Teacher!'
+        'Tap Visit to explore classmates’ & Teacher’s labs, assist setups, cheer, and leave notes.'
       ],
       enter: () => actions.closeDrawer?.()
     },
     {
-      selector: '.drawer .card',
-      fallbackSelector: '.drawer',
-      subLabel: 'Step 12 · Inside Visit',
-      title: 'Assist Setups & Leave Notes',
-      pills: ['Beaker / Flask Difficulty', '2h Teacher Cooldown'],
+      selector: '[data-tour="visit-energy-bar"]',
+      fallbackSelector: '.drawer-body',
+      subLabel: 'Step 10 · Visit & Energy',
+      title: 'Energy & Assist Difficulty',
+      pills: ['Max 4 Energy (+1 / 30m)', 'Beaker / Conical / Volumetric'],
       bullets: [
-        'Pick Beaker (Basic), Conical (Moderate), or Volumetric (Advanced) when assisting.',
-        'Challenge Teacher every 2 hours for extra EXP & CHEM Coins!'
+        'Each classmate assist uses 1 Energy (+1 every 30m, or tap Energy to refill with coins).',
+        'Before assisting, pick your Apparatus level: Beaker (Basic), Conical (Moderate), or Volumetric (Advanced).'
       ],
       cardDock: 'bottom',
       enter: () => actions.openVisit?.()
     },
     {
       selector: '[data-tour="dock-quests"]',
-      subLabel: 'Step 13 · Tool 5',
+      subLabel: 'Step 11 · Tool 5',
       title: 'Quests & Daily Gift Box',
       pills: ['Daily Gift (10% Limited!)', 'Daily Missions'],
       bullets: [
@@ -285,17 +262,15 @@ function buildTourSteps(role, actions = {}) {
       enter: () => actions.closeDrawer?.()
     },
     {
-      selector: '.drawer .card',
+      selector: '[data-tour="hud-settings"]',
       fallbackSelector: '.drawer',
-      subLabel: 'Step 14 · Ready to Play!',
-      title: 'Daily Check-In & Settings',
-      pills: ['Streak Bonus', 'Replay Guide in Settings'],
+      subLabel: 'Step 12 · Ready to Play!',
+      title: 'Settings & Replay Tour',
+      pills: ['Audio Controls', 'Replay Guide'],
       bullets: [
-        'Open your Daily Gift Box every day for coins, items & a 10% chance at Limited gear!',
-        'Need a refresher later? Tap Settings (top-right gear) → Replay Game Tour.'
+        'Toggle music/SFX or replay this Game Tour anytime from Settings (top-right gear).'
       ],
-      cardDock: 'bottom',
-      enter: () => actions.openQuests?.()
+      enter: () => actions.closeDrawer?.()
     }
   ];
 }
@@ -466,6 +441,7 @@ export function startGameTour({ username, role = 'student', force = false, actio
     requestAnimationFrame(() => {
       positionStep();
       setTimeout(positionStep, 120);
+      setTimeout(positionStep, 350);
     });
   };
 
