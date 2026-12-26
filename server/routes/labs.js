@@ -1,6 +1,8 @@
 import { assertAllowedFields, authenticate } from '../http.js';
 import { validateAvatarSlots, validateLabPlacements, validateShellStyle } from '../services/layout.js';
-import { ApiError, runIdempotentTx } from '../services/transactions.js';
+import { ApiError, creditStudent, runIdempotentTx } from '../services/transactions.js';
+import { hkDay } from '../services/clock.js';
+import { ANIMAL_SKIN_BY_ID, getDailyShopAnimalIds } from '../../config/animalSkins.js';
 import {
   APPARATUS_IDS,
   EXTRA_BENCH_TIERS,
@@ -730,6 +732,68 @@ export default async function labRoutes(fastify) {
           throw new ApiError(409, 'REVISION_CONFLICT');
         }
         return { status: 200, body: { avatar_rev: avatar_rev + 1 } };
+      }
+    );
+
+    return reply.code(outcome.status).send(outcome.body);
+  });
+
+  fastify.post('/me/animal-skins/buy', async (req, reply) => {
+    const auth = authenticate(fastify.db, req);
+    assertAllowedFields(req.body, ['skinId']);
+    const skinId = typeof req.body?.skinId === 'string' ? req.body.skinId.trim() : '';
+    const skin = ANIMAL_SKIN_BY_ID.get(skinId);
+    if (!skin) {
+      throw new ApiError(422, 'INVALID_ANIMAL_SKIN');
+    }
+
+    const key = req.headers['idempotency-key'];
+    const now = fastify.now();
+    const today = hkDay(now);
+
+    const outcome = runIdempotentTx(
+      fastify.db,
+      { studentId: auth.user.id, key, method: req.method, path: req.url, body: req.body },
+      (db) => {
+        const stu = db.prepare('SELECT level, tokens FROM students WHERE id = ?').get(auth.user.id);
+        const ownedRows = db
+          .prepare('SELECT skin_id FROM student_animal_skins WHERE student_id = ?')
+          .all(auth.user.id);
+        const ownedSet = new Set(ownedRows.map((r) => r.skin_id));
+
+        if (ownedSet.has(skinId)) {
+          throw new ApiError(409, 'ALREADY_OWNED');
+        }
+        if (skin.tier === 'top') {
+          if (stu.level < skin.min_level) {
+            throw new ApiError(403, 'LEVEL_TOO_LOW', { min_level: skin.min_level });
+          }
+        } else {
+          const daily = getDailyShopAnimalIds(auth.user.id, today, ownedSet);
+          if (!daily.includes(skinId)) {
+            throw new ApiError(403, 'NOT_IN_TODAY_SHOP');
+          }
+        }
+
+        const balance = creditStudent(db, auth.user.id, `buy_animal_skin:${skinId}:${now}`, -skin.price, 0, now);
+        db.prepare(
+          "INSERT INTO student_animal_skins(student_id, skin_id, acquired_at, source) VALUES(?, ?, ?, 'shop')"
+        ).run(auth.user.id, skinId, now);
+
+        const nextOwned = db
+          .prepare('SELECT skin_id FROM student_animal_skins WHERE student_id = ? ORDER BY acquired_at ASC, skin_id ASC')
+          .all(auth.user.id)
+          .map((r) => r.skin_id);
+
+        return {
+          status: 200,
+          body: {
+            ok: true,
+            skinId,
+            ownedAnimalSkins: nextOwned,
+            balance
+          }
+        };
       }
     );
 

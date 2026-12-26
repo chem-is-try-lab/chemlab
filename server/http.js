@@ -185,7 +185,8 @@ export function authenticate(db, req, { allowMustChange = false } = {}) {
  */
 const PUBLIC_AVATAR_STRING_KEYS = new Set([
   'gender', 'skinColor', 'hairStyle', 'hairColor', 'coatStyle', 'coatColor',
-  'eyeStyle', 'browStyle', 'earStyle', 'mouthStyle', 'noseStyle'
+  'eyeStyle', 'browStyle', 'earStyle', 'mouthStyle', 'noseStyle',
+  'animalSkin', 'animalTone'
 ]);
 
 export function resolvePublicAvatar(db, studentId, avatarObj) {

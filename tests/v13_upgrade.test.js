@@ -340,7 +340,7 @@ test('v13 Non-destructive Migration preserves existing accounts & data', () => {
     assert.equal(row.display_name, 'ExistingStu');
     assert.equal(row.tokens, 88);
     assert.equal(row.onboarding_step, 3);
-    assert.equal(migrated.prepare('PRAGMA user_version').get().user_version, 21);
+    assert.equal(migrated.prepare('PRAGMA user_version').get().user_version, 22);
   } finally {
     migrated.close();
     rmSync(dir, { recursive: true, force: true });

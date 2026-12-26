@@ -1,5 +1,6 @@
 import { assertAllowedFields } from '../http.js';
 import { ApiError } from './transactions.js';
+import { ANIMAL_SKIN_BY_ID } from '../../config/animalSkins.js';
 import { getPlacementObb, obbBounds, obbIntersects, pointInsideObb } from '../../client/src/pathing.js';
 import {
   BROW_STYLE_CHOICES,
@@ -631,6 +632,24 @@ export function validateAvatarSlots(db, studentId, avatar) {
       if (val === null) continue;
       if (!VALID_COAT_COLORS.has(val)) throw new ApiError(422, 'INVALID_COAT_COLOR');
       cleaned.coatColor = val;
+      continue;
+    }
+    if (slot === 'animalSkin') {
+      if (val === null) continue;
+      if (val !== 'human') {
+        if (!ANIMAL_SKIN_BY_ID.has(val)) throw new ApiError(422, 'INVALID_AVATAR');
+        const owned = db
+          .prepare('SELECT 1 FROM student_animal_skins WHERE student_id = ? AND skin_id = ?')
+          .get(studentId, val);
+        if (!owned) throw new ApiError(403, 'ANIMAL_SKIN_NOT_OWNED');
+      }
+      cleaned.animalSkin = val;
+      continue;
+    }
+    if (slot === 'animalTone') {
+      if (val === null) continue;
+      if (!['0', '1', '2'].includes(String(val))) throw new ApiError(422, 'INVALID_AVATAR');
+      cleaned.animalTone = String(val);
       continue;
     }
     if (!VALID_AVATAR_SLOTS.has(slot)) {

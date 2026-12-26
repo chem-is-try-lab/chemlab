@@ -1,0 +1,404 @@
+export const ANIMAL_SKINS = [
+  // Top-Tier Target Skins (permanently shown in Shop)
+  {
+    id: 'tiger',
+    name: 'Tiger',
+    tier: 'top',
+    min_level: 10,
+    price: 80,
+    category: 'feline',
+    tones: [
+      { id: '0', name: 'Bengal Amber', base: '#E8852A', muzzle: '#FFF3E0', accent: '#1F1B18', detail: '#F4A261' },
+      { id: '1', name: 'White Siberian', base: '#F1EFEA', muzzle: '#FFFFFF', accent: '#2D3138', detail: '#D5D8DC' },
+      { id: '2', name: 'Golden Tabby', base: '#F4B942', muzzle: '#FFF9E6', accent: '#7C4A22', detail: '#F8D57E' }
+    ]
+  },
+  {
+    id: 'lion',
+    name: 'Lion',
+    tier: 'top',
+    min_level: 15,
+    price: 120,
+    category: 'feline',
+    tones: [
+      { id: '0', name: 'Savanna Gold', base: '#D99B43', muzzle: '#F8E3BA', accent: '#5A3218', detail: '#E8B768' },
+      { id: '1', name: 'Royal Ivory', base: '#EDE2CE', muzzle: '#FFFBF2', accent: '#B89B72', detail: '#F5EEDC' },
+      { id: '2', name: 'Copper Mane', base: '#C97B3A', muzzle: '#F3D2AD', accent: '#3B1E10', detail: '#E09B5B' }
+    ]
+  },
+  {
+    id: 'dinosaur',
+    name: 'Dinosaur',
+    tier: 'top',
+    min_level: 20,
+    price: 180,
+    category: 'reptile',
+    tones: [
+      { id: '0', name: 'Raptor Emerald', base: '#4C9A4A', muzzle: '#A8D08D', accent: '#1F4D26', detail: '#F4D03F' },
+      { id: '1', name: 'Cobalt Rex', base: '#34699A', muzzle: '#8AB4D8', accent: '#1B3554', detail: '#6EE7B7' },
+      { id: '2', name: 'Volcanic Amber', base: '#A94438', muzzle: '#E29578', accent: '#4A1812', detail: '#FBBF24' }
+    ]
+  },
+
+  // 25 Standard Animal Skins (2 random free for new users; 2 random in daily Shop)
+  {
+    id: 'french_bulldog',
+    name: 'French Bulldog',
+    tier: 'standard',
+    min_level: 1,
+    price: 40,
+    category: 'canine',
+    tones: [
+      { id: '0', name: 'Slate Grey', base: '#7B828C', muzzle: '#535861', accent: '#383B42', detail: '#F4B6C2' },
+      { id: '1', name: 'Cream Fawn', base: '#E3C9A8', muzzle: '#5A483A', accent: '#3B2F26', detail: '#F4B6C2' },
+      { id: '2', name: 'Brindle Cocoa', base: '#634E42', muzzle: '#3E2F27', accent: '#241B16', detail: '#E8A5B5' }
+    ]
+  },
+  {
+    id: 'flamingo',
+    name: 'Flamingo',
+    tier: 'standard',
+    min_level: 1,
+    price: 40,
+    category: 'bird',
+    tones: [
+      { id: '0', name: 'Coral Pink', base: '#F4727E', muzzle: '#FFF1F2', accent: '#1E293B', detail: '#FDBA74' },
+      { id: '1', name: 'Blush Rose', base: '#F9A8D4', muzzle: '#FFF5F9', accent: '#334155', detail: '#F97316' },
+      { id: '2', name: 'Sunset Crimson', base: '#E15A64', muzzle: '#FFE4E6', accent: '#0F172A', detail: '#FACC15' }
+    ]
+  },
+  {
+    id: 'red_snapper',
+    name: 'Red Snapper',
+    tier: 'standard',
+    min_level: 1,
+    price: 40,
+    category: 'aquatic',
+    tones: [
+      { id: '0', name: 'Ruby Coral', base: '#E35B5B', muzzle: '#FDE8E8', accent: '#B91C1C', detail: '#FCA5A5' },
+      { id: '1', name: 'Rose Goldfish', base: '#F58A6C', muzzle: '#FFF5EB', accent: '#C2410C', detail: '#FDBA74' },
+      { id: '2', name: 'Crimson Pearl', base: '#C83E4D', muzzle: '#FFE4E8', accent: '#881337', detail: '#FDA4AF' }
+    ]
+  },
+  {
+    id: 'elephant',
+    name: 'Elephant',
+    tier: 'standard',
+    min_level: 1,
+    price: 40,
+    category: 'safari',
+    tones: [
+      { id: '0', name: 'Savanna Grey', base: '#8B9098', muzzle: '#B5BAC2', accent: '#F8F4E6', detail: '#E5A9B8' },
+      { id: '1', name: 'Dusty Blue', base: '#6E7F91', muzzle: '#9FB0C2', accent: '#FFFBEB', detail: '#F4B6C2' },
+      { id: '2', name: 'Warm Taupe', base: '#9B8E82', muzzle: '#C4B7AB', accent: '#FEF3C7', detail: '#E8A5B5' }
+    ]
+  },
+  {
+    id: 'kangaroo',
+    name: 'Kangaroo',
+    tier: 'standard',
+    min_level: 1,
+    price: 40,
+    category: 'marsupial',
+    tones: [
+      { id: '0', name: 'Outback Tan', base: '#C9A15D', muzzle: '#F5E6C8', accent: '#7C5329', detail: '#E8A5B5' },
+      { id: '1', name: 'Red Earth', base: '#B96B42', muzzle: '#F2D3B8', accent: '#6B3418', detail: '#E8A5B5' },
+      { id: '2', name: 'Sandy Cream', base: '#DEC28E', muzzle: '#FFF6E3', accent: '#8F6F44', detail: '#F4B6C2' }
+    ]
+  },
+  {
+    id: 'rhinoceros',
+    name: 'Rhinoceros',
+    tier: 'standard',
+    min_level: 1,
+    price: 40,
+    category: 'safari',
+    tones: [
+      { id: '0', name: 'Granite Grey', base: '#8D8E88', muzzle: '#B3B4AD', accent: '#EAE6D7', detail: '#595A55' },
+      { id: '1', name: 'Steel Slate', base: '#6B747E', muzzle: '#98A1AB', accent: '#F3EFE0', detail: '#434A52' },
+      { id: '2', name: 'Sandstone', base: '#A69A88', muzzle: '#CCC1B0', accent: '#FFFBEB', detail: '#6E6354' }
+    ]
+  },
+  {
+    id: 'cheetah',
+    name: 'Cheetah',
+    tier: 'standard',
+    min_level: 1,
+    price: 40,
+    category: 'feline',
+    tones: [
+      { id: '0', name: 'Sunlit Gold', base: '#ECC275', muzzle: '#FFF3D9', accent: '#231F20', detail: '#D99B43' },
+      { id: '1', name: 'Pale Savanna', base: '#F3D8A0', muzzle: '#FFF9EC', accent: '#2D2724', detail: '#E2B46A' },
+      { id: '2', name: 'Amber Ochre', base: '#DC9E48', muzzle: '#FCE8C5', accent: '#1C1917', detail: '#B87B2D' }
+    ]
+  },
+  {
+    id: 'hippopotamus',
+    name: 'Hippopotamus',
+    tier: 'standard',
+    min_level: 1,
+    price: 40,
+    category: 'safari',
+    tones: [
+      { id: '0', name: 'River Slate', base: '#6C6A63', muzzle: '#9A968D', accent: '#F48FB1', detail: '#FFFDF7' },
+      { id: '1', name: 'Plum Dusk', base: '#7B6D7E', muzzle: '#A899AB', accent: '#F48FB1', detail: '#FFFDF7' },
+      { id: '2', name: 'Pebble Blue', base: '#647787', muzzle: '#93A5B5', accent: '#F9A8D4', detail: '#FFFDF7' }
+    ]
+  },
+  {
+    id: 'orange_cat',
+    name: 'Orange Tabby Cat',
+    tier: 'standard',
+    min_level: 1,
+    price: 40,
+    category: 'feline',
+    tones: [
+      { id: '0', name: 'Marmalade', base: '#F29D38', muzzle: '#FFF5E6', accent: '#B45309', detail: '#F472B6' },
+      { id: '1', name: 'Ginger Cream', base: '#F7BE73', muzzle: '#FFFFFF', accent: '#D97706', detail: '#F9A8D4' },
+      { id: '2', name: 'Cinnamon', base: '#D97736', muzzle: '#FEF0DF', accent: '#92400E', detail: '#F472B6' }
+    ]
+  },
+  {
+    id: 'shiba_inu',
+    name: 'Shiba Inu',
+    tier: 'standard',
+    min_level: 1,
+    price: 40,
+    category: 'canine',
+    tones: [
+      { id: '0', name: 'Black & Tan', base: '#2D2E33', muzzle: '#F8F5EE', accent: '#D99B52', detail: '#18181B' },
+      { id: '1', name: 'Red Sesame', base: '#D97D3A', muzzle: '#FFF8EE', accent: '#B45309', detail: '#27272A' },
+      { id: '2', name: 'Cream Shiba', base: '#EFE4CE', muzzle: '#FFFFFF', accent: '#D4B48C', detail: '#27272A' }
+    ]
+  },
+  {
+    id: 'grey_cat',
+    name: 'Grey Cat',
+    tier: 'standard',
+    min_level: 1,
+    price: 40,
+    category: 'feline',
+    tones: [
+      { id: '0', name: 'Silver Tabby', base: '#B2B6BC', muzzle: '#ECEEF1', accent: '#5B626B', detail: '#F4B6C2' },
+      { id: '1', name: 'Russian Blue', base: '#7B8796', muzzle: '#C9D1DC', accent: '#475569', detail: '#F4B6C2' },
+      { id: '2', name: 'Ash Charcoal', base: '#6E7278', muzzle: '#D4D6DA', accent: '#374151', detail: '#E8A5B5' }
+    ]
+  },
+  {
+    id: 'golden_monkey',
+    name: 'Golden Monkey',
+    tier: 'standard',
+    min_level: 1,
+    price: 40,
+    category: 'primate',
+    tones: [
+      { id: '0', name: 'Golden Ochre', base: '#E49B32', muzzle: '#F7D8B5', accent: '#8E99A2', detail: '#5C3A21' },
+      { id: '1', name: 'Saffron Brown', base: '#C67B35', muzzle: '#F3CCA4', accent: '#7C8790', detail: '#432818' },
+      { id: '2', name: 'Honey Blonde', base: '#F0BC5E', muzzle: '#FCE6CB', accent: '#9CA3AF', detail: '#78350F' }
+    ]
+  },
+  {
+    id: 'giraffe',
+    name: 'Giraffe',
+    tier: 'standard',
+    min_level: 1,
+    price: 40,
+    category: 'safari',
+    tones: [
+      { id: '0', name: 'Savanna Patch', base: '#F6E6C9', muzzle: '#FFF9EE', accent: '#B86E2D', detail: '#5C3818' },
+      { id: '1', name: 'Caramel Cream', base: '#F3D8A8', muzzle: '#FFF7E8', accent: '#9A5220', detail: '#4A2B12' },
+      { id: '2', name: 'Ivory Bronze', base: '#FAF0DE', muzzle: '#FFFFFF', accent: '#C68443', detail: '#6B4226' }
+    ]
+  },
+  {
+    id: 'polar_bear',
+    name: 'Polar Bear',
+    tier: 'standard',
+    min_level: 1,
+    price: 40,
+    category: 'arctic',
+    tones: [
+      { id: '0', name: 'Snow Ivory', base: '#F4F1EA', muzzle: '#FFFFFF', accent: '#1F2937', detail: '#DBEAFE' },
+      { id: '1', name: 'Glacier Mist', base: '#E5EEF5', muzzle: '#F8FBFF', accent: '#1E293B', detail: '#93C5FD' },
+      { id: '2', name: 'Warm Cream', base: '#EFE5D4', muzzle: '#FFFBF2', accent: '#292524', detail: '#FDE68A' }
+    ]
+  },
+  {
+    id: 'giant_panda',
+    name: 'Giant Panda',
+    tier: 'standard',
+    min_level: 1,
+    price: 40,
+    category: 'bear',
+    tones: [
+      { id: '0', name: 'Classic Bamboo', base: '#F6F4EF', muzzle: '#FFFFFF', accent: '#1F2124', detail: '#4ADE80' },
+      { id: '1', name: 'Qinling Brown', base: '#F3EAE0', muzzle: '#FFFDF9', accent: '#6D4C3D', detail: '#86EFAC' },
+      { id: '2', name: 'Ink Pearl', base: '#ECEFF4', muzzle: '#FFFFFF', accent: '#111827', detail: '#34D399' }
+    ]
+  },
+  {
+    id: 'spotted_seal',
+    name: 'Spotted Seal',
+    tier: 'standard',
+    min_level: 1,
+    price: 40,
+    category: 'aquatic',
+    tones: [
+      { id: '0', name: 'Harbor Pearl', base: '#D8D6D0', muzzle: '#F7F6F2', accent: '#5A5E66', detail: '#1F2937' },
+      { id: '1', name: 'Silver Mist', base: '#C2CDD6', muzzle: '#EFF4F8', accent: '#475569', detail: '#0F172A' },
+      { id: '2', name: 'Sandy Seal', base: '#D9CFC1', muzzle: '#FAF6F0', accent: '#786C5E', detail: '#292524' }
+    ]
+  },
+  {
+    id: 'sea_otter',
+    name: 'Sea Otter',
+    tier: 'standard',
+    min_level: 1,
+    price: 40,
+    category: 'aquatic',
+    tones: [
+      { id: '0', name: 'Aqua Berry', base: '#38B6F0', muzzle: '#BAE6FD', accent: '#0284C7', detail: '#1E293B' },
+      { id: '1', name: 'Mint Lagoon', base: '#2DD4BF', muzzle: '#CCFBF1', accent: '#0F766E', detail: '#1E293B' },
+      { id: '2', name: 'Chestnut Otter', base: '#9A6B4C', muzzle: '#EED6C2', accent: '#5C3A24', detail: '#1E293B' }
+    ]
+  },
+  {
+    id: 'hamster',
+    name: 'Hamster',
+    tier: 'standard',
+    min_level: 1,
+    price: 40,
+    category: 'rodent',
+    tones: [
+      { id: '0', name: 'Golden Honey', base: '#F0B348', muzzle: '#FFF9EB', accent: '#C27821', detail: '#F4A5B8' },
+      { id: '1', name: 'Pudding Cream', base: '#F6D697', muzzle: '#FFFFFF', accent: '#D4A14E', detail: '#F9A8D4' },
+      { id: '2', name: 'Cinnamon Puff', base: '#D9884A', muzzle: '#FFF4E8', accent: '#9A5423', detail: '#F4A5B8' }
+    ]
+  },
+  {
+    id: 'eagle',
+    name: 'Eagle',
+    tier: 'standard',
+    min_level: 1,
+    price: 40,
+    category: 'bird',
+    tones: [
+      { id: '0', name: 'Falcon Slate', base: '#3F4754', muzzle: '#F8FAFC', accent: '#FACC15', detail: '#1E293B' },
+      { id: '1', name: 'Bald Eagle', base: '#4A3728', muzzle: '#FFFFFF', accent: '#FBBF24', detail: '#292524' },
+      { id: '2', name: 'Silver Peregrine', base: '#64748B', muzzle: '#F1F5F9', accent: '#F59E0B', detail: '#0F172A' }
+    ]
+  },
+  {
+    id: 'white_gorilla',
+    name: 'White Gorilla',
+    tier: 'standard',
+    min_level: 1,
+    price: 40,
+    category: 'primate',
+    tones: [
+      { id: '0', name: 'Snowflake', base: '#F3ECE4', muzzle: '#E2C6B8', accent: '#D6CFC7', detail: '#292524' },
+      { id: '1', name: 'Frost Silver', base: '#E5E9F0', muzzle: '#D5BDC2', accent: '#CBD5E1', detail: '#1E293B' },
+      { id: '2', name: 'Ivory Mist', base: '#EFE5D5', muzzle: '#D8B7A6', accent: '#D6C7B2', detail: '#292524' }
+    ]
+  },
+  {
+    id: 'penguin',
+    name: 'Penguin',
+    tier: 'standard',
+    min_level: 1,
+    price: 40,
+    category: 'bird',
+    tones: [
+      { id: '0', name: 'Emperor Tux', base: '#252932', muzzle: '#FFFFFF', accent: '#F59E0B', detail: '#FDE047' },
+      { id: '1', name: 'Navy Chick', base: '#334155', muzzle: '#F8FAFC', accent: '#FB923C', detail: '#FDE68A' },
+      { id: '2', name: 'Slate Rockhopper', base: '#3F4A56', muzzle: '#FFFFFF', accent: '#F97316', detail: '#FACC15' }
+    ]
+  },
+  {
+    id: 'rabbit',
+    name: 'Rabbit',
+    tier: 'standard',
+    min_level: 1,
+    price: 40,
+    category: 'rodent',
+    tones: [
+      { id: '0', name: 'Caramel Lop', base: '#E2B887', muzzle: '#FFF9F0', accent: '#C6915B', detail: '#F4A5B8' },
+      { id: '1', name: 'Snow Bunny', base: '#F8F6F2', muzzle: '#FFFFFF', accent: '#E2DDD5', detail: '#F9A8D4' },
+      { id: '2', name: 'Mocha Mist', base: '#B5947B', muzzle: '#FAF3EB', accent: '#8C6B53', detail: '#F4A5B8' }
+    ]
+  },
+  {
+    id: 'red_panda',
+    name: 'Red Panda',
+    tier: 'standard',
+    min_level: 1,
+    price: 40,
+    category: 'bear',
+    tones: [
+      { id: '0', name: 'Autumn Rust', base: '#C85A32', muzzle: '#FFF7ED', accent: '#231F20', detail: '#EA8C55' },
+      { id: '1', name: 'Maple Ginger', base: '#D97236', muzzle: '#FFFFFF', accent: '#2D2727', detail: '#F4A261' },
+      { id: '2', name: 'Chestnut Ember', base: '#9E3E24', muzzle: '#FEF2E8', accent: '#18181B', detail: '#D97757' }
+    ]
+  },
+  {
+    id: 'crocodile',
+    name: 'Crocodile',
+    tier: 'standard',
+    min_level: 1,
+    price: 40,
+    category: 'reptile',
+    tones: [
+      { id: '0', name: 'Swamp Olive', base: '#8B9B5E', muzzle: '#D5D8B5', accent: '#4A572E', detail: '#F4B6C2' },
+      { id: '1', name: 'Jade Gator', base: '#4E8B63', muzzle: '#B7DEC4', accent: '#285237', detail: '#F4B6C2' },
+      { id: '2', name: 'Moss Bronze', base: '#7A7D4A', muzzle: '#CBC89D', accent: '#3F4222', detail: '#F4A5B8' }
+    ]
+  },
+  {
+    id: 'shark',
+    name: 'Shark',
+    tier: 'standard',
+    min_level: 1,
+    price: 40,
+    category: 'aquatic',
+    tones: [
+      { id: '0', name: 'Ocean Sky', base: '#4AA8D8', muzzle: '#FFFFFF', accent: '#2577A3', detail: '#F87171' },
+      { id: '1', name: 'Deep Steel', base: '#5B768E', muzzle: '#F8FAFC', accent: '#334155', detail: '#FB7185' },
+      { id: '2', name: 'Lagoon Teal', base: '#2FA8B8', muzzle: '#FFFFFF', accent: '#0E7490', detail: '#F87171' }
+    ]
+  }
+];
+
+export const ANIMAL_SKIN_BY_ID = new Map(ANIMAL_SKINS.map((s) => [s.id, s]));
+export const STANDARD_ANIMAL_SKINS = ANIMAL_SKINS.filter((s) => s.tier === 'standard');
+export const TOP_TIER_ANIMAL_SKINS = ANIMAL_SKINS.filter((s) => s.tier === 'top');
+
+export function pickStarterAnimalIds(count = 2) {
+  const pool = STANDARD_ANIMAL_SKINS.map((s) => s.id);
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, count);
+}
+
+/**
+ * Deterministic daily 2 random standard animal skins per student per HK day,
+ * excluding any standard skins the student already owns (falls back to all standard if <2 unowned).
+ */
+export function getDailyShopAnimalIds(studentId, hkDayStr, ownedSet = new Set()) {
+  const unowned = STANDARD_ANIMAL_SKINS.filter((s) => !ownedSet.has(s.id)).map((s) => s.id);
+  const pool = unowned.length >= 2 ? unowned : STANDARD_ANIMAL_SKINS.map((s) => s.id);
+  const seedStr = `${studentId}:${hkDayStr}`;
+  let h = 2166136261;
+  for (let i = 0; i < seedStr.length; i++) {
+    h ^= seedStr.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  const copy = [...pool];
+  for (let i = copy.length - 1; i > 0; i--) {
+    h = (Math.imul(h, 1664525) + 1013904223) >>> 0;
+    const j = h % (i + 1);
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy.slice(0, 2);
+}

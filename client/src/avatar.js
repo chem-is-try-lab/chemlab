@@ -10,11 +10,14 @@ import {
 } from './pathing.js';
 import { sound } from './sound.js';
 import { COAT_COLOR_BY_ID, EYE_STYLE_CHOICES, HAIR_COLOR_HEX, SKIN_COLOR_HEX } from '../../config/gameRules.js';
+import { ANIMAL_SKIN_BY_ID } from '../../config/animalSkins.js';
+import { buildAnimalHeadGroup, buildAnimalTailGroup } from './animalSkins.js';
 
 const INNER_BOUND = 4.58; // 5.0 half-floor minus 0.42m capsule + baseboard clearance
 const APPEARANCE_KEYS = new Set([
   'gender', 'skinColor', 'hairStyle', 'hairColor', 'coatStyle', 'coatColor',
-  'eyeStyle', 'browStyle', 'earStyle', 'mouthStyle', 'noseStyle'
+  'eyeStyle', 'browStyle', 'earStyle', 'mouthStyle', 'noseStyle',
+  'animalSkin', 'animalTone'
 ]);
 const CUSTOM_FEMALE_HAIRSTYLES = new Set(['hime_cut', 'half_up', 'pixie_bob', 'long_curl']);
 const MALE_HAIRSTYLES = new Set(['short_classic', 'side_part', 'slick_back', 'academic_wave', 'ivy_crop', 'professor_tidy']);
@@ -326,23 +329,29 @@ export function applyAvatarAppearance(root, avatarVariantMap = {}, { highRes = n
   const chosenCoat = avatarVariantMap?.coatStyle || 'classic';
   const chosenHairHex = HAIR_COLOR_HEX[avatarVariantMap?.hairColor] || HAIR_COLOR_HEX.chestnut;
   const coatPal = COAT_COLOR_BY_ID.get(avatarVariantMap?.coatColor) || COAT_COLOR_BY_ID.get('ivory_mint');
-  const eyeStyle = avatarVariantMap?.eyeStyle || 'bright';
-  const browStyle = avatarVariantMap?.browStyle || 'soft';
-  const earStyle = avatarVariantMap?.earStyle || 'classic';
-  const mouthStyle = avatarVariantMap?.mouthStyle || 'smile';
-  const noseStyle = avatarVariantMap?.noseStyle || 'classic';
+  const eyeStyle = 'bright';
+  const browStyle = 'soft';
+  const mouthStyle = 'smile';
   const eyeHex = '#141820'; // Strictly black eyes
-  const skinHex = SKIN_COLOR_HEX[avatarVariantMap?.skinColor] || null;
+  const animalSkinId = avatarVariantMap?.animalSkin && avatarVariantMap.animalSkin !== 'human' ? avatarVariantMap.animalSkin : null;
+  const animalSpec = animalSkinId ? ANIMAL_SKIN_BY_ID.get(animalSkinId) : null;
+  const animalToneIdx = Math.max(0, Math.min(2, Number(avatarVariantMap?.animalTone) || 0));
+  const animalTone = animalSpec ? (animalSpec.tones[animalToneIdx] || animalSpec.tones[0]) : null;
+  const skinHex = animalTone ? animalTone.base : (SKIN_COLOR_HEX[avatarVariantMap?.skinColor] || null);
 
   let headAnchor = null;
   let noseNode = null;
 
   root.traverse((o) => {
     if (o.name === 'HeadRoot') headAnchor = o;
-    if (o.name === 'ButtonNose') noseNode = o;
+    if (o.name === 'ButtonNose') {
+      noseNode = o;
+      o.visible = !animalSpec;
+      o.scale.set(1.15, 1.15, 1.15);
+    }
     if (o.name === 'Smile') o.visible = false;
     if (o.name?.startsWith('HairStyle_')) {
-      o.visible = !isMaleHair && !isCustomFemaleHair && o.name === `HairStyle_${chosenHair}`;
+      o.visible = !animalSpec && !isMaleHair && !isCustomFemaleHair && o.name === `HairStyle_${chosenHair}`;
     }
     if (o.name?.startsWith('CoatStyle_')) {
       o.visible = o.name === `CoatStyle_${chosenCoat}`;
@@ -358,7 +367,8 @@ export function applyAvatarAppearance(root, avatarVariantMap = {}, { highRes = n
       o.visible = false;
     }
     if (o.name?.startsWith('Ear_')) {
-      o.scale.setScalar(earStyle === 'classic' ? 1.0 : 1.12);
+      o.visible = !animalSpec;
+      o.scale.setScalar(1.0);
     }
     if (o.isMesh) {
       const mats = [o.material].flat();
@@ -397,14 +407,7 @@ export function applyAvatarAppearance(root, avatarVariantMap = {}, { highRes = n
     }
   });
 
-  if (noseNode) {
-    if (noseStyle === 'petite') noseNode.scale.set(0.55, 0.55, 0.55);
-    else if (noseStyle === 'bridge') noseNode.scale.set(0.85, 1.85, 1.55);
-    else if (noseStyle === 'cute_dot') noseNode.scale.set(1.45, 1.25, 1.45);
-    else noseNode.scale.set(1.15, 1.15, 1.15);
-  }
-
-  // Attach procedural hair, eyes, brows, mouth, and ear studs directly to HeadRoot
+  // Attach procedural hair/face or animal head/tail directly to HeadRoot / root
   const anchor = headAnchor || noseNode?.parent || root;
   root.traverse((o) => {
     if (
@@ -413,48 +416,30 @@ export function applyAvatarAppearance(root, avatarVariantMap = {}, { highRes = n
       o.name === 'CustomFaceEyes' ||
       o.name === 'CustomFaceBrows' ||
       o.name === 'CustomFaceMouth' ||
+      o.name === 'CustomAnimalHead' ||
+      o.name === 'CustomAnimalTail' ||
       o.name?.startsWith('CustomEarStud_')
     ) {
       o.parent?.remove(o);
     }
   });
 
-  if (isMaleHair) {
-    anchor.add(buildMaleHairGroup(chosenHair, chosenHairHex));
-  } else if (isCustomFemaleHair) {
-    anchor.add(buildCustomFemaleHairGroup(chosenHair, chosenHairHex));
-  }
-  anchor.add(buildEyesMesh(eyeStyle));
-  anchor.add(buildBrowsMesh(browStyle, chosenHairHex));
-  const mouth = buildMouthMesh(mouthStyle);
-  mouth.position.set(0, -0.092, 0.296);
-  anchor.add(mouth);
-
-  if (earStyle === 'pearl_stud') {
-    const studMat = new T.MeshStandardMaterial({
-      color: '#FFFDF9',
-      metalness: 0.12,
-      roughness: 0.14
-    });
-    for (const sx of [-0.308, 0.308]) {
-      const stud = new T.Mesh(new T.SphereGeometry(0.044, 12, 12), studMat);
-      stud.name = `CustomEarStud_${sx}`;
-      stud.position.set(sx, -0.068, 0.055);
-      anchor.add(stud);
+  if (animalSpec) {
+    const aHead = buildAnimalHeadGroup(animalSkinId, animalToneIdx);
+    if (aHead) anchor.add(aHead);
+    const aTail = buildAnimalTailGroup(animalSkinId, animalToneIdx);
+    if (aTail) root.add(aTail);
+  } else {
+    if (isMaleHair) {
+      anchor.add(buildMaleHairGroup(chosenHair, chosenHairHex));
+    } else if (isCustomFemaleHair) {
+      anchor.add(buildCustomFemaleHairGroup(chosenHair, chosenHairHex));
     }
-  } else if (earStyle === 'gold_hoop') {
-    const hoopMat = new T.MeshStandardMaterial({
-      color: '#F59E0B',
-      metalness: 0.88,
-      roughness: 0.2
-    });
-    for (const sx of [-0.308, 0.308]) {
-      const hoop = new T.Mesh(new T.TorusGeometry(0.044, 0.011, 10, 18), hoopMat);
-      hoop.name = `CustomEarStud_${sx}`;
-      hoop.rotation.y = Math.PI / 2;
-      hoop.position.set(sx, -0.095, 0.045);
-      anchor.add(hoop);
-    }
+    anchor.add(buildEyesMesh(eyeStyle));
+    anchor.add(buildBrowsMesh(browStyle, chosenHairHex));
+    const mouth = buildMouthMesh(mouthStyle);
+    mouth.position.set(0, -0.092, 0.296);
+    anchor.add(mouth);
   }
 }
 

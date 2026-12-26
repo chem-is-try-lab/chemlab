@@ -211,6 +211,7 @@ export const api = {
   saveLab: (payload) => request('PUT', '/me/lab', payload, { idempotent: true }),
   roomUpgrade: (payload) => request('POST', '/me/room-upgrade', payload, { idempotent: true }),
   saveAvatar: (avatar_rev, avatar) => request('PUT', '/me/avatar', { avatar_rev, avatar }, { idempotent: true }),
+  buyAnimalSkin: (skinId) => request('POST', '/me/animal-skins/buy', { skinId }, { idempotent: true }),
   startRun: () => request('POST', '/runs', {}, { idempotent: true }),
   getRun: (id) => request('GET', `/runs/${id}`),
   submitAnswer: (id, rev, stage, choice) => request('POST', `/runs/${id}/answers`, { rev, stage, choice }, { idempotent: true }),

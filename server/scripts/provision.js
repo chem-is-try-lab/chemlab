@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { openDatabase } from '../db.js';
 import { generateInitialPassword, hashPassword } from '../services/auth.js';
 import { STARTER_PACK } from '../../config/gameConfig.js';
+import { pickStarterAnimalIds } from '../../config/animalSkins.js';
 
 /**
  * Provision s01..s30 (default password 'student') and Teacher (default password 'pokemon') with unique scrypt hashes,
@@ -89,12 +90,18 @@ export async function provisionClassroom(db, { now = Math.floor(Date.now() / 100
   const insertLayout = db.prepare(
     "INSERT INTO lab_layouts(student_id, revision, theme_id, placements, shell_style, updated_at) VALUES(?, 0, NULL, ?, '{}', ?)"
   );
+  const insertAnimalSkin = db.prepare(
+    "INSERT OR IGNORE INTO student_animal_skins(student_id, skin_id, acquired_at, source) VALUES(?, ?, ?, 'starter')"
+  );
 
   db.exec('BEGIN IMMEDIATE');
   try {
     for (const acc of hashed) {
       const stuRes = insertStudent.run(acc.username, acc.hash, acc.displayName, acc.role, acc.avatar || '{}');
       const studentId = Number(stuRes.lastInsertRowid);
+      for (const skinId of pickStarterAnimalIds(2)) {
+        insertAnimalSkin.run(studentId, skinId, now);
+      }
       if (acc.role === 'teacher') {
         const invRes = insertSeedBench.run(studentId, now);
         const invId = Number(invRes.lastInsertRowid);

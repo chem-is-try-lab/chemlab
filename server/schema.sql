@@ -248,4 +248,11 @@ CREATE TABLE lab_presence(
  PRIMARY KEY(lab_owner_id,visitor_id)
 ) STRICT;
 CREATE INDEX lab_presence_owner_idx ON lab_presence(lab_owner_id,updated_at DESC);
+CREATE TABLE student_animal_skins(
+ student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+ skin_id TEXT NOT NULL,
+ acquired_at INTEGER NOT NULL,
+ source TEXT NOT NULL DEFAULT 'starter' CHECK(source IN('starter','shop','gift')),
+ PRIMARY KEY(student_id,skin_id)
+) STRICT;
 COMMIT;

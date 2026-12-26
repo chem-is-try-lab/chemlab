@@ -48,7 +48,7 @@ test('v16 migration, staySignedIn password change, forgot-password + teacher res
   let nowSec = 1_800_000_000;
   try {
     const app = await buildApp({ dbPath, now: () => nowSec });
-    assert.equal(app.db.prepare('PRAGMA user_version').get().user_version, 21);
+    assert.equal(app.db.prepare('PRAGMA user_version').get().user_version, 22);
 
     // Seed s01 (must_change=1, password='student') & Teacher
     const studHash = await hashPassword('student');

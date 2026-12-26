@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { seed, items as catalogItems } from './catalog.js';
 import { getPlacementObb, obbIntersects } from '../client/src/pathing.js';
 import { APPARATUS_IDS, NON_WASHABLE_APPARATUS_IDS, STARTER_PACK } from '../config/gameConfig.js';
+import { pickStarterAnimalIds } from '../config/animalSkins.js';
 
 const SCHEMA_PATH = fileURLToPath(new URL('./schema.sql', import.meta.url));
 
@@ -30,7 +31,7 @@ export function openDatabase(dbPath) {
   if (!hasStudents) {
     db.exec(readFileSync(SCHEMA_PATH, 'utf8'));
     seed(db);
-    db.exec('PRAGMA user_version = 21;');
+    db.exec('PRAGMA user_version = 22;');
   } else {
     migrate(db);
   }
@@ -1204,5 +1205,37 @@ export function migrate(db) {
       throw err;
     }
     version = 21;
+  }
+  if (version < 22) {
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS student_animal_skins(
+          student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+          skin_id TEXT NOT NULL,
+          acquired_at INTEGER NOT NULL,
+          source TEXT NOT NULL DEFAULT 'starter' CHECK(source IN('starter','shop','gift')),
+          PRIMARY KEY(student_id,skin_id)
+        ) STRICT;
+      `);
+      const nowSec = Math.floor(Date.now() / 1000);
+      const studentsWithoutSkins = db
+        .prepare('SELECT id FROM students WHERE NOT EXISTS (SELECT 1 FROM student_animal_skins sas WHERE sas.student_id = students.id)')
+        .all();
+      const insSkin = db.prepare(
+        "INSERT OR IGNORE INTO student_animal_skins(student_id, skin_id, acquired_at, source) VALUES(?, ?, ?, 'starter')"
+      );
+      for (const st of studentsWithoutSkins) {
+        for (const skinId of pickStarterAnimalIds(2)) {
+          insSkin.run(st.id, skinId, nowSec);
+        }
+      }
+      db.exec('PRAGMA user_version = 22;');
+      db.exec('COMMIT;');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
+    version = 22;
   }
 }
