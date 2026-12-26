@@ -144,12 +144,13 @@ export async function buildApp(opts = {}) {
     { prefix: '/api/v1' }
   );
 
-  // Serve whitelisted .glb models & .png 3D thumbnails only
+  // Serve whitelisted .glb models & .png 3D thumbnails only (cached 1d for mobile & CDN performance)
   if (existsSync(MODELS_DIR)) {
     await fastify.register(fastifyStatic, {
       root: MODELS_DIR,
       prefix: '/assets/models/',
       decorateReply: false,
+      maxAge: '1d',
       allowedPath: (pathName) => pathName.endsWith('.glb')
     });
   }
@@ -158,6 +159,7 @@ export async function buildApp(opts = {}) {
       root: THUMBNAILS_DIR,
       prefix: '/assets/thumbnails/',
       decorateReply: false,
+      maxAge: '1d',
       allowedPath: (pathName) => pathName.endsWith('.png')
     });
   }
@@ -166,6 +168,7 @@ export async function buildApp(opts = {}) {
       root: PREVIEWS_DIR,
       prefix: '/assets/previews/',
       decorateReply: false,
+      maxAge: '1d',
       allowedPath: (pathName) => pathName.endsWith('.png')
     });
   }
@@ -174,6 +177,7 @@ export async function buildApp(opts = {}) {
       root: VIDEOS_DIR,
       prefix: '/assets/videos/',
       decorateReply: false,
+      maxAge: '1d',
       allowedPath: (pathName) => pathName.endsWith('.mp4') || pathName.endsWith('.webm')
     });
   }
@@ -184,6 +188,7 @@ export async function buildApp(opts = {}) {
       root: mcqBank.figuresDir,
       prefix: '/assets/mcq-figures/',
       decorateReply: false,
+      maxAge: '1d',
       allowedPath: (pathName) => /^\/?(buttons|clips)\/[A-Za-z0-9._()~-]+\.(png|jpg|jpeg|webp)$/i.test(pathName)
     });
   }

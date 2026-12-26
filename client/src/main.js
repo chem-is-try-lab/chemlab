@@ -7515,7 +7515,7 @@ async function initSession() {
         } catch {
           // ignore transient network errors
         }
-      }, 2500);
+      }, 4000);
 
       // 2-minute silent background auto-refresh (no screen flash or closing open drawers)
       setInterval(() => {

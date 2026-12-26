@@ -20,6 +20,29 @@ import {
 } from './experiments.js';
 
 export default async function visitRoutes(fastify) {
+  // In-memory live presence (zero SQLite disk writes on heartbeat; 30s profile cache)
+  const presenceRooms = new Map();
+  const profileCache = new Map();
+  const MAX_VISIBLE_PEERS = 12;
+
+  function getCachedPublicProfile(userId) {
+    const nowMs = Date.now();
+    const cached = profileCache.get(userId);
+    if (cached && nowMs - cached.ts < 30_000) return cached.data;
+    const row = fastify.db
+      .prepare('SELECT id, username, display_name, avatar FROM students WHERE id = ?')
+      .get(userId);
+    if (!row) return null;
+    const dupes = getDuplicateDisplayNames(fastify.db);
+    const data = {
+      id: row.id,
+      display_name: publicDisplayName(row.username, row.display_name, dupes),
+      avatar: resolvePublicAvatar(fastify.db, row.id, JSON.parse(row.avatar || '{}'))
+    };
+    profileCache.set(userId, { ts: nowMs, data });
+    return data;
+  }
+
   fastify.post('/peers/refresh', async (req) => {
     const auth = authenticate(fastify.db, req);
     assertAllowedFields(req.body ?? {}, []);
@@ -892,36 +915,47 @@ export default async function visitRoutes(fastify) {
     const yaw = Number.isFinite(Number(req.body?.yaw)) ? Number(req.body.yaw) : 0;
     const now = fastify.now();
 
-    fastify.db
-      .prepare(
-        `INSERT INTO lab_presence(lab_owner_id, visitor_id, x, z, yaw, updated_at)
-         VALUES(?, ?, ?, ?, ?, ?)
-         ON CONFLICT(lab_owner_id, visitor_id)
-         DO UPDATE SET x = excluded.x, z = excluded.z, yaw = excluded.yaw, updated_at = excluded.updated_at`
-      )
-      .run(labOwnerId, auth.user.id, x, z, yaw, now);
+    let room = presenceRooms.get(labOwnerId);
+    if (!room) {
+      room = new Map();
+      presenceRooms.set(labOwnerId, room);
+    }
+    room.set(auth.user.id, { id: auth.user.id, x, z, yaw, updatedAt: now });
 
-    fastify.db.prepare('DELETE FROM lab_presence WHERE updated_at < ?').run(now - 15);
+    // Prune stale visitors (>15s) across rooms in RAM
+    const activePeers = [];
+    for (const [rId, rMap] of presenceRooms.entries()) {
+      for (const [vId, entry] of rMap.entries()) {
+        if (entry.updatedAt < now - 15) {
+          rMap.delete(vId);
+        }
+      }
+      if (rMap.size === 0) {
+        presenceRooms.delete(rId);
+      }
+    }
 
-    const dupes = getDuplicateDisplayNames(fastify.db);
-    const rows = fastify.db
-      .prepare(
-        `SELECT lp.visitor_id, lp.x, lp.z, lp.yaw, s.username, s.display_name, s.avatar
-         FROM lab_presence lp
-         JOIN students s ON s.id = lp.visitor_id
-         WHERE lp.lab_owner_id = ? AND lp.visitor_id <> ?`
-      )
-      .all(labOwnerId, auth.user.id);
+    const currentRoom = presenceRooms.get(labOwnerId);
+    if (currentRoom) {
+      for (const entry of currentRoom.values()) {
+        if (entry.id !== auth.user.id) activePeers.push(entry);
+      }
+    }
+    activePeers.sort((a, b) => b.updatedAt - a.updatedAt);
 
-    return {
-      peers: rows.map((r) => ({
-        id: r.visitor_id,
-        display_name: publicDisplayName(r.username, r.display_name, dupes),
-        avatar: resolvePublicAvatar(fastify.db, r.visitor_id, JSON.parse(r.avatar || '{}')),
-        x: r.x,
-        z: r.z,
-        yaw: r.yaw
-      }))
-    };
+    const peers = [];
+    for (const entry of activePeers.slice(0, MAX_VISIBLE_PEERS)) {
+      const prof = getCachedPublicProfile(entry.id);
+      if (!prof) continue;
+      peers.push({
+        id: prof.id,
+        display_name: prof.display_name,
+        avatar: prof.avatar,
+        x: entry.x,
+        z: entry.z,
+        yaw: entry.yaw
+      });
+    }
+    return { peers };
   });
 }

@@ -8,9 +8,12 @@ Usage:
 import json
 import math
 import os
+import sys
 import bpy
 import bmesh
 from mathutils import Vector, Euler
+
+GLB_ONLY = "--glb-only" in sys.argv
 
 ROOT_DIR = "/Users/kw/KW_PROCOWORK/CHEM LAB/ChemLab"
 MANIFEST_PATH = "/tmp/animal_skins_manifest.json"
@@ -62,13 +65,16 @@ def clear_scene():
 def add_smooth(obj, levels=2):
     for p in obj.data.polygons:
         p.use_smooth = True
-    if levels > 0:
+    if not GLB_ONLY and levels > 0:
         mod = obj.modifiers.new(name="Subsurf", type="SUBSURF")
         mod.levels = levels
         mod.render_levels = levels
 
 
 def create_sphere(name, radius, loc=(0, 0, 0), scale=(1, 1, 1), rot=(0, 0, 0), mat=None, subsurf=1, segs=20, rings=14):
+    if GLB_ONLY:
+        segs = min(segs, 14)
+        rings = min(rings, 10)
     bpy.ops.mesh.primitive_uv_sphere_add(segments=segs, ring_count=rings, radius=radius, location=loc, rotation=rot)
     obj = bpy.context.active_object
     obj.name = name
@@ -80,8 +86,9 @@ def create_sphere(name, radius, loc=(0, 0, 0), scale=(1, 1, 1), rot=(0, 0, 0), m
 
 
 def create_capsule(name, radius, depth, loc=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1), mat=None, subsurf=1):
-    # Rounded capsule via subdivided cylinder + bevel or stretched sphere
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=12, radius=radius, location=loc, rotation=rot)
+    segs = 12 if GLB_ONLY else 16
+    rings = 8 if GLB_ONLY else 12
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=segs, ring_count=rings, radius=radius, location=loc, rotation=rot)
     obj = bpy.context.active_object
     obj.name = name
     obj.scale = (scale[0], scale[1], scale[2] * max(1.0, depth / (2.0 * radius)))
@@ -92,6 +99,8 @@ def create_capsule(name, radius, depth, loc=(0, 0, 0), rot=(0, 0, 0), scale=(1, 
 
 
 def create_cone_smooth(name, r1, r2, depth, loc=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1), mat=None, subsurf=1, verts=16):
+    if GLB_ONLY:
+        verts = min(verts, 12)
     bpy.ops.mesh.primitive_cone_add(vertices=verts, radius1=r1, radius2=r2, depth=depth, location=loc, rotation=rot)
     obj = bpy.context.active_object
     obj.name = name
@@ -107,7 +116,9 @@ def create_smile_arc(name, width=0.042, thickness=0.0085, loc=(0, -0.32, -0.07),
     curve_data = bpy.data.curves.new(name + "_curve", type="CURVE")
     curve_data.dimensions = "3D"
     curve_data.bevel_depth = thickness
-    curve_data.bevel_resolution = 3
+    curve_data.bevel_resolution = 1 if GLB_ONLY else 3
+    if GLB_ONLY:
+        curve_data.resolution_u = 4
     spline = curve_data.splines.new("NURBS")
     pts = [
         (-width, 0.012, 0.018),
@@ -517,6 +528,8 @@ def export_glb_and_render_thumbs(spec, engine_name):
         export_yup=True,
         export_materials="EXPORT",
     )
+    if GLB_ONLY:
+        return
 
     # Add temporary white lab coat collar bust for thumbnail rendering only
     collar_mat = make_mat("mat_collar_tmp", "#F8FAFC", roughness=0.55)
@@ -584,9 +597,10 @@ def main():
         print(f"[{i}/{len(animals)}] Building {spec['id']}...")
         export_glb_and_render_thumbs(spec, engine_name)
 
-    print("Rendering 3D Human Female & Male thumbnails...")
-    render_human_3d_thumbs(engine_name)
-    print("Done! All 33 .glb + 101 3D PNG thumbnails generated.")
+    if not GLB_ONLY:
+        print("Rendering 3D Human Female & Male thumbnails...")
+        render_human_3d_thumbs(engine_name)
+    print("Done!")
 
 
 if __name__ == "__main__":
