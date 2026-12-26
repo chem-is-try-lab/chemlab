@@ -637,12 +637,13 @@ export function validateAvatarSlots(db, studentId, avatar) {
     if (slot === 'animalSkin') {
       if (val === null) continue;
       if (val !== 'human') {
-        if (stuRole === 'teacher') throw new ApiError(403, 'TEACHER_HUMAN_ONLY');
         if (!ANIMAL_SKIN_BY_ID.has(val)) throw new ApiError(422, 'INVALID_AVATAR');
-        const owned = db
-          .prepare('SELECT 1 FROM student_animal_skins WHERE student_id = ? AND skin_id = ?')
-          .get(studentId, val);
-        if (!owned) throw new ApiError(403, 'ANIMAL_SKIN_NOT_OWNED');
+        if (stuRole !== 'teacher') {
+          const owned = db
+            .prepare('SELECT 1 FROM student_animal_skins WHERE student_id = ? AND skin_id = ?')
+            .get(studentId, val);
+          if (!owned) throw new ApiError(403, 'ANIMAL_SKIN_NOT_OWNED');
+        }
       }
       cleaned.animalSkin = val;
       continue;

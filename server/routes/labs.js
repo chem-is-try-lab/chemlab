@@ -741,7 +741,7 @@ export default async function labRoutes(fastify) {
   fastify.post('/me/animal-skins/buy', async (req, reply) => {
     const auth = authenticate(fastify.db, req);
     if (auth.user.role === 'teacher') {
-      throw new ApiError(403, 'TEACHER_HUMAN_ONLY');
+      throw new ApiError(409, 'ALREADY_OWNED');
     }
     assertAllowedFields(req.body, ['skinId']);
     const skinId = typeof req.body?.skinId === 'string' ? req.body.skinId.trim() : '';

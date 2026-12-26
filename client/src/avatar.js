@@ -11,7 +11,7 @@ import {
 import { sound } from './sound.js';
 import { COAT_COLOR_BY_ID, EYE_STYLE_CHOICES, HAIR_COLOR_HEX, SKIN_COLOR_HEX } from '../../config/gameRules.js';
 import { ANIMAL_SKIN_BY_ID } from '../../config/animalSkins.js';
-import { buildAnimalHeadGroup, buildAnimalTailGroup } from './animalSkins.js';
+import { buildAnimalFootMesh, buildAnimalHandMesh, buildAnimalHeadGroup, buildAnimalTailGroup } from './animalSkins.js';
 
 const INNER_BOUND = 4.58; // 5.0 half-floor minus 0.42m capsule + baseboard clearance
 const APPEARANCE_KEYS = new Set([
@@ -341,9 +341,24 @@ export function applyAvatarAppearance(root, avatarVariantMap = {}, { highRes = n
 
   let headAnchor = null;
   let noseNode = null;
+  let handLNode = null;
+  let handRNode = null;
+  let shoeLNode = null;
+  let shoeRNode = null;
+  let legLPivot = null;
+  let legRPivot = null;
 
   root.traverse((o) => {
     if (o.name === 'HeadRoot') headAnchor = o;
+    if (o.name === 'HandL') { handLNode = o; o.visible = !animalSpec; }
+    if (o.name === 'HandR') { handRNode = o; o.visible = !animalSpec; }
+    if (o.name === 'ShoeL') { shoeLNode = o; o.visible = !animalSpec; }
+    if (o.name === 'ShoeR') { shoeRNode = o; o.visible = !animalSpec; }
+    if (o.name === 'ShoeSoleL' || o.name === 'ShoeSoleR' || o.name === 'SockL' || o.name === 'SockR') {
+      o.visible = !animalSpec;
+    }
+    if (o.name === 'LegLPivot') legLPivot = o;
+    if (o.name === 'LegRPivot') legRPivot = o;
     if (o.name === 'ButtonNose') {
       noseNode = o;
       o.visible = !animalSpec;
@@ -418,17 +433,51 @@ export function applyAvatarAppearance(root, avatarVariantMap = {}, { highRes = n
       o.name === 'CustomFaceMouth' ||
       o.name === 'CustomAnimalHead' ||
       o.name === 'CustomAnimalTail' ||
+      o.name?.startsWith('CustomAnimalHand_') ||
+      o.name?.startsWith('CustomAnimalFoot_') ||
       o.name?.startsWith('CustomEarStud_')
     ) {
       o.parent?.remove(o);
     }
   });
 
+  // Teacher (male) uses Adult Size; Students use standard size
+  const isAdult = avatarVariantMap?.gender === 'male';
+  root.scale.set(isAdult ? 1.16 : 1, isAdult ? 1.24 : 1, isAdult ? 1.16 : 1);
+
   if (animalSpec) {
     const aHead = buildAnimalHeadGroup(animalSkinId, animalToneIdx);
     if (aHead) anchor.add(aHead);
     const aTail = buildAnimalTailGroup(animalSkinId, animalToneIdx);
     if (aTail) root.add(aTail);
+    if (handLNode?.parent) {
+      const hl = buildAnimalHandMesh(animalSkinId, animalToneIdx, -1);
+      if (hl) {
+        hl.position.copy(handLNode.position);
+        handLNode.parent.add(hl);
+      }
+    }
+    if (handRNode?.parent) {
+      const hr = buildAnimalHandMesh(animalSkinId, animalToneIdx, 1);
+      if (hr) {
+        hr.position.copy(handRNode.position);
+        handRNode.parent.add(hr);
+      }
+    }
+    if (legLPivot) {
+      const fl = buildAnimalFootMesh(animalSkinId, animalToneIdx, -1);
+      if (fl) {
+        fl.position.set(0, shoeLNode ? shoeLNode.position.y - 0.04 : -0.34, 0.02);
+        legLPivot.add(fl);
+      }
+    }
+    if (legRPivot) {
+      const fr = buildAnimalFootMesh(animalSkinId, animalToneIdx, 1);
+      if (fr) {
+        fr.position.set(0, shoeRNode ? shoeRNode.position.y - 0.04 : -0.34, 0.02);
+        legRPivot.add(fr);
+      }
+    }
   } else {
     if (isMaleHair) {
       anchor.add(buildMaleHairGroup(chosenHair, chosenHairHex));

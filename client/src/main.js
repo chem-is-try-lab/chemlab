@@ -3,7 +3,7 @@ import { api, setCsrfToken } from './api.js';
 import { chemCoinIcon, dockIcon, svgIcon } from './icons.js';
 import { LabRoom } from './room.js';
 import { ANIMAL_SKIN_BY_ID, TOP_TIER_ANIMAL_SKINS } from '../../config/animalSkins.js';
-import { makeAnimalPortraitSvg } from './animalSkins.js';
+import { renderAnimal3DThumb } from './animalSkins.js';
 import { mountStarIntroCinema } from './introCinema.js';
 import { LabAvatar } from './avatar.js';
 import { RoomInput } from './input.js';
@@ -2440,37 +2440,35 @@ function renderWardrobeEditor({ body, render, onStageReady, onControllerReady })
     };
 
     if (subTab === 'appearance') {
-      const curAnimalSkin = isTeacher ? 'human' : (draftAvatar.animalSkin || 'human');
+      const curAnimalSkin = draftAvatar.animalSkin || 'human';
       const curAnimalTone = String(draftAvatar.animalTone ?? '0');
-      const ownedSkins = isTeacher ? [] : (state.boot?.me?.ownedAnimalSkins || []);
+      const ownedSkins = state.boot?.me?.ownedAnimalSkins || [];
 
-      if (!isTeacher) {
-        controlsWrap.appendChild(el('strong', { text: `Character Skin (${1 + ownedSkins.length} Owned)` }));
-        const skinGrid = el('div', { class: 'appearance-icon-grid', style: 'grid-template-columns:repeat(auto-fill,minmax(88px,1fr));' }, [
-          el('button', {
-            class: `appearance-icon-btn ${curAnimalSkin === 'human' ? 'active' : ''}`,
+      controlsWrap.appendChild(el('strong', { text: `Character Skin (${1 + ownedSkins.length} Owned)` }));
+      const skinGrid = el('div', { class: 'appearance-icon-grid', style: 'grid-template-columns:repeat(auto-fill,minmax(88px,1fr));' }, [
+        el('button', {
+          class: `appearance-icon-btn ${curAnimalSkin === 'human' ? 'active' : ''}`,
+          style: 'flex-direction:column;gap:4px;padding:6px;height:auto;',
+          onClick: () => updateDraft({ animalSkin: 'human' })
+        }, [
+          el('img', { src: renderAnimal3DThumb('human'), alt: 'Human', style: 'width:46px;height:46px;border-radius:10px;object-fit:cover;' }),
+          el('span', { style: 'font-size:11px;font-weight:700;', text: 'Human' })
+        ]),
+        ...ownedSkins.map((sid) => {
+          const spec = ANIMAL_SKIN_BY_ID.get(sid);
+          if (!spec) return null;
+          const tIdx = curAnimalSkin === sid ? curAnimalTone : '0';
+          return el('button', {
+            class: `appearance-icon-btn ${curAnimalSkin === sid ? 'active' : ''}`,
             style: 'flex-direction:column;gap:4px;padding:6px;height:auto;',
-            onClick: () => updateDraft({ animalSkin: 'human' })
+            onClick: () => updateDraft({ animalSkin: sid, animalTone: curAnimalSkin === sid ? curAnimalTone : '0' })
           }, [
-            el('img', { src: makeAnimalPortraitSvg('human'), alt: 'Human', style: 'width:46px;height:46px;border-radius:10px;' }),
-            el('span', { style: 'font-size:11px;font-weight:700;', text: 'Human' })
-          ]),
-          ...ownedSkins.map((sid) => {
-            const spec = ANIMAL_SKIN_BY_ID.get(sid);
-            if (!spec) return null;
-            const tIdx = curAnimalSkin === sid ? curAnimalTone : '0';
-            return el('button', {
-              class: `appearance-icon-btn ${curAnimalSkin === sid ? 'active' : ''}`,
-              style: 'flex-direction:column;gap:4px;padding:6px;height:auto;',
-              onClick: () => updateDraft({ animalSkin: sid, animalTone: curAnimalSkin === sid ? curAnimalTone : '0' })
-            }, [
-              el('img', { src: makeAnimalPortraitSvg(sid, tIdx), alt: spec.name, style: 'width:46px;height:46px;border-radius:10px;' }),
-              el('span', { style: 'font-size:11px;font-weight:700;text-align:center;line-height:1.15;', text: spec.name })
-            ]);
-          })
-        ]);
-        controlsWrap.appendChild(skinGrid);
-      }
+            el('img', { src: renderAnimal3DThumb(sid, tIdx), alt: spec.name, style: 'width:46px;height:46px;border-radius:10px;object-fit:cover;' }),
+            el('span', { style: 'font-size:11px;font-weight:700;text-align:center;line-height:1.15;', text: spec.name })
+          ]);
+        })
+      ]);
+      controlsWrap.appendChild(skinGrid);
 
       if (curAnimalSkin !== 'human') {
         const spec = ANIMAL_SKIN_BY_ID.get(curAnimalSkin);
@@ -2665,7 +2663,7 @@ function openShopDrawer(initialTab = 'apparatus') {
       ['lab_style', 'Lab Styles'],
       ['floorplan', 'Floorplan']
     ],
-    wardrobe: me.role === 'teacher'
+    wardrobe: state.boot?.me?.role === 'teacher'
       ? [['wear', 'Accessories']]
       : [
           ['animal_skins', 'Animal Skins'],
@@ -2894,11 +2892,44 @@ function openShopDrawer(initialTab = 'apparatus') {
           return;
         }
 
-        // ----- Sub-view: Wardrobe Animal Skins (2 Daily Random + 3 Permanent Top-Tier) -----
+        // ----- Sub-view: Wardrobe Animal Skins (2 Daily Random + 4 Permanent Top-Tier, 3D Preview) -----
         if (subTab === 'animal_skins') {
           const ownedSet = new Set(me.ownedAnimalSkins || []);
           const dailyIds = me.shopAnimalSkins?.daily || [];
-          const topIds = me.shopAnimalSkins?.topTier || ['tiger', 'lion', 'dinosaur'];
+          const topIds = me.shopAnimalSkins?.topTier || ['white_gorilla', 'tiger', 'lion', 'dinosaur'];
+          const allSkinIds = [...dailyIds, ...topIds];
+          let previewSkinId = allSkinIds[0] || 'white_gorilla';
+          let previewToneIdx = '0';
+
+          const pvCanvas = el('canvas', { class: 'preview-canvas' });
+          const pvTitle = el('strong', { text: ANIMAL_SKIN_BY_ID.get(previewSkinId)?.name || '3D Skin Preview' });
+          const pvMeta = el('span', { class: 'muted', text: 'Tap any skin or tone · Drag 3D model to rotate' });
+          body.appendChild(
+            el('div', { class: 'preview-box sticky-preview-box' }, [
+              pvCanvas,
+              el('div', { class: 'preview-meta' }, [pvTitle, pvMeta])
+            ])
+          );
+
+          const updateSkinPreview = (sid, tIdx = '0') => {
+            previewSkinId = sid;
+            previewToneIdx = String(tIdx);
+            const sp = ANIMAL_SKIN_BY_ID.get(sid);
+            const toneObj = sp?.tones?.[Number(tIdx)] || sp?.tones?.[0];
+            pvTitle.textContent = sp ? `${sp.name}${toneObj ? ` · ${toneObj.name}` : ''}` : '3D Skin Preview';
+            if (previewStage) {
+              previewStage.showAvatar(
+                avatarIdsToVariantMap({ ...(me.avatar || {}), animalSkin: sid, animalTone: String(tIdx) }),
+                state.catalogById
+              );
+            }
+          };
+
+          requestAnimationFrame(() => {
+            if (!pvCanvas.isConnected) return;
+            previewStage = new ShopPreviewStage(pvCanvas);
+            updateSkinPreview(previewSkinId, previewToneIdx);
+          });
 
           const renderSkinSection = (heading, ids) => {
             body.appendChild(el('strong', { style: 'margin-top:6px;', text: heading }));
@@ -2909,22 +2940,36 @@ function openShopDrawer(initialTab = 'apparatus') {
               const isOwned = ownedSet.has(sid);
               const locked = me.level < spec.min_level;
               const cantAfford = me.tokens < spec.price;
+              const thumbImg = el('img', { class: 'item-thumb', src: renderAnimal3DThumb(sid, '0'), alt: spec.name });
               sGrid.appendChild(
-                el('div', { class: `card ${isOwned ? 'selected' : ''}` }, [
+                el('div', {
+                  class: `card ${isOwned ? 'selected' : ''}`,
+                  onClick: () => updateSkinPreview(sid, '0')
+                }, [
                   el('div', { class: 'item-thumb-wrap' }, [
-                    el('img', { class: 'item-thumb', src: makeAnimalPortraitSvg(sid, '0'), alt: spec.name }),
+                    thumbImg,
                     el('span', { class: 'thumb-lv-badge', text: `Lv.${spec.min_level}` })
                   ]),
                   el('div', { class: 'card-title-row' }, [
                     el('strong', { class: 'card-title', text: spec.name })
                   ]),
-                  el('div', { class: 'row', style: 'gap:4px;justify-content:center;margin:2px 0;' }, spec.tones.map((t) =>
-                    el('span', { title: t.name, style: `width:14px;height:14px;border-radius:999px;background:${t.base};border:1px solid rgba(0,0,0,0.25);` })
+                  el('div', { class: 'row', style: 'gap:4px;justify-content:center;margin:2px 0;' }, spec.tones.map((t, tIdx) =>
+                    el('button', {
+                      type: 'button',
+                      title: t.name,
+                      style: `width:16px;height:16px;padding:0;border-radius:999px;background:${t.base};border:1.5px solid rgba(0,0,0,0.28);cursor:pointer;`,
+                      onClick: (ev) => {
+                        ev.stopPropagation();
+                        thumbImg.src = renderAnimal3DThumb(sid, String(tIdx));
+                        updateSkinPreview(sid, String(tIdx));
+                      }
+                    })
                   )),
                   el('button', {
                     class: `btn ${isOwned ? '' : 'amber'}`,
                     disabled: isOwned || locked || cantAfford,
-                    onClick: async () => {
+                    onClick: async (ev) => {
+                      ev.stopPropagation();
                       try {
                         await api.buyAnimalSkin(sid);
                         sound.playLevelUp();

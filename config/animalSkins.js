@@ -1,12 +1,27 @@
 export const ANIMAL_SKINS = [
   // Top-Tier Target Skins (permanently shown in Shop)
   {
+    id: 'white_gorilla',
+    name: 'White Gorilla',
+    tier: 'top',
+    min_level: 5,
+    price: 55,
+    category: 'primate',
+    limbType: 'paw',
+    tones: [
+      { id: '0', name: 'Snowflake', base: '#F3ECE4', muzzle: '#E2C6B8', accent: '#D6CFC7', detail: '#292524' },
+      { id: '1', name: 'Frost Silver', base: '#E5E9F0', muzzle: '#D5BDC2', accent: '#CBD5E1', detail: '#1E293B' },
+      { id: '2', name: 'Ivory Mist', base: '#EFE5D5', muzzle: '#D8B7A6', accent: '#D6C7B2', detail: '#292524' }
+    ]
+  },
+  {
     id: 'tiger',
     name: 'Tiger',
     tier: 'top',
     min_level: 10,
     price: 80,
     category: 'feline',
+    limbType: 'paw',
     tones: [
       { id: '0', name: 'Bengal Amber', base: '#E8852A', muzzle: '#FFF3E0', accent: '#1F1B18', detail: '#F4A261' },
       { id: '1', name: 'White Siberian', base: '#F1EFEA', muzzle: '#FFFFFF', accent: '#2D3138', detail: '#D5D8DC' },
@@ -20,6 +35,7 @@ export const ANIMAL_SKINS = [
     min_level: 15,
     price: 120,
     category: 'feline',
+    limbType: 'paw',
     tones: [
       { id: '0', name: 'Savanna Gold', base: '#D99B43', muzzle: '#F8E3BA', accent: '#5A3218', detail: '#E8B768' },
       { id: '1', name: 'Royal Ivory', base: '#EDE2CE', muzzle: '#FFFBF2', accent: '#B89B72', detail: '#F5EEDC' },
@@ -33,6 +49,7 @@ export const ANIMAL_SKINS = [
     min_level: 20,
     price: 180,
     category: 'reptile',
+    limbType: 'reptile',
     tones: [
       { id: '0', name: 'Raptor Emerald', base: '#4C9A4A', muzzle: '#A8D08D', accent: '#1F4D26', detail: '#F4D03F' },
       { id: '1', name: 'Cobalt Rex', base: '#34699A', muzzle: '#8AB4D8', accent: '#1B3554', detail: '#6EE7B7' },
@@ -289,25 +306,13 @@ export const ANIMAL_SKINS = [
     ]
   },
   {
-    id: 'white_gorilla',
-    name: 'White Gorilla',
-    tier: 'standard',
-    min_level: 1,
-    price: 40,
-    category: 'primate',
-    tones: [
-      { id: '0', name: 'Snowflake', base: '#F3ECE4', muzzle: '#E2C6B8', accent: '#D6CFC7', detail: '#292524' },
-      { id: '1', name: 'Frost Silver', base: '#E5E9F0', muzzle: '#D5BDC2', accent: '#CBD5E1', detail: '#1E293B' },
-      { id: '2', name: 'Ivory Mist', base: '#EFE5D5', muzzle: '#D8B7A6', accent: '#D6C7B2', detail: '#292524' }
-    ]
-  },
-  {
     id: 'penguin',
     name: 'Penguin',
     tier: 'standard',
     min_level: 1,
     price: 40,
     category: 'bird',
+    limbType: 'bird',
     tones: [
       { id: '0', name: 'Emperor Tux', base: '#252932', muzzle: '#FFFFFF', accent: '#F59E0B', detail: '#FDE047' },
       { id: '1', name: 'Navy Chick', base: '#334155', muzzle: '#F8FAFC', accent: '#FB923C', detail: '#FDE68A' },
@@ -321,6 +326,7 @@ export const ANIMAL_SKINS = [
     min_level: 1,
     price: 40,
     category: 'rodent',
+    limbType: 'paw',
     tones: [
       { id: '0', name: 'Caramel Lop', base: '#E2B887', muzzle: '#FFF9F0', accent: '#C6915B', detail: '#F4A5B8' },
       { id: '1', name: 'Snow Bunny', base: '#F8F6F2', muzzle: '#FFFFFF', accent: '#E2DDD5', detail: '#F9A8D4' },
@@ -334,6 +340,7 @@ export const ANIMAL_SKINS = [
     min_level: 1,
     price: 40,
     category: 'bear',
+    limbType: 'paw',
     tones: [
       { id: '0', name: 'Autumn Rust', base: '#C85A32', muzzle: '#FFF7ED', accent: '#231F20', detail: '#EA8C55' },
       { id: '1', name: 'Maple Ginger', base: '#D97236', muzzle: '#FFFFFF', accent: '#2D2727', detail: '#F4A261' },
@@ -347,10 +354,81 @@ export const ANIMAL_SKINS = [
     min_level: 1,
     price: 40,
     category: 'reptile',
+    limbType: 'reptile',
     tones: [
       { id: '0', name: 'Swamp Olive', base: '#8B9B5E', muzzle: '#D5D8B5', accent: '#4A572E', detail: '#F4B6C2' },
       { id: '1', name: 'Jade Gator', base: '#4E8B63', muzzle: '#B7DEC4', accent: '#285237', detail: '#F4B6C2' },
       { id: '2', name: 'Moss Bronze', base: '#7A7D4A', muzzle: '#CBC89D', accent: '#3F4222', detail: '#F4A5B8' }
+    ]
+  },
+  {
+    id: 'chicken',
+    name: 'Chicken',
+    tier: 'standard',
+    min_level: 1,
+    price: 40,
+    category: 'bird',
+    limbType: 'bird',
+    tones: [
+      { id: '0', name: 'Snow White', base: '#F8FAFC', muzzle: '#FBBF24', accent: '#DC2626', detail: '#F59E0B' },
+      { id: '1', name: 'Golden Bantam', base: '#F6D365', muzzle: '#F59E0B', accent: '#DC2626', detail: '#EA580C' },
+      { id: '2', name: 'Silkie Cream', base: '#F3E8D2', muzzle: '#FBBF24', accent: '#E11D48', detail: '#D97706' }
+    ]
+  },
+  {
+    id: 'brown_bear',
+    name: 'Brown Bear',
+    tier: 'standard',
+    min_level: 1,
+    price: 40,
+    category: 'bear',
+    limbType: 'paw',
+    tones: [
+      { id: '0', name: 'Cocoa Teddy', base: '#8B5A2B', muzzle: '#F3DEC0', accent: '#4A2C11', detail: '#F4A5B8' },
+      { id: '1', name: 'Honey Grizzly', base: '#B57B45', muzzle: '#FAF0DC', accent: '#693E1B', detail: '#F4A5B8' },
+      { id: '2', name: 'Caramel Cub', base: '#C68B59', muzzle: '#FFF5E6', accent: '#7C4A22', detail: '#F9A8D4' }
+    ]
+  },
+  {
+    id: 'pig',
+    name: 'Pig',
+    tier: 'standard',
+    min_level: 1,
+    price: 40,
+    category: 'safari',
+    limbType: 'hoof',
+    tones: [
+      { id: '0', name: 'Blossom Pink', base: '#F4729E', muzzle: '#FBCFE8', accent: '#BE185D', detail: '#9D174D' },
+      { id: '1', name: 'Peach Piglet', base: '#F9A8C2', muzzle: '#FFE4EE', accent: '#DB2777', detail: '#BE185D' },
+      { id: '2', name: 'Spotted Truffle', base: '#F29BB2', muzzle: '#FCE7F3', accent: '#6B4226', detail: '#9D174D' }
+    ]
+  },
+  {
+    id: 'frog',
+    name: 'Frog',
+    tier: 'standard',
+    min_level: 1,
+    price: 40,
+    category: 'reptile',
+    limbType: 'frog',
+    tones: [
+      { id: '0', name: 'Spring Green', base: '#5CB82E', muzzle: '#ECFCCB', accent: '#365314', detail: '#FFFFFF' },
+      { id: '1', name: 'Mint Treefrog', base: '#34D399', muzzle: '#ECFDF5', accent: '#065F46', detail: '#FFFFFF' },
+      { id: '2', name: 'Golden Dart', base: '#EAB308', muzzle: '#FEF9C3', accent: '#1E293B', detail: '#FFFFFF' }
+    ]
+  },
+  {
+    id: 'koala',
+    name: 'Koala',
+    tier: 'standard',
+    min_level: 1,
+    price: 40,
+    category: 'marsupial',
+    limbType: 'paw',
+    tones: [
+      { id: '0', name: 'Eucalyptus Grey', base: '#7A7E82', muzzle: '#E5E7EB', accent: '#1F2937', detail: '#F3F4F6' },
+      { id: '1', name: 'Silver Gum', base: '#9CA3AF', muzzle: '#F3F4F6', accent: '#374151', detail: '#FFFFFF' },
+      { id: '2', name: 'Misty Ash', base: '#64748B', muzzle: '#CBD5E1', accent: '#0F172A', detail: '#E2E8F0' }
     ]
   },
   {
@@ -369,6 +447,15 @@ export const ANIMAL_SKINS = [
 ];
 
 export const ANIMAL_SKIN_BY_ID = new Map(ANIMAL_SKINS.map((s) => [s.id, s]));
+export function getAnimalLimbType(skin) {
+  if (!skin) return 'paw';
+  if (skin.limbType) return skin.limbType;
+  if (['elephant', 'rhinoceros', 'hippopotamus', 'giraffe', 'pig'].includes(skin.id)) return 'hoof';
+  if (skin.category === 'bird') return 'bird';
+  if (skin.category === 'aquatic') return 'aquatic';
+  if (skin.category === 'reptile') return 'reptile';
+  return 'paw';
+}
 export const STANDARD_ANIMAL_SKINS = ANIMAL_SKINS.filter((s) => s.tier === 'standard');
 export const TOP_TIER_ANIMAL_SKINS = ANIMAL_SKINS.filter((s) => s.tier === 'top');
 

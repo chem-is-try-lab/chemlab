@@ -14,7 +14,7 @@ import {
 import { hashPassword, normalizeDisplayName, sha256Hex } from '../services/auth.js';
 import { provisionClassroom } from '../scripts/provision.js';
 import { examCountdown, hkDay } from '../services/clock.js';
-import { getPermanentShopAnimalIds, pickStarterAnimalIds } from '../../config/animalSkins.js';
+import { ANIMAL_SKINS, getPermanentShopAnimalIds, pickStarterAnimalIds } from '../../config/animalSkins.js';
 import { ApiError } from '../services/transactions.js';
 import {
   BASIC_PRACTICE_RULES,
@@ -212,7 +212,9 @@ export default async function classroomRoutes(fastify) {
     let ownedAnimalSkins = [];
     let dailyShopAnimals = [];
     let topTierShopAnimals = [];
-    if (auth.user.role !== 'teacher') {
+    if (auth.user.role === 'teacher') {
+      ownedAnimalSkins = ANIMAL_SKINS.map((s) => s.id);
+    } else {
       let ownedSkinsRows = fastify.db
         .prepare('SELECT skin_id, source FROM student_animal_skins WHERE student_id = ? ORDER BY acquired_at ASC, skin_id ASC')
         .all(auth.user.id);
@@ -230,7 +232,7 @@ export default async function classroomRoutes(fastify) {
       ownedAnimalSkins = ownedSkinsRows.map((r) => r.skin_id);
       const starterSet = new Set(ownedSkinsRows.filter((r) => r.source === 'starter').map((r) => r.skin_id));
       dailyShopAnimals = getPermanentShopAnimalIds(auth.user.id, starterSet);
-      topTierShopAnimals = ['tiger', 'lion', 'dinosaur'];
+      topTierShopAnimals = ['white_gorilla', 'tiger', 'lion', 'dinosaur'];
     }
 
     return {

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { ANIMAL_SKIN_BY_ID } from '../../config/animalSkins.js';
+import { ANIMAL_SKIN_BY_ID, getAnimalLimbType } from '../../config/animalSkins.js';
 
 function getTone(skinId, toneIdx = '0') {
   const skin = ANIMAL_SKIN_BY_ID.get(skinId);
@@ -21,19 +21,25 @@ function addMesh(parent, geo, material, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz 
   return m;
 }
 
-function addCuteEyes(grp, { x = 0.105, y = 0.035, z = 0.285, r = 0.034, angry = false } = {}) {
-  const black = mat('#141820', 0.18, 0.08);
+function addCuteEyes(grp, { x = 0.105, y = 0.035, z = 0.285, r = 0.036, angry = false } = {}) {
+  const black = mat('#141820', 0.16, 0.08);
+  const scleraMat = mat('#FFFFFF', 0.3, 0.02);
   const shine = new T.MeshBasicMaterial({ color: '#FFFFFF' });
+  const blushMat = mat('#F48FB1', 0.65, 0.0);
   for (const s of [-1, 1]) {
     const eg = new T.Group();
     eg.position.set(s * x, y, z);
     eg.rotation.y = s * 0.24;
-    addMesh(eg, new T.SphereGeometry(r, 12, 10), black, 0, 0, 0, 0, 0, 0, 1.0, 1.08, 0.55);
-    addMesh(eg, new T.SphereGeometry(r * 0.34, 8, 8), shine, -0.007, r * 0.26, r * 0.45);
+    addMesh(eg, new T.SphereGeometry(r * 1.18, 12, 10), scleraMat, 0, 0, -0.004, 0, 0, 0, 1.0, 1.08, 0.45);
+    addMesh(eg, new T.SphereGeometry(r, 12, 10), black, 0, 0, 0.002, 0, 0, 0, 1.0, 1.08, 0.55);
+    addMesh(eg, new T.SphereGeometry(r * 0.36, 8, 8), shine, -0.008, r * 0.28, r * 0.50);
+    addMesh(eg, new T.SphereGeometry(r * 0.18, 6, 6), shine, 0.008, -r * 0.22, r * 0.48);
     if (angry) {
-      addMesh(eg, new T.BoxGeometry(r * 2.1, 0.014, 0.018), black, 0, r * 0.95, 0.01, 0, 0, -s * 0.26);
+      addMesh(eg, new T.BoxGeometry(r * 2.2, 0.015, 0.018), black, 0, r * 1.05, 0.012, 0, 0, -s * 0.26);
     }
     grp.add(eg);
+    // Soft cheek blush for expressive Q-style depth
+    addMesh(grp, new T.SphereGeometry(0.034, 10, 8), blushMat, s * (x + 0.055), y - 0.068, z - 0.02, 0, s * 0.35, 0, 1.25, 0.72, 0.35);
   }
 }
 
@@ -170,10 +176,10 @@ export function buildAnimalHeadGroup(skinId, toneIdx = '0') {
     addCuteEyes(grp, { x: 0.11, y: 0.05, z: 0.285 });
     addMesh(grp, new T.SphereGeometry(0.045, 10, 8), mAcc, -0.14, 0.16, 0.22, 0, 0, 0, 1, 1, 0.4);
     addMesh(grp, new T.SphereGeometry(0.038, 10, 8), mAcc, 0.15, 0.14, 0.21, 0, 0, 0, 1, 1, 0.4);
-  } else if (skinId === 'polar_bear' || skinId === 'giant_panda' || skinId === 'sea_otter' || skinId === 'red_panda') {
+  } else if (skinId === 'polar_bear' || skinId === 'giant_panda' || skinId === 'sea_otter' || skinId === 'red_panda' || skinId === 'brown_bear') {
     const earCol = skinId === 'giant_panda' ? tone.accent : skinId === 'red_panda' ? tone.muzzle : tone.base;
-    addRoundEars(grp, earCol, tone.detail, { x: 0.22, y: 0.23, z: 0.0, r: 0.095 });
-    addSnout(grp, tone.muzzle, '#18181B', { y: -0.06, z: 0.265, rx: 0.12, ry: 0.085, rz: 0.085 });
+    addRoundEars(grp, earCol, tone.detail, { x: 0.22, y: 0.23, z: 0.0, r: 0.098 });
+    addSnout(grp, tone.muzzle, '#18181B', { y: -0.06, z: 0.265, rx: 0.125, ry: 0.088, rz: 0.09 });
     if (skinId === 'giant_panda' || skinId === 'red_panda') {
       // Iconic eye patches
       for (const s of [-1, 1]) {
@@ -181,6 +187,43 @@ export function buildAnimalHeadGroup(skinId, toneIdx = '0') {
       }
     }
     addCuteEyes(grp, { y: 0.036, z: 0.292 });
+  } else if (skinId === 'koala') {
+    // Big fuzzy tufted koala ears + broad oval black nose
+    for (const s of [-1, 1]) {
+      addMesh(grp, new T.SphereGeometry(0.145, 14, 12), mBase, s * 0.27, 0.18, -0.02, 0, 0, 0, 1, 1.08, 0.48);
+      addMesh(grp, new T.SphereGeometry(0.10, 12, 10), mDet, s * 0.27, 0.17, 0.02, 0, 0, 0, 0.95, 1.02, 0.35);
+    }
+    addMesh(grp, new T.SphereGeometry(0.068, 14, 12), mAcc, 0, -0.02, 0.295, 0, 0, 0, 0.85, 1.22, 0.72);
+    addMesh(grp, new T.SphereGeometry(0.095, 12, 10), mMuz, 0, -0.095, 0.25, 0, 0, 0, 1.1, 0.75, 0.65);
+    addCuteEyes(grp, { x: 0.11, y: 0.04, z: 0.288 });
+  } else if (skinId === 'pig') {
+    // Folded cute pig ears + broad pink oval snout with nostrils
+    for (const s of [-1, 1]) {
+      addMesh(grp, new T.ConeGeometry(0.088, 0.16, 10), mBase, s * 0.20, 0.24, 0.04, 0.55, 0, -s * 0.45, 1, 1, 0.5);
+      addMesh(grp, new T.ConeGeometry(0.055, 0.11, 8), mAcc, s * 0.20, 0.23, 0.06, 0.55, 0, -s * 0.45, 1, 1, 0.35);
+    }
+    addMesh(grp, new T.CylinderGeometry(0.095, 0.105, 0.08, 18), mMuz, 0, -0.045, 0.30, Math.PI / 2, 0, 0, 1.22, 1.0, 0.82);
+    for (const s of [-1, 1]) {
+      addMesh(grp, new T.SphereGeometry(0.018, 8, 8), mDet, s * 0.042, -0.045, 0.345);
+    }
+    addCuteEyes(grp, { x: 0.115, y: 0.045, z: 0.285 });
+  } else if (skinId === 'frog') {
+    // Raised bulbous top eyes + wide happy grin
+    for (const s of [-1, 1]) {
+      addMesh(grp, new T.SphereGeometry(0.082, 14, 12), mBase, s * 0.135, 0.24, 0.12);
+    }
+    addMesh(grp, new T.SphereGeometry(0.20, 14, 10), mMuz, 0, -0.08, 0.18, 0, 0, 0, 1.25, 0.68, 0.85);
+    addMesh(grp, new T.TorusGeometry(0.09, 0.012, 8, 16, Math.PI * 0.85), mAcc, 0, -0.03, 0.295, 0, 0, Math.PI + 0.22);
+    addCuteEyes(grp, { x: 0.135, y: 0.24, z: 0.195, r: 0.042 });
+    return grp;
+  } else if (skinId === 'chicken') {
+    // Red comb on top, yellow beak, cute red wattle
+    for (let i = 0; i < 3; i++) {
+      addMesh(grp, new T.SphereGeometry(0.056 - i * 0.008, 12, 10), mAcc, 0, 0.31 - i * 0.015, 0.06 - i * 0.075, 0, 0, 0, 0.65, 1.25, 1.0);
+    }
+    addMesh(grp, new T.ConeGeometry(0.062, 0.13, 10), mMuz, 0, -0.03, 0.33, 1.55, 0, 0);
+    addMesh(grp, new T.SphereGeometry(0.036, 10, 8), mAcc, 0, -0.095, 0.31, 0, 0, 0, 0.9, 1.25, 0.7);
+    addCuteEyes(grp, { x: 0.105, y: 0.045, z: 0.29 });
   } else if (skinId === 'cheetah') {
     addRoundEars(grp, tone.base, tone.accent, { x: 0.21, y: 0.23, z: 0.0, r: 0.082 });
     addSnout(grp, tone.muzzle, '#1C1917', { y: -0.06, z: 0.265, rx: 0.115, ry: 0.082, rz: 0.085 });
@@ -281,23 +324,158 @@ export function buildAnimalTailGroup(skinId, toneIdx = '0') {
   const mMuz = mat(tone.muzzle, 0.55);
   const mAcc = mat(tone.accent, 0.55);
 
-  if (['rabbit', 'hamster', 'polar_bear', 'giant_panda', 'white_gorilla'].includes(skinId)) {
+  if (['rabbit', 'hamster', 'polar_bear', 'giant_panda', 'white_gorilla', 'brown_bear', 'koala'].includes(skinId)) {
     // Cute round pom-pom tail
     addMesh(grp, new T.SphereGeometry(0.085, 12, 10), skinId === 'giant_panda' ? mAcc : mMuz, 0, 0.44, -0.22);
+  } else if (['pig'].includes(skinId)) {
+    addMesh(grp, new T.TorusGeometry(0.048, 0.016, 8, 14, Math.PI * 1.6), mBase, 0, 0.45, -0.22, 0.4, 0.4, 0);
   } else if (['dinosaur', 'crocodile', 'shark', 'red_snapper', 'sea_otter', 'spotted_seal'].includes(skinId)) {
     // Tapered aquatic/reptile tail + fin tip for fish/shark
     addMesh(grp, new T.ConeGeometry(0.095, 0.38, 12), mBase, 0, 0.42, -0.32, -1.2, 0, 0);
     if (skinId === 'shark' || skinId === 'red_snapper') {
       addMesh(grp, new T.BoxGeometry(0.03, 0.18, 0.12), mAcc, 0, 0.46, -0.50, 0.4, 0, 0);
     }
-  } else if (['flamingo', 'eagle', 'penguin'].includes(skinId)) {
-    addMesh(grp, new T.ConeGeometry(0.07, 0.18, 8), mAcc, 0, 0.43, -0.25, -1.1, 0, 0);
+  } else if (['flamingo', 'eagle', 'penguin', 'chicken'].includes(skinId)) {
+    addMesh(grp, new T.ConeGeometry(0.075, 0.18, 8), skinId === 'chicken' ? mBase : mAcc, 0, 0.43, -0.25, -1.1, 0, 0);
+  } else if (skinId === 'frog') {
+    return null;
   } else {
     // Long expressive feline/canine/primate/safari tail
     addMesh(grp, new T.CapsuleGeometry(0.038, 0.28, 6, 10), mBase, 0, 0.46, -0.28, -0.95, 0, 0);
     addMesh(grp, new T.SphereGeometry(0.052, 10, 10), mAcc, 0, 0.55, -0.40);
   }
   return grp;
+}
+
+export function buildAnimalHandMesh(skinId, toneIdx = '0', side = 1) {
+  const data = getTone(skinId, toneIdx);
+  if (!data) return null;
+  const { skin, tone } = data;
+  const limb = getAnimalLimbType(skin);
+  const grp = new T.Group();
+  grp.name = `CustomAnimalHand_${side > 0 ? 'R' : 'L'}`;
+  const mBase = mat(tone.base, 0.55);
+  const mMuz = mat(tone.muzzle, 0.50);
+  const mAcc = mat(tone.accent, 0.45);
+
+  if (limb === 'hoof') {
+    addMesh(grp, new T.CylinderGeometry(0.052, 0.058, 0.085, 14), mAcc, 0, -0.02, 0);
+    addMesh(grp, new T.CylinderGeometry(0.048, 0.052, 0.035, 14), mBase, 0, 0.03, 0);
+  } else if (limb === 'bird') {
+    addMesh(grp, new T.SphereGeometry(0.068, 12, 10), mBase, 0, -0.01, 0, 0, 0, side * 0.25, 0.65, 1.35, 1.15);
+    addMesh(grp, new T.SphereGeometry(0.048, 10, 8), mAcc, side * 0.01, -0.05, -0.02, 0, 0, side * 0.3, 0.55, 1.1, 0.9);
+  } else if (limb === 'aquatic') {
+    addMesh(grp, new T.SphereGeometry(0.072, 12, 10), mBase, 0, -0.02, 0.01, 0.2, 0, side * 0.2, 0.55, 1.4, 1.15);
+  } else if (limb === 'frog') {
+    addMesh(grp, new T.SphereGeometry(0.055, 10, 8), mBase, 0, 0, 0, 0, 0, 0, 1.1, 0.85, 1.1);
+    for (const dx of [-0.035, 0, 0.035]) {
+      addMesh(grp, new T.SphereGeometry(0.024, 8, 8), mMuz, dx, -0.045, 0.035);
+    }
+  } else {
+    // 'paw' or 'reptile'
+    addMesh(grp, new T.SphereGeometry(0.064, 12, 10), mBase, 0, -0.008, 0.005, 0, 0, 0, 1.05, 0.95, 1.15);
+    addMesh(grp, new T.SphereGeometry(0.036, 10, 8), mMuz, 0, -0.032, 0.042, 0, 0, 0, 1.0, 0.75, 0.45);
+    for (const dx of [-0.032, 0, 0.032]) {
+      addMesh(grp, new T.ConeGeometry(0.014, 0.034, 6), limb === 'reptile' ? mAcc : mMuz, dx, -0.045, 0.048, 1.25, 0, 0);
+    }
+  }
+  return grp;
+}
+
+export function buildAnimalFootMesh(skinId, toneIdx = '0', side = 1) {
+  const data = getTone(skinId, toneIdx);
+  if (!data) return null;
+  const { skin, tone } = data;
+  const limb = getAnimalLimbType(skin);
+  const grp = new T.Group();
+  grp.name = `CustomAnimalFoot_${side > 0 ? 'R' : 'L'}`;
+  const mBase = mat(tone.base, 0.55);
+  const mMuz = mat(tone.muzzle, 0.50);
+  const mAcc = mat(tone.accent, 0.45);
+
+  if (limb === 'hoof') {
+    addMesh(grp, new T.CylinderGeometry(0.072, 0.082, 0.095, 14), mAcc, 0, 0.048, 0.015);
+    addMesh(grp, new T.CylinderGeometry(0.068, 0.072, 0.035, 14), mBase, 0, 0.105, 0.015);
+  } else if (limb === 'bird') {
+    const footMat = skinId === 'chicken' || skinId === 'eagle' || skinId === 'penguin' ? mMuz : mAcc;
+    addMesh(grp, new T.CylinderGeometry(0.035, 0.042, 0.06, 10), footMat, 0, 0.04, 0);
+    for (const ry of [-0.42, 0, 0.42]) {
+      addMesh(grp, new T.CapsuleGeometry(0.018, 0.085, 4, 8), footMat, Math.sin(ry) * 0.045, 0.018, 0.055, Math.PI / 2, ry, 0);
+    }
+  } else if (limb === 'aquatic') {
+    addMesh(grp, new T.SphereGeometry(0.088, 12, 10), mBase, 0, 0.032, 0.045, 0, 0, 0, 1.15, 0.42, 1.55);
+  } else if (limb === 'frog') {
+    addMesh(grp, new T.SphereGeometry(0.082, 12, 10), mBase, 0, 0.03, 0.035, 0, 0, 0, 1.18, 0.42, 1.38);
+    for (const dx of [-0.048, 0, 0.048]) {
+      addMesh(grp, new T.SphereGeometry(0.026, 8, 8), mMuz, dx, 0.026, 0.125);
+    }
+  } else {
+    // 'paw' or 'reptile'
+    addMesh(grp, new T.SphereGeometry(0.085, 14, 10), mBase, 0, 0.048, 0.032, 0, 0, 0, 1.08, 0.65, 1.35);
+    for (const dx of [-0.044, 0, 0.044]) {
+      addMesh(grp, new T.SphereGeometry(0.026, 10, 8), mBase, dx, 0.034, 0.115);
+      addMesh(grp, new T.ConeGeometry(0.013, 0.034, 6), limb === 'reptile' ? mAcc : mMuz, dx, 0.030, 0.145, Math.PI / 2, 0, 0);
+    }
+  }
+  return grp;
+}
+
+const thumbCache = new Map();
+let thumbRenderer = null;
+let thumbScene = null;
+let thumbCam = null;
+
+export function renderAnimal3DThumb(skinId, toneIdx = '0') {
+  if (!skinId || skinId === 'human') return makeAnimalPortraitSvg('human');
+  const key = `${skinId}:${toneIdx}`;
+  if (thumbCache.has(key)) return thumbCache.get(key);
+  if (typeof document === 'undefined') return makeAnimalPortraitSvg(skinId, toneIdx);
+
+  try {
+    if (!thumbRenderer) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 192;
+      canvas.height = 192;
+      thumbRenderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
+      thumbRenderer.setSize(192, 192, false);
+      thumbRenderer.outputColorSpace = T.SRGBColorSpace;
+      thumbScene = new T.Scene();
+      thumbCam = new T.PerspectiveCamera(34, 1, 0.1, 20);
+      thumbCam.position.set(0.24, 0.18, 1.35);
+      thumbCam.lookAt(0, 0.05, 0);
+      thumbScene.add(new T.AmbientLight('#FFFFFF', 1.25));
+      const keyLight = new T.DirectionalLight('#FFF8EC', 1.75);
+      keyLight.position.set(1.5, 2.2, 2.5);
+      const fillLight = new T.DirectionalLight('#E0F2FE', 0.75);
+      fillLight.position.set(-2.0, 0.8, 1.5);
+      thumbScene.add(keyLight, fillLight);
+    }
+
+    const data = getTone(skinId, toneIdx);
+    if (!data) return makeAnimalPortraitSvg(skinId, toneIdx);
+    const holder = new T.Group();
+    const headBase = new T.Mesh(
+      new T.SphereGeometry(0.30, 22, 18),
+      mat(data.tone.base, 0.56)
+    );
+    holder.add(headBase);
+    const headDetail = buildAnimalHeadGroup(skinId, toneIdx);
+    if (headDetail) holder.add(headDetail);
+    // Small white lab coat collar hint at base
+    const collar = new T.Mesh(new T.CylinderGeometry(0.18, 0.24, 0.10, 18), mat('#F8FAFC', 0.55));
+    collar.position.set(0, -0.32, 0);
+    holder.add(collar);
+    holder.rotation.y = 0.28;
+
+    thumbScene.add(holder);
+    thumbRenderer.render(thumbScene, thumbCam);
+    const url = thumbRenderer.domElement.toDataURL('image/png');
+    thumbScene.remove(holder);
+    thumbCache.set(key, url);
+    return url;
+  } catch {
+    return makeAnimalPortraitSvg(skinId, toneIdx);
+  }
 }
 
 export function makeAnimalPortraitSvg(skinId, toneIdx = '0') {
