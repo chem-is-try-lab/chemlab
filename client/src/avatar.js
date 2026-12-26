@@ -350,6 +350,7 @@ export function applyAvatarAppearance(root, avatarVariantMap = {}, { highRes = n
 
   root.traverse((o) => {
     if (o.name === 'HeadRoot') headAnchor = o;
+    if (o.name === 'Head') o.visible = !animalSpec;
     if (o.name === 'HandL') { handLNode = o; o.visible = !animalSpec; }
     if (o.name === 'HandR') { handRNode = o; o.visible = !animalSpec; }
     if (o.name === 'ShoeL') { shoeLNode = o; o.visible = !animalSpec; }

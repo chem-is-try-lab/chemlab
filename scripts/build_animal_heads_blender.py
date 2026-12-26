@@ -1,0 +1,593 @@
+"""
+Blender headless generator for all 33 ChemLab Animal Skin 3D heads (.glb)
+and studio-lit 256x256 PNG thumbnails (all 33 x 3 tones + 3D Human Female/Male).
+
+Usage:
+  /Applications/Blender.app/Contents/MacOS/Blender --background --python scripts/build_animal_heads_blender.py
+"""
+import json
+import math
+import os
+import bpy
+import bmesh
+from mathutils import Vector, Euler
+
+ROOT_DIR = "/Users/kw/KW_PROCOWORK/CHEM LAB/ChemLab"
+MANIFEST_PATH = "/tmp/animal_skins_manifest.json"
+GLB_OUT_DIR = os.path.join(ROOT_DIR, "assets", "models", "animals")
+THUMB_OUT_DIR = os.path.join(ROOT_DIR, "assets", "thumbnails", "animals")
+
+os.makedirs(GLB_OUT_DIR, exist_ok=True)
+os.makedirs(THUMB_OUT_DIR, exist_ok=True)
+
+
+def hex_to_rgba(hex_str, alpha=1.0):
+    s = hex_str.strip().lstrip("#")
+    if len(s) == 3:
+        s = "".join(c * 2 for c in s)
+    r = int(s[0:2], 16) / 255.0
+    g = int(s[2:4], 16) / 255.0
+    b = int(s[4:6], 16) / 255.0
+    # Convert sRGB to linear for Blender Principled BSDF
+    def lin(c):
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    return (lin(r), lin(g), lin(b), alpha)
+
+
+def make_mat(name, hex_str, roughness=0.48, metallic=0.02, specular=0.45):
+    m = bpy.data.materials.get(name) or bpy.data.materials.new(name=name)
+    m.use_nodes = True
+    bsdf = m.node_tree.nodes.get("Principled BSDF")
+    if bsdf:
+        bsdf.inputs["Base Color"].default_value = hex_to_rgba(hex_str)
+        bsdf.inputs["Roughness"].default_value = roughness
+        bsdf.inputs["Metallic"].default_value = metallic
+        if "Specular IOR Level" in bsdf.inputs:
+            bsdf.inputs["Specular IOR Level"].default_value = specular
+    return m
+
+
+def set_mat_color(mat_obj, hex_str):
+    if not mat_obj or not mat_obj.use_nodes:
+        return
+    bsdf = mat_obj.node_tree.nodes.get("Principled BSDF")
+    if bsdf:
+        bsdf.inputs["Base Color"].default_value = hex_to_rgba(hex_str)
+
+
+def clear_scene():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+
+def add_smooth(obj, levels=2):
+    for p in obj.data.polygons:
+        p.use_smooth = True
+    if levels > 0:
+        mod = obj.modifiers.new(name="Subsurf", type="SUBSURF")
+        mod.levels = levels
+        mod.render_levels = levels
+
+
+def create_sphere(name, radius, loc=(0, 0, 0), scale=(1, 1, 1), rot=(0, 0, 0), mat=None, subsurf=1, segs=20, rings=14):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=segs, ring_count=rings, radius=radius, location=loc, rotation=rot)
+    obj = bpy.context.active_object
+    obj.name = name
+    obj.scale = scale
+    if mat:
+        obj.data.materials.append(mat)
+    add_smooth(obj, subsurf)
+    return obj
+
+
+def create_capsule(name, radius, depth, loc=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1), mat=None, subsurf=1):
+    # Rounded capsule via subdivided cylinder + bevel or stretched sphere
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=12, radius=radius, location=loc, rotation=rot)
+    obj = bpy.context.active_object
+    obj.name = name
+    obj.scale = (scale[0], scale[1], scale[2] * max(1.0, depth / (2.0 * radius)))
+    if mat:
+        obj.data.materials.append(mat)
+    add_smooth(obj, subsurf)
+    return obj
+
+
+def create_cone_smooth(name, r1, r2, depth, loc=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1), mat=None, subsurf=1, verts=16):
+    bpy.ops.mesh.primitive_cone_add(vertices=verts, radius1=r1, radius2=r2, depth=depth, location=loc, rotation=rot)
+    obj = bpy.context.active_object
+    obj.name = name
+    obj.scale = scale
+    if mat:
+        obj.data.materials.append(mat)
+    add_smooth(obj, subsurf)
+    return obj
+
+
+def create_smile_arc(name, width=0.042, thickness=0.0085, loc=(0, -0.32, -0.07), rot=(0, 0, 0), mat=None):
+    # Smooth upward-curving happy smile tube using curve -> mesh
+    curve_data = bpy.data.curves.new(name + "_curve", type="CURVE")
+    curve_data.dimensions = "3D"
+    curve_data.bevel_depth = thickness
+    curve_data.bevel_resolution = 3
+    spline = curve_data.splines.new("NURBS")
+    pts = [
+        (-width, 0.012, 0.018),
+        (-width * 0.45, -0.004, 0.002),
+        (0.0, -0.008, -0.004),
+        (width * 0.45, -0.004, 0.002),
+        (width, 0.012, 0.018),
+    ]
+    spline.points.add(len(pts) - 1)
+    for i, (px, py, pz) in enumerate(pts):
+        # Curve in Blender local space: X=width, Z=up/down smile curve, Y=depth
+        spline.points[i].co = (px, pz, py, 1.0)
+    spline.use_endpoint_u = True
+    spline.order_u = 3
+    obj = bpy.data.objects.new(name, curve_data)
+    bpy.context.collection.objects.link(obj)
+    obj.location = loc
+    obj.rotation_euler = rot
+    if mat:
+        obj.data.materials.append(mat)
+    # Convert curve to mesh so GLTF exporter includes it cleanly
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+    bpy.ops.object.convert(target="MESH")
+    obj = bpy.context.active_object
+    for p in obj.data.polygons:
+        p.use_smooth = True
+    return obj
+
+
+def build_shared_materials(tone):
+    return {
+        "base": make_mat("mat_base", tone["base"], roughness=0.52),
+        "muzzle": make_mat("mat_muzzle", tone["muzzle"], roughness=0.48),
+        "accent": make_mat("mat_accent", tone["accent"], roughness=0.46),
+        "detail": make_mat("mat_detail", tone["detail"], roughness=0.42),
+        "sclera": make_mat("mat_sclera", "#FFFFFF", roughness=0.18, specular=0.7),
+        "iris": make_mat("mat_iris", "#18202C", roughness=0.10, specular=0.9),
+        "shine": make_mat("mat_shine", "#FFFFFF", roughness=0.05, specular=1.0),
+        "blush": make_mat("mat_blush", "#F7A6B8", roughness=0.68),
+        "smile": make_mat("mat_smile", "#5A2428", roughness=0.35),
+        "nose_dark": make_mat("mat_nose_dark", "#1C1E24", roughness=0.22, specular=0.8),
+        "tooth": make_mat("mat_tooth", "#FFFDF7", roughness=0.24, specular=0.6),
+    }
+
+
+def add_happy_eyes(mats, x=0.108, y=-0.278, z=0.048, r=0.038, blush_z_off=-0.068):
+    objs = []
+    for s in (-1, 1):
+        yaw = -s * 0.22
+        # Crisp sclera + glossy iris + double catchlights (uplifted, joyful!)
+        objs.append(create_sphere(f"EyeSclera_{s}", r * 1.22, (s * x, y + 0.005, z), (1.02, 0.45, 1.08), (0, 0, yaw), mats["sclera"], subsurf=1, segs=16, rings=12))
+        objs.append(create_sphere(f"EyeIris_{s}", r * 0.96, (s * x, y - 0.003, z), (1.0, 0.52, 1.05), (0, 0, yaw), mats["iris"], subsurf=1, segs=16, rings=12))
+        objs.append(create_sphere(f"EyeShine1_{s}", r * 0.34, (s * x - 0.008, y - r * 0.54, z + r * 0.32), (1, 0.7, 1), (0, 0, 0), mats["shine"], subsurf=0, segs=10, rings=8))
+        objs.append(create_sphere(f"EyeShine2_{s}", r * 0.16, (s * x + 0.009, y - r * 0.52, z - r * 0.20), (1, 0.7, 1), (0, 0, 0), mats["shine"], subsurf=0, segs=8, rings=6))
+        # Soft warm cheek blush
+        objs.append(create_sphere(f"CheekBlush_{s}", 0.028, (s * (x + 0.056), y + 0.018, z + blush_z_off), (1.18, 0.28, 0.62), (0, 0, -s * 0.34), mats["blush"], subsurf=0, segs=12, rings=8))
+    return objs
+
+
+def add_round_ears(mats, x=0.22, y=0.02, z=0.24, r=0.11, m_outer="base", m_inner="detail"):
+    for s in (-1, 1):
+        create_sphere(f"EarOut_{s}", r, (s * x, y, z), (1.0, 0.52, 1.0), (0, 0, 0), mats[m_outer], subsurf=1)
+        create_sphere(f"EarIn_{s}", r * 0.62, (s * x, y - r * 0.34, z), (1.0, 0.34, 1.0), (0, 0, 0), mats[m_inner], subsurf=1)
+
+
+def add_pointed_ears(mats, x=0.19, y=0.0, z=0.26, r=0.095, h=0.20, tilt=0.26, m_outer="base", m_inner="detail"):
+    for s in (-1, 1):
+        create_cone_smooth(f"EarPt_{s}", r, 0.014, h, (s * x, y, z), (-0.12, -s * tilt, 0), (1.0, 0.58, 1.0), mats[m_outer], subsurf=1)
+        create_cone_smooth(f"EarPtIn_{s}", r * 0.58, 0.008, h * 0.66, (s * x, y - 0.030, z - 0.008), (-0.12, -s * tilt, 0), (1.0, 0.42, 1.0), mats[m_inner], subsurf=1)
+
+
+def add_sculpted_snout(mats, y=-0.268, z=-0.055, rx=0.125, ry=0.092, rz=0.086, nose_r=0.034, nose_mat="nose_dark", smile_w=None):
+    create_sphere("Snout", 1.0, (0, y, z), (rx, ry, rz), (0, 0, 0), mats["muzzle"], subsurf=1, segs=20, rings=14)
+    create_sphere("Nose", nose_r, (0, y - ry * 0.88, z + rz * 0.44), (1.22, 0.78, 0.85), (0, 0, 0), mats[nose_mat], subsurf=1, segs=14, rings=10)
+    create_sphere("NoseShine", nose_r * 0.25, (-nose_r * 0.34, y - ry * 1.16, z + rz * 0.58), (1, 1, 1), (0, 0, 0), mats["shine"], subsurf=0, segs=8, rings=6)
+    sw = smile_w if smile_w is not None else min(0.044, rx * 0.36)
+    create_smile_arc("Smile", width=sw, thickness=0.0072, loc=(0, y - ry * 0.90, z - rz * 0.35), mat=mats["smile"])
+
+
+def build_animal_head(spec):
+    clear_scene()
+    sid = spec["id"]
+    tone = spec["tones"][0]
+    mats = build_shared_materials(tone)
+
+    # Smooth sculpted cranium (subtle cheek fullness)
+    create_sphere("Cranium", 0.302, (0, 0, 0.005), (1.03, 0.98, 1.0), (0, 0, 0), mats["base"], subsurf=1, segs=20, rings=14)
+
+    if sid == "crocodile":
+        # Smooth organic tapered snout + joyful curved grin + cute rounded teeth + eye ridges
+        create_sphere("CrocSnoutUpper", 1.0, (0, -0.34, -0.02), (0.145, 0.20, 0.072), (0.06, 0, 0), mats["base"], subsurf=2, segs=22, rings=14)
+        create_sphere("CrocSnoutLower", 1.0, (0, -0.32, -0.095), (0.132, 0.18, 0.042), (-0.05, 0, 0), mats["muzzle"], subsurf=2, segs=20, rings=12)
+        for s in (-1, 1):
+            create_sphere(f"CrocNostril_{s}", 0.024, (s * 0.048, -0.495, 0.025), (1, 1, 0.8), (0, 0, 0), mats["accent"], subsurf=1)
+            create_sphere(f"CrocEyeRidge_{s}", 0.062, (s * 0.11, -0.195, 0.135), (1, 1.0, 0.9), (0, 0, 0), mats["accent"], subsurf=1)
+            for t in range(3):
+                create_cone_smooth(f"CrocTooth_{s}_{t}", 0.015, 0.003, 0.032, (s * (0.075 + t * 0.016), -0.44 + t * 0.058, -0.068), (math.pi, 0, 0), (1, 1, 1), mats["tooth"], subsurf=1, verts=10)
+        for i in range(3):
+            create_cone_smooth(f"CrocRidge_{i}", 0.044, 0.012, 0.065, (0, 0.06 + i * 0.11, 0.27 - i * 0.04), (0.45 + i * 0.25, 0, 0), (0.8, 1.2, 1), mats["detail"], subsurf=1)
+        create_smile_arc("CrocSmile", width=0.078, thickness=0.008, loc=(0, -0.49, -0.062), mat=mats["smile"])
+        add_happy_eyes(mats, x=0.11, y=-0.272, z=0.125, r=0.038, blush_z_off=-0.10)
+
+    elif sid == "giraffe":
+        # Graceful tapered muzzle, tall ossicones, leaf ears, warm giraffe spots
+        add_sculpted_snout(mats, y=-0.295, z=-0.065, rx=0.125, ry=0.125, rz=0.088, nose_r=0.028, nose_mat="accent", smile_w=0.046)
+        for s in (-1, 1):
+            create_cone_smooth(f"OssiconeStem_{s}", 0.026, 0.022, 0.15, (s * 0.085, 0.01, 0.335), (0.06, -s * 0.16, 0), (1, 1, 1), mats["base"], subsurf=1)
+            create_sphere(f"OssiconeTip_{s}", 0.042, (s * 0.10, 0.002, 0.415), (1, 1, 0.9), (0, 0, 0), mats["accent"], subsurf=1)
+            create_sphere(f"GiraffeEar_{s}", 0.068, (s * 0.25, 0.02, 0.18), (1.35, 0.42, 0.68), (0, -s * 0.25, 0), mats["base"], subsurf=1)
+            create_sphere(f"GiraffeSpotCheek_{s}", 0.046, (s * 0.23, -0.15, 0.02), (0.45, 0.95, 1.05), (0, 0, s * 0.4), mats["accent"], subsurf=1)
+            create_sphere(f"GiraffeSpotTop_{s}", 0.038, (s * 0.12, -0.22, 0.17), (1.1, 0.35, 0.85), (0.4, 0, -s * 0.3), mats["accent"], subsurf=1)
+        create_sphere("GiraffeSpotForehead", 0.042, (0, -0.255, 0.16), (1.1, 0.35, 0.9), (0.45, 0, 0), mats["accent"], subsurf=1)
+        add_happy_eyes(mats, x=0.118, y=-0.275, z=0.055, r=0.038)
+
+    elif sid == "eagle":
+        # Sculpted curved golden raptor beak (smiling!) + white feathered crown & cheek tufts
+        create_sphere("EagleCrown", 0.295, (0, -0.01, 0.04), (1.02, 0.96, 0.96), (0, 0, 0), mats["muzzle"], subsurf=2)
+        create_sphere("EagleBeakUpper", 1.0, (0, -0.34, -0.02), (0.072, 0.115, 0.058), (0.28, 0, 0), mats["accent"], subsurf=2)
+        create_cone_smooth("EagleBeakHook", 0.042, 0.008, 0.085, (0, -0.425, -0.058), (-2.35, 0, 0), (0.85, 1.0, 1.0), mats["accent"], subsurf=1)
+        create_sphere("EagleBeakLower", 1.0, (0, -0.32, -0.072), (0.058, 0.085, 0.032), (-0.08, 0, 0), mats["detail"], subsurf=1)
+        for s in (-1, 1):
+            create_cone_smooth(f"EagleTuft_{s}", 0.062, 0.012, 0.14, (s * 0.25, -0.04, 0.14), (0.1, -s * 0.85, 0), (1, 0.5, 1), mats["muzzle"], subsurf=1)
+        create_smile_arc("EagleSmile", width=0.046, thickness=0.0068, loc=(0, -0.395, -0.055), mat=mats["smile"])
+        add_happy_eyes(mats, x=0.112, y=-0.275, z=0.058, r=0.038)
+
+    elif sid == "rhinoceros":
+        # Rounded broad snout + two smooth organic ivory horns + folded ears + happy smile
+        add_pointed_ears(mats, x=0.20, y=0.01, z=0.24, r=0.075, h=0.145, tilt=0.30, m_outer="base", m_inner="muzzle")
+        create_sphere("RhinoSnout", 1.0, (0, -0.30, -0.055), (0.145, 0.125, 0.085), (0, 0, 0), mats["muzzle"], subsurf=2)
+        create_cone_smooth("RhinoHornBig", 0.054, 0.012, 0.20, (0, -0.385, 0.075), (-0.42, 0, 0), (0.85, 1.0, 1.0), mats["accent"], subsurf=2)
+        create_cone_smooth("RhinoHornSmall", 0.034, 0.009, 0.11, (0, -0.295, 0.125), (-0.25, 0, 0), (0.85, 1.0, 1.0), mats["accent"], subsurf=2)
+        create_smile_arc("RhinoSmile", width=0.052, thickness=0.0075, loc=(0, -0.415, -0.092), mat=mats["smile"])
+        add_happy_eyes(mats, x=0.12, y=-0.275, z=0.06, r=0.038)
+
+    elif sid == "dinosaur":
+        # Sleek rounded dino head & tapered smiling snout + cute rounded teeth + smooth dorsal crest spikes
+        create_sphere("DinoSnoutUpper", 1.0, (0, -0.315, -0.018), (0.135, 0.17, 0.088), (0.04, 0, 0), mats["base"], subsurf=2)
+        create_sphere("DinoJaw", 1.0, (0, -0.30, -0.095), (0.12, 0.15, 0.042), (-0.05, 0, 0), mats["muzzle"], subsurf=2)
+        for s in (-1, 1):
+            create_sphere(f"DinoNostril_{s}", 0.018, (s * 0.045, -0.455, 0.035), (1, 1, 0.8), (0, 0, 0), mats["accent"], subsurf=1)
+            for t in range(2):
+                create_cone_smooth(f"DinoTooth_{s}_{t}", 0.016, 0.004, 0.034, (s * (0.07 + t * 0.018), -0.42 + t * 0.055, -0.068), (math.pi, 0, 0), (1, 1, 1), mats["tooth"], subsurf=1, verts=10)
+        for i in range(4):
+            create_cone_smooth(f"DinoCrest_{i}", 0.052, 0.012, 0.115, (0, -0.05 + i * 0.115, 0.31 - i * 0.045), (0.45 + i * 0.25, 0, 0), (0.72, 1.05, 1.0), mats["detail"], subsurf=2)
+        create_smile_arc("DinoSmile", width=0.068, thickness=0.0078, loc=(0, -0.445, -0.062), mat=mats["smile"])
+        add_happy_eyes(mats, x=0.115, y=-0.28, z=0.068, r=0.038, blush_z_off=-0.075)
+
+    elif sid == "flamingo":
+        # Graceful downward-curved two-tone beak + fluffy crown crest feathers + joyful smile
+        create_sphere("FlamingoBeakBase", 1.0, (0, -0.335, -0.028), (0.068, 0.105, 0.052), (0.20, 0, 0), mats["muzzle"], subsurf=2)
+        create_cone_smooth("FlamingoBeakTip", 0.046, 0.010, 0.115, (0, -0.415, -0.088), (-2.38, 0, 0), (0.85, 1.0, 1.0), mats["accent"], subsurf=2)
+        for i in range(3):
+            create_cone_smooth(f"FlamingoPlume_{i}", 0.036, 0.008, 0.13, (0, 0.02 + i * 0.045, 0.33 - i * 0.02), (0.35 + i * 0.25, 0, 0), (0.8, 1.0, 1.0), mats["detail"], subsurf=1)
+        create_smile_arc("FlamingoSmile", width=0.042, thickness=0.0065, loc=(0, -0.395, -0.052), mat=mats["smile"])
+        add_happy_eyes(mats, x=0.106, y=-0.28, z=0.052, r=0.038)
+
+    elif sid == "tiger":
+        # Plush sculpted feline muzzle + puffy smiling cheek ruffs + curved tiger stripes (happy, NO angry brows!)
+        add_pointed_ears(mats, x=0.20, y=0.0, z=0.255, r=0.095, h=0.19, tilt=0.25, m_outer="base", m_inner="detail")
+        add_sculpted_snout(mats, y=-0.272, z=-0.058, rx=0.125, ry=0.090, rz=0.085, nose_r=0.034, nose_mat="nose_dark", smile_w=0.046)
+        for s in (-1, 1):
+            create_sphere(f"TigerCheekRuff_{s}", 0.068, (s * 0.24, -0.11, -0.05), (1.15, 0.72, 0.85), (0, 0, s * 0.25), mats["muzzle"], subsurf=1)
+            create_capsule(f"TigerCheekStripe1_{s}", 0.014, 0.095, (s * 0.23, -0.18, -0.01), (0.2, math.pi / 2 + s * 0.15, -s * 0.5), mat=mats["accent"])
+            create_capsule(f"TigerCheekStripe2_{s}", 0.013, 0.085, (s * 0.23, -0.18, -0.055), (0.2, math.pi / 2 - s * 0.1, -s * 0.5), mat=mats["accent"])
+        for i in (-1, 0, 1):
+            create_capsule(f"TigerForeheadStripe_{i}", 0.015, 0.088, (i * 0.062, -0.255, 0.185), (0.25, i * 0.14, 0), mat=mats["accent"])
+        add_happy_eyes(mats, x=0.108, y=-0.282, z=0.048, r=0.038)
+
+    elif sid in ("orange_cat", "grey_cat"):
+        add_pointed_ears(mats, x=0.20, y=0.0, z=0.255, r=0.095, h=0.19, tilt=0.26)
+        add_sculpted_snout(mats, y=-0.27, z=-0.06, rx=0.115, ry=0.085, rz=0.08, nose_r=0.028, nose_mat="detail", smile_w=0.040)
+        for i in (-1, 0, 1):
+            create_capsule(f"CatStripe_{i}", 0.013, 0.075, (i * 0.058, -0.255, 0.185), (0.25, i * 0.14, 0), mat=mats["accent"])
+        add_happy_eyes(mats)
+
+    elif sid == "lion":
+        for i in range(14):
+            a = (i / 14.0) * math.pi * 2.0
+            create_sphere(f"LionMane_{i}", 0.135, (math.cos(a) * 0.27, 0.05, math.sin(a) * 0.27 + 0.02), (1.0, 0.82, 1.0), (0, 0, 0), mats["accent"], subsurf=1)
+        add_round_ears(mats, x=0.21, y=-0.04, z=0.24, r=0.085, m_inner="muzzle")
+        add_sculpted_snout(mats, y=-0.27, z=-0.06, rx=0.125, ry=0.09, rz=0.085, nose_r=0.034, nose_mat="nose_dark")
+        add_happy_eyes(mats)
+
+    elif sid == "french_bulldog":
+        for s in (-1, 1):
+            create_capsule(f"FrenchieEar_{s}", 0.065, 0.21, (s * 0.20, 0.01, 0.28), (0, -s * 0.18, 0), (1.0, 0.52, 1.0), mats["base"])
+            create_capsule(f"FrenchieEarIn_{s}", 0.04, 0.15, (s * 0.20, -0.018, 0.27), (0, -s * 0.18, 0), (1.0, 0.38, 1.0), mats["detail"])
+        add_sculpted_snout(mats, y=-0.265, z=-0.065, rx=0.148, ry=0.075, rz=0.092, nose_r=0.040, nose_mat="nose_dark")
+        add_happy_eyes(mats)
+
+    elif sid == "shiba_inu":
+        add_pointed_ears(mats, x=0.19, y=0.0, z=0.255, r=0.095, h=0.19, tilt=0.24, m_inner="accent")
+        add_sculpted_snout(mats, y=-0.27, z=-0.06, rx=0.125, ry=0.098, rz=0.086, nose_r=0.032, nose_mat="nose_dark")
+        for s in (-1, 1):
+            create_sphere(f"ShibaBrow_{s}", 0.025, (s * 0.095, -0.278, 0.112), (1.1, 0.42, 0.82), (0, 0, 0), mats["accent"], subsurf=1)
+        add_happy_eyes(mats)
+
+    elif sid == "elephant":
+        for s in (-1, 1):
+            create_sphere(f"EleEar_{s}", 0.22, (s * 0.34, 0.04, 0.02), (0.95, 0.22, 1.25), (0, 0, s * 0.35), mats["base"], subsurf=2)
+            create_sphere(f"EleEarIn_{s}", 0.16, (s * 0.33, 0.01, 0.01), (0.88, 0.16, 1.15), (0, 0, s * 0.35), mats["detail"], subsurf=1)
+            create_cone_smooth(f"EleTusk_{s}", 0.028, 0.008, 0.16, (s * 0.09, -0.33, -0.10), (-1.2, -s * 0.2, 0), (1, 1, 1), mats["accent"], subsurf=1)
+        create_cone_smooth("EleTrunk", 0.056, 0.036, 0.26, (0, -0.34, -0.08), (-0.95, 0, 0), (1, 1, 1), mats["base"], subsurf=2)
+        create_sphere("EleTrunkTip", 0.040, (0, -0.43, -0.16), (1, 1, 1), (0, 0, 0), mats["base"], subsurf=1)
+        create_smile_arc("EleSmile", width=0.045, thickness=0.007, loc=(0, -0.31, -0.12), mat=mats["smile"])
+        add_happy_eyes(mats, x=0.115, y=-0.285, z=0.055)
+
+    elif sid == "hippopotamus":
+        add_round_ears(mats, x=0.20, y=0.02, z=0.25, r=0.072, m_inner="detail")
+        create_sphere("HippoSnout", 1.0, (0, -0.305, -0.065), (0.175, 0.125, 0.105), (0, 0, 0), mats["muzzle"], subsurf=2)
+        for s in (-1, 1):
+            create_sphere(f"HippoNostril_{s}", 0.026, (s * 0.072, -0.39, -0.005), (1.1, 0.6, 0.8), (0, 0, 0), mats["accent"], subsurf=1)
+        create_smile_arc("HippoSmile", width=0.062, thickness=0.0078, loc=(0, -0.42, -0.105), mat=mats["smile"])
+        add_happy_eyes(mats, x=0.115, y=-0.28, z=0.065)
+
+    elif sid == "cheetah":
+        add_round_ears(mats, x=0.21, y=0.02, z=0.24, r=0.088, m_inner="accent")
+        add_sculpted_snout(mats, y=-0.27, z=-0.06, rx=0.115, ry=0.088, rz=0.082, nose_r=0.032, nose_mat="nose_dark")
+        for s in (-1, 1):
+            create_capsule(f"CheetahLine_{s}", 0.011, 0.095, (s * 0.088, -0.278, -0.015), (0.15, -s * 0.18, 0), mat=mats["accent"])
+        for a, b, c in ((0.14, -0.24, 0.14), (-0.14, -0.24, 0.14), (0, -0.27, 0.19), (0.20, -0.18, 0.07), (-0.20, -0.18, 0.07)):
+            create_sphere(f"CheetahSpot_{a}_{c}", 0.022, (a, b, c), (1, 0.55, 1), (0, 0, 0), mats["accent"], subsurf=0)
+        add_happy_eyes(mats)
+
+    elif sid == "kangaroo":
+        for s in (-1, 1):
+            create_capsule(f"RooEar_{s}", 0.056, 0.24, (s * 0.16, 0.02, 0.30), (0, -s * 0.22, 0), (1, 0.52, 1), mats["base"])
+            create_capsule(f"RooEarIn_{s}", 0.034, 0.17, (s * 0.16, -0.005, 0.29), (0, -s * 0.22, 0), (1, 0.38, 1), mats["detail"])
+        add_sculpted_snout(mats, y=-0.285, z=-0.055, rx=0.11, ry=0.11, rz=0.085, nose_r=0.032, nose_mat="nose_dark")
+        add_happy_eyes(mats)
+
+    elif sid == "rabbit":
+        for s in (-1, 1):
+            create_capsule(f"RabEar_{s}", 0.055, 0.30, (s * 0.115, 0.02, 0.35), (0.10, -s * 0.09, 0), (1, 0.48, 1), mats["base"])
+            create_capsule(f"RabEarIn_{s}", 0.032, 0.22, (s * 0.115, -0.005, 0.34), (0.10, -s * 0.09, 0), (1, 0.35, 1), mats["detail"])
+        add_sculpted_snout(mats, y=-0.27, z=-0.058, rx=0.105, ry=0.075, rz=0.075, nose_r=0.026, nose_mat="detail")
+        add_happy_eyes(mats)
+
+    elif sid == "white_gorilla":
+        create_sphere("GorillaFace", 0.215, (0, -0.145, -0.035), (1.0, 0.68, 1.04), (0, 0, 0), mats["muzzle"], subsurf=2)
+        create_sphere("GorillaBrow", 1.0, (0, -0.27, 0.105), (0.14, 0.05, 0.032), (0, 0, 0), mats["accent"], subsurf=1)
+        add_round_ears(mats, x=0.28, y=0.0, z=0.04, r=0.078, m_outer="muzzle", m_inner="accent")
+        for s in (-1, 1):
+            create_sphere(f"GorillaNostril_{s}", 0.022, (s * 0.034, -0.305, -0.025), (1.1, 0.65, 0.85), (0, 0, 0), mats["nose_dark"], subsurf=1)
+        create_smile_arc("GorillaSmile", width=0.052, thickness=0.0075, loc=(0, -0.295, -0.095), mat=mats["smile"])
+        add_happy_eyes(mats, x=0.098, y=-0.285, z=0.045)
+
+    elif sid in ("polar_bear", "brown_bear"):
+        add_round_ears(mats, x=0.22, y=0.02, z=0.23, r=0.098, m_inner="muzzle")
+        add_sculpted_snout(mats, y=-0.27, z=-0.06, rx=0.125, ry=0.095, rz=0.088, nose_r=0.036, nose_mat="nose_dark")
+        add_happy_eyes(mats)
+
+    elif sid == "panda":
+        add_round_ears(mats, x=0.22, y=0.02, z=0.24, r=0.102, m_outer="accent", m_inner="accent")
+        for s in (-1, 1):
+            create_sphere(f"PandaPatch_{s}", 0.082, (s * 0.105, -0.265, 0.042), (1.12, 0.42, 0.92), (0, 0, -s * 0.25), mats["accent"], subsurf=1)
+        add_sculpted_snout(mats, y=-0.27, z=-0.06, rx=0.12, ry=0.085, rz=0.082, nose_r=0.034, nose_mat="nose_dark")
+        add_happy_eyes(mats)
+
+    elif sid == "red_panda":
+        add_round_ears(mats, x=0.22, y=0.02, z=0.24, r=0.095, m_outer="base", m_inner="muzzle")
+        for s in (-1, 1):
+            create_sphere(f"RPWhiteCheek_{s}", 0.072, (s * 0.18, -0.22, -0.05), (1.1, 0.55, 0.85), (0, 0, -s * 0.3), mats["muzzle"], subsurf=1)
+            create_sphere(f"RPBrow_{s}", 0.028, (s * 0.095, -0.278, 0.112), (1.2, 0.42, 0.72), (0, 0, 0), mats["muzzle"], subsurf=1)
+        add_sculpted_snout(mats, y=-0.275, z=-0.06, rx=0.115, ry=0.085, rz=0.08, nose_r=0.032, nose_mat="nose_dark")
+        add_happy_eyes(mats)
+
+    elif sid == "golden_monkey":
+        create_sphere("MonkeyFace", 0.215, (0, -0.145, -0.032), (1.0, 0.68, 1.0), (0, 0, 0), mats["muzzle"], subsurf=2)
+        add_round_ears(mats, x=0.28, y=0.0, z=0.05, r=0.085, m_outer="base", m_inner="muzzle")
+        create_cone_smooth("MonkeyTuft", 0.052, 0.008, 0.10, (0, -0.05, 0.33), (0.2, 0, 0), (1, 1, 1), mats["accent"], subsurf=1)
+        create_smile_arc("MonkeySmile", width=0.048, thickness=0.0072, loc=(0, -0.295, -0.095), mat=mats["smile"])
+        add_happy_eyes(mats, x=0.098, y=-0.285, z=0.048)
+
+    elif sid == "koala":
+        for s in (-1, 1):
+            create_sphere(f"KoalaEar_{s}", 0.145, (s * 0.275, 0.02, 0.13), (1.05, 0.42, 1.15), (0, 0, 0), mats["base"], subsurf=2)
+            create_sphere(f"KoalaEarIn_{s}", 0.095, (s * 0.275, -0.015, 0.13), (0.95, 0.32, 1.05), (0, 0, 0), mats["muzzle"], subsurf=1)
+        create_sphere("KoalaNose", 0.055, (0, -0.31, -0.015), (0.92, 0.72, 1.38), (0, 0, 0), mats["accent"], subsurf=2)
+        create_sphere("KoalaNoseShine", 0.014, (-0.015, -0.345, 0.025), (1, 1, 1), (0, 0, 0), mats["shine"], subsurf=0)
+        create_smile_arc("KoalaSmile", width=0.042, thickness=0.0072, loc=(0, -0.305, -0.105), mat=mats["smile"])
+        add_happy_eyes(mats, x=0.115, y=-0.28, z=0.055)
+
+    elif sid == "hamster":
+        add_round_ears(mats, x=0.20, y=0.02, z=0.23, r=0.075, m_inner="detail")
+        for s in (-1, 1):
+            create_sphere(f"HamsterCheek_{s}", 0.11, (s * 0.17, -0.19, -0.07), (1.15, 0.9, 0.95), (0, 0, 0), mats["muzzle"], subsurf=1)
+        add_sculpted_snout(mats, y=-0.27, z=-0.06, rx=0.095, ry=0.072, rz=0.072, nose_r=0.024, nose_mat="detail")
+        add_happy_eyes(mats)
+
+    elif sid == "pig":
+        for s in (-1, 1):
+            create_cone_smooth(f"PigEar_{s}", 0.09, 0.016, 0.16, (s * 0.19, -0.05, 0.25), (-0.42, -s * 0.35, 0), (1, 0.55, 1), mats["base"], subsurf=1)
+        create_cone_smooth("PigSnout", 0.088, 0.082, 0.075, (0, -0.31, -0.045), (math.pi / 2, 0, 0), (1.2, 0.92, 1.0), mats["muzzle"], subsurf=1)
+        for s in (-1, 1):
+            create_sphere(f"PigNostril_{s}", 0.018, (s * 0.032, -0.35, -0.045), (1, 0.5, 1.3), (0, 0, 0), mats["accent"], subsurf=0)
+        create_smile_arc("PigSmile", width=0.045, thickness=0.0072, loc=(0, -0.315, -0.125), mat=mats["smile"])
+        add_happy_eyes(mats)
+
+    elif sid == "frog":
+        for s in (-1, 1):
+            create_sphere(f"FrogEyeDome_{s}", 0.095, (s * 0.14, -0.14, 0.23), (1, 1, 1), (0, 0, 0), mats["base"], subsurf=2)
+        create_sphere("FrogJaw", 0.25, (0, -0.09, -0.07), (1.12, 0.9, 0.7), (0, 0, 0), mats["muzzle"], subsurf=1)
+        create_smile_arc("FrogSmile", width=0.095, thickness=0.008, loc=(0, -0.305, -0.048), mat=mats["smile"])
+        add_happy_eyes(mats, x=0.14, y=-0.22, z=0.235, r=0.040, blush_z_off=-0.19)
+
+    elif sid == "chicken":
+        for i in range(3):
+            create_sphere(f"Comb_{i}", 0.048 - i * 0.006, (0, -0.05 + i * 0.07, 0.325 - i * 0.02), (0.55, 1.0, 1.25), (0, 0, 0), mats["accent"], subsurf=1)
+        create_cone_smooth("ChickenBeak", 0.052, 0.008, 0.11, (0, -0.335, -0.045), (-math.pi / 2, 0, 0), (1, 0.78, 1), mats["detail"], subsurf=1)
+        for s in (-1, 1):
+            create_sphere(f"Wattle_{s}", 0.026, (s * 0.024, -0.305, -0.108), (0.85, 0.85, 1.25), (0, 0, 0), mats["accent"], subsurf=1)
+        create_smile_arc("ChickenSmile", width=0.036, thickness=0.0062, loc=(0, -0.34, -0.072), mat=mats["smile"])
+        add_happy_eyes(mats, x=0.11, y=-0.28, z=0.052)
+
+    elif sid == "penguin":
+        create_sphere("PenguinFace", 0.24, (0, -0.125, -0.015), (1.02, 0.75, 1.02), (0, 0, 0), mats["muzzle"], subsurf=2)
+        create_cone_smooth("PenguinBeak", 0.058, 0.008, 0.12, (0, -0.335, -0.048), (-math.pi / 2 - 0.1, 0, 0), (1.2, 0.65, 1.0), mats["accent"], subsurf=1)
+        create_smile_arc("PenguinSmile", width=0.040, thickness=0.0065, loc=(0, -0.345, -0.075), mat=mats["smile"])
+        add_happy_eyes(mats, x=0.105, y=-0.285, z=0.05)
+
+    elif sid in ("shark", "red_snapper", "spotted_seal", "sea_otter"):
+        if sid == "shark":
+            create_cone_smooth("SharkFin", 0.068, 0.010, 0.22, (0, 0.04, 0.34), (0.45, 0, 0), (0.35, 1.15, 1.0), mats["base"], subsurf=2)
+            for s in (-1, 1):
+                create_cone_smooth(f"SharkSideFin_{s}", 0.052, 0.008, 0.14, (s * 0.29, 0.02, -0.02), (0.2, -s * 1.1, 0), (0.35, 1, 1), mats["base"], subsurf=1)
+            create_sphere("SharkBelly", 0.24, (0, -0.11, -0.065), (1.02, 0.85, 0.85), (0, 0, 0), mats["muzzle"], subsurf=1)
+            create_smile_arc("SharkSmile", width=0.068, thickness=0.0078, loc=(0, -0.315, -0.075), mat=mats["smile"])
+            add_happy_eyes(mats, x=0.125, y=-0.275, z=0.052)
+        elif sid == "red_snapper":
+            create_cone_smooth("SnapperDorsal", 0.062, 0.010, 0.17, (0, 0.04, 0.33), (0.5, 0, 0), (0.32, 1.25, 1.0), mats["accent"], subsurf=2)
+            for s in (-1, 1):
+                create_cone_smooth(f"SnapperFin_{s}", 0.048, 0.008, 0.13, (s * 0.29, 0.02, -0.02), (0.2, -s * 1.15, 0), (0.32, 1, 1), mats["detail"], subsurf=1)
+            create_sphere("SnapperMouth", 0.065, (0, -0.31, -0.065), (1.25, 0.65, 0.72), (0, 0, 0), mats["muzzle"], subsurf=1)
+            create_smile_arc("SnapperSmile", width=0.045, thickness=0.007, loc=(0, -0.345, -0.072), mat=mats["smile"])
+            add_happy_eyes(mats, x=0.125, y=-0.275, z=0.052)
+        else:
+            add_round_ears(mats, x=0.22, y=0.02, z=0.18, r=0.062, m_inner="muzzle")
+            add_sculpted_snout(mats, y=-0.27, z=-0.06, rx=0.125, ry=0.088, rz=0.082, nose_r=0.032, nose_mat="nose_dark")
+            if sid == "spotted_seal":
+                for a, b, c in ((0.15, -0.22, 0.16), (-0.14, -0.21, 0.18), (0.20, -0.18, 0.04), (-0.21, -0.17, 0.02)):
+                    create_sphere(f"SealSpot_{a}_{c}", 0.024, (a, b, c), (1, 0.5, 1), (0, 0, 0), mats["accent"], subsurf=0)
+            add_happy_eyes(mats)
+    else:
+        add_round_ears(mats)
+        add_sculpted_snout(mats)
+        add_happy_eyes(mats)
+
+    return mats
+
+
+def setup_studio_render(engine_name):
+    scene = bpy.context.scene
+    scene.render.engine = engine_name
+    if engine_name == "CYCLES":
+        scene.cycles.device = "CPU"
+        scene.cycles.samples = 16
+        scene.cycles.use_denoising = True
+        scene.cycles.max_bounces = 4
+    scene.render.resolution_x = 256
+    scene.render.resolution_y = 256
+    scene.render.resolution_percentage = 100
+    scene.render.film_transparent = True
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.image_settings.color_mode = "RGBA"
+    scene.view_settings.view_transform = "AgX" if "AgX" in [i.identifier for i in scene.view_settings.bl_rna.properties["view_transform"].enum_items] else "Filmic"
+
+    # Camera at flattering 3/4 portrait angle
+    cam_data = bpy.data.cameras.new("StudioCam")
+    cam_data.lens = 48
+    cam_obj = bpy.data.objects.new("StudioCam", cam_data)
+    bpy.context.collection.objects.link(cam_obj)
+    cam_obj.location = Vector((0.36, -1.42, 0.18))
+    direction = Vector((0.0, -0.04, 0.01)) - cam_obj.location
+    cam_obj.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+    scene.camera = cam_obj
+
+    # 3-point studio lights
+    def add_light(name, ltype, energy, loc, color=(1, 1, 1), size=1.5):
+        ld = bpy.data.lights.new(name, type=ltype)
+        ld.energy = energy
+        ld.color = color
+        if hasattr(ld, "size"):
+            ld.size = size
+        lo = bpy.data.objects.new(name, ld)
+        bpy.context.collection.objects.link(lo)
+        lo.location = loc
+        d = Vector((0, 0, 0)) - lo.location
+        lo.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()
+
+    add_light("KeyLight", "AREA", 180, (1.4, -1.8, 1.8), (1.0, 0.97, 0.92), 1.8)
+    add_light("FillLight", "AREA", 95, (-1.6, -1.4, 0.8), (0.88, 0.95, 1.0), 2.2)
+    add_light("RimLight", "AREA", 140, (0.0, 1.5, 1.4), (1.0, 0.96, 0.85), 1.5)
+
+
+def export_glb_and_render_thumbs(spec, engine_name):
+    sid = spec["id"]
+    mats = build_animal_head(spec)
+
+    # Export clean head-only .glb
+    glb_path = os.path.join(GLB_OUT_DIR, f"{sid}.glb")
+    bpy.ops.export_scene.gltf(
+        filepath=glb_path,
+        export_format="GLB",
+        export_apply=True,
+        export_yup=True,
+        export_materials="EXPORT",
+    )
+
+    # Add temporary white lab coat collar bust for thumbnail rendering only
+    collar_mat = make_mat("mat_collar_tmp", "#F8FAFC", roughness=0.55)
+    create_cone_smooth("TmpCollar", 0.23, 0.16, 0.12, (0, 0, -0.32), (0, 0, 0), (1, 0.9, 1), collar_mat, subsurf=1)
+    setup_studio_render(engine_name)
+
+    for idx, tone in enumerate(spec["tones"]):
+        set_mat_color(mats["base"], tone["base"])
+        set_mat_color(mats["muzzle"], tone["muzzle"])
+        set_mat_color(mats["accent"], tone["accent"])
+        set_mat_color(mats["detail"], tone["detail"])
+        out_png = os.path.join(THUMB_OUT_DIR, f"{sid}_{idx}.png")
+        bpy.context.scene.render.filepath = out_png
+        bpy.ops.render.render(write_still=True)
+
+
+def render_human_3d_thumbs(engine_name):
+    for variant in ("female", "male"):
+        clear_scene()
+        is_male = variant == "male"
+        skin_mat = make_mat("mat_h_skin", "#F6C9B2", roughness=0.50)
+        hair_mat = make_mat("mat_h_hair", "#4A2E22" if not is_male else "#2D1E18", roughness=0.45)
+        eye_mat = make_mat("mat_h_eye", "#18202C", roughness=0.10, specular=0.9)
+        sclera_mat = make_mat("mat_h_sclera", "#FFFFFF", roughness=0.18, specular=0.7)
+        shine_mat = make_mat("mat_h_shine", "#FFFFFF", roughness=0.05, specular=1.0)
+        blush_mat = make_mat("mat_h_blush", "#F7A6B8", roughness=0.68)
+        smile_mat = make_mat("mat_h_smile", "#C84B59", roughness=0.38)
+        collar_mat = make_mat("mat_h_collar", "#F8FAFC", roughness=0.55)
+
+        create_sphere("HumanHead", 0.295, (0, 0, 0.01), (1.0, 0.96, 1.02), (0, 0, 0), skin_mat, subsurf=2, segs=24, rings=18)
+        # Ears
+        for s in (-1, 1):
+            create_sphere(f"HEar_{s}", 0.055, (s * 0.295, 0.01, -0.01), (0.45, 0.75, 1.15), (0, 0, 0), skin_mat, subsurf=1)
+        # Hair cap + bangs (kept back/up so forehead & eyes sit cleanly on skin)
+        create_sphere("HairCap", 0.306, (0, 0.062, 0.088), (1.01, 0.98, 0.96), (0, 0, 0), hair_mat, subsurf=1, segs=20, rings=14)
+        create_sphere("HairBangs", 0.20, (0, -0.155, 0.225), (1.24, 0.55, 0.45), (0.38, 0, 0), hair_mat, subsurf=1)
+        if not is_male:
+            # Cute side locks / twin waves
+            for s in (-1, 1):
+                create_capsule(f"SideHair_{s}", 0.088, 0.36, (s * 0.255, 0.02, -0.04), (0, s * 0.12, 0), (0.85, 0.95, 1.0), hair_mat)
+        # Eyes + smile + blush
+        for s in (-1, 1):
+            create_sphere(f"HSclera_{s}", 0.040, (s * 0.105, -0.275, 0.032), (1.02, 0.45, 1.08), (0, 0, -s * 0.22), sclera_mat, subsurf=1)
+            create_sphere(f"HIris_{s}", 0.032, (s * 0.105, -0.282, 0.032), (1.0, 0.52, 1.05), (0, 0, -s * 0.22), eye_mat, subsurf=1)
+            create_sphere(f"HShine_{s}", 0.011, (s * 0.105 - 0.007, -0.298, 0.042), (1, 0.7, 1), (0, 0, 0), shine_mat, subsurf=0)
+            create_sphere(f"HBlush_{s}", 0.028, (s * 0.165, -0.255, -0.035), (1.18, 0.28, 0.62), (0, 0, -s * 0.34), blush_mat, subsurf=0)
+        create_smile_arc("HSmile", width=0.044, thickness=0.0075, loc=(0, -0.288, -0.068), mat=smile_mat)
+        create_cone_smooth("HCollar", 0.23, 0.16, 0.12, (0, 0, -0.31), (0, 0, 0), (1, 0.9, 1), collar_mat, subsurf=1)
+
+        setup_studio_render(engine_name)
+        bpy.context.scene.render.filepath = os.path.join(THUMB_OUT_DIR, f"human_{variant}.png")
+        bpy.ops.render.render(write_still=True)
+
+
+def main():
+    with open(MANIFEST_PATH, "r", encoding="utf-8") as f:
+        animals = json.load(f)
+
+    # Detect available EEVEE engine
+    clear_scene()
+    engine_name = "CYCLES"
+    print(f"Using Blender render engine: {engine_name} (CPU 16spp) for {len(animals)} animals + 2 human busts")
+
+    for i, spec in enumerate(animals, 1):
+        print(f"[{i}/{len(animals)}] Building {spec['id']}...")
+        export_glb_and_render_thumbs(spec, engine_name)
+
+    print("Rendering 3D Human Female & Male thumbnails...")
+    render_human_3d_thumbs(engine_name)
+    print("Done! All 33 .glb + 101 3D PNG thumbnails generated.")
+
+
+if __name__ == "__main__":
+    main()

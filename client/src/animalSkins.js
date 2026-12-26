@@ -1,5 +1,53 @@
 import * as T from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { ANIMAL_SKIN_BY_ID, getAnimalLimbType } from '../../config/animalSkins.js';
+
+const animalGlbLoader = typeof window !== 'undefined' ? new GLTFLoader() : null;
+const animalGlbCache = new Map();
+const animalGlbPending = new Map();
+
+function loadAnimalHeadGlb(skinId) {
+  if (!animalGlbLoader || !skinId) return Promise.resolve(null);
+  if (animalGlbCache.has(skinId)) return Promise.resolve(animalGlbCache.get(skinId));
+  if (animalGlbPending.has(skinId)) return animalGlbPending.get(skinId);
+  const p = new Promise((resolve) => {
+    animalGlbLoader.load(
+      `/assets/models/animals/${skinId}.glb`,
+      (gltf) => {
+        const scene = gltf?.scene || null;
+        if (scene) animalGlbCache.set(skinId, scene);
+        animalGlbPending.delete(skinId);
+        resolve(scene);
+      },
+      undefined,
+      () => {
+        animalGlbPending.delete(skinId);
+        resolve(null);
+      }
+    );
+  });
+  animalGlbPending.set(skinId, p);
+  return p;
+}
+
+function cloneAndTintAnimalGlb(glbScene, tone) {
+  const clone = glbScene.clone(true);
+  clone.traverse((o) => {
+    if (!o.isMesh || !o.material) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    const next = mats.map((m) => {
+      if (!m) return m;
+      const cm = m.clone();
+      if (cm.name === 'mat_base' && tone?.base) cm.color.set(tone.base);
+      else if (cm.name === 'mat_muzzle' && tone?.muzzle) cm.color.set(tone.muzzle);
+      else if (cm.name === 'mat_accent' && tone?.accent) cm.color.set(tone.accent);
+      else if (cm.name === 'mat_detail' && tone?.detail) cm.color.set(tone.detail);
+      return cm;
+    });
+    o.material = Array.isArray(o.material) ? next : next[0];
+  });
+  return clone;
+}
 
 function getTone(skinId, toneIdx = '0') {
   const skin = ANIMAL_SKIN_BY_ID.get(skinId);
@@ -140,6 +188,30 @@ export function buildAnimalHeadGroup(skinId, toneIdx = '0') {
   const { tone } = data;
   const grp = new T.Group();
   grp.name = 'CustomAnimalHead';
+
+  // Synchronous path when Blender .glb is already cached
+  if (animalGlbCache.has(skinId)) {
+    grp.add(cloneAndTintAnimalGlb(animalGlbCache.get(skinId), tone));
+    return grp;
+  }
+
+  // Fallback procedural head while Blender .glb loads asynchronously
+  const fallback = buildProceduralAnimalHead(skinId, tone);
+  grp.add(fallback);
+
+  if (animalGlbLoader) {
+    loadAnimalHeadGlb(skinId).then((glbScene) => {
+      if (!glbScene) return;
+      grp.clear();
+      grp.add(cloneAndTintAnimalGlb(glbScene, tone));
+    });
+  }
+  return grp;
+}
+
+function buildProceduralAnimalHead(skinId, tone) {
+  const grp = new T.Group();
+  grp.name = 'FallbackAnimalHead';
 
   const mBase = mat(tone.base, 0.54, 0.04, true);
   const mMuz = mat(tone.muzzle, 0.50, 0.04, true);
@@ -493,61 +565,14 @@ let thumbRenderer = null;
 let thumbScene = null;
 let thumbCam = null;
 
-export function renderAnimal3DThumb(skinId, toneIdx = '0') {
-  if (!skinId || skinId === 'human') return makeAnimalPortraitSvg('human');
-  const key = `${skinId}:${toneIdx}`;
-  if (thumbCache.has(key)) return thumbCache.get(key);
-  if (typeof document === 'undefined') return makeAnimalPortraitSvg(skinId, toneIdx);
-
-  try {
-    if (!thumbRenderer) {
-      const canvas = document.createElement('canvas');
-      canvas.width = 256;
-      canvas.height = 256;
-      thumbRenderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
-      thumbRenderer.setSize(256, 256, false);
-      thumbRenderer.outputColorSpace = T.SRGBColorSpace;
-      thumbRenderer.toneMapping = T.ACESFilmicToneMapping;
-      thumbRenderer.toneMappingExposure = 1.08;
-      thumbScene = new T.Scene();
-      thumbCam = new T.PerspectiveCamera(34, 1, 0.1, 20);
-      thumbCam.position.set(0.24, 0.18, 1.35);
-      thumbCam.lookAt(0, 0.05, 0);
-      thumbScene.add(new T.AmbientLight('#FFFFFF', 1.25));
-      const keyLight = new T.DirectionalLight('#FFF8EC', 1.85);
-      keyLight.position.set(1.5, 2.2, 2.5);
-      const fillLight = new T.DirectionalLight('#E0F2FE', 0.85);
-      fillLight.position.set(-2.0, 0.8, 1.5);
-      const rimLight = new T.DirectionalLight('#FEF3C7', 0.95);
-      rimLight.position.set(0.0, 1.4, -2.2);
-      thumbScene.add(keyLight, fillLight, rimLight);
-    }
-
-    const data = getTone(skinId, toneIdx);
-    if (!data) return makeAnimalPortraitSvg(skinId, toneIdx);
-    const holder = new T.Group();
-    const headBase = new T.Mesh(
-      new T.SphereGeometry(0.30, 24, 20),
-      mat(data.tone.base, 0.52, 0.04, true)
-    );
-    holder.add(headBase);
-    const headDetail = buildAnimalHeadGroup(skinId, toneIdx);
-    if (headDetail) holder.add(headDetail);
-    // Small white lab coat collar hint at base
-    const collar = new T.Mesh(new T.CylinderGeometry(0.18, 0.24, 0.10, 18), mat('#F8FAFC', 0.55));
-    collar.position.set(0, -0.32, 0);
-    holder.add(collar);
-    holder.rotation.y = 0.28;
-
-    thumbScene.add(holder);
-    thumbRenderer.render(thumbScene, thumbCam);
-    const url = thumbRenderer.domElement.toDataURL('image/png');
-    thumbScene.remove(holder);
-    thumbCache.set(key, url);
-    return url;
-  } catch {
-    return makeAnimalPortraitSvg(skinId, toneIdx);
+export function renderAnimal3DThumb(skinId, toneIdx = '0', { isTeacher = false } = {}) {
+  if (!skinId || skinId === 'human') {
+    return isTeacher ? '/assets/thumbnails/animals/human_male.png' : '/assets/thumbnails/animals/human_female.png';
   }
+  const data = getTone(skinId, toneIdx);
+  if (!data) return isTeacher ? '/assets/thumbnails/animals/human_male.png' : '/assets/thumbnails/animals/human_female.png';
+  const idx = Math.max(0, Math.min(2, Number(toneIdx) || 0));
+  return `/assets/thumbnails/animals/${skinId}_${idx}.png`;
 }
 
 export function makeAnimalPortraitSvg(skinId, toneIdx = '0') {

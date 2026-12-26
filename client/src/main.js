@@ -2498,7 +2498,7 @@ function renderWardrobeEditor({ body, render, onStageReady, onControllerReady })
           style: 'flex-direction:column;gap:4px;padding:6px;height:auto;',
           onClick: () => updateDraft({ animalSkin: 'human' })
         }, [
-          el('img', { src: renderAnimal3DThumb('human'), alt: 'Human', style: 'width:46px;height:46px;border-radius:10px;object-fit:cover;' }),
+          el('img', { src: renderAnimal3DThumb('human', '0', { isTeacher }), alt: 'Human', style: 'width:46px;height:46px;border-radius:10px;object-fit:cover;' }),
           el('span', { style: 'font-size:11px;font-weight:700;', text: 'Human' })
         ]),
         ...ownedSkins.map((sid) => {
