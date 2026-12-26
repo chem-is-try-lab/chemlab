@@ -10,7 +10,7 @@
     "test:all": "node --test tests/*.test.js",
     "dev:server": "node --watch server/main.js",
     "dev:client": "npx vite",
-    "build": "npx vite build client --outDir ../dist",
+    "build": "npx vite build client --outDir ../dist --emptyOutDir",
     "start": "node server/main.js",
     "provision": "node server/scripts/provision.js",
     "reset-password": "node server/scripts/reset-password.js",
