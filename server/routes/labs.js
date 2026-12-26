@@ -2,7 +2,7 @@ import { assertAllowedFields, authenticate } from '../http.js';
 import { validateAvatarSlots, validateLabPlacements, validateShellStyle } from '../services/layout.js';
 import { ApiError, creditStudent, runIdempotentTx } from '../services/transactions.js';
 import { hkDay } from '../services/clock.js';
-import { ANIMAL_SKIN_BY_ID, getDailyShopAnimalIds } from '../../config/animalSkins.js';
+import { ANIMAL_SKIN_BY_ID, getPermanentShopAnimalIds } from '../../config/animalSkins.js';
 import {
   APPARATUS_IDS,
   EXTRA_BENCH_TIERS,
@@ -740,6 +740,9 @@ export default async function labRoutes(fastify) {
 
   fastify.post('/me/animal-skins/buy', async (req, reply) => {
     const auth = authenticate(fastify.db, req);
+    if (auth.user.role === 'teacher') {
+      throw new ApiError(403, 'TEACHER_HUMAN_ONLY');
+    }
     assertAllowedFields(req.body, ['skinId']);
     const skinId = typeof req.body?.skinId === 'string' ? req.body.skinId.trim() : '';
     const skin = ANIMAL_SKIN_BY_ID.get(skinId);
@@ -749,7 +752,6 @@ export default async function labRoutes(fastify) {
 
     const key = req.headers['idempotency-key'];
     const now = fastify.now();
-    const today = hkDay(now);
 
     const outcome = runIdempotentTx(
       fastify.db,
@@ -757,7 +759,7 @@ export default async function labRoutes(fastify) {
       (db) => {
         const stu = db.prepare('SELECT level, tokens FROM students WHERE id = ?').get(auth.user.id);
         const ownedRows = db
-          .prepare('SELECT skin_id FROM student_animal_skins WHERE student_id = ?')
+          .prepare('SELECT skin_id, source FROM student_animal_skins WHERE student_id = ?')
           .all(auth.user.id);
         const ownedSet = new Set(ownedRows.map((r) => r.skin_id));
 
@@ -769,9 +771,10 @@ export default async function labRoutes(fastify) {
             throw new ApiError(403, 'LEVEL_TOO_LOW', { min_level: skin.min_level });
           }
         } else {
-          const daily = getDailyShopAnimalIds(auth.user.id, today, ownedSet);
-          if (!daily.includes(skinId)) {
-            throw new ApiError(403, 'NOT_IN_TODAY_SHOP');
+          const starterSet = new Set(ownedRows.filter((r) => r.source === 'starter').map((r) => r.skin_id));
+          const permanentPicks = getPermanentShopAnimalIds(auth.user.id, starterSet);
+          if (!permanentPicks.includes(skinId)) {
+            throw new ApiError(403, 'NOT_IN_SHOP');
           }
         }
 

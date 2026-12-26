@@ -382,13 +382,13 @@ export function pickStarterAnimalIds(count = 2) {
 }
 
 /**
- * Deterministic daily 2 random standard animal skins per student per HK day,
- * excluding any standard skins the student already owns (falls back to all standard if <2 unowned).
+ * Deterministic permanent 2 random standard animal skins per student,
+ * excluding starter skins already granted to that student.
  */
-export function getDailyShopAnimalIds(studentId, hkDayStr, ownedSet = new Set()) {
-  const unowned = STANDARD_ANIMAL_SKINS.filter((s) => !ownedSet.has(s.id)).map((s) => s.id);
+export function getPermanentShopAnimalIds(studentId, starterOwnedSet = new Set()) {
+  const unowned = STANDARD_ANIMAL_SKINS.filter((s) => !starterOwnedSet.has(s.id)).map((s) => s.id);
   const pool = unowned.length >= 2 ? unowned : STANDARD_ANIMAL_SKINS.map((s) => s.id);
-  const seedStr = `${studentId}:${hkDayStr}`;
+  const seedStr = `perm:${studentId}`;
   let h = 2166136261;
   for (let i = 0; i < seedStr.length; i++) {
     h ^= seedStr.charCodeAt(i);
@@ -401,4 +401,8 @@ export function getDailyShopAnimalIds(studentId, hkDayStr, ownedSet = new Set())
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
   return copy.slice(0, 2);
+}
+
+export function getDailyShopAnimalIds(studentId, _hkDayStr, starterOwnedSet = new Set()) {
+  return getPermanentShopAnimalIds(studentId, starterOwnedSet);
 }

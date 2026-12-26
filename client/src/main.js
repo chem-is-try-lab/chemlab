@@ -2440,35 +2440,37 @@ function renderWardrobeEditor({ body, render, onStageReady, onControllerReady })
     };
 
     if (subTab === 'appearance') {
-      const curAnimalSkin = draftAvatar.animalSkin || 'human';
+      const curAnimalSkin = isTeacher ? 'human' : (draftAvatar.animalSkin || 'human');
       const curAnimalTone = String(draftAvatar.animalTone ?? '0');
-      const ownedSkins = state.boot?.me?.ownedAnimalSkins || [];
+      const ownedSkins = isTeacher ? [] : (state.boot?.me?.ownedAnimalSkins || []);
 
-      controlsWrap.appendChild(el('strong', { text: `Character Skin (${1 + ownedSkins.length} Owned)` }));
-      const skinGrid = el('div', { class: 'appearance-icon-grid', style: 'grid-template-columns:repeat(auto-fill,minmax(88px,1fr));' }, [
-        el('button', {
-          class: `appearance-icon-btn ${curAnimalSkin === 'human' ? 'active' : ''}`,
-          style: 'flex-direction:column;gap:4px;padding:6px;height:auto;',
-          onClick: () => updateDraft({ animalSkin: 'human' })
-        }, [
-          el('img', { src: makeAnimalPortraitSvg('human'), alt: 'Human', style: 'width:46px;height:46px;border-radius:10px;' }),
-          el('span', { style: 'font-size:11px;font-weight:700;', text: 'Human' })
-        ]),
-        ...ownedSkins.map((sid) => {
-          const spec = ANIMAL_SKIN_BY_ID.get(sid);
-          if (!spec) return null;
-          const tIdx = curAnimalSkin === sid ? curAnimalTone : '0';
-          return el('button', {
-            class: `appearance-icon-btn ${curAnimalSkin === sid ? 'active' : ''}`,
+      if (!isTeacher) {
+        controlsWrap.appendChild(el('strong', { text: `Character Skin (${1 + ownedSkins.length} Owned)` }));
+        const skinGrid = el('div', { class: 'appearance-icon-grid', style: 'grid-template-columns:repeat(auto-fill,minmax(88px,1fr));' }, [
+          el('button', {
+            class: `appearance-icon-btn ${curAnimalSkin === 'human' ? 'active' : ''}`,
             style: 'flex-direction:column;gap:4px;padding:6px;height:auto;',
-            onClick: () => updateDraft({ animalSkin: sid, animalTone: curAnimalSkin === sid ? curAnimalTone : '0' })
+            onClick: () => updateDraft({ animalSkin: 'human' })
           }, [
-            el('img', { src: makeAnimalPortraitSvg(sid, tIdx), alt: spec.name, style: 'width:46px;height:46px;border-radius:10px;' }),
-            el('span', { style: 'font-size:11px;font-weight:700;text-align:center;line-height:1.15;', text: spec.name })
-          ]);
-        })
-      ]);
-      controlsWrap.appendChild(skinGrid);
+            el('img', { src: makeAnimalPortraitSvg('human'), alt: 'Human', style: 'width:46px;height:46px;border-radius:10px;' }),
+            el('span', { style: 'font-size:11px;font-weight:700;', text: 'Human' })
+          ]),
+          ...ownedSkins.map((sid) => {
+            const spec = ANIMAL_SKIN_BY_ID.get(sid);
+            if (!spec) return null;
+            const tIdx = curAnimalSkin === sid ? curAnimalTone : '0';
+            return el('button', {
+              class: `appearance-icon-btn ${curAnimalSkin === sid ? 'active' : ''}`,
+              style: 'flex-direction:column;gap:4px;padding:6px;height:auto;',
+              onClick: () => updateDraft({ animalSkin: sid, animalTone: curAnimalSkin === sid ? curAnimalTone : '0' })
+            }, [
+              el('img', { src: makeAnimalPortraitSvg(sid, tIdx), alt: spec.name, style: 'width:46px;height:46px;border-radius:10px;' }),
+              el('span', { style: 'font-size:11px;font-weight:700;text-align:center;line-height:1.15;', text: spec.name })
+            ]);
+          })
+        ]);
+        controlsWrap.appendChild(skinGrid);
+      }
 
       if (curAnimalSkin !== 'human') {
         const spec = ANIMAL_SKIN_BY_ID.get(curAnimalSkin);
@@ -2663,10 +2665,12 @@ function openShopDrawer(initialTab = 'apparatus') {
       ['lab_style', 'Lab Styles'],
       ['floorplan', 'Floorplan']
     ],
-    wardrobe: [
-      ['animal_skins', 'Animal Skins'],
-      ['wear', 'Accessories']
-    ]
+    wardrobe: me.role === 'teacher'
+      ? [['wear', 'Accessories']]
+      : [
+          ['animal_skins', 'Animal Skins'],
+          ['wear', 'Accessories']
+        ]
   };
 
   const isVariantOwned = (itemId, variantId) =>
@@ -2938,7 +2942,7 @@ function openShopDrawer(initialTab = 'apparatus') {
             body.appendChild(sGrid);
           };
 
-          renderSkinSection("Today's Featured Animal Skins (2 Random · Resets 06:00 HKT)", dailyIds);
+          renderSkinSection('Shop Animal Skins (2 Permanent Picks)', dailyIds);
           renderSkinSection('Top-Tier Target Skins (Permanent)', topIds);
           return;
         }

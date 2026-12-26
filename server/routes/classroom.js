@@ -14,7 +14,7 @@ import {
 import { hashPassword, normalizeDisplayName, sha256Hex } from '../services/auth.js';
 import { provisionClassroom } from '../scripts/provision.js';
 import { examCountdown, hkDay } from '../services/clock.js';
-import { getDailyShopAnimalIds, pickStarterAnimalIds } from '../../config/animalSkins.js';
+import { getPermanentShopAnimalIds, pickStarterAnimalIds } from '../../config/animalSkins.js';
 import { ApiError } from '../services/transactions.js';
 import {
   BASIC_PRACTICE_RULES,
@@ -209,22 +209,29 @@ export default async function classroomRoutes(fastify) {
       0,
       Number(auth.user.teacher_challenge_at || 0) + TEACHER_CHALLENGE_COOLDOWN_SEC - now
     );
-    let ownedSkinsRows = fastify.db
-      .prepare('SELECT skin_id FROM student_animal_skins WHERE student_id = ? ORDER BY acquired_at ASC, skin_id ASC')
-      .all(auth.user.id);
-    if (ownedSkinsRows.length === 0) {
-      const insSkin = fastify.db.prepare(
-        "INSERT OR IGNORE INTO student_animal_skins(student_id, skin_id, acquired_at, source) VALUES(?, ?, ?, 'starter')"
-      );
-      for (const sid of pickStarterAnimalIds(2)) {
-        insSkin.run(auth.user.id, sid, now);
-      }
-      ownedSkinsRows = fastify.db
-        .prepare('SELECT skin_id FROM student_animal_skins WHERE student_id = ? ORDER BY acquired_at ASC, skin_id ASC')
+    let ownedAnimalSkins = [];
+    let dailyShopAnimals = [];
+    let topTierShopAnimals = [];
+    if (auth.user.role !== 'teacher') {
+      let ownedSkinsRows = fastify.db
+        .prepare('SELECT skin_id, source FROM student_animal_skins WHERE student_id = ? ORDER BY acquired_at ASC, skin_id ASC')
         .all(auth.user.id);
+      if (ownedSkinsRows.length === 0) {
+        const insSkin = fastify.db.prepare(
+          "INSERT OR IGNORE INTO student_animal_skins(student_id, skin_id, acquired_at, source) VALUES(?, ?, ?, 'starter')"
+        );
+        for (const sid of pickStarterAnimalIds(2)) {
+          insSkin.run(auth.user.id, sid, now);
+        }
+        ownedSkinsRows = fastify.db
+          .prepare('SELECT skin_id, source FROM student_animal_skins WHERE student_id = ? ORDER BY acquired_at ASC, skin_id ASC')
+          .all(auth.user.id);
+      }
+      ownedAnimalSkins = ownedSkinsRows.map((r) => r.skin_id);
+      const starterSet = new Set(ownedSkinsRows.filter((r) => r.source === 'starter').map((r) => r.skin_id));
+      dailyShopAnimals = getPermanentShopAnimalIds(auth.user.id, starterSet);
+      topTierShopAnimals = ['tiger', 'lion', 'dinosaur'];
     }
-    const ownedAnimalSkins = ownedSkinsRows.map((r) => r.skin_id);
-    const dailyShopAnimals = getDailyShopAnimalIds(auth.user.id, today, new Set(ownedAnimalSkins));
 
     return {
       csrf,
@@ -261,7 +268,7 @@ export default async function classroomRoutes(fastify) {
         ownedAnimalSkins,
         shopAnimalSkins: {
           daily: dailyShopAnimals,
-          topTier: ['tiger', 'lion', 'dinosaur']
+          topTier: topTierShopAnimals
         },
         visitorSummary
       },

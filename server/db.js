@@ -1220,7 +1220,7 @@ export function migrate(db) {
       `);
       const nowSec = Math.floor(Date.now() / 1000);
       const studentsWithoutSkins = db
-        .prepare('SELECT id FROM students WHERE NOT EXISTS (SELECT 1 FROM student_animal_skins sas WHERE sas.student_id = students.id)')
+        .prepare("SELECT id FROM students WHERE role = 'student' AND NOT EXISTS (SELECT 1 FROM student_animal_skins sas WHERE sas.student_id = students.id)")
         .all();
       const insSkin = db.prepare(
         "INSERT OR IGNORE INTO student_animal_skins(student_id, skin_id, acquired_at, source) VALUES(?, ?, ?, 'starter')"

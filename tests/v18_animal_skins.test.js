@@ -70,7 +70,7 @@ test('v18 animal skins: 28 skins with 3 tones, starter 2 random, daily 2 random 
     assert.equal(buyTigerLow.statusCode, 403);
     assert.equal(buyTigerLow.json().error.code, 'LEVEL_TOO_LOW');
 
-    // Buying one of today's 2 daily random shop skins succeeds
+    // Buying one of the 2 permanent random shop skins succeeds and stays identical next day
     const dailyPick = boot.me.shopAnimalSkins.daily[0];
     const buyDaily = await app.inject({
       method: 'POST',
@@ -80,6 +80,11 @@ test('v18 animal skins: 28 skins with 3 tones, starter 2 random, daily 2 random 
     });
     assert.equal(buyDaily.statusCode, 200);
     assert.ok(buyDaily.json().ownedAnimalSkins.includes(dailyPick));
+
+    nowSec += 86400;
+    app.db.prepare('UPDATE sessions SET expires = expires + 86400 WHERE student_id = ?').run(s1Id);
+    const bootNextDay = (await app.inject({ method: 'GET', url: '/api/v1/bootstrap', headers: { cookie } })).json();
+    assert.deepEqual(bootNextDay.me.shopAnimalSkins.daily, boot.me.shopAnimalSkins.daily);
 
     // Equipping the newly bought skin with tone '2' succeeds
     const equipOk = await app.inject({
@@ -100,6 +105,41 @@ test('v18 animal skins: 28 skins with 3 tones, starter 2 random, daily 2 random 
     });
     assert.equal(buyDino.statusCode, 200);
     assert.ok(buyDino.json().ownedAnimalSkins.includes('dinosaur'));
+
+    // Teacher stays Human only (no animal skins, 403 TEACHER_HUMAN_ONLY on buy & equip)
+    app.db.prepare(
+      "INSERT INTO students(username, password_hash, must_change, onboarding_step, display_name, role, level, exp, tokens) VALUES('Teacher', ?, 0, 3, 'Chem Teacher', 'teacher', 10, 500, 500)"
+    ).run(h);
+    const tLogin = await app.inject({
+      method: 'POST',
+      url: '/api/v1/sessions',
+      payload: { username: 'Teacher', password: 'pass1234' }
+    });
+    assert.equal(tLogin.statusCode, 201);
+    const tCookie = cookieHeader(tLogin);
+    const tCsrf = tLogin.json().csrf;
+    const tHdrs = () => ({ cookie: tCookie, 'x-csrf-token': tCsrf, 'idempotency-key': randomUUID() });
+    const tBoot = (await app.inject({ method: 'GET', url: '/api/v1/bootstrap', headers: { cookie: tCookie } })).json();
+    assert.deepEqual(tBoot.me.ownedAnimalSkins, []);
+    assert.deepEqual(tBoot.me.shopAnimalSkins.daily, []);
+
+    const tBuy = await app.inject({
+      method: 'POST',
+      url: '/api/v1/me/animal-skins/buy',
+      headers: tHdrs(),
+      payload: { skinId: 'tiger' }
+    });
+    assert.equal(tBuy.statusCode, 403);
+    assert.equal(tBuy.json().error.code, 'TEACHER_HUMAN_ONLY');
+
+    const tEquip = await app.inject({
+      method: 'PUT',
+      url: '/api/v1/me/avatar',
+      headers: tHdrs(),
+      payload: { avatar_rev: tBoot.me.avatar_rev, avatar: { animalSkin: 'tiger', animalTone: '0' } }
+    });
+    assert.equal(tEquip.statusCode, 403);
+    assert.equal(tEquip.json().error.code, 'TEACHER_HUMAN_ONLY');
 
     await app.close();
   } finally {

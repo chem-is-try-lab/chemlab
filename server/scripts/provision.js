@@ -99,8 +99,10 @@ export async function provisionClassroom(db, { now = Math.floor(Date.now() / 100
     for (const acc of hashed) {
       const stuRes = insertStudent.run(acc.username, acc.hash, acc.displayName, acc.role, acc.avatar || '{}');
       const studentId = Number(stuRes.lastInsertRowid);
-      for (const skinId of pickStarterAnimalIds(2)) {
-        insertAnimalSkin.run(studentId, skinId, now);
+      if (acc.role !== 'teacher') {
+        for (const skinId of pickStarterAnimalIds(2)) {
+          insertAnimalSkin.run(studentId, skinId, now);
+        }
       }
       if (acc.role === 'teacher') {
         const invRes = insertSeedBench.run(studentId, now);
