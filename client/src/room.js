@@ -1816,8 +1816,8 @@ export class LabRoom {
     this.ambientBubbleMesh.instanceMatrix.needsUpdate = true;
   }
 
-  syncLabGameplay({ experiments = [], apparatus = [], materials = {}, catalogById = null, onBenchBadgeClick = null } = {}) {
-    this.benchSims?.sync(this.placedEntries, experiments, onBenchBadgeClick);
+  syncLabGameplay({ experiments = [], apparatus = [], materials = {}, catalogById = null, onBenchBadgeClick = null, isVisiting = false } = {}) {
+    this.benchSims?.sync(this.placedEntries, experiments, onBenchBadgeClick, { isVisiting });
     this.cupboardDisplay?.sync(this.placedEntries, catalogById, apparatus, materials);
   }
 

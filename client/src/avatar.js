@@ -1107,6 +1107,32 @@ export class LabAvatar {
     }
   }
 
+  setActionPointer(config = null) {
+    if (!config || !config.label) {
+      if (this.actionPointerEl) {
+        this.actionPointerEl.remove();
+        this.actionPointerEl = null;
+      }
+      this._actionPointerHandler = null;
+      return;
+    }
+    if (!this.actionPointerEl) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'visit-action-pointer';
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        this._actionPointerHandler?.();
+      });
+      this.room.overlayRoot?.appendChild(btn);
+      this.actionPointerEl = btn;
+    }
+    this._actionPointerHandler = config.onClick || null;
+    this.actionPointerEl.textContent = config.label;
+    this.actionPointerEl.classList.toggle('assist', config.variant === 'assist');
+    this.actionPointerEl.hidden = false;
+  }
+
   _updateNameplate() {
     if (!this.nameEl) return;
     const headWorld = this.group.position.clone().add(new T.Vector3(0, 1.65, 0));
@@ -1121,6 +1147,12 @@ export class LabAvatar {
       this.speechEl.style.left = `${sx}px`;
       this.speechEl.style.top = `${sy - 30}px`;
     }
+    if (this.actionPointerEl && !this.actionPointerEl.hidden) {
+      const offsetTop = this.speechEl && !this.speechEl.hidden ? 66 : 36;
+      this.actionPointerEl.style.left = `${sx}px`;
+      this.actionPointerEl.style.top = `${sy - offsetTop}px`;
+      this.actionPointerEl.style.transform = 'translate(-50%, -100%)';
+    }
   }
 
   destroy() {
@@ -1128,5 +1160,6 @@ export class LabAvatar {
     disposeObjectMaterials(this.root);
     this.nameEl?.remove();
     this.speechEl?.remove();
+    this.actionPointerEl?.remove();
   }
 }

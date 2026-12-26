@@ -521,8 +521,9 @@ export class BenchSimulationManager {
     this.dirtyTray.dirtyCount = dirtyItems.length;
   }
 
-  sync(placedEntries, experiments = [], onBadgeClick = null) {
+  sync(placedEntries, experiments = [], onBadgeClick = null, { isVisiting = false } = {}) {
     this.onBadgeClick = onBadgeClick;
+    this.isVisiting = Boolean(isVisiting);
     this.syncedAtMs = Date.now();
     const expList = Array.isArray(experiments) ? experiments : [];
     const entryByBenchId = new Map();
@@ -638,10 +639,16 @@ export class BenchSimulationManager {
           const sy = (-this._projVec.y * 0.5 + 0.5) * ch;
           item.badgeEl.hidden = false;
           item.badgeEl.style.transform = `translate(-50%, -100%) translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`;
-          item.badgeEl.classList.toggle('ready', isReady);
+          const needsVisitAssist = this.isVisiting && (!item.exp.assistedByMe || item.exp.myAssistPhase === 'extension');
+          item.badgeEl.classList.toggle('ready', isReady && !needsVisitAssist);
+          item.badgeEl.classList.toggle('visit-assist-ready', Boolean(needsVisitAssist));
           const assistPart =
             item.exp.assist_count > 0 ? ` · ${item.exp.assist_count} assist${item.exp.assist_count > 1 ? 's' : ''}` : '';
-          const label = `${item.exp.name || item.exp.exp_id} · ${formatShortTime(rem)}${assistPart}`;
+          const label = needsVisitAssist
+            ? (item.exp.myAssistPhase === 'extension'
+                ? `Bonus MCQ · ${item.exp.name || item.exp.exp_id}`
+                : `Assist Setup · ${item.exp.name || item.exp.exp_id}`)
+            : `${item.exp.name || item.exp.exp_id} · ${formatShortTime(rem)}${assistPart}`;
           if (label !== item.lastLabel) {
             item.lastLabel = label;
             item.badgeEl.textContent = label;

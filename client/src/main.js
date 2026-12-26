@@ -3,7 +3,7 @@ import { api, setCsrfToken } from './api.js';
 import { chemCoinIcon, dockIcon, energyLogoIcon, svgIcon } from './icons.js';
 import { startGameTour } from './tour.js';
 import { LabRoom } from './room.js';
-import { ANIMAL_SKIN_BY_ID, TOP_TIER_ANIMAL_SKINS } from '../../config/animalSkins.js';
+import { ANIMAL_SKINS, ANIMAL_SKIN_BY_ID, TOP_TIER_ANIMAL_SKINS } from '../../config/animalSkins.js';
 import { renderAnimal3DThumb } from './animalSkins.js';
 import { mountStarIntroCinema } from './introCinema.js';
 import { LabAvatar } from './avatar.js';
@@ -639,7 +639,8 @@ async function refreshScene({ respawn = false } = {}) {
       apparatus: state.visiting.lab.apparatus || [],
       materials: state.visiting.lab.materials || {},
       catalogById: state.catalogById,
-      onBenchBadgeClick: (exp) => triggerVisitBenchAssist(exp)
+      onBenchBadgeClick: (exp) => triggerVisitBenchAssist(exp),
+      isVisiting: true
     });
   } else {
     state.room.syncLabGameplay({
@@ -682,6 +683,7 @@ async function refreshScene({ respawn = false } = {}) {
     );
     state.hostAvatar.spawnSafe(placements);
     state.room.setActors([state.playerAvatar, state.hostAvatar]);
+    syncHostActionPointer();
   } else {
     state.hostLiveTarget = null;
     if (state.hostAvatar) {
@@ -834,6 +836,153 @@ function syncControlsVisibility() {
     proximityRoot.innerHTML = '';
     state.activePrompt = null;
     state.lastPromptKey = '';
+  }
+}
+
+function fmtRelativeAgo(epochSec) {
+  const diff = Math.max(0, Math.floor(Date.now() / 1000) - Number(epochSec || 0));
+  if (diff < 60) return 'just now';
+  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+  return `${Math.floor(diff / 86400)}d ago`;
+}
+
+let activeNotifPopover = null;
+function closeNotificationsPopover() {
+  if (activeNotifPopover) {
+    activeNotifPopover.remove();
+    activeNotifPopover = null;
+  }
+}
+
+async function toggleNotificationsPopover() {
+  if (activeNotifPopover) {
+    closeNotificationsPopover();
+    return;
+  }
+  const pop = el('div', { class: 'notif-popover', role: 'dialog', 'aria-label': 'Notifications' }, [
+    el('div', { class: 'notif-popover-head' }, [
+      el('span', { class: 'icon-label' }, [svgIcon('bell', 15), ' Notifications']),
+      el('button', {
+        class: 'btn',
+        style: 'min-height:26px;padding:2px 8px;font-size:11px;',
+        text: 'Close',
+        onClick: () => closeNotificationsPopover()
+      })
+    ]),
+    el('div', { class: 'notif-popover-list' }, [
+      el('div', { class: 'muted', style: 'padding:12px;font-size:12px;text-align:center;', text: 'Loading activity…' })
+    ])
+  ]);
+  document.body.appendChild(pop);
+  activeNotifPopover = pop;
+
+  const onOutside = (ev) => {
+    if (!activeNotifPopover) return;
+    if (activeNotifPopover.contains(ev.target) || ev.target.closest?.('[data-notif-btn="1"]')) return;
+    closeNotificationsPopover();
+    document.removeEventListener('pointerdown', onOutside);
+  };
+  setTimeout(() => document.addEventListener('pointerdown', onOutside), 0);
+
+  try {
+    const res = await api.getNotifications();
+    const listEl = pop.querySelector('.notif-popover-list');
+    if (!listEl) return;
+    listEl.innerHTML = '';
+    const items = res.items || [];
+    if (items.length === 0) {
+      listEl.appendChild(el('div', { class: 'muted', style: 'padding:16px 10px;font-size:12px;text-align:center;', text: 'No classmate or teacher activity yet.' }));
+    } else {
+      const seenAt = Number(res.seenAt || 0);
+      for (const it of items) {
+        const isUnread = Number(it.at || 0) > seenAt;
+        const iconName = it.kind === 'assist' ? 'beaker' : it.kind === 'challenge' ? 'sparkles' : it.kind === 'note' ? 'edit' : 'users';
+        listEl.appendChild(
+          el('button', {
+            class: `notif-item ${isUnread ? 'unread' : ''}`,
+            onClick: () => {
+              sound.playClick();
+              closeNotificationsPopover();
+              if (it.action === 'challenges') openVisitsDrawer('challenges');
+              else if (it.action === 'notes') openVisitsDrawer('notes');
+              else openVisitsDrawer('log');
+            }
+          }, [
+            el('span', { class: `notif-item-icon ${it.kind || ''}` }, [svgIcon(iconName, 14)]),
+            el('div', { class: 'notif-item-body' }, [
+              el('span', { class: 'notif-item-text', text: it.text }),
+              el('span', { class: 'notif-item-time', text: fmtRelativeAgo(it.at) })
+            ])
+          ])
+        );
+      }
+    }
+    if ((state.boot?.me?.unreadNotificationsCount || 0) > 0 || (res.unreadCount || 0) > 0) {
+      await api.markNotificationsRead().catch(() => {});
+      if (state.boot?.me) state.boot.me.unreadNotificationsCount = 0;
+      const badge = document.querySelector('[data-notif-btn="1"] .nav-alert-badge');
+      if (badge) badge.remove();
+    }
+  } catch (err) {
+    const listEl = pop.querySelector('.notif-popover-list');
+    if (listEl) {
+      listEl.innerHTML = '';
+      listEl.appendChild(el('div', { class: 'muted', style: 'padding:12px;font-size:12px;text-align:center;', text: err.message || 'Failed to load notifications.' }));
+    }
+  }
+}
+
+function syncHostActionPointer() {
+  if (!state.hostAvatar) return;
+  if (!state.visiting) {
+    state.hostAvatar.setActionPointer(null);
+    return;
+  }
+  const v = state.visiting;
+  const isTeacher = v.host.role === 'teacher';
+  if (isTeacher) {
+    const cd = state.boot?.me?.teacherChallengeNextSec || 0;
+    if (cd <= 0) {
+      state.hostAvatar.setActionPointer({
+        label: 'Challenge Teacher',
+        variant: 'teacher',
+        onClick: () => {
+          sound.playClick();
+          openVisitChallengeDrawer({
+            drawer,
+            visitId: v.visitId,
+            hostName: v.host.display_name,
+            refreshUser: refreshUserData,
+            showToast,
+            onCelebration: triggerCelebration,
+            state
+          });
+        }
+      });
+    } else {
+      state.hostAvatar.setActionPointer(null);
+    }
+  } else if (!v.challengedOwnerToday) {
+    state.hostAvatar.setActionPointer({
+      label: 'Send Challenge',
+      variant: 'challenge',
+      onClick: async () => {
+        try {
+          const res = await api.challengeOwner(v.visitId);
+          v.challengedOwnerToday = true;
+          sound.playPop();
+          state.hostAvatar?.say('Challenge accepted! I will try it soon!', 3200);
+          showToast(`Left a ${res.unit} challenge for ${res.recipientName}!`);
+          syncHostActionPointer();
+          updateHud();
+        } catch (err) {
+          showToast(err.message);
+        }
+      }
+    });
+  } else {
+    state.hostAvatar.setActionPointer(null);
   }
 }
 
@@ -1048,6 +1197,22 @@ function updateHud() {
             : null),
       el('button', {
         class: 'icon-btn',
+        'data-notif-btn': '1',
+        style: 'position:relative;',
+        title: 'Notifications',
+        'aria-label': 'Notifications',
+        onClick: () => {
+          sound.playClick();
+          toggleNotificationsPopover();
+        }
+      }, [
+        svgIcon('bell', 16),
+        (state.boot.me.unreadNotificationsCount || 0) > 0
+          ? el('span', { class: 'nav-alert-badge', text: String(state.boot.me.unreadNotificationsCount) })
+          : null
+      ]),
+      el('button', {
+        class: 'icon-btn',
         'data-tour': 'hud-settings',
         style: 'position:relative;',
         title: 'Account Settings',
@@ -1236,6 +1401,7 @@ function updateHud() {
     );
   }
   hudRoot.appendChild(topStack);
+  syncHostActionPointer();
 
   if (state.editMode) {
     const selEntry = state.selectedPlacedId
@@ -2403,7 +2569,7 @@ function renderSurfaceFinishControls({ body, curShell, onPatch, presets = null }
   rerender();
 }
 
-function renderWardrobeEditor({ body, render, onStageReady, onControllerReady }) {
+function renderWardrobeEditor({ body, render, onStageReady, onControllerReady, showShopTeaser = false }) {
   const savedAvatar = { ...state.lab.avatar };
   let draftAvatar = { ...savedAvatar };
   let subTab = 'appearance'; // 'appearance' | 'wardrobe'
@@ -2519,6 +2685,41 @@ function renderWardrobeEditor({ body, render, onStageReady, onControllerReady })
         })
       ]);
       controlsWrap.appendChild(skinGrid);
+
+      if (showShopTeaser && !isTeacher) {
+        const ownedSet = new Set(ownedSkins);
+        const preferredOrder = ['dragon', 'dinosaur', 'lion', 'tiger', 'white_gorilla'];
+        const lockedIds = [
+          ...preferredOrder.filter((id) => !ownedSet.has(id) && ANIMAL_SKIN_BY_ID.has(id)),
+          ...ANIMAL_SKINS.map((s) => s.id).filter((id) => !ownedSet.has(id) && !preferredOrder.includes(id))
+        ].slice(0, 5);
+        if (lockedIds.length > 0) {
+          controlsWrap.appendChild(
+            el('div', { class: 'shop-skin-teaser-strip' }, [
+              el('div', { class: 'shop-skin-teaser-head' }, [
+                el('span', { text: 'Unlock More in Shop' }),
+                el('span', { class: 'badge amber', text: 'Mystery Skins' })
+              ]),
+              el('div', { class: 'shop-skin-teaser-row' }, lockedIds.map((sid) => {
+                const spec = ANIMAL_SKIN_BY_ID.get(sid);
+                const tag = spec?.tier === 'top' ? `Lv.${spec.unlockLevel}` : 'Shop';
+                return el('button', {
+                  type: 'button',
+                  class: 'shop-skin-teaser-card',
+                  title: 'Unlockable in Shop',
+                  onClick: () => {
+                    sound.playPop();
+                    showToast('Earn CHEM Coins & Level Up to unlock mystery Animal Skins in the Shop!');
+                  }
+                }, [
+                  el('img', { class: 'shop-skin-teaser-img', src: renderAnimal3DThumb(sid, '0'), alt: 'Mystery Skin' }),
+                  el('span', { class: 'shop-skin-teaser-tag', text: tag })
+                ]);
+              }))
+            ])
+          );
+        }
+      }
 
       if (curAnimalSkin !== 'human') {
         const spec = ANIMAL_SKIN_BY_ID.get(curAnimalSkin);
@@ -3966,6 +4167,7 @@ function openOnboardingWizard(startStep = 0) {
         renderWardrobeEditor({
           body,
           render: () => {},
+          showShopTeaser: !isTeacher,
           onStageReady: (stg) => { previewStage = stg; },
           onControllerReady: (ctrl) => { wardrobeCtrl = ctrl; }
         });

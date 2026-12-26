@@ -142,133 +142,125 @@ function buildTourSteps(role, actions = {}) {
       selector: '[data-tour="hud-pill"]',
       fallbackSelector: '[data-tour="hud-level"]',
       subLabel: 'Step 1 · Top Bar',
-      title: 'Level, CHEM Coins & Energy',
-      pills: ['Lv & EXP', 'CHEM Coins', '1 Coin / 10m Refill'],
+      title: 'Level, Coins & Energy',
+      pills: ['Lv & EXP', '1 Coin / 10m Refill'],
       bullets: [
-        'Earn EXP & CHEM Coins from experiments and questions.',
-        'Tap the Energy pill anytime to refill +1 Assist Energy (1 Coin per 10 mins left).'
-      ],
-      enter: () => actions.closeDrawer?.()
-    },
-    {
-      selector: null,
-      subLabel: 'Step 2 · 3D Lab',
-      title: 'Your Personal 3D Lab',
-      pills: ['Tap Bench = Experiment', 'Tap Sink = Wash'],
-      bullets: [
-        'Tap your Bench to start or check experiments; wash used glassware at the Sink.',
-        'Drag to rotate the camera or tap the floor to walk around.'
+        'Track Lv, Coins & Assist Energy here. Tap Energy anytime to refill.'
       ],
       enter: () => actions.closeDrawer?.()
     },
     {
       selector: '[data-tour="dock-practice"]',
-      subLabel: 'Step 3 · Tool 1',
-      title: 'Practice & Challenges',
-      pills: ['Daily Practice', 'Classmate Challenges'],
+      interactive: true,
+      subLabel: 'Step 2 · Try Tapping',
+      title: 'Tap Practice Below',
+      pills: ['Daily Questions', 'Classmate Challenges'],
       bullets: [
-        'Tap Practice for daily HKDSE questions and challenges left by classmates.'
+        'Tap the glowing Practice button to open live HKDSE questions.'
       ],
       enter: () => actions.closeDrawer?.()
     },
     {
       selector: '.drawer-body',
       fallbackSelector: '.drawer',
-      subLabel: 'Step 4 · Inside Practice',
-      title: 'Answer Questions & Mastery',
-      pills: ['1st-Try Bonus', 'Hints on Retry'],
+      subLabel: 'Step 3 · Live Practice',
+      title: 'Answer & Unlock Hints',
+      pills: ['1st-Try Mastery', 'Hints on Retry'],
       bullets: [
-        'Read the full question card and pick A–D; wrong answers unlock Hints below.',
-        'Questions solved on the 1st try are mastered and will not repeat.'
+        'Pick A–D for EXP & Coins; wrong tries unlock Hints below.'
       ],
       cardDock: 'bottom',
       enter: () => actions.openPractice?.()
     },
     {
       selector: '[data-tour="dock-shop"]',
-      subLabel: 'Step 5 · Tool 2',
-      title: 'Lab Shop',
-      pills: ['Buy Furniture & Art', 'Buy Animal Skins'],
+      interactive: true,
+      subLabel: 'Step 4 · Try Tapping',
+      title: 'Tap Shop Below',
+      pills: ['2 Free Starters', 'Skins & Wall Art'],
       bullets: [
-        'Tap Shop to buy new Furniture, Wall Art, Apparatus & Animal Skins (plus claim 2 free starters).'
+        'Tap the glowing Shop button to browse Furniture, Art & Animal Skins.'
       ],
       enter: () => actions.closeDrawer?.()
     },
     {
       selector: '[data-tour="inner-shop-tabs"]',
       fallbackSelector: '.drawer',
-      subLabel: 'Step 6 · Inside Shop',
-      title: 'Shop Categories',
+      interactive: true,
+      subLabel: 'Step 5 · Live Shop',
+      title: 'Browse Categories',
       pills: ['Apparatus', 'Decoration', 'Animal Skins'],
       bullets: [
-        'Browse Apparatus, Room Decoration (LED TV, Posters, Lighting) and Today’s Special / Precious Skins.'
+        'Tap any category tab to switch items, or tap Next to continue.'
       ],
       cardDock: 'bottom',
       enter: () => actions.openShop?.()
     },
     {
       selector: '[data-tour="dock-decor"]',
-      subLabel: 'Step 7 · Tool 3',
-      title: 'My Items · Lab Decoration',
-      pills: ['Place & Move', 'Lab Styles & Skins'],
+      interactive: true,
+      subLabel: 'Step 6 · Try Tapping',
+      title: 'Tap My Items Below',
+      pills: ['Place & Move', 'Wear Owned Skins'],
       bullets: [
-        'Tap My Items to arrange your owned furniture, switch Lab Styles, or wear unlocked skins.'
+        'Tap My Items to arrange owned furniture, Lab Styles & skins.'
       ],
       enter: () => actions.closeDrawer?.()
     },
     {
       selector: '.drawer .tabs',
       fallbackSelector: '.drawer',
-      subLabel: 'Step 8 · Inside My Items',
+      subLabel: 'Step 7 · Live My Items',
       title: 'Decorate & Save Look',
       pills: ['Inventory & Placed', 'Save Look'],
       bullets: [
-        'Place items on the floor, tables, or walls, customize your look, then tap Save Look.'
+        'Place items in your 3D lab or switch looks, then tap Save Look.'
       ],
       cardDock: 'bottom',
       enter: () => actions.openLook?.()
     },
     {
       selector: '[data-tour="dock-visit"]',
-      subLabel: 'Step 9 · Tool 4',
-      title: 'Visit Classmates & Teacher',
-      pills: ['Assist = +20% Bonus', 'Cheer & Leave Notes'],
+      interactive: true,
+      subLabel: 'Step 8 · Try Tapping',
+      title: 'Tap Visit Below',
+      pills: ['Assist = +20%', 'Challenge Teacher'],
       bullets: [
-        'Tap Visit to explore classmates’ & Teacher’s labs, assist setups, cheer, and leave notes.'
+        'Tap Visit to tour Teacher & classmates’ labs.'
       ],
       enter: () => actions.closeDrawer?.()
     },
     {
       selector: '[data-tour="visit-energy-bar"]',
       fallbackSelector: '.drawer-body',
-      subLabel: 'Step 10 · Visit & Energy',
-      title: 'Energy & Assist Difficulty',
-      pills: ['Max 4 Energy (+1 / 30m)', 'Beaker / Conical / Volumetric'],
+      subLabel: 'Step 9 · Visit & Energy',
+      title: 'Energy & Apparatus Level',
+      pills: ['Max 4 (+1 / 30m)', 'Beaker / Conical / Volumetric'],
       bullets: [
-        'Each classmate assist uses 1 Energy (+1 every 30m, or tap Energy to refill with coins).',
-        'Before assisting, pick your Apparatus level: Beaker (Basic), Conical (Moderate), or Volumetric (Advanced).'
+        'Each assist uses 1 Energy. Pick Beaker (Basic), Conical (Moderate), or Volumetric (Advanced).'
       ],
       cardDock: 'bottom',
       enter: () => actions.openVisit?.()
     },
     {
       selector: '[data-tour="dock-quests"]',
-      subLabel: 'Step 11 · Tool 5',
-      title: 'Quests & Daily Gift Box',
-      pills: ['Daily Gift (10% Limited!)', 'Daily Missions'],
+      interactive: true,
+      subLabel: 'Step 10 · Try Tapping',
+      title: 'Tap Quests Below',
+      pills: ['Daily Gift Box', 'Daily Missions'],
       bullets: [
-        'Tap Quests to open your Daily Gift Box and claim daily mission rewards.'
+        'Tap Quests to open your Daily Gift Box & claim rewards.'
       ],
       enter: () => actions.closeDrawer?.()
     },
     {
       selector: '[data-tour="hud-settings"]',
       fallbackSelector: '.drawer',
-      subLabel: 'Step 12 · Ready to Play!',
-      title: 'Settings & Replay Tour',
-      pills: ['Audio Controls', 'Replay Guide'],
+      subLabel: 'Step 11 · Ready!',
+      title: 'You’re All Set',
+      pills: ['Replay in Settings', 'Have Fun!'],
       bullets: [
-        'Toggle music/SFX or replay this Game Tour anytime from Settings (top-right gear).'
+        'Tap Settings anytime to adjust audio or replay this interactive tour.'
       ],
       enter: () => actions.closeDrawer?.()
     }
@@ -291,16 +283,24 @@ export function startGameTour({ username, role = 'student', force = false, actio
   }
 
   let idx = 0;
+  let cleanupInteractive = null;
   const overlay = document.createElement('div');
   overlay.className = 'tour-overlay';
   const spotlight = document.createElement('div');
   spotlight.className = 'tour-spotlight';
+  const tapHint = document.createElement('span');
+  tapHint.className = 'tour-tap-hint';
+  tapHint.textContent = 'Tap here';
+  tapHint.hidden = true;
+  spotlight.appendChild(tapHint);
   const card = document.createElement('div');
   card.className = 'tour-card';
   overlay.append(spotlight, card);
   document.body.appendChild(overlay);
 
   const finish = () => {
+    cleanupInteractive?.();
+    cleanupInteractive = null;
     window.removeEventListener('resize', positionStep);
     overlay.remove();
     actions.closeDrawer?.();
@@ -409,6 +409,26 @@ export function startGameTour({ username, role = 'student', force = false, actio
     spotlight.style.top = `${rect.top}px`;
     spotlight.style.width = `${rect.width}px`;
     spotlight.style.height = `${rect.height}px`;
+
+    const isInteractive = Boolean(step.interactive && target && target.getBoundingClientRect().width > 0);
+    overlay.classList.toggle('is-interactive', isInteractive);
+    spotlight.classList.toggle('interactive', isInteractive);
+    tapHint.hidden = !isInteractive;
+
+    cleanupInteractive?.();
+    cleanupInteractive = null;
+    if (isInteractive && target) {
+      const expectedIdx = idx;
+      const onTargetClick = () => {
+        setTimeout(() => {
+          if (idx === expectedIdx && idx < steps.length - 1) {
+            goTo(idx + 1);
+          }
+        }, 160);
+      };
+      target.addEventListener('click', onTargetClick, { once: true });
+      cleanupInteractive = () => target.removeEventListener('click', onTargetClick);
+    }
 
     const cardW = Math.min(360, vw - 24);
     card.style.width = `${cardW}px`;

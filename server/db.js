@@ -1239,4 +1239,19 @@ export function migrate(db) {
     }
     version = 22;
   }
+  if (version < 23) {
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const cols = new Set(db.prepare('PRAGMA table_info(students)').all().map((c) => c.name));
+      if (!cols.has('notifications_seen_at')) {
+        db.exec('ALTER TABLE students ADD COLUMN notifications_seen_at INTEGER NOT NULL DEFAULT 0;');
+      }
+      db.exec('PRAGMA user_version = 23;');
+      db.exec('COMMIT;');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
+    version = 23;
+  }
 }

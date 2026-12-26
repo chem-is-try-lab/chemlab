@@ -16,7 +16,8 @@ CREATE TABLE students(
  assist_energy INTEGER NOT NULL DEFAULT 4 CHECK(assist_energy >= 0),
  assist_energy_updated_at INTEGER NOT NULL DEFAULT 0,
  teacher_challenge_at INTEGER NOT NULL DEFAULT 0,
- double_reward_charges INTEGER NOT NULL DEFAULT 0 CHECK(double_reward_charges >= 0)
+ double_reward_charges INTEGER NOT NULL DEFAULT 0 CHECK(double_reward_charges >= 0),
+ notifications_seen_at INTEGER NOT NULL DEFAULT 0
 ) STRICT;
 CREATE UNIQUE INDEX teacher_only ON students(role) WHERE role='teacher';
 CREATE TABLE sessions(

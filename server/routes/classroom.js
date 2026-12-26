@@ -201,6 +201,19 @@ export default async function classroomRoutes(fastify) {
     const unreadNotesRow = fastify.db
       .prepare('SELECT COUNT(*) AS n FROM lab_notes WHERE host_id = ? AND deleted_at IS NULL AND is_read = 0')
       .get(auth.user.id);
+    const seenNotifAt = Number(auth.user.notifications_seen_at || 0);
+    const unreadNotificationsCount = Number(
+      fastify.db
+        .prepare(
+          `SELECT (
+            (SELECT COUNT(*) FROM visit_logs WHERE host_id = ?1 AND visitor_id != ?1 AND visited_at > ?2) +
+            (SELECT COUNT(*) FROM experiment_assists WHERE host_id = ?1 AND visitor_id != ?1 AND solved_at IS NOT NULL AND solved_at > ?2) +
+            (SELECT COUNT(*) FROM lab_challenges WHERE recipient_id = ?1 AND sender_id != ?1 AND created_at > ?2) +
+            (SELECT COUNT(*) FROM lab_notes WHERE host_id = ?1 AND author_id != ?1 AND deleted_at IS NULL AND created_at > ?2)
+          ) AS n`
+        )
+        .get(auth.user.id, seenNotifAt)?.n ?? 0
+    );
     const pendingResetRow = auth.user.role === 'teacher'
       ? fastify.db.prepare("SELECT COUNT(*) AS n FROM password_reset_requests WHERE status = 'pending'").get()
       : { n: 0 };
@@ -261,6 +274,7 @@ export default async function classroomRoutes(fastify) {
         classmateVisitsToday: dailyRow?.classmate_visits ?? 0,
         teacherVisitedToday: Boolean(dailyRow?.teacher_visited),
         unreadNotesCount: unreadNotesRow?.n ?? 0,
+        unreadNotificationsCount,
         pendingResetCount: pendingResetRow?.n ?? 0,
         assistEnergy: stamina.energy,
         assistEnergyMax: stamina.max,

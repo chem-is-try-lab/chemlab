@@ -335,5 +335,7 @@ export const api = {
     request('POST', `/visits/${visitId}/assist`, { benchExpId, apparatus }, { idempotent: true }),
   answerBenchAssist: (visitId, assistId, rev, choice) => request('POST', `/visits/${visitId}/assist/${assistId}/answer`, { rev, choice }, { idempotent: true }),
   submitBenchAssistExtension: (visitId, assistId, rev, text) => request('POST', `/visits/${visitId}/assist/${assistId}/extension`, { rev, text }, { idempotent: true }),
+  getNotifications: () => request('GET', '/notifications'),
+  markNotificationsRead: () => request('POST', '/notifications/read', {}),
   devFastForward: () => request('POST', '/dev/fast-forward', {})
 };

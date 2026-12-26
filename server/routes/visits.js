@@ -958,4 +958,117 @@ export default async function visitRoutes(fastify) {
     }
     return { peers };
   });
+
+  fastify.get('/notifications', async (req) => {
+    const auth = authenticate(fastify.db, req);
+    const uid = auth.user.id;
+    const seenAt = Number(auth.user.notifications_seen_at || 0);
+    const dupes = getDuplicateDisplayNames(fastify.db);
+    const items = [];
+
+    const visits = fastify.db
+      .prepare(
+        `SELECT vl.id, vl.visited_at, vl.liked, s.username, s.display_name, s.role
+         FROM visit_logs vl
+         JOIN students s ON s.id = vl.visitor_id
+         WHERE vl.host_id = ? AND vl.visitor_id != ?
+         ORDER BY vl.visited_at DESC LIMIT 20`
+      )
+      .all(uid, uid);
+    for (const v of visits) {
+      const actor = publicDisplayName(v.username, v.display_name, dupes);
+      items.push({
+        id: `visit:${v.id}`,
+        kind: 'visit',
+        actorName: actor,
+        actorRole: v.role,
+        at: Number(v.visited_at),
+        text: v.liked ? `${actor} visited & liked your lab` : `${actor} visited your lab`,
+        action: 'log'
+      });
+    }
+
+    const assists = fastify.db
+      .prepare(
+        `SELECT ea.id, ea.solved_at, be.exp_id, s.username, s.display_name, s.role
+         FROM experiment_assists ea
+         JOIN bench_experiments be ON be.id = ea.bench_exp_id
+         JOIN students s ON s.id = ea.visitor_id
+         WHERE ea.host_id = ? AND ea.visitor_id != ? AND ea.solved_at IS NOT NULL
+         ORDER BY ea.solved_at DESC LIMIT 20`
+      )
+      .all(uid, uid);
+    for (const a of assists) {
+      const actor = publicDisplayName(a.username, a.display_name, dupes);
+      const expName = EXPERIMENTS_BY_ID.get(a.exp_id)?.name || 'experiment';
+      items.push({
+        id: `assist:${a.id}`,
+        kind: 'assist',
+        actorName: actor,
+        actorRole: a.role,
+        at: Number(a.solved_at),
+        text: `${actor} assisted your ${expName} (+20% bonus)`,
+        action: 'log'
+      });
+    }
+
+    const challenges = fastify.db
+      .prepare(
+        `SELECT lc.id, lc.created_at, lc.status, s.username, s.display_name, s.role
+         FROM lab_challenges lc
+         JOIN students s ON s.id = lc.sender_id
+         WHERE lc.recipient_id = ? AND lc.sender_id != ?
+         ORDER BY lc.created_at DESC LIMIT 20`
+      )
+      .all(uid, uid);
+    for (const c of challenges) {
+      const actor = publicDisplayName(c.username, c.display_name, dupes);
+      items.push({
+        id: `challenge:${c.id}`,
+        kind: 'challenge',
+        actorName: actor,
+        actorRole: c.role,
+        status: c.status,
+        at: Number(c.created_at),
+        text: c.status === 'pending' ? `${actor} sent you a challenge` : `${actor} sent a challenge (completed)`,
+        action: 'challenges'
+      });
+    }
+
+    const notes = fastify.db
+      .prepare(
+        `SELECT ln.id, ln.created_at, ln.body, s.username, s.display_name, s.role
+         FROM lab_notes ln
+         JOIN students s ON s.id = ln.author_id
+         WHERE ln.host_id = ? AND ln.author_id != ? AND ln.deleted_at IS NULL
+         ORDER BY ln.created_at DESC LIMIT 20`
+      )
+      .all(uid, uid);
+    for (const n of notes) {
+      const actor = publicDisplayName(n.username, n.display_name, dupes);
+      const snippet = n.body.length > 44 ? `${n.body.slice(0, 44)}…` : n.body;
+      items.push({
+        id: `note:${n.id}`,
+        kind: 'note',
+        actorName: actor,
+        actorRole: n.role,
+        at: Number(n.created_at),
+        text: `${actor} left a note: "${snippet}"`,
+        action: 'notes'
+      });
+    }
+
+    items.sort((a, b) => b.at - a.at);
+    const sliced = items.slice(0, 30);
+    const unreadCount = sliced.filter((it) => it.at > seenAt).length;
+    return { items: sliced, unreadCount, seenAt };
+  });
+
+  fastify.post('/notifications/read', async (req) => {
+    const auth = authenticate(fastify.db, req);
+    assertAllowedFields(req.body ?? {}, []);
+    const now = fastify.now();
+    fastify.db.prepare('UPDATE students SET notifications_seen_at = ? WHERE id = ?').run(now, auth.user.id);
+    return { ok: true, seenAt: now };
+  });
 }
