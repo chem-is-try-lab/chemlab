@@ -478,14 +478,25 @@ export async function openVisitChallengeDrawer({
   } catch (err) {
     const msg = String(err.message || '');
     const isCooldown = msg.includes('COOLDOWN') || msg.toLowerCase().includes('cooldown');
+    const waitSec = Math.max(0, Number(err?.extra?.nextSec || state?.boot?.me?.teacherChallengeNextSec || 0));
+    const fmtWait = (sec) => {
+      const s = Math.max(0, Math.round(sec));
+      if (s < 60) return `${s}s`;
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      return h > 0 ? `${h}h ${m}m` : `${m}m`;
+    };
+    const waitText = waitSec > 0 ? fmtWait(waitSec) : '';
     openLimitNoticeModal({
       drawer,
       drawerName: 'visit_challenge',
       title: isCooldown ? 'Challenge Cooling Down' : 'Challenge Limit Reached',
       subtitle: isCooldown
-        ? 'You can challenge the Teacher once every 2 hours. Come back soon!'
+        ? waitText
+          ? `You can challenge the Teacher again in ${waitText} (2h cooldown).`
+          : 'You can challenge the Teacher once every 2 hours. Come back soon!'
         : (msg || 'You have already completed this challenge.'),
-      badgeText: 'Teacher Challenge · 2h Cooldown',
+      badgeText: isCooldown && waitText ? `Next in ${waitText}` : 'Teacher Challenge · 2h Cooldown',
       iconName: 'clock',
       accent: 'amber'
     });

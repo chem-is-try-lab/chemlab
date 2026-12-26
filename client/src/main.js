@@ -1169,11 +1169,10 @@ function updateHud() {
         }, [svgIcon('edit', 15), ' Note']),
         isTeacher
           ? el('button', {
-              class: 'btn amber',
+              class: `btn ${(state.boot.me.teacherChallengeNextSec || 0) > 0 ? '' : 'amber'}`,
               style: 'min-height:34px;padding:4px 10px',
-              disabled: (state.boot.me.teacherChallengeNextSec || 0) > 0,
               text: (state.boot.me.teacherChallengeNextSec || 0) > 0
-                ? `Challenge (${fmtDuration(state.boot.me.teacherChallengeNextSec)})`
+                ? `Challenge · ${fmtDuration(state.boot.me.teacherChallengeNextSec)}`
                 : 'Challenge',
               onClick: () => {
                 openVisitChallengeDrawer({
@@ -1710,6 +1709,31 @@ function showLoginOverlay(mode = 'login', prefillUser = '', { forceTrailer = fal
   }
 }
 
+function getTourActions() {
+  return {
+    closeDrawer: () => drawer.close(true),
+    openShop: () => openShopDrawer('free'),
+    openLook: () => {
+      if (!state.editDraft && state.lab) state.editDraft = structuredClone(state.lab);
+      openLayoutDrawer('wear');
+    },
+    openPractice: () => {
+      if (state.boot?.me?.role === 'teacher') {
+        openTeacherStatsDrawer();
+      } else {
+        openBasicPracticeDrawer({
+          drawer,
+          state,
+          refreshUser: refreshUserData,
+          showToast,
+          onCelebration: triggerCelebration
+        });
+      }
+    },
+    openVisit: () => openVisitsDrawer('peers')
+  };
+}
+
 function openAccountDrawer() {
   const me = state.boot.me;
   drawer.open('account', 'Account & Profile', (body) => {
@@ -1877,7 +1901,7 @@ function openAccountDrawer() {
           onClick: () => {
             sound.playClick();
             drawer.close();
-            requestAnimationFrame(() => startGameTour({ username: me.username, role: me.role, force: true }));
+            requestAnimationFrame(() => startGameTour({ username: me.username, role: me.role, force: true, actions: getTourActions() }));
           }
         }, [svgIcon('sparkles', 15), ' Replay Game Tour'])
       ])
@@ -3995,6 +4019,7 @@ function openOnboardingWizard(startStep = 0) {
                   startGameTour({
                     username: state.boot?.me?.username,
                     role: state.boot?.me?.role,
+                    actions: getTourActions(),
                     onFinish: () => maybeAutoPopDailyGift()
                   });
                 });
@@ -4097,6 +4122,7 @@ function openOnboardingWizard(startStep = 0) {
                     startGameTour({
                       username: state.boot?.me?.username,
                       role: state.boot?.me?.role,
+                      actions: getTourActions(),
                       onFinish: () => maybeAutoPopDailyGift()
                     });
                   });
@@ -5316,9 +5342,17 @@ function openBenchExperimentDrawer(benchInvId) {
             if (!cleanItem) allAppOk = false;
             const statusCls = cleanItem ? 'ok' : dirtyItem ? 'dirty' : 'missing';
             const statusText = cleanItem ? 'Clean · Ready' : dirtyItem ? 'Dirty · Wash!' : washItem ? 'Washing' : inUseItem ? 'In Use' : 'Missing';
+            const defaultVarId = cat?.variants?.[0]?.variant_id || '';
+            const alreadyClaimedFree = Boolean(cat?.is_free && state.inventory.some((x) => x.item_id === itemId && x.source === 'free'));
+            const canClaimFree = Boolean(cat?.is_free && !alreadyClaimedFree && me.free_items_claimed < FREE_CLAIM_LIMIT);
+            const appPrice = Number(cat?.price || 0);
+            const appLv = Number(cat?.min_level || 1);
+            const appLocked = me.level < appLv;
+            const appCantAfford = !canClaimFree && me.tokens < appPrice;
+
             appCards.appendChild(
               el('div', { class: `setup-req-card ${statusCls}` }, [
-                el('img', { src: getItemThumbUrl(cat, cat?.variants?.[0]?.variant_id), alt: cat?.name || itemId }),
+                el('img', { src: getItemThumbUrl(cat, defaultVarId), alt: cat?.name || itemId }),
                 el('strong', { style: 'font-size:12px;', text: cat?.name || itemId }),
                 el('span', { class: 'badge', text: statusText }),
                 dirtyItem
@@ -5330,11 +5364,36 @@ function openBenchExperimentDrawer(benchInvId) {
                     })
                   : !cleanItem && !washItem && !inUseItem
                     ? el('button', {
-                        class: 'tab-btn',
-                        style: 'font-size:11px;min-height:26px;padding:2px 8px;',
-                        text: 'Get in Shop',
-                        onClick: () => openShopDrawer('apparatus')
-                      })
+                        class: `btn ${canClaimFree ? 'primary' : 'amber'}`,
+                        style: 'font-size:11px;min-height:28px;padding:3px 9px;width:100%;display:inline-flex;align-items:center;justify-content:center;gap:4px;',
+                        disabled: appLocked || appCantAfford,
+                        onClick: async (ev) => {
+                          const btn = ev.currentTarget;
+                          btn.classList.add('is-loading');
+                          btn.disabled = true;
+                          try {
+                            if (canClaimFree) {
+                              await api.claimFree(itemId, defaultVarId);
+                              sound.playPurchase();
+                              showToast(`Claimed free ${cat?.name || itemId}!`);
+                            } else {
+                              await api.purchase(itemId, defaultVarId);
+                              sound.playPurchase();
+                              showToast(`Purchased ${cat?.name || itemId}!`);
+                            }
+                            await refreshUserData();
+                            render();
+                          } catch (err) {
+                            btn.classList.remove('is-loading');
+                            btn.disabled = false;
+                            showToast(err.message);
+                          }
+                        }
+                      }, appLocked
+                        ? `Needs Lv.${appLv}`
+                        : canClaimFree
+                          ? 'Claim Free'
+                          : ['Purchase Now · ', chemCoinIcon(12), String(appPrice)])
                     : null
               ])
             );
@@ -5347,6 +5406,12 @@ function openBenchExperimentDrawer(benchInvId) {
             const have = materialsMap[matId] ?? 0;
             const ok = have >= need;
             if (!ok) allMatOk = false;
+            const shortQty = Math.max(1, need - have);
+            const totalCost = Number(matDef?.price || 0) * shortQty;
+            const matLv = Number(matDef?.min_level || 1);
+            const matLocked = me.level < matLv;
+            const matCantAfford = me.tokens < totalCost;
+
             matCards.appendChild(
               el('div', { class: `setup-req-card ${ok ? 'ok' : 'missing'}` }, [
                 el('img', { src: makeChemicalPreviewSvg(matDef || { color: '#67E8F9' }), alt: matDef?.name || matId }),
@@ -5354,11 +5419,28 @@ function openBenchExperimentDrawer(benchInvId) {
                 el('span', { class: 'badge', text: `${matDef?.formula || ''} · ${have}/${need}` }),
                 !ok
                   ? el('button', {
-                      class: 'tab-btn',
-                      style: 'font-size:11px;min-height:26px;padding:2px 8px;',
-                      text: 'Buy Chemical',
-                      onClick: () => openShopDrawer('materials')
-                    })
+                      class: 'btn amber',
+                      style: 'font-size:11px;min-height:28px;padding:3px 9px;width:100%;display:inline-flex;align-items:center;justify-content:center;gap:4px;',
+                      disabled: matLocked || matCantAfford,
+                      onClick: async (ev) => {
+                        const btn = ev.currentTarget;
+                        btn.classList.add('is-loading');
+                        btn.disabled = true;
+                        try {
+                          await api.buyMaterial(matId, shortQty);
+                          sound.playPurchase();
+                          showToast(`Purchased ${shortQty}× ${matDef?.name || matId}!`);
+                          await refreshUserData();
+                          render();
+                        } catch (err) {
+                          btn.classList.remove('is-loading');
+                          btn.disabled = false;
+                          showToast(err.message);
+                        }
+                      }
+                    }, matLocked
+                      ? `Needs Lv.${matLv}`
+                      : ['Purchase Now · ', chemCoinIcon(12), String(totalCost)])
                   : null
               ])
             );

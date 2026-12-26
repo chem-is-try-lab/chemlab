@@ -144,6 +144,61 @@ export async function apiFetch(url, options = {}, { retryCsrf = true } = {}) {
   return res;
 }
 
+const SILENT_LOADING_PATHS = new Set(['/presence/heartbeat', '/bootstrap']);
+let activeLoadingCount = 0;
+let loadingShowTimer = null;
+let loadingPillEl = null;
+
+function inferLoadingLabel(path = '') {
+  if (/\/(assist|challenge|practice|questions)/.test(path)) return 'Loading question…';
+  if (/\/visits/.test(path)) return 'Entering lab…';
+  if (/\/(purchase|materials\/buy|animal-skins\/buy|claim-free|room\/upgrade)/.test(path)) return 'Purchasing…';
+  if (/\/experiments/.test(path)) return 'Preparing bench…';
+  return 'Loading…';
+}
+
+export function setLoadingOverlay(visible, label = 'Loading…') {
+  if (typeof document === 'undefined') return;
+  if (!loadingPillEl) {
+    loadingPillEl = document.createElement('div');
+    loadingPillEl.className = 'global-loading-pill';
+    loadingPillEl.setAttribute('role', 'status');
+    loadingPillEl.setAttribute('aria-live', 'polite');
+    loadingPillEl.innerHTML = '<span class="loading-spinner" aria-hidden="true"></span><span class="loading-pill-text"></span>';
+    document.body.appendChild(loadingPillEl);
+  }
+  const txt = loadingPillEl.querySelector('.loading-pill-text');
+  if (txt) txt.textContent = label;
+  loadingPillEl.classList.toggle('visible', Boolean(visible));
+}
+
+function beginLoading(path) {
+  if (typeof document === 'undefined' || SILENT_LOADING_PATHS.has(path)) return () => {};
+  activeLoadingCount += 1;
+  const label = inferLoadingLabel(path);
+  if (!loadingShowTimer && activeLoadingCount === 1) {
+    loadingShowTimer = setTimeout(() => {
+      loadingShowTimer = null;
+      if (activeLoadingCount > 0) setLoadingOverlay(true, label);
+    }, 180);
+  } else if (loadingPillEl?.classList.contains('visible')) {
+    setLoadingOverlay(true, label);
+  }
+  let ended = false;
+  return () => {
+    if (ended) return;
+    ended = true;
+    activeLoadingCount = Math.max(0, activeLoadingCount - 1);
+    if (activeLoadingCount === 0) {
+      if (loadingShowTimer) {
+        clearTimeout(loadingShowTimer);
+        loadingShowTimer = null;
+      }
+      setLoadingOverlay(false);
+    }
+  };
+}
+
 async function request(method, path, body = undefined, { idempotent = false } = {}) {
   const headers = {};
   if (body !== undefined) {
@@ -153,22 +208,27 @@ async function request(method, path, body = undefined, { idempotent = false } = 
     if (idempotent) headers['Idempotency-Key'] = makeUuid();
   }
 
-  const res = await apiFetch('/api/v1' + path, {
-    method,
-    headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined
-  });
+  const doneLoading = beginLoading(path);
+  try {
+    const res = await apiFetch('/api/v1' + path, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined
+    });
 
-  if (res.status === 204) return null;
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const code = data?.error?.code || `HTTP_${res.status}`;
-    throw new ClientApiError(res.status, code, data?.error || {});
+    if (res.status === 204) return null;
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const code = data?.error?.code || `HTTP_${res.status}`;
+      throw new ClientApiError(res.status, code, data?.error || {});
+    }
+    if (path === '/bootstrap' && data?.csrf) {
+      setCsrfToken(data.csrf);
+    }
+    return data;
+  } finally {
+    doneLoading();
   }
-  if (path === '/bootstrap' && data?.csrf) {
-    setCsrfToken(data.csrf);
-  }
-  return data;
 }
 
 export const api = {
