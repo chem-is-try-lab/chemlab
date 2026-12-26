@@ -3696,3 +3696,214 @@ body.visiting-mode .hud-bottom {
   border: 2px solid #F59E0B !important;
   background: linear-gradient(180deg, #FFFDF5 0%, #FEF7E0 100%) !important;
 }
+
+/* ===== v20: Energy Logo, Bench Popover, Prominent Move, Exp Scroll Cue & Game Tour ===== */
+.energy-hud-pill {
+  background: linear-gradient(135deg, #e0f7ff 0%, #ccfbf1 100%) !important;
+  color: #0369a1 !important;
+  border: 1.5px solid rgba(14, 165, 233, 0.45) !important;
+  box-shadow: 0 2px 8px rgba(14, 165, 233, 0.18);
+  font-weight: 800;
+  gap: 5px;
+}
+.energy-logo-icon {
+  filter: drop-shadow(0 1px 3px rgba(14, 165, 233, 0.38));
+  flex-shrink: 0;
+}
+
+.btn.move-prominent {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: #ffffff !important;
+  border: 1.5px solid #b45309;
+  font-weight: 800;
+  box-shadow: 0 3px 10px rgba(217, 119, 6, 0.28);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.btn.move-prominent:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.bench-action-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(15, 23, 42, 0.42);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.bench-action-card {
+  width: min(350px, 94vw);
+  background: #fffdf7;
+  border: 1.5px solid rgba(110, 88, 60, 0.24);
+  border-radius: 22px;
+  padding: 16px;
+  box-shadow: 0 18px 46px rgba(15, 23, 42, 0.26);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.bench-action-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.bench-action-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.bench-action-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bench-action-main-btn,
+.bench-action-move-btn {
+  min-height: 46px;
+  font-size: 14.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.setup-exp-scroll-shell {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+}
+.exp-scroll-arrow {
+  display: none;
+}
+.exp-scroll-hint-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(14, 165, 233, 0.14);
+  color: #0369a1;
+  border: 1px solid rgba(14, 165, 233, 0.35);
+  font-size: 11px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.exp-scroll-hint-arrow {
+  display: inline-block;
+  animation: expScrollBounce 1.15s ease-in-out infinite;
+}
+@keyframes expScrollBounce {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(4px); }
+}
+
+@media (max-width: 820px) {
+  .setup-exp-scroll-shell.can-scroll-left::before,
+  .setup-exp-scroll-shell.can-scroll-right::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 4px;
+    width: 24px;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .setup-exp-scroll-shell.can-scroll-left::before {
+    left: 0;
+    background: linear-gradient(90deg, rgba(250, 246, 236, 0.95), transparent);
+  }
+  .setup-exp-scroll-shell.can-scroll-right::after {
+    right: 0;
+    background: linear-gradient(270deg, rgba(250, 246, 236, 0.95), transparent);
+  }
+  .setup-exp-scroll-shell.can-scroll-left .exp-scroll-arrow.left,
+  .setup-exp-scroll-shell.can-scroll-right .exp-scroll-arrow.right {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 3;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    border: 1px solid rgba(15, 23, 42, 0.16);
+    background: rgba(255, 255, 255, 0.94);
+    color: #0f172a;
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.18);
+    cursor: pointer;
+  }
+  .exp-scroll-arrow.left { left: 2px; }
+  .exp-scroll-arrow.right { right: 2px; }
+}
+
+.tour-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 160;
+  pointer-events: auto;
+}
+.tour-spotlight {
+  position: fixed;
+  border-radius: 16px;
+  border: 2.5px solid #38bdf8;
+  box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.62), 0 0 18px rgba(56, 189, 248, 0.55);
+  pointer-events: none;
+  transition: all 0.22s ease;
+}
+.tour-card {
+  position: fixed;
+  background: #fffdf8;
+  border: 1.5px solid rgba(14, 165, 233, 0.35);
+  border-radius: 20px;
+  padding: 14px 16px;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.32);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 162;
+}
+.tour-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tour-skip-btn {
+  border: none;
+  background: transparent;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+.tour-card-title {
+  font-size: 15.5px;
+  color: #0f172a;
+}
+.tour-card-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #334155;
+}
+.tour-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 2px;
+}

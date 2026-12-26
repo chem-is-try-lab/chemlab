@@ -25,6 +25,14 @@ const PATHS = {
     ['path', { d: 'M3 12a9 9 0 1 0 3-6.7L3 8' }],
     ['path', { d: 'M3 3v5h5' }]
   ],
+  move: [
+    ['polyline', { points: '5 9 2 12 5 15' }],
+    ['polyline', { points: '9 5 12 2 15 5' }],
+    ['polyline', { points: '15 19 12 22 9 19' }],
+    ['polyline', { points: '19 9 22 12 19 15' }],
+    ['line', { x1: '2', y1: '12', x2: '22', y2: '12' }],
+    ['line', { x1: '12', y1: '2', x2: '12', y2: '22' }]
+  ],
   shop: [
     ['path', { d: 'M6 8h12l1 12H5L6 8Z' }],
     ['path', { d: 'M9 8V6a3 3 0 0 1 6 0v2' }]
@@ -259,6 +267,33 @@ const DOCK_THEMES = {
     art: '<polygon points="16,7 18.8,12.5 24.8,13.4 20.4,17.6 21.5,23.5 16,20.6 10.5,23.5 11.6,17.6 7.2,13.4 13.2,12.5" fill="#FEF08A" stroke="#7C2D12" stroke-width="1.4" stroke-linejoin="round"/>'
   }
 };
+
+export function energyLogoIcon(size = 18) {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('width', String(size));
+  svg.setAttribute('height', String(size));
+  svg.setAttribute('viewBox', '0 0 28 28');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', 'energy-logo-icon');
+  svg.innerHTML =
+    '<defs>' +
+    '<linearGradient id="energyCoreGrad" x1="0" y1="0" x2="1" y2="1">' +
+    '<stop offset="0%" stop-color="#38BDF8"/>' +
+    '<stop offset="52%" stop-color="#0EA5E9"/>' +
+    '<stop offset="100%" stop-color="#10B981"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="energyBoltGrad" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0%" stop-color="#FEF9C3"/>' +
+    '<stop offset="55%" stop-color="#FDE047"/>' +
+    '<stop offset="100%" stop-color="#F59E0B"/>' +
+    '</linearGradient>' +
+    '</defs>' +
+    '<path d="M14 1.6 24.4 6.4v7.4c0 6-4.4 10.7-10.4 12.6C8 24.5 3.6 19.8 3.6 13.8V6.4L14 1.6Z" fill="url(#energyCoreGrad)" stroke="#0369A1" stroke-width="1.3" stroke-linejoin="round"/>' +
+    '<path d="M14 3.6 22.3 7.5v5.8c0 4.8-3.4 8.7-8.3 10.4-4.9-1.7-8.3-5.6-8.3-10.4V7.5L14 3.6Z" fill="none" stroke="#E0F2FE" stroke-width="0.9" opacity="0.72"/>' +
+    '<polygon points="15.4,5.4 8.6,15 13.4,15 11.8,22.4 19.6,12.2 14.6,12.2" fill="url(#energyBoltGrad)" stroke="#92400E" stroke-width="0.95" stroke-linejoin="round"/>' +
+    '<circle cx="19.6" cy="7.6" r="1.25" fill="#FFFFFF" opacity="0.92"/>';
+  return svg;
+}
 
 export function dockIcon(name, size = 24) {
   const th = DOCK_THEMES[name] || DOCK_THEMES.practice;

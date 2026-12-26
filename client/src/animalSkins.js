@@ -8,7 +8,60 @@ function getTone(skinId, toneIdx = '0') {
   return { skin, tone: skin.tones[idx] || skin.tones[0] };
 }
 
-function mat(hex, roughness = 0.55, metalness = 0.04) {
+const furTexCache = new Map();
+function getAnimalSurfaceTexture(hex) {
+  if (typeof document === 'undefined') return null;
+  const key = String(hex).toLowerCase();
+  if (furTexCache.has(key)) return furTexCache.get(key);
+  try {
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = hex;
+    ctx.fillRect(0, 0, 128, 128);
+    // Subtle organic fur/feather micro-grain
+    let seed = 0;
+    for (let i = 0; i < key.length; i++) seed = (seed * 31 + key.charCodeAt(i)) >>> 0;
+    const rnd = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    for (let i = 0; i < 420; i++) {
+      const x = rnd() * 128;
+      const y = rnd() * 128;
+      const len = 4 + rnd() * 7;
+      ctx.strokeStyle = i % 2 === 0 ? 'rgba(255,255,255,0.09)' : 'rgba(0,0,0,0.07)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + (rnd() - 0.5) * 2.4, y + len);
+      ctx.stroke();
+    }
+    const tex = new T.CanvasTexture(c);
+    tex.colorSpace = T.SRGBColorSpace;
+    tex.wrapS = T.RepeatWrapping;
+    tex.wrapT = T.RepeatWrapping;
+    furTexCache.set(key, tex);
+    return tex;
+  } catch {
+    return null;
+  }
+}
+
+function mat(hex, roughness = 0.52, metalness = 0.04, textured = false) {
+  if (textured) {
+    const tex = getAnimalSurfaceTexture(hex);
+    if (tex) {
+      return new T.MeshStandardMaterial({
+        map: tex,
+        bumpMap: tex,
+        bumpScale: 0.012,
+        roughness,
+        metalness
+      });
+    }
+  }
   return new T.MeshStandardMaterial({ color: hex, roughness, metalness });
 }
 
@@ -21,30 +74,42 @@ function addMesh(parent, geo, material, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz 
   return m;
 }
 
-function addCuteEyes(grp, { x = 0.105, y = 0.035, z = 0.285, r = 0.036, angry = false } = {}) {
-  const black = mat('#141820', 0.16, 0.08);
-  const scleraMat = mat('#FFFFFF', 0.3, 0.02);
+function addSmileMouth(grp, { y = -0.095, z = 0.34, w = 0.036, color = '#4A2528' } = {}) {
+  const mouthMat = mat(color, 0.38, 0.05);
+  // Upward-curving cheerful smile arc
+  addMesh(grp, new T.TorusGeometry(w, 0.0075, 8, 16, Math.PI * 0.72), mouthMat, 0, y + w * 0.35, z, 0, 0, Math.PI * 1.14);
+}
+
+function addCuteEyes(grp, { x = 0.105, y = 0.046, z = 0.286, r = 0.037, angry = false } = {}) {
+  const pupilMat = mat('#111827', 0.12, 0.1);
+  const irisMat = mat('#2D3748', 0.22, 0.06);
+  const scleraMat = mat('#FFFFFF', 0.25, 0.02);
   const shine = new T.MeshBasicMaterial({ color: '#FFFFFF' });
-  const blushMat = mat('#F48FB1', 0.65, 0.0);
+  const blushMat = mat('#F7A8B8', 0.75, 0.0);
+  const lashMat = mat('#1F2937', 0.35, 0.04);
   for (const s of [-1, 1]) {
     const eg = new T.Group();
     eg.position.set(s * x, y, z);
-    eg.rotation.y = s * 0.24;
-    addMesh(eg, new T.SphereGeometry(r * 1.18, 12, 10), scleraMat, 0, 0, -0.004, 0, 0, 0, 1.0, 1.08, 0.45);
-    addMesh(eg, new T.SphereGeometry(r, 12, 10), black, 0, 0, 0.002, 0, 0, 0, 1.0, 1.08, 0.55);
-    addMesh(eg, new T.SphereGeometry(r * 0.36, 8, 8), shine, -0.008, r * 0.28, r * 0.50);
-    addMesh(eg, new T.SphereGeometry(r * 0.18, 6, 6), shine, 0.008, -r * 0.22, r * 0.48);
+    eg.rotation.y = s * 0.22;
+    addMesh(eg, new T.SphereGeometry(r * 1.20, 14, 12), scleraMat, 0, 0, -0.004, 0, 0, 0, 1.02, 1.08, 0.45);
+    addMesh(eg, new T.SphereGeometry(r * 1.04, 12, 10), irisMat, 0, 0, 0.0, 0, 0, 0, 1.0, 1.06, 0.50);
+    addMesh(eg, new T.SphereGeometry(r * 0.84, 12, 10), pupilMat, 0, 0, 0.005, 0, 0, 0, 1.0, 1.05, 0.55);
+    addMesh(eg, new T.SphereGeometry(r * 0.36, 8, 8), shine, -0.009, r * 0.30, r * 0.54);
+    addMesh(eg, new T.SphereGeometry(r * 0.18, 6, 6), shine, 0.009, -r * 0.18, r * 0.52);
     if (angry) {
-      addMesh(eg, new T.BoxGeometry(r * 2.2, 0.015, 0.018), black, 0, r * 1.05, 0.012, 0, 0, -s * 0.26);
+      addMesh(eg, new T.BoxGeometry(r * 2.1, 0.013, 0.016), lashMat, 0, r * 1.02, 0.012, 0, 0, -s * 0.22);
+    } else {
+      // Gentle cheerful arched upper lash line (uplifted expression)
+      addMesh(eg, new T.TorusGeometry(r * 1.15, 0.0055, 6, 12, Math.PI * 0.65), lashMat, 0, r * 0.18, 0.010, 0, 0, Math.PI * 0.175);
     }
     grp.add(eg);
-    // Soft cheek blush for expressive Q-style depth
-    addMesh(grp, new T.SphereGeometry(0.034, 10, 8), blushMat, s * (x + 0.055), y - 0.068, z - 0.02, 0, s * 0.35, 0, 1.25, 0.72, 0.35);
+    // Natural soft cheek warmth
+    addMesh(grp, new T.SphereGeometry(0.028, 10, 8), blushMat, s * (x + 0.056), y - 0.068, z - 0.018, 0, s * 0.35, 0, 1.15, 0.62, 0.3);
   }
 }
 
 function addRoundEars(grp, outerHex, innerHex, { x = 0.22, y = 0.24, z = -0.02, r = 0.11 } = {}) {
-  const mOut = mat(outerHex, 0.6);
+  const mOut = mat(outerHex, 0.56, 0.04, true);
   const mIn = mat(innerHex, 0.5);
   for (const s of [-1, 1]) {
     addMesh(grp, new T.SphereGeometry(r, 14, 12), mOut, s * x, y, z, 0, 0, 0, 1, 1, 0.55);
@@ -53,7 +118,7 @@ function addRoundEars(grp, outerHex, innerHex, { x = 0.22, y = 0.24, z = -0.02, 
 }
 
 function addPointedEars(grp, outerHex, innerHex, { x = 0.19, y = 0.26, z = 0.0, r = 0.10, h = 0.20, tilt = 0.28 } = {}) {
-  const mOut = mat(outerHex, 0.58);
+  const mOut = mat(outerHex, 0.54, 0.04, true);
   const mIn = mat(innerHex, 0.5);
   for (const s of [-1, 1]) {
     addMesh(grp, new T.ConeGeometry(r, h, 12), mOut, s * x, y, z, 0.12, 0, -s * tilt, 1, 1, 0.6);
@@ -61,9 +126,12 @@ function addPointedEars(grp, outerHex, innerHex, { x = 0.19, y = 0.26, z = 0.0, 
   }
 }
 
-function addSnout(grp, muzzleHex, noseHex, { y = -0.06, z = 0.265, rx = 0.125, ry = 0.088, rz = 0.095, noseR = 0.034 } = {}) {
-  addMesh(grp, new T.SphereGeometry(1, 16, 12), mat(muzzleHex, 0.55), 0, y, z, 0, 0, 0, rx, ry, rz);
-  addMesh(grp, new T.SphereGeometry(noseR, 12, 10), mat(noseHex, 0.35), 0, y + ry * 0.45, z + rz * 0.88, 0, 0, 0, 1.2, 0.85, 0.8);
+function addSnout(grp, muzzleHex, noseHex, { y = -0.055, z = 0.268, rx = 0.125, ry = 0.088, rz = 0.095, noseR = 0.034 } = {}) {
+  addMesh(grp, new T.SphereGeometry(1, 16, 12), mat(muzzleHex, 0.52, 0.04, true), 0, y, z, 0, 0, 0, rx, ry, rz);
+  addMesh(grp, new T.SphereGeometry(noseR, 12, 10), mat(noseHex, 0.25, 0.08), 0, y + ry * 0.45, z + rz * 0.88, 0, 0, 0, 1.2, 0.85, 0.8);
+  // Glossy nose catchlight + warm friendly smile
+  addMesh(grp, new T.SphereGeometry(noseR * 0.26, 8, 8), new T.MeshBasicMaterial({ color: '#FFFFFF' }), -noseR * 0.35, y + ry * 0.58, z + rz * 1.15);
+  addSmileMouth(grp, { y: y - ry * 0.38, z: z + rz * 0.92, w: Math.min(0.042, rx * 0.32) });
 }
 
 export function buildAnimalHeadGroup(skinId, toneIdx = '0') {
@@ -73,11 +141,11 @@ export function buildAnimalHeadGroup(skinId, toneIdx = '0') {
   const grp = new T.Group();
   grp.name = 'CustomAnimalHead';
 
-  const mBase = mat(tone.base, 0.58);
-  const mMuz = mat(tone.muzzle, 0.52);
-  const mAcc = mat(tone.accent, 0.50);
-  const mDet = mat(tone.detail, 0.45);
-  const mBlack = mat('#18181B', 0.3);
+  const mBase = mat(tone.base, 0.54, 0.04, true);
+  const mMuz = mat(tone.muzzle, 0.50, 0.04, true);
+  const mAcc = mat(tone.accent, 0.48, 0.04, true);
+  const mDet = mat(tone.detail, 0.44);
+  const mBlack = mat('#18181B', 0.28);
 
   // Subtle head shell overlay so animal head reads seamlessly
   if (skinId === 'tiger' || skinId === 'orange_cat' || skinId === 'grey_cat') {
@@ -434,29 +502,33 @@ export function renderAnimal3DThumb(skinId, toneIdx = '0') {
   try {
     if (!thumbRenderer) {
       const canvas = document.createElement('canvas');
-      canvas.width = 192;
-      canvas.height = 192;
+      canvas.width = 256;
+      canvas.height = 256;
       thumbRenderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
-      thumbRenderer.setSize(192, 192, false);
+      thumbRenderer.setSize(256, 256, false);
       thumbRenderer.outputColorSpace = T.SRGBColorSpace;
+      thumbRenderer.toneMapping = T.ACESFilmicToneMapping;
+      thumbRenderer.toneMappingExposure = 1.08;
       thumbScene = new T.Scene();
       thumbCam = new T.PerspectiveCamera(34, 1, 0.1, 20);
       thumbCam.position.set(0.24, 0.18, 1.35);
       thumbCam.lookAt(0, 0.05, 0);
       thumbScene.add(new T.AmbientLight('#FFFFFF', 1.25));
-      const keyLight = new T.DirectionalLight('#FFF8EC', 1.75);
+      const keyLight = new T.DirectionalLight('#FFF8EC', 1.85);
       keyLight.position.set(1.5, 2.2, 2.5);
-      const fillLight = new T.DirectionalLight('#E0F2FE', 0.75);
+      const fillLight = new T.DirectionalLight('#E0F2FE', 0.85);
       fillLight.position.set(-2.0, 0.8, 1.5);
-      thumbScene.add(keyLight, fillLight);
+      const rimLight = new T.DirectionalLight('#FEF3C7', 0.95);
+      rimLight.position.set(0.0, 1.4, -2.2);
+      thumbScene.add(keyLight, fillLight, rimLight);
     }
 
     const data = getTone(skinId, toneIdx);
     if (!data) return makeAnimalPortraitSvg(skinId, toneIdx);
     const holder = new T.Group();
     const headBase = new T.Mesh(
-      new T.SphereGeometry(0.30, 22, 18),
-      mat(data.tone.base, 0.56)
+      new T.SphereGeometry(0.30, 24, 20),
+      mat(data.tone.base, 0.52, 0.04, true)
     );
     holder.add(headBase);
     const headDetail = buildAnimalHeadGroup(skinId, toneIdx);

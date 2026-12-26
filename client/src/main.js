@@ -1,6 +1,7 @@
 import './styles.css';
 import { api, setCsrfToken } from './api.js';
-import { chemCoinIcon, dockIcon, svgIcon } from './icons.js';
+import { chemCoinIcon, dockIcon, energyLogoIcon, svgIcon } from './icons.js';
+import { startGameTour } from './tour.js';
 import { LabRoom } from './room.js';
 import { ANIMAL_SKIN_BY_ID, TOP_TIER_ANIMAL_SKINS } from '../../config/animalSkins.js';
 import { renderAnimal3DThumb } from './animalSkins.js';
@@ -842,8 +843,8 @@ function openAssistEnergyDrawer() {
     drawer.open('assist_energy', 'Assist Energy', (body) => {
       body.appendChild(
         el('div', { class: 'card', style: 'background:linear-gradient(135deg,#E0F2FE,#F0F9FF);border-color:#38BDF8;gap:8px;text-align:center;' }, [
-          el('div', { style: 'display:flex;justify-content:center;align-items:center;gap:6px;font-size:22px;font-weight:900;color:#0369A1;' }, [
-            svgIcon('zap', 24),
+          el('div', { style: 'display:flex;justify-content:center;align-items:center;gap:8px;font-size:22px;font-weight:900;color:#0369A1;' }, [
+            energyLogoIcon(28),
             `${energy} / ${max}`
           ]),
           el('div', { class: 'badge', style: 'align-self:center;background:#BAE6FD;color:#0C4A6E;', text: nextSec > 0 ? `+1 Energy in ${fmtDuration(nextSec)}` : 'Energy Full (+1 every 30m)' }),
@@ -855,7 +856,7 @@ function openAssistEnergyDrawer() {
                 onClick: async () => {
                   try {
                     const r = await api.refillAssistEnergy();
-                    sound.playCorrect(1);
+                    sound.playPurchase();
                     showToast(`+1 Assist Energy (${r.energy}/${r.max}) for ${r.cost} coins!`);
                     await refreshUserData();
                     render();
@@ -927,23 +928,23 @@ function updateHud() {
     el('div', { class: 'hud-pill' }, [
       el('strong', { class: 'mobile-hide', text: dayText }),
       el('div', { class: 'hud-stats' }, [
-        el('span', { class: 'badge', title: `EXP ${me.exp}${nextLvMin > curLvMin ? ` / ${nextLvMin}` : ' (Max)'}` }, [
+        el('span', { class: 'badge', 'data-tour': 'hud-level', title: `EXP ${me.exp}${nextLvMin > curLvMin ? ` / ${nextLvMin}` : ' (Max)'}` }, [
           `Lv.${me.level}`,
           el('span', { class: 'exp-mini-bar' }, [
             el('span', { class: 'exp-mini-fill', style: `width:${expPct}%` })
           ]),
           el('span', { style: 'font-size:11px;font-weight:700;opacity:0.86;', text: expLabel })
         ]),
-        el('span', { class: 'badge amber chem-coin-inline', title: 'CHEM coins' }, [chemCoinIcon(16), String(me.tokens)]),
+        el('span', { class: 'badge amber chem-coin-inline', 'data-tour': 'hud-coins', title: 'CHEM coins' }, [chemCoinIcon(16), String(me.tokens)]),
         el('button', {
-          class: 'badge hud-pill-btn',
-          style: 'background:#E0F2FE;color:#0369A1;',
+          class: 'badge hud-pill-btn energy-hud-pill',
+          'data-tour': 'hud-energy',
           title: 'Assist Energy (+1 every 30m)',
           onClick: () => {
             sound.playClick();
             openAssistEnergyDrawer();
           }
-        }, [svgIcon('zap', 13), `${me.assistEnergy ?? 4}/${me.assistEnergyMax ?? 4}${me.assistEnergyNextSec > 0 ? ` · ${fmtDuration(me.assistEnergyNextSec)}` : ''}`]),
+        }, [energyLogoIcon(17), `${me.assistEnergy ?? 4}/${me.assistEnergyMax ?? 4}${me.assistEnergyNextSec > 0 ? ` · ${fmtDuration(me.assistEnergyNextSec)}` : ''}`]),
         el('button', {
           class: 'badge hud-pill-btn mobile-hide',
           title: 'View who visited your lab and assisted your setups',
@@ -1006,7 +1007,7 @@ function updateHud() {
         state.qualityPref === 'auto' ? ' Auto' : state.qualityPref === 'high' ? ' High' : ' Eco'
       ]),
       el('button', {
-        class: 'icon-btn mobile-hide',
+        class: 'icon-btn',
         title: sound.isMuted() ? 'Unmute Sound Effects' : 'Mute Sound Effects',
         'aria-label': sound.isMuted() ? 'Unmute Sound Effects' : 'Mute Sound Effects',
         onClick: () => {
@@ -1042,6 +1043,7 @@ function updateHud() {
             : null),
       el('button', {
         class: 'icon-btn',
+        'data-tour': 'hud-settings',
         style: 'position:relative;',
         title: 'Account Settings',
         'aria-label': 'Account Settings',
@@ -1107,10 +1109,12 @@ function updateHud() {
         }),
         !isTeacher
           ? el('span', {
-              class: 'badge',
-              style: 'font-size:11.5px;background:#E0F2FE;color:#0369A1;',
-              text: `⚡ ${state.boot.me.assistEnergy ?? 4}/${state.boot.me.assistEnergyMax ?? 4}${state.boot.me.assistEnergyNextSec > 0 ? ` (${fmtDuration(state.boot.me.assistEnergyNextSec)})` : ''}`
-            })
+              class: 'badge energy-hud-pill',
+              style: 'font-size:11.5px;display:inline-flex;align-items:center;gap:4px;'
+            }, [
+              energyLogoIcon(15),
+              `${state.boot.me.assistEnergy ?? 4}/${state.boot.me.assistEnergyMax ?? 4}${state.boot.me.assistEnergyNextSec > 0 ? ` (${fmtDuration(state.boot.me.assistEnergyNextSec)})` : ''}`
+            ])
           : null,
         !isTeacher && (state.boot.me.assistEnergy ?? 4) < (state.boot.me.assistEnergyMax ?? 4)
           ? el('button', {
@@ -1119,6 +1123,7 @@ function updateHud() {
               onClick: async () => {
                 try {
                   const r = await api.refillAssistEnergy();
+                  sound.playPurchase();
                   showToast(`+1 Assist Energy (${r.energy}/${r.max}) for ${r.cost} coins`);
                   await refreshUserData();
                 } catch (err) {
@@ -1331,6 +1336,7 @@ function updateHud() {
     isTeacher
       ? el('button', {
           class: `nav-btn ${drawer.currentName === 'teacher_stats' ? 'active' : ''}`,
+          'data-tour': 'dock-practice',
           onClick: () => openTeacherStatsDrawer()
         }, [
           dockIcon('stats', 24),
@@ -1338,6 +1344,7 @@ function updateHud() {
         ])
       : el('button', {
           class: `nav-btn ${drawer.currentName === 'basic_practice' ? 'active' : ''}`,
+          'data-tour': 'dock-practice',
           onClick: () =>
             openBasicPracticeDrawer({
               drawer,
@@ -1353,6 +1360,7 @@ function updateHud() {
         ]),
     el('button', {
       class: `nav-btn ${drawer.currentName === 'shop' ? 'active' : ''}`,
+      'data-tour': 'dock-shop',
       onClick: () => openShopDrawer('free')
     }, [
       dockIcon('shop', 24),
@@ -1361,6 +1369,7 @@ function updateHud() {
     ]),
     el('button', {
       class: `nav-btn ${state.editMode ? 'active' : ''}`,
+      'data-tour': 'dock-decor',
       onClick: enterEditMode
     }, [dockIcon('decor', 24), el('span', { text: 'My Items' })]),
     !isTeacher
@@ -1371,6 +1380,7 @@ function updateHud() {
       : null,
     el('button', {
       class: `nav-btn ${drawer.currentName === 'visits' ? 'active' : ''}`,
+      'data-tour': 'dock-visit',
       onClick: () => openVisitsDrawer('peers')
     }, [
       dockIcon('visit', 24),
@@ -1381,6 +1391,7 @@ function updateHud() {
     ]),
     el('button', {
       class: `nav-btn ${drawer.currentName === 'quests' ? 'active' : ''}`,
+      'data-tour': 'dock-quests',
       onClick: () => openQuestsDrawer('quests')
     }, [
       dockIcon('quests', 24),
@@ -1431,6 +1442,8 @@ function clearLoginOverlay() {
 function showLoginOverlay(mode = 'login', prefillUser = '', { forceTrailer = false } = {}) {
   clearLoginOverlay();
   syncControlsVisibility();
+  sound.stopLabBgm();
+  sound.startTrailerMusic();
 
   const overlay = el('div', { class: 'login-overlay' });
   const stageHost = el('div', { class: 'intro-cinema-stage' });
@@ -1833,6 +1846,40 @@ function openAccountDrawer() {
             }
           }
         })
+      ])
+    );
+
+    body.appendChild(
+      el('div', { class: 'card' }, [
+        el('strong', { text: 'Audio & Music' }),
+        el('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap;' }, [
+          el('button', {
+            class: `btn ${sound.isMuted() ? '' : 'primary'}`,
+            style: 'flex:1;min-width:130px;',
+            onClick: () => {
+              sound.toggleMute();
+              updateHud();
+              openAccountDrawer();
+            }
+          }, [svgIcon(sound.isMuted() ? 'volume-off' : 'volume-on', 15), sound.isMuted() ? ' SFX: Off' : ' SFX: On']),
+          el('button', {
+            class: `btn ${sound.isBgmMuted() ? '' : 'primary'}`,
+            style: 'flex:1;min-width:130px;',
+            onClick: () => {
+              sound.toggleBgmMute();
+              openAccountDrawer();
+            }
+          }, [svgIcon(sound.isBgmMuted() ? 'volume-off' : 'volume-on', 15), sound.isBgmMuted() ? ' Music: Off' : ' Music: On'])
+        ]),
+        el('button', {
+          class: 'btn',
+          style: 'margin-top:4px;',
+          onClick: () => {
+            sound.playClick();
+            drawer.close();
+            requestAnimationFrame(() => startGameTour({ username: me.username, role: me.role, force: true }));
+          }
+        }, [svgIcon('sparkles', 15), ' Replay Game Tour'])
       ])
     );
 
@@ -2861,6 +2908,7 @@ function openShopDrawer(initialTab = 'apparatus') {
                       e.stopPropagation();
                       try {
                         await api.buyMaterial(mat.id, 1);
+                        sound.playPurchase();
                         showToast(`Bought 1× ${mat.name}`);
                         await refreshUserData();
                         render();
@@ -2876,6 +2924,7 @@ function openShopDrawer(initialTab = 'apparatus') {
                       e.stopPropagation();
                       try {
                         await api.buyMaterial(mat.id, 5);
+                        sound.playPurchase();
                         showToast(`Bought 5× ${mat.name}`);
                         await refreshUserData();
                         render();
@@ -2972,7 +3021,7 @@ function openShopDrawer(initialTab = 'apparatus') {
                       ev.stopPropagation();
                       try {
                         await api.buyAnimalSkin(sid);
-                        sound.playLevelUp();
+                        sound.playPurchase();
                         showToast(`Unlocked ${spec.name} skin! Equip it in My Items -> Look!`);
                         await refreshUserData();
                         render();
@@ -3458,9 +3507,11 @@ function openShopDrawer(initialTab = 'apparatus') {
                         try {
                           if (canClaimFree) {
                             await api.claimFree(item.item_id, curVar.variant_id);
+                            sound.playPurchase();
                             showToast(`Claimed free ${item.name}`);
                           } else {
                             const bought = await api.purchase(item.item_id, curVar.variant_id);
+                            sound.playPurchase();
                             showToast(`Purchased ${item.name}`);
                             await refreshUserData();
                             if (isTapItem(item.item_id) && item.item_id !== 'tap' && bought?.id) {
@@ -3940,7 +3991,13 @@ function openOnboardingWizard(startStep = 0) {
                 drawer.close(true);
                 updateHud();
                 showToast('Welcome to your School Chemistry Lab!');
-                maybeAutoPopDailyGift();
+                requestAnimationFrame(() => {
+                  startGameTour({
+                    username: state.boot?.me?.username,
+                    role: state.boot?.me?.role,
+                    onFinish: () => maybeAutoPopDailyGift()
+                  });
+                });
               }
             })
           ])
@@ -4036,7 +4093,13 @@ function openOnboardingWizard(startStep = 0) {
                   await refreshScene({ respawn: true });
                   updateHud();
                   showToast('Lab setup complete! Have fun!');
-                  maybeAutoPopDailyGift();
+                  requestAnimationFrame(() => {
+                    startGameTour({
+                      username: state.boot?.me?.username,
+                      role: state.boot?.me?.role,
+                      onFinish: () => maybeAutoPopDailyGift()
+                    });
+                  });
                 } catch (err) {
                   showToast(err.message);
                 }
@@ -4441,9 +4504,8 @@ function openLayoutDrawer(initialTab = 'place') {
               el('span', { class: 'muted', text: savedPose ? 'Custom position' : 'Default lab prop' }),
               el('div', { class: 'row', style: 'gap:6px;width:100%;' }, [
                 el('button', {
-                  class: 'btn primary',
+                  class: 'btn move-prominent',
                   style: 'flex:1;min-height:38px;padding:6px 10px;font-size:12.5px;',
-                  text: 'Move',
                   onClick: (e) => {
                     e.stopPropagation();
                     state.selectedShellObject = prop.id;
@@ -4456,7 +4518,7 @@ function openLayoutDrawer(initialTab = 'place') {
                     updateHud();
                     showToast(`Selected ${prop.label} — tap anywhere on the floor to move, or Rotate!`);
                   }
-                }),
+                }, [svgIcon('move', 14), ' Move']),
                 savedPose
                   ? el('button', {
                       class: 'btn',
@@ -4538,8 +4600,7 @@ function openLayoutDrawer(initialTab = 'place') {
               el('span', { class: 'muted', text: locText }),
               finishRow,
               el('button', {
-                class: 'btn',
-                text: 'Select & Move',
+                class: 'btn move-prominent',
                 onClick: (e) => {
                   e.stopPropagation();
                   state.selectedPlacedId = p.id;
@@ -4554,7 +4615,7 @@ function openLayoutDrawer(initialTab = 'place') {
                   updateHud();
                   showToast(`Selected ${item?.name} — tap floor to move, Rotate, or Withdraw`);
                 }
-              })
+              }, [svgIcon('move', 14), ' Select & Move'])
             ])
           );
         }
@@ -4960,11 +5021,10 @@ function openBenchExperimentDrawer(benchInvId) {
     wide: true,
     headerExtra: el('div', { class: 'row', style: 'gap:6px;' }, [
       el('button', {
-        class: 'tab-btn',
-        style: 'min-height:34px;padding:4px 11px;font-size:12px;',
-        text: 'Move Bench',
+        class: 'btn move-prominent',
+        style: 'min-height:34px;padding:4px 12px;font-size:12px;',
         onClick: () => startDirectMovePlacement(benchInvId, 'Lab Bench')
-      }),
+      }, [svgIcon('move', 14), ' Move']),
       el('button', {
         class: 'tab-btn active',
         style: 'min-height:34px;padding:4px 10px;font-size:12px;',
@@ -5141,18 +5201,25 @@ function openBenchExperimentDrawer(benchInvId) {
         }
 
         const layout = el('div', { class: 'setup-studio-grid' });
+        const expHintPill = el('span', { class: 'exp-scroll-hint-pill', style: 'display:none;' }, [
+          el('span', { text: 'Scroll' }),
+          el('span', { class: 'exp-scroll-hint-arrow', text: '→' })
+        ]);
         const leftPane = el('div', { class: 'setup-list-pane' }, [
-          el('div', { class: 'tabs' }, [
-            ['simple', 'Simple'],
-            ['moderate', 'Moderate'],
-            ['advanced', 'Advanced']
-          ].map(([tId, label]) =>
-            el('button', {
-              class: `tab-btn ${activeTier === tId ? 'active' : ''}`,
-              text: label,
-              onClick: () => { activeTier = tId; selectedExpId = null; render(); }
-            })
-          ))
+          el('div', { class: 'row', style: 'justify-content:space-between;align-items:center;gap:6px;' }, [
+            el('div', { class: 'tabs' }, [
+              ['simple', 'Simple'],
+              ['moderate', 'Moderate'],
+              ['advanced', 'Advanced']
+            ].map(([tId, label]) =>
+              el('button', {
+                class: `tab-btn ${activeTier === tId ? 'active' : ''}`,
+                text: label,
+                onClick: () => { activeTier = tId; selectedExpId = null; render(); }
+              })
+            )),
+            expHintPill
+          ])
         ]);
 
         const listCardsWrap = el('div', { class: 'setup-exp-list' });
@@ -5177,7 +5244,37 @@ function openBenchExperimentDrawer(benchInvId) {
             ])
           );
         }
-        leftPane.appendChild(listCardsWrap);
+        const scrollLeftBtn = el('button', {
+          type: 'button',
+          class: 'exp-scroll-arrow left',
+          'aria-label': 'Scroll experiments left',
+          text: '‹',
+          onClick: () => listCardsWrap.scrollBy({ left: -210, behavior: 'smooth' })
+        });
+        const scrollRightBtn = el('button', {
+          type: 'button',
+          class: 'exp-scroll-arrow right',
+          'aria-label': 'Scroll experiments right',
+          text: '›',
+          onClick: () => listCardsWrap.scrollBy({ left: 210, behavior: 'smooth' })
+        });
+        const scrollShell = el('div', { class: 'setup-exp-scroll-shell' }, [
+          scrollLeftBtn,
+          listCardsWrap,
+          scrollRightBtn
+        ]);
+        const syncExpScrollCue = () => {
+          const maxScroll = Math.max(0, listCardsWrap.scrollWidth - listCardsWrap.clientWidth);
+          const hasOverflow = maxScroll > 10;
+          const canLeft = hasOverflow && listCardsWrap.scrollLeft > 8;
+          const canRight = hasOverflow && listCardsWrap.scrollLeft < maxScroll - 8;
+          scrollShell.classList.toggle('can-scroll-left', canLeft);
+          scrollShell.classList.toggle('can-scroll-right', canRight);
+          expHintPill.style.display = canRight ? 'inline-flex' : 'none';
+        };
+        listCardsWrap.addEventListener('scroll', syncExpScrollCue, { passive: true });
+        requestAnimationFrame(syncExpScrollCue);
+        leftPane.appendChild(scrollShell);
 
         const rightPane = el('div', { class: 'setup-detail-pane' });
         if (selectedExp) {
@@ -5907,6 +6004,61 @@ async function enterVisit(hostId) {
   }
 }
 
+function openBenchActionPopover(entry) {
+  const benchInvId = entry?.placement?.id;
+  if (!benchInvId) return;
+  document.querySelector('.bench-action-overlay')?.remove();
+  const benchName = entry?.item?.name || 'Lab Bench';
+  const runningExp = (state.labState?.experiments || []).find((e) => e.bench_inv_id === benchInvId) || null;
+  const close = () => ov.remove();
+
+  const ov = el('div', { class: 'bench-action-overlay', onClick: close }, [
+    el('div', { class: 'bench-action-card', onClick: (e) => e.stopPropagation() }, [
+      el('div', { class: 'bench-action-head' }, [
+        el('div', { class: 'bench-action-title-wrap' }, [
+          el('strong', { text: benchName }),
+          runningExp
+            ? el('span', {
+                class: `badge ${runningExp.isReady ? 'amber' : ''}`,
+                text: runningExp.isReady ? `${runningExp.name} · Ready!` : `${runningExp.name} · ${fmtDuration(runningExp.remainingSec)}`
+              })
+            : el('span', { class: 'muted', style: 'font-size:12px;', text: 'Idle bench · Ready for setup' })
+        ]),
+        el('button', {
+          type: 'button',
+          class: 'icon-btn',
+          'aria-label': 'Close',
+          onClick: close
+        }, [svgIcon('x', 16)])
+      ]),
+      el('div', { class: 'bench-action-btns' }, [
+        el('button', {
+          type: 'button',
+          class: 'btn primary bench-action-main-btn',
+          onClick: () => {
+            sound.playClick();
+            close();
+            openBenchExperimentDrawer(benchInvId);
+          }
+        }, [
+          svgIcon(runningExp?.isReady ? 'sparkles' : 'flask', 17),
+          runningExp ? ' Show Experiment' : ' Set Up Experiment'
+        ]),
+        el('button', {
+          type: 'button',
+          class: 'btn move-prominent bench-action-move-btn',
+          onClick: () => {
+            sound.playClick();
+            close();
+            startDirectMovePlacement(benchInvId, benchName);
+          }
+        }, [svgIcon('move', 17), ' Move'])
+      ])
+    ])
+  ]);
+  document.body.appendChild(ov);
+}
+
 function openBenchHub(invId) {
   sound.playClick();
   openBenchExperimentDrawer(invId);
@@ -5988,7 +6140,7 @@ function openDailyGiftModal() {
     ctaBtn.textContent = 'Opening…';
     try {
       const res = await api.checkin();
-      sound.playLevelUp();
+      sound.playGiftOpen(res.giftBox?.rarity === 'limited');
       triggerCelebration(res.giftBox?.rarity === 'limited' ? '#FBBF24' : '#41EECE');
       close();
       await refreshUserData();
@@ -6660,7 +6812,7 @@ async function openQuestsDrawer(initialTab = 'quests') {
               onClick: async () => {
                 try {
                   const res = await api.checkin();
-                  sound.playLevelUp();
+                  sound.playGiftOpen(res.giftBox?.rarity === 'limited');
                   triggerCelebration(res.giftBox?.rarity === 'limited' ? '#FBBF24' : '#41EECE');
                   await refreshUserData();
                   openQuestsDrawer('quests');
@@ -6989,6 +7141,8 @@ async function initSession() {
     showLoginOverlay('mustChange', boot.me.username);
     return;
   }
+  sound.stopTrailerMusic();
+  sound.startLabBgm();
 
   const [catRes, invRes, labRes, labStateRes] = await Promise.all([
     api.getCatalog(),
@@ -7086,7 +7240,7 @@ async function initSession() {
               showToast(`${state.visiting.host.display_name} hasn't set up an experiment on this bench yet.`);
             }
           } else {
-            openBenchExperimentDrawer(entry.placement.id);
+            openBenchActionPopover(entry);
           }
         } else if (id === 'cupboard') {
           if (state.visiting) {
