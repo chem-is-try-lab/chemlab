@@ -131,7 +131,8 @@ export function authenticate(db, req, { allowMustChange = false } = {}) {
     .prepare(
       `SELECT s.digest, s.student_id, s.expires, s.csrf_hash,
               u.id, u.username, u.must_change, u.onboarding_step, u.class_id, u.display_name, u.role,
-              u.free_items_claimed, u.level, u.exp, u.tokens, u.avatar, u.avatar_rev
+              u.free_items_claimed, u.level, u.exp, u.tokens, u.avatar, u.avatar_rev,
+              u.assist_energy, u.assist_energy_updated_at, u.teacher_challenge_at, u.double_reward_charges
        FROM sessions s
        JOIN students u ON u.id = s.student_id
        WHERE s.digest = ?`

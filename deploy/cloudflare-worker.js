@@ -113,11 +113,24 @@ export default {
       const nowSec = Math.floor(Date.now() / 1000);
       const codeVersion = await hmacHex(String(env.COOKIE_SECRET), `ver:${String(env.CLASS_CODE)}`);
 
-      // Handle Class Code submission
+      // Handle Class Code submission (JSON API or HTML form)
       if (url.pathname === '/__gate' && request.method === 'POST') {
-        const form = await request.formData();
-        const entered = String(form.get('code') || '').trim();
+        const ct = request.headers.get('Content-Type') || '';
+        let entered = '';
+        if (ct.includes('application/json')) {
+          const body = await request.json().catch(() => ({}));
+          entered = String(body?.code || '').trim();
+        } else {
+          const form = await request.formData();
+          entered = String(form.get('code') || '').trim();
+        }
         if (!timingSafeEqualStr(entered, String(env.CLASS_CODE || '').trim())) {
+          if (ct.includes('application/json')) {
+            return new Response(
+              JSON.stringify({ error: { code: 'INVALID_CLASS_CODE', message: 'Incorrect class code. Please ask your teacher and try again.' } }),
+              { status: 401, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } }
+            );
+          }
           return new Response(gateHtml('Incorrect class code. Please ask your teacher and try again.'), {
             status: 401,
             headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }
@@ -126,17 +139,28 @@ export default {
         const exp = nowSec + PASS_TTL_SEC;
         const payload = `${exp}.${codeVersion.slice(0, 16)}`;
         const sig = await hmacHex(String(env.COOKIE_SECRET), payload);
+        const cookieVal = `${COOKIE_NAME}=${payload}.${sig}; Path=/; Max-Age=${PASS_TTL_SEC}; HttpOnly; Secure; SameSite=Lax`;
+        if (ct.includes('application/json')) {
+          return new Response(JSON.stringify({ ok: true }), {
+            status: 200,
+            headers: {
+              'Content-Type': 'application/json; charset=utf-8',
+              'Set-Cookie': cookieVal,
+              'Cache-Control': 'no-store'
+            }
+          });
+        }
         return new Response(null, {
           status: 302,
           headers: {
             Location: '/',
-            'Set-Cookie': `${COOKIE_NAME}=${payload}.${sig}; Path=/; Max-Age=${PASS_TTL_SEC}; HttpOnly; Secure; SameSite=Lax`,
+            'Set-Cookie': cookieVal,
             'Cache-Control': 'no-store'
           }
         });
       }
 
-      // Verify signed pass cookie before forwarding ANY packet to origin
+      // Verify signed pass cookie before forwarding ANY API packet to origin
       const token = parseCookie(request.headers.get('Cookie'), COOKIE_NAME);
       let passed = false;
       if (token) {
@@ -151,12 +175,25 @@ export default {
         }
       }
 
-      if (!passed) {
-        // Allow manifest.json without cookie for smooth mobile Add-to-Home-Screen icon metadata
-        if (url.pathname === '/manifest.json') {
+      if (url.pathname === '/__gate-status' && request.method === 'GET') {
+        return new Response(JSON.stringify({ passed }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
+        });
+      }
+
+      const isPublicIntroAsset =
+        request.method === 'GET' &&
+        (url.pathname === '/' ||
+          url.pathname === '/index.html' ||
+          url.pathname === '/manifest.json' ||
+          url.pathname.startsWith('/assets/'));
+
+      if (!passed && !isPublicIntroAsset) {
+        if (url.pathname.startsWith('/api/')) {
           return new Response(
-            JSON.stringify({ name: 'Luminous Chem Lab', short_name: 'Chem Lab', start_url: '/', display: 'standalone', background_color: '#f3ecdd', theme_color: '#267f68' }),
-            { headers: { 'Content-Type': 'application/manifest+json' } }
+            JSON.stringify({ error: { code: 'CLASS_CODE_REQUIRED', message: 'Enter Class Code to continue.' } }),
+            { status: 401, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } }
           );
         }
         return new Response(gateHtml(), {

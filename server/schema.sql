@@ -12,7 +12,11 @@ CREATE TABLE students(
  free_items_claimed INTEGER NOT NULL DEFAULT 0 CHECK(free_items_claimed BETWEEN 0 AND 2),
  level INTEGER NOT NULL DEFAULT 1 CHECK(level BETWEEN 1 AND 20),
  exp INTEGER NOT NULL DEFAULT 0 CHECK(exp>=0),tokens INTEGER NOT NULL DEFAULT 0 CHECK(tokens>=0),
- avatar TEXT NOT NULL DEFAULT '{}' CHECK(json_type(avatar)='object'), avatar_rev INTEGER NOT NULL DEFAULT 0
+ avatar TEXT NOT NULL DEFAULT '{}' CHECK(json_type(avatar)='object'), avatar_rev INTEGER NOT NULL DEFAULT 0,
+ assist_energy INTEGER NOT NULL DEFAULT 4 CHECK(assist_energy >= 0),
+ assist_energy_updated_at INTEGER NOT NULL DEFAULT 0,
+ teacher_challenge_at INTEGER NOT NULL DEFAULT 0,
+ double_reward_charges INTEGER NOT NULL DEFAULT 0 CHECK(double_reward_charges >= 0)
 ) STRICT;
 CREATE UNIQUE INDEX teacher_only ON students(role) WHERE role='teacher';
 CREATE TABLE sessions(
@@ -223,4 +227,25 @@ CREATE TABLE answered_questions(
  answered_at INTEGER NOT NULL
 ) STRICT;
 CREATE INDEX ans_q_student_topic_idx ON answered_questions(student_id,topic,answered_at DESC);
+CREATE TABLE password_reset_requests(
+ id INTEGER PRIMARY KEY,
+ student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+ username TEXT NOT NULL,
+ class_id TEXT NOT NULL DEFAULT 'default',
+ status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN('pending','resolved')),
+ created_at INTEGER NOT NULL,
+ resolved_at INTEGER,
+ resolved_by INTEGER REFERENCES students(id) ON DELETE SET NULL
+) STRICT;
+CREATE INDEX prr_class_status_idx ON password_reset_requests(class_id,status,created_at DESC);
+CREATE TABLE lab_presence(
+ lab_owner_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+ visitor_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+ x REAL NOT NULL DEFAULT 0,
+ z REAL NOT NULL DEFAULT 0,
+ yaw REAL NOT NULL DEFAULT 0,
+ updated_at INTEGER NOT NULL,
+ PRIMARY KEY(lab_owner_id,visitor_id)
+) STRICT;
+CREATE INDEX lab_presence_owner_idx ON lab_presence(lab_owner_id,updated_at DESC);
 COMMIT;

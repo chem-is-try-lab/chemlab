@@ -363,10 +363,15 @@ function getItemThumbUrl(item, variantId) {
     return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
   }
   if (item.kind === 'skill') {
-    const label = item.item_id === 'skill_fast_2h' ? '+2h' : item.item_id === 'skill_fast_5h' ? '+5h' : item.item_id === 'skill_fast_10h' ? '+10h' : '';
-    const bg = item.item_id === 'skill_fast_2h' ? '#E0F2FE' : item.item_id === 'skill_fast_5h' ? '#D1FAE5' : item.item_id === 'skill_fast_10h' ? '#FEF3C7' : '#FFF3D6';
-    const bolt = item.item_id === 'skill_fast_2h' ? '#0284C7' : item.item_id === 'skill_fast_5h' ? '#059669' : '#F59E0B';
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="18" fill="${bg}"/><path d="M62 16 L34 64 H58 L52 100 L86 50 H60 Z" fill="${bolt}" stroke="#7C2D12" stroke-width="4" stroke-linejoin="round"/>${label ? `<rect x="64" y="80" width="46" height="26" rx="10" fill="#1E293B"/><text x="87" y="98" text-anchor="middle" font-family="system-ui" font-size="15" font-weight="800" fill="#FFFFFF">${label}</text>` : ''}</svg>`;
+    const specs = {
+      skill_fast_2h: { tag: '+2H', title: 'SPEED', bg1: '#0EA5E9', bg2: '#0369A1', icon: 'M66 24 L42 60 H60 L54 88 L82 48 H62 Z' },
+      skill_fast_5h: { tag: '+5H', title: 'TURBO', bg1: '#10B981', bg2: '#047857', icon: 'M66 24 L42 60 H60 L54 88 L82 48 H62 Z' },
+      skill_fast_10h: { tag: '+10H', title: 'SUPER', bg1: '#F59E0B', bg2: '#B45309', icon: 'M66 24 L42 60 H60 L54 88 L82 48 H62 Z' },
+      skill_assist_energy: { tag: '+2', title: 'ENERGY', bg1: '#06B6D4', bg2: '#1D4ED8', icon: 'M46 30 H74 L70 74 C69 82 51 82 50 74 Z M74 42 H82 C86 42 86 58 80 58 H72' },
+      skill_double_reward: { tag: 'x2', title: 'BOOST', bg1: '#A855F7', bg2: '#6D28D9', icon: 'M60 24 L68 44 L88 46 L72 60 L76 80 L60 70 L44 80 L48 60 L32 46 L52 44 Z' }
+    };
+    const s = specs[item.item_id] || specs.skill_fast_2h;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${s.bg1}"/><stop offset="100%" stop-color="${s.bg2}"/></linearGradient></defs><rect x="6" y="4" width="108" height="112" rx="16" fill="url(#g)" stroke="#FDE68A" stroke-width="4"/><rect x="14" y="12" width="92" height="72" rx="10" fill="rgba(255,255,255,0.18)"/><path d="${s.icon}" fill="#FFFBEB" stroke="#1E293B" stroke-width="3" stroke-linejoin="round"/><rect x="14" y="88" width="92" height="20" rx="8" fill="#0F172A"/><text x="38" y="102" text-anchor="middle" font-family="system-ui" font-size="10" font-weight="800" fill="#CBD5E1">${s.title}</text><text x="84" y="102" text-anchor="middle" font-family="system-ui" font-size="12" font-weight="900" fill="#FDE68A">${s.tag}</text></svg>`;
     return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
   }
   const vid = variantId || item.variants?.[0]?.variant_id || '';
@@ -962,16 +967,24 @@ function updateHud() {
               openTeacherQuestionBankDrawer();
             }
           }, [svgIcon('flask', 14), ' Q&A'])
-        : null,
+        : (state.boot.me.doubleRewardCharges > 0
+            ? el('span', { class: 'badge amber', style: 'font-size:11px;', text: `x2 (${state.boot.me.doubleRewardCharges})` })
+            : null),
       el('button', {
         class: 'icon-btn',
+        style: 'position:relative;',
         title: 'Account Settings',
         'aria-label': 'Account Settings',
         onClick: () => {
           sound.playClick();
           openAccountDrawer();
         }
-      }, [svgIcon('settings', 16)])
+      }, [
+        svgIcon('settings', 16),
+        state.boot.me.role === 'teacher' && (state.boot.me.pendingResetCount || 0) > 0
+          ? el('span', { class: 'nav-alert-badge', text: String(state.boot.me.pendingResetCount) })
+          : null
+      ])
     ])
   ]);
   topStack.appendChild(topBar);
@@ -1022,6 +1035,29 @@ function updateHud() {
           style: 'font-weight:700;',
           text: `Visiting ${v.host.display_name}`
         }),
+        !isTeacher
+          ? el('span', {
+              class: 'badge',
+              style: 'font-size:11.5px;background:#E0F2FE;color:#0369A1;',
+              text: `⚡ ${state.boot.me.assistEnergy ?? 4}/${state.boot.me.assistEnergyMax ?? 4}${state.boot.me.assistEnergyNextSec > 0 ? ` (${fmtDuration(state.boot.me.assistEnergyNextSec)})` : ''}`
+            })
+          : null,
+        !isTeacher && (state.boot.me.assistEnergy ?? 4) < (state.boot.me.assistEnergyMax ?? 4)
+          ? el('button', {
+              class: 'btn',
+              style: 'min-height:30px;padding:2px 8px;font-size:11.5px;',
+              text: `+1 (${Math.max(1, Math.min(6, Math.ceil((state.boot.me.assistEnergyNextSec || 1800) / 300)))}c)`,
+              onClick: async () => {
+                try {
+                  const r = await api.refillAssistEnergy();
+                  showToast(`+1 Assist Energy (${r.energy}/${r.max}) for ${r.cost} coins`);
+                  await refreshUserData();
+                } catch (err) {
+                  showToast(err.message);
+                }
+              }
+            })
+          : null,
         assistExp
           ? el('button', {
               class: 'btn primary',
@@ -1061,7 +1097,10 @@ function updateHud() {
           ? el('button', {
               class: 'btn amber',
               style: 'min-height:34px;padding:4px 10px',
-              text: 'Challenge',
+              disabled: (state.boot.me.teacherChallengeNextSec || 0) > 0,
+              text: (state.boot.me.teacherChallengeNextSec || 0) > 0
+                ? `Challenge (${fmtDuration(state.boot.me.teacherChallengeNextSec)})`
+                : 'Challenge',
               onClick: () => {
                 openVisitChallengeDrawer({
                   drawer,
@@ -1385,6 +1424,50 @@ function showLoginOverlay(mode = 'login', prefillUser = '', { forceTrailer = fal
         }
       });
 
+      const forgotBox = el('div', { style: 'display:none;flex-direction:column;gap:8px;margin-top:8px;padding-top:10px;border-top:1px dashed rgba(38,127,104,0.22);' });
+      const forgotIdIn = el('input', {
+        class: 'input',
+        placeholder: 'Enter Student ID (e.g. s01)',
+        autocomplete: 'off'
+      });
+      const sendResetBtn = el('button', {
+        class: 'btn',
+        type: 'button',
+        text: 'Send Reset Alert to Teacher',
+        onClick: async () => {
+          const uname = (forgotIdIn.value || userIn.value || '').trim();
+          if (!uname) {
+            showToast('Enter your Student ID first');
+            return;
+          }
+          sendResetBtn.disabled = true;
+          try {
+            const res = await api.requestPasswordReset(uname);
+            showToast(res.message || 'Reset alert sent to teacher');
+            forgotBox.style.display = 'none';
+          } catch (err) {
+            showToast(err.message);
+          } finally {
+            sendResetBtn.disabled = false;
+          }
+        }
+      });
+      forgotBox.append(
+        el('div', { class: 'muted', style: 'font-size:12px;', text: 'Forgot your password? Notify your teacher to reset it back to "student".' }),
+        el('div', { class: 'login-field-row' }, [forgotIdIn, sendResetBtn])
+      );
+      const forgotToggle = el('button', {
+        class: 'btn',
+        type: 'button',
+        style: 'align-self:flex-start;min-height:30px;padding:2px 10px;font-size:12px;margin-top:4px;',
+        text: 'Forgot Password?',
+        onClick: () => {
+          const open = forgotBox.style.display === 'none';
+          forgotBox.style.display = open ? 'flex' : 'none';
+          if (open && !forgotIdIn.value && userIn.value.trim()) forgotIdIn.value = userIn.value.trim();
+        }
+      });
+
       card.append(
         el('div', { class: 'login-card-header' }, [
           el('div', {}, [
@@ -1393,25 +1476,66 @@ function showLoginOverlay(mode = 'login', prefillUser = '', { forceTrailer = fal
           ]),
           backBtn
         ]),
-        el('div', { class: 'login-field-row' }, [userIn, passIn, submitBtn])
+        el('div', { class: 'login-field-row' }, [userIn, passIn, submitBtn]),
+        forgotToggle,
+        forgotBox
+      );
+    } else if (mode === 'classCode') {
+      const codeIn = el('input', {
+        class: 'input',
+        type: 'password',
+        placeholder: 'Enter Class Code',
+        autocomplete: 'off'
+      });
+      const verifyBtn = el('button', {
+        class: 'btn primary',
+        text: 'Verify Class Code',
+        onClick: async () => {
+          try {
+            await api.submitClassCode(codeIn.value.trim());
+            showToast('Class code verified!');
+            showLoginOverlay('login', prefillUser);
+          } catch (err) {
+            showToast(err.message);
+          }
+        }
+      });
+      codeIn.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') verifyBtn.click();
+      });
+      card.append(
+        el('div', { class: 'login-card-header' }, [
+          el('div', {}, [
+            el('h2', { class: 'drawer-title', style: 'font-size:18px;', text: 'Enter Class Code' }),
+            el('p', { class: 'muted', style: 'font-size:12px;margin:2px 0 0;', text: 'Ask your teacher for the class code (saved for 30 days).' })
+          ])
+        ]),
+        el('div', { class: 'login-field-row' }, [codeIn, verifyBtn])
       );
     } else {
       const newIn = el('input', { class: 'input', type: 'password', placeholder: 'New password (6–12 characters)', maxlength: '12' });
       const confirmIn = el('input', { class: 'input', type: 'password', placeholder: 'Confirm new password (6–12 characters)', maxlength: '12' });
       const submitBtn = el('button', {
         class: 'btn primary',
-        text: 'Set Password & Sign In Again',
+        text: 'Save Password & Enter Lab',
         onClick: async () => {
           try {
             if (newIn.value !== confirmIn.value) {
               showToast('Passwords do not match');
               return;
             }
-            await api.changePassword(state.pendingInitialPassword || '', newIn.value);
+            const res = await api.changePassword(state.pendingInitialPassword || '', newIn.value, true);
             state.pendingInitialPassword = '';
-            setCsrfToken('');
-            showToast('Password updated — please sign in with your new password');
-            showLoginOverlay('login', prefillUser);
+            if (res?.autoSignedIn) {
+              setCsrfToken(res.csrf || '');
+              clearLoginOverlay();
+              showToast('Password saved! Welcome to STAR CHEMLAB');
+              await initSession();
+            } else {
+              setCsrfToken('');
+              showToast('Password updated — please sign in with your new password');
+              showLoginOverlay('login', prefillUser);
+            }
           } catch (err) {
             showToast(err.message);
           }
@@ -1463,8 +1587,12 @@ function showLoginOverlay(mode = 'login', prefillUser = '', { forceTrailer = fal
         class: 'title-login-btn',
         type: 'button',
         text: 'LOGIN',
-        onClick: () => {
+        onClick: async () => {
           sound.playCorrect?.(1);
+          const gate = await api.checkGateStatus();
+          if (!gate?.passed) {
+            mode = 'classCode';
+          }
           activeIntroCinema?.showLoginMode(true);
           replayTitleBtn.remove();
           loginDock.remove();
@@ -1527,6 +1655,49 @@ function openAccountDrawer() {
     );
 
     if (me.role === 'teacher') {
+      const reqCard = el('div', { class: 'card', style: 'border-color:#0f766e;background:rgba(240,253,250,0.85);' }, [
+        el('strong', { style: 'color:#0f766e;', text: 'Student Password Reset Requests' }),
+        el('div', { class: 'muted', style: 'font-size:12px;', text: 'Loading pending requests…' })
+      ]);
+      body.appendChild(reqCard);
+      const loadResetReqs = async () => {
+        try {
+          const data = await api.getTeacherResetRequests();
+          const list = data?.requests || [];
+          reqCard.innerHTML = '';
+          reqCard.appendChild(el('strong', { style: 'color:#0f766e;', text: `Student Password Reset Requests (${list.length})` }));
+          if (!list.length) {
+            reqCard.appendChild(el('p', { class: 'muted', style: 'margin:0;font-size:12.5px;', text: 'No pending student password reset requests.' }));
+          } else {
+            for (const r of list) {
+              reqCard.appendChild(
+                el('div', { class: 'row', style: 'justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid rgba(15,118,110,0.12);' }, [
+                  el('span', { style: 'font-size:13px;font-weight:700;', text: `${r.display_name || r.username} (${r.username})` }),
+                  el('button', {
+                    class: 'btn primary',
+                    style: 'min-height:30px;padding:4px 10px;font-size:12px;',
+                    text: 'Reset to "student"',
+                    onClick: async () => {
+                      try {
+                        await api.resetStudentPassword(r.student_id);
+                        showToast(`${r.username} password reset to "student"`);
+                        await refreshUserData();
+                        await loadResetReqs();
+                      } catch (err) {
+                        showToast(err.message);
+                      }
+                    }
+                  })
+                ])
+              );
+            }
+          }
+        } catch {
+          // ignore
+        }
+      };
+      loadResetReqs();
+
       const confirmIn = el('input', {
         class: 'input',
         placeholder: 'Type RESET to confirm',
@@ -3095,7 +3266,31 @@ function openShopDrawer(initialTab = 'apparatus') {
                           ? 'Owned'
                           : canClaimFree
                             ? 'Claim Free'
-                            : priceChildren('Buy · ', effectivePrice))
+                            : priceChildren('Buy · ', effectivePrice)),
+                (item.item_id === 'skill_assist_energy' || item.item_id === 'skill_double_reward') &&
+                (state.inventory || []).some((inv) => inv.item_id === item.item_id)
+                  ? el('button', {
+                      class: 'btn primary',
+                      style: 'margin-top:4px;',
+                      text: `Use Card (${(state.inventory || []).filter((inv) => inv.item_id === item.item_id).length})`,
+                      onClick: async (e) => {
+                        e.stopPropagation();
+                        try {
+                          const r = await api.useSkillCard(item.item_id);
+                          sound.playCorrect(2);
+                          showToast(
+                            item.item_id === 'skill_assist_energy'
+                              ? `Used Assist Energy Drink! Assists: ${r.assistEnergy}/${r.max}`
+                              : `Used Reward Booster! Next Q x2 XP & Coins (${r.doubleRewardCharges} active)`
+                          );
+                          await refreshUserData();
+                          render();
+                        } catch (err) {
+                          showToast(err.message);
+                        }
+                      }
+                    })
+                  : null
               ]
             )
           );
@@ -3514,7 +3709,7 @@ function openOnboardingWizard(startStep = 0) {
               onClick: async () => {
                 await api.updateProfile({ onboarding_step: 3 });
                 state.boot.me.onboarding_step = 3;
-                drawer.close();
+                drawer.close(true);
                 updateHud();
                 showToast('Welcome to your School Chemistry Lab!');
                 maybeAutoPopDailyGift();
@@ -3608,7 +3803,7 @@ function openOnboardingWizard(startStep = 0) {
                   state.lab.placements = res.placements;
                   await api.updateProfile({ onboarding_step: 3 });
                   state.boot.me.onboarding_step = 3;
-                  drawer.close();
+                  drawer.close(true);
                   await refreshUserData();
                   await refreshScene({ respawn: true });
                   updateHud();
@@ -3623,7 +3818,7 @@ function openOnboardingWizard(startStep = 0) {
         );
       });
       renderStep2();
-    }, destroyPreview, { fullscreen: true });
+    }, destroyPreview, { fullscreen: true, lockClose: true });
   };
 
   renderWizard();
@@ -4652,10 +4847,18 @@ function openBenchExperimentDrawer(benchInvId) {
                     const res = await api.collectExperiment(runningExp.id);
                     sound.playLevelUp();
                     triggerCelebration('#FFD464');
-                    showToast(`Collected +${res.mol} CHEM coins & +${res.exp} EXP${res.bonusPct > 0 ? ` (+${res.bonusPct}% assist bonus!)` : ''}!${res.dirtyCount > 0 ? ' Carry dirty glassware to the sink to wash.' : ''}`);
+                    if (res.dirtyCount > 0) {
+                      state.carryingDirtyPending = true;
+                      state.playerAvatar?.setCarryingApparatus(true, 'Walk to Sink & tap to wash!');
+                    }
+                    showToast(`Collected +${res.mol} CHEM coins & +${res.exp} EXP${res.bonusPct > 0 ? ` (+${res.bonusPct}% assist bonus!)` : ''}!${res.dirtyCount > 0 ? ' Walk to the Sink and tap it to wash!' : ''}`);
                     await refreshUserData();
                     await refreshScene();
-                    render();
+                    if (res.dirtyCount > 0) {
+                      drawer.close();
+                    } else {
+                      render();
+                    }
                   } catch (err) {
                     showToast(err.message);
                   }
@@ -4894,10 +5097,26 @@ function openBenchExperimentDrawer(benchInvId) {
   render();
 }
 
-function openTapStation(tapEntry) {
+async function openTapStation(tapEntry) {
   if (!tapEntry) return;
   const tapItem = tapEntry.item;
   state.room?.cinematic?.dollyToTap(tapEntry);
+
+  const initialDirty = (state.labState?.apparatus || []).filter((a) => a.state === 'dirty');
+  if (state.carryingDirtyPending && initialDirty.length > 0) {
+    state.carryingDirtyPending = false;
+    state.playerAvatar?.setCarryingApparatus(false, 'Loading sink!');
+    try {
+      const wRes = await api.startWashing(initialDirty.map((d) => d.id));
+      state.room?.cinematic?.playWaterRinseFx(tapEntry, 5.5);
+      sound.playPop();
+      showToast(`Washing ${wRes.activeNow} item(s)${wRes.queued > 0 ? ` + ${wRes.queued} auto-queued` : ''}!`);
+      await refreshUserData();
+      await refreshScene();
+    } catch (err) {
+      showToast(err.message);
+    }
+  }
 
   const render = () => {
     const ls = state.labState;
@@ -4905,7 +5124,6 @@ function openTapStation(tapEntry) {
     const apparatus = ls?.apparatus || [];
     const dirty = apparatus.filter((a) => a.state === 'dirty');
     const washing = apparatus.filter((a) => a.state === 'washing');
-    const freeSlots = Math.max(0, tapSpec.slots - washing.length);
 
     if (washing.length > 0) {
       state.room?.cinematic?.playWaterRinseFx(tapEntry, 5.0);
@@ -4913,72 +5131,78 @@ function openTapStation(tapEntry) {
 
     drawer.open(
       'tap',
-      el('span', { class: 'icon-label' }, [svgIcon('droplet', 18), 'Apparatus Washing Station']),
+      el('span', { class: 'icon-label' }, [svgIcon('droplet', 18), 'Sink Washing Station']),
       (body) => {
         body.appendChild(
           el('div', { class: 'card' }, [
             el('div', { class: 'row' }, [
               el('strong', { text: tapItem?.name || tapSpec.label }),
-              el('span', { class: 'badge amber', text: `${tapSpec.hours}h wash · ${washing.length}/${tapSpec.slots} slots busy` })
-            ]),
-            el('p', {
-              class: 'muted',
-              style: 'margin-top:4px;',
-              text: 'Used apparatus become dirty after each experiment. Upgrade your tap in the Shop to wash faster (down to 2h) and rinse up to 6 apparatus at once!'
-            })
+              el('span', { class: 'badge amber', text: `${tapSpec.hours}h/batch · ${tapSpec.slots} slots · ${washing.length} in sink` })
+            ])
           ])
         );
 
         if (washing.length > 0) {
-          body.appendChild(el('strong', { text: 'Currently Washing' }));
-          for (const w of washing) {
+          body.appendChild(el('strong', { text: 'Washing & Auto-Queue' }));
+          washing.forEach((w, idx) => {
             const cat = state.catalogById.get(w.item_id);
             const rem = w.washRemainingSec || 0;
-            const pct = Math.max(5, Math.min(100, Math.round((1 - rem / Math.max(1, tapSpec.durationSec)) * 100)));
+            const isQueued = idx >= tapSpec.slots || rem > tapSpec.durationSec;
+            const pct = isQueued ? 8 : Math.max(5, Math.min(100, Math.round((1 - rem / Math.max(1, tapSpec.durationSec)) * 100)));
             body.appendChild(
               el('div', { class: 'card' }, [
                 el('div', { class: 'row' }, [
                   el('strong', { text: cat?.name || w.item_id }),
-                  el('span', { class: 'badge', text: fmtDuration(rem) })
+                  el('span', { class: `badge ${isQueued ? '' : 'amber'}`, text: isQueued ? `Queued · ${fmtDuration(rem)}` : fmtDuration(rem) })
                 ]),
                 el('div', { class: 'wash-bar' }, [
                   el('div', { class: 'wash-bar-fill', style: `width:${pct}%` })
                 ])
               ])
             );
+          });
+
+          const speedCards = [
+            { id: 'skill_fast_2h', label: 'Speed +2h' },
+            { id: 'skill_fast_5h', label: 'Turbo +5h' },
+            { id: 'skill_fast_10h', label: 'Super +10h' }
+          ].filter((sc) => (state.inventory || []).some((inv) => inv.item_id === sc.id));
+          if (speedCards.length > 0) {
+            body.appendChild(
+              el('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap;margin-top:6px;' }, speedCards.map((sc) =>
+                el('button', {
+                  class: 'btn primary',
+                  style: 'min-height:34px;padding:4px 10px;font-size:12px;',
+                  text: `⚡ ${sc.label}`,
+                  onClick: async () => {
+                    try {
+                      const r = await api.speedupWashing(sc.id);
+                      sound.playCorrect(2);
+                      showToast(r.completed > 0 ? `${r.completed} apparatus finished washing!` : 'Washing accelerated!');
+                      await refreshUserData();
+                      await refreshScene();
+                      render();
+                    } catch (err) {
+                      showToast(err.message);
+                    }
+                  }
+                })
+              ))
+            );
           }
         }
 
         body.appendChild(el('strong', { text: `Dirty Apparatus (${dirty.length})` }));
         if (dirty.length === 0) {
-          body.appendChild(el('p', { class: 'muted', text: 'All apparatus are sparkling clean! None waiting to be washed.' }));
+          body.appendChild(el('p', { class: 'muted', text: 'All apparatus are clean!' }));
         } else {
-          for (const d of dirty) {
-            const cat = state.catalogById.get(d.item_id);
-            body.appendChild(
-              el('div', { class: 'card' }, [
-                el('div', { class: 'row' }, [
-                  el('strong', { text: cat?.name || d.item_id }),
-                  el('button', {
-                    class: 'btn primary',
-                    disabled: freeSlots <= 0,
-                    text: freeSlots > 0 ? `Carry to Sink (${tapSpec.hours}h)` : 'Slots Full',
-                    onClick: () => carryDirtyApparatusToSink([d.id])
-                  })
-                ])
-              ])
-            );
-          }
-          if (dirty.length > 1 && freeSlots > 0) {
-            const batch = dirty.slice(0, freeSlots).map((d) => d.id);
-            body.appendChild(
-              el('button', {
-                class: 'btn primary',
-                text: `Carry Batch to Sink (${batch.length} items · ${tapSpec.hours}h)`,
-                onClick: () => carryDirtyApparatusToSink(batch)
-              })
-            );
-          }
+          body.appendChild(
+            el('button', {
+              class: 'btn primary',
+              text: `Load All (${dirty.length}) into Sink (${tapSpec.hours}h/batch · excess auto-queues)`,
+              onClick: () => carryDirtyApparatusToSink(dirty.map((d) => d.id))
+            })
+          );
         }
 
         const actions = el('div', { class: 'tap-station-actions', style: 'margin-top:10px;' }, [
@@ -6809,6 +7033,60 @@ async function initSession() {
     window.addEventListener('resize', resetViewportScroll);
     window.visualViewport?.addEventListener('resize', resetViewportScroll);
     let lastTs = performance.now();
+    const remotePeers = new Map();
+    let lastPresenceLabId = null;
+
+    if (!window.__chemLabLoopsStarted) {
+      window.__chemLabLoopsStarted = true;
+      // 2.5s Live Multiplayer Presence Heartbeat
+      setInterval(async () => {
+        if (!state.boot?.me || state.boot.me.must_change || !state.playerAvatar || !state.room) return;
+        const labOwnerId = state.visiting ? state.visiting.host.id : state.boot.me.id;
+        if (lastPresenceLabId !== labOwnerId) {
+          for (const entry of remotePeers.values()) entry.avatar.destroy();
+          remotePeers.clear();
+          lastPresenceLabId = labOwnerId;
+        }
+        try {
+          const pos = state.playerAvatar.group.position;
+          const yaw = state.playerAvatar.group.rotation.y;
+          const res = await api.sendPresenceHeartbeat(labOwnerId, pos.x, pos.z, yaw);
+          const peers = res?.peers || [];
+          const activeIds = new Set(peers.map((p) => p.id));
+          for (const [pid, entry] of remotePeers.entries()) {
+            if (!activeIds.has(pid)) {
+              entry.avatar.destroy();
+              remotePeers.delete(pid);
+            }
+          }
+          for (const p of peers) {
+            let entry = remotePeers.get(p.id);
+            if (!entry) {
+              const av = new LabAvatar(state.room, { mode: 'npc', isHost: false });
+              await av.load(p.display_name, p.avatar, state.catalogById);
+              av.group.position.set(p.x, 0, p.z);
+              av.group.rotation.y = p.yaw || 0;
+              entry = { avatar: av, tx: p.x, tz: p.z, tyaw: p.yaw || 0 };
+              remotePeers.set(p.id, entry);
+            } else {
+              entry.tx = p.x;
+              entry.tz = p.z;
+              entry.tyaw = p.yaw || 0;
+            }
+          }
+        } catch {
+          // ignore transient network errors
+        }
+      }, 2500);
+
+      // 2-minute silent background auto-refresh (no screen flash or closing open drawers)
+      setInterval(() => {
+        if (state.boot?.me && !state.boot.me.must_change && !state.visiting && !state.editMode) {
+          refreshUserData().catch(() => {});
+        }
+      }, 120_000);
+    }
+
     const tick = (ts) => {
       const dt = Math.min(0.1, (ts - lastTs) / 1000);
       lastTs = ts;
@@ -6821,6 +7099,17 @@ async function initSession() {
         const dist = state.hostAvatar.group.position.distanceTo(state.playerAvatar.group.position);
         state.hostAvatar.setNearbyPlayer(dist <= 1.85 ? state.playerAvatar.group.position : null);
         state.hostAvatar.update(dt);
+      }
+      for (const entry of remotePeers.values()) {
+        const gp = entry.avatar.group.position;
+        const dx = entry.tx - gp.x;
+        const dz = entry.tz - gp.z;
+        const moving = Math.hypot(dx, dz) > 0.04;
+        gp.x += dx * Math.min(1, dt * 6);
+        gp.z += dz * Math.min(1, dt * 6);
+        entry.avatar.group.rotation.y += (entry.tyaw - entry.avatar.group.rotation.y) * Math.min(1, dt * 6);
+        entry.avatar.playClip(moving ? 'Walk' : 'Idle');
+        entry.avatar.update(dt);
       }
       updateProximityPrompt();
       state.room?.update(dt);

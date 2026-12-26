@@ -21,6 +21,76 @@ import {
   isWashableApparatus
 } from '../../config/gameConfig.js';
 
+export const ASSIST_MAX_ENERGY = 4;
+export const ASSIST_REGEN_SEC = 1800;
+export const TEACHER_CHALLENGE_COOLDOWN_SEC = 7200;
+
+export function syncAssistEnergy(db, studentId, now) {
+  const row = db
+    .prepare('SELECT assist_energy, assist_energy_updated_at FROM students WHERE id = ?')
+    .get(studentId);
+  if (!row) return { energy: 0, max: ASSIST_MAX_ENERGY, nextSec: 0 };
+  let energy = Number(row.assist_energy ?? ASSIST_MAX_ENERGY);
+  let updatedAt = Number(row.assist_energy_updated_at ?? 0);
+
+  if (energy >= ASSIST_MAX_ENERGY) {
+    if (updatedAt !== now) {
+      db.prepare('UPDATE students SET assist_energy_updated_at = ? WHERE id = ?').run(now, studentId);
+    }
+    return { energy, max: ASSIST_MAX_ENERGY, nextSec: 0 };
+  }
+
+  if (updatedAt <= 0 || updatedAt > now) {
+    updatedAt = now;
+    db.prepare('UPDATE students SET assist_energy_updated_at = ? WHERE id = ?').run(now, studentId);
+  }
+
+  const elapsed = Math.max(0, now - updatedAt);
+  const gained = Math.floor(elapsed / ASSIST_REGEN_SEC);
+  if (gained > 0) {
+    energy = Math.min(ASSIST_MAX_ENERGY, energy + gained);
+    updatedAt = energy >= ASSIST_MAX_ENERGY ? now : updatedAt + gained * ASSIST_REGEN_SEC;
+    db.prepare('UPDATE students SET assist_energy = ?, assist_energy_updated_at = ? WHERE id = ?')
+      .run(energy, updatedAt, studentId);
+  }
+  const nextSec = energy >= ASSIST_MAX_ENERGY ? 0 : Math.max(0, ASSIST_REGEN_SEC - (now - updatedAt));
+  return { energy, max: ASSIST_MAX_ENERGY, nextSec };
+}
+
+function consumeDoubleRewardCharge(db, studentId) {
+  const res = db
+    .prepare('UPDATE students SET double_reward_charges = double_reward_charges - 1 WHERE id = ? AND double_reward_charges > 0')
+    .run(studentId);
+  return res.changes > 0;
+}
+
+const ENCOURAGING_GIFT_MESSAGES = [
+  'Brilliant lab work! Your precision earned a surprise lab gift!',
+  'Outstanding chemistry mastery! Keep shining in the lab!',
+  'First-try perfection + bonus follow-up! Here is a special reward!',
+  'Your analytical skills are top-tier! Enjoy this bonus gift!'
+];
+
+function maybeGrantBonusGift(db, studentId, assistId, now) {
+  const roll = process.env.FORCE_BONUS_GIFT === '1' ? 0.05 : Math.random();
+  if (roll >= 0.30) return null;
+  const pool = [
+    { type: 'coins', amount: 15, title: 'Bonus Lab Stipend', rewardLabel: '+15 CHEM Coins' },
+    { type: 'coins', amount: 22, title: 'Research Grant', rewardLabel: '+22 CHEM Coins' },
+    { type: 'skill', itemId: 'skill_fast_2h', title: 'Catalyst Gift', rewardLabel: 'Speed Catalyst (+2h) Card' },
+    { type: 'skill', itemId: 'skill_assist_energy', title: 'Lab Espresso Gift', rewardLabel: 'Assist Energy Drink (+2) Card' }
+  ];
+  const pick = pool[Math.floor(Math.random() * pool.length)];
+  if (pick.type === 'coins') {
+    creditStudent(db, studentId, `assist_gift:${assistId}`, pick.amount, 0, now);
+  } else {
+    db.prepare("INSERT INTO inventory(student_id, item_id, variant_id, source, acquired_at) VALUES(?, ?, ?, 'gift', ?)")
+      .run(studentId, pick.itemId, `${pick.itemId}_1`, now);
+  }
+  const message = ENCOURAGING_GIFT_MESSAGES[Math.floor(Math.random() * ENCOURAGING_GIFT_MESSAGES.length)];
+  return { title: pick.title, rewardLabel: pick.rewardLabel, message };
+}
+
 function publicExtension(resolved) {
   const { stem, choices } = resolved.extension;
   return resolved.isMcq ? { stem, extensionChoices: choices } : { stem };
@@ -496,19 +566,11 @@ export default async function experimentRoutes(fastify) {
       (db) => {
         completeDueWashes(db, auth.user.id, now);
         const tapSpec = getActiveTapSpec(db, auth.user.id);
-        const currentlyWashing = db
-          .prepare("SELECT COUNT(*) AS n FROM student_apparatus WHERE student_id = ? AND state = 'washing'")
-          .get(auth.user.id).n;
+        const washingRows = db
+          .prepare("SELECT wash_ready_at FROM student_apparatus WHERE student_id = ? AND state = 'washing' ORDER BY wash_ready_at ASC")
+          .all(auth.user.id);
 
         const uniqueIds = [...new Set(apparatusIds)];
-        if (currentlyWashing + uniqueIds.length > tapSpec.slots) {
-          throw new ApiError(409, 'WASH_SLOTS_FULL', {
-            slots: tapSpec.slots,
-            washing: currentlyWashing,
-            available: Math.max(0, tapSpec.slots - currentlyWashing)
-          });
-        }
-
         const checkStmt = db.prepare('SELECT id, item_id, state FROM student_apparatus WHERE id = ? AND student_id = ?');
         for (const id of uniqueIds) {
           const row = checkStmt.get(id, auth.user.id);
@@ -517,23 +579,180 @@ export default async function experimentRoutes(fastify) {
           if (row.state !== 'dirty') throw new ApiError(409, 'APPARATUS_NOT_DIRTY');
         }
 
-        const readyAt = now + tapSpec.durationSec;
+        // Build min-heap / sorted slot completion times of length tapSpec.slots
+        const slotTimes = washingRows.slice(0, tapSpec.slots).map((r) => Number(r.wash_ready_at || now));
+        while (slotTimes.length < tapSpec.slots) slotTimes.push(now);
+        // Any previously queued items beyond slots also advance slotTimes
+        for (let i = tapSpec.slots; i < washingRows.length; i++) {
+          slotTimes.sort((a, b) => a - b);
+          slotTimes[0] = Math.max(slotTimes[0], Number(washingRows[i].wash_ready_at || now));
+        }
+
         const upd = db.prepare(
           "UPDATE student_apparatus SET state = 'washing', wash_started_at = ?, wash_ready_at = ? WHERE id = ? AND student_id = ?"
         );
+        let activeNow = 0;
+        let queued = 0;
+        let maxReadyAt = now;
         for (const id of uniqueIds) {
-          upd.run(now, readyAt, id, auth.user.id);
+          slotTimes.sort((a, b) => a - b);
+          const startAt = Math.max(now, slotTimes[0]);
+          const readyAt = startAt + tapSpec.durationSec;
+          slotTimes[0] = readyAt;
+          upd.run(startAt, readyAt, id, auth.user.id);
+          if (startAt <= now) activeNow++;
+          else queued++;
+          if (readyAt > maxReadyAt) maxReadyAt = readyAt;
         }
 
         return {
           status: 200,
           body: {
             started: uniqueIds.length,
+            activeNow,
+            queued,
             durationSec: tapSpec.durationSec,
             hours: tapSpec.hours,
             slots: tapSpec.slots,
-            washReadyAt: readyAt
+            washReadyAt: maxReadyAt
           }
+        };
+      }
+    );
+
+    return reply.code(outcome.status).send(outcome.body);
+  });
+
+  fastify.post('/washing/speedup', async (req, reply) => {
+    const auth = authenticate(fastify.db, req);
+    assertAllowedFields(req.body, ['skillItemId']);
+    const { skillItemId } = req.body;
+    const reduceSec = SKILL_SPEEDUP_SEC[skillItemId];
+    if (!reduceSec) throw new ApiError(422, 'INVALID_SKILL_CARD');
+
+    const key = req.headers['idempotency-key'];
+    const now = fastify.now();
+
+    const outcome = runIdempotentTx(
+      fastify.db,
+      { studentId: auth.user.id, key, method: req.method, path: req.url, body: req.body },
+      (db) => {
+        completeDueWashes(db, auth.user.id, now);
+        const washing = db
+          .prepare("SELECT id, wash_started_at, wash_ready_at FROM student_apparatus WHERE student_id = ? AND state = 'washing'")
+          .all(auth.user.id);
+        if (!washing.length) throw new ApiError(409, 'NOTHING_WASHING');
+
+        const inv = db
+          .prepare('SELECT id FROM inventory WHERE student_id = ? AND item_id = ? ORDER BY id ASC LIMIT 1')
+          .get(auth.user.id, skillItemId);
+        if (!inv) throw new ApiError(409, 'NO_SKILL_CARD');
+        db.prepare('DELETE FROM inventory WHERE id = ?').run(inv.id);
+
+        const upd = db.prepare(
+          'UPDATE student_apparatus SET wash_started_at = ?, wash_ready_at = ? WHERE id = ? AND student_id = ?'
+        );
+        for (const w of washing) {
+          const nextStart = Math.max(0, Number(w.wash_started_at || now) - reduceSec);
+          const nextReady = Math.max(now, Number(w.wash_ready_at || now) - reduceSec);
+          upd.run(nextStart, nextReady, w.id, auth.user.id);
+        }
+        completeDueWashes(db, auth.user.id, now);
+        const remainingWashing = db
+          .prepare("SELECT COUNT(*) AS n FROM student_apparatus WHERE student_id = ? AND state = 'washing'")
+          .get(auth.user.id).n;
+        const completed = Math.max(0, washing.length - remainingWashing);
+
+        return {
+          status: 200,
+          body: {
+            ok: true,
+            completed,
+            remainingWashing
+          }
+        };
+      }
+    );
+
+    return reply.code(outcome.status).send(outcome.body);
+  });
+
+  fastify.post('/assist-energy/refill', async (req, reply) => {
+    const auth = authenticate(fastify.db, req);
+    assertAllowedFields(req.body ?? {}, []);
+    const key = req.headers['idempotency-key'];
+    const now = fastify.now();
+
+    const outcome = runIdempotentTx(
+      fastify.db,
+      { studentId: auth.user.id, key, method: req.method, path: req.url, body: req.body ?? {} },
+      (db) => {
+        const st = syncAssistEnergy(db, auth.user.id, now);
+        if (st.energy >= ASSIST_MAX_ENERGY) {
+          throw new ApiError(409, 'ASSIST_ENERGY_FULL');
+        }
+        const cost = Math.max(1, Math.min(6, Math.ceil(st.nextSec / 300)));
+        const balance = creditStudent(db, auth.user.id, `assist_refill:${now}`, -cost, 0, now);
+        const newEnergy = st.energy + 1;
+        const newUpdatedAt = newEnergy >= ASSIST_MAX_ENERGY ? now : undefined;
+        if (newUpdatedAt !== undefined) {
+          db.prepare('UPDATE students SET assist_energy = ?, assist_energy_updated_at = ? WHERE id = ?')
+            .run(newEnergy, newUpdatedAt, auth.user.id);
+        } else {
+          db.prepare('UPDATE students SET assist_energy = ? WHERE id = ?').run(newEnergy, auth.user.id);
+        }
+        const after = syncAssistEnergy(db, auth.user.id, now);
+        return {
+          status: 200,
+          body: {
+            energy: after.energy,
+            max: after.max,
+            nextSec: after.nextSec,
+            cost,
+            balance
+          }
+        };
+      }
+    );
+
+    return reply.code(outcome.status).send(outcome.body);
+  });
+
+  fastify.post('/skills/use-card', async (req, reply) => {
+    const auth = authenticate(fastify.db, req);
+    assertAllowedFields(req.body, ['itemId']);
+    const { itemId } = req.body;
+    if (itemId !== 'skill_assist_energy' && itemId !== 'skill_double_reward') {
+      throw new ApiError(422, 'INVALID_SKILL_CARD');
+    }
+    const key = req.headers['idempotency-key'];
+    const now = fastify.now();
+
+    const outcome = runIdempotentTx(
+      fastify.db,
+      { studentId: auth.user.id, key, method: req.method, path: req.url, body: req.body },
+      (db) => {
+        const inv = db
+          .prepare('SELECT id FROM inventory WHERE student_id = ? AND item_id = ? ORDER BY id ASC LIMIT 1')
+          .get(auth.user.id, itemId);
+        if (!inv) throw new ApiError(409, 'NO_SKILL_CARD');
+        db.prepare('DELETE FROM inventory WHERE id = ?').run(inv.id);
+
+        if (itemId === 'skill_assist_energy') {
+          const st = syncAssistEnergy(db, auth.user.id, now);
+          const nextEnergy = Math.min(6, st.energy + 2);
+          db.prepare('UPDATE students SET assist_energy = ? WHERE id = ?').run(nextEnergy, auth.user.id);
+          return {
+            status: 200,
+            body: { ok: true, itemId, assistEnergy: nextEnergy, max: ASSIST_MAX_ENERGY }
+          };
+        }
+        db.prepare('UPDATE students SET double_reward_charges = double_reward_charges + 1 WHERE id = ?')
+          .run(auth.user.id);
+        const row = db.prepare('SELECT double_reward_charges FROM students WHERE id = ?').get(auth.user.id);
+        return {
+          status: 200,
+          body: { ok: true, itemId, doubleRewardCharges: row.double_reward_charges }
         };
       }
     );
@@ -870,10 +1089,10 @@ export default async function experimentRoutes(fastify) {
           if (!resolved) {
             if (existing.phase === 'main' && fastify.mcqBank?.size > 0) {
               const seenRows = db
-                .prepare("SELECT qid FROM experiment_assists WHERE visitor_id = ? AND qid LIKE 'mcq:%'")
+                .prepare("SELECT DISTINCT qid FROM answered_questions WHERE student_id = ? AND first_try = 1 AND qid LIKE 'mcq:%'")
                 .all(auth.user.id);
               const excludeIds = new Set(seenRows.map((r) => r.qid));
-              const rec = fastify.mcqBank.pickForAssist({ isTeacherHost, excludeIds });
+              const rec = fastify.mcqBank.pickForAssist({ isTeacherHost, difficulty: isTeacherHost ? null : (existing.difficulty || chosenDifficulty), excludeIds });
               if (rec) {
                 db.prepare('UPDATE experiment_assists SET qid = ?, version = 1, trials = 0, rev = 0 WHERE id = ?')
                   .run(rec.qid, existing.id);
@@ -930,10 +1149,10 @@ export default async function experimentRoutes(fastify) {
           // Auto-upgrade any unfinished legacy draft/sample assist to a verified ASTRA 6.3 HKDSE MCQ
           if (existing.phase === 'main' && fastify.mcqBank?.size > 0) {
             const seenRows = db
-              .prepare("SELECT qid FROM experiment_assists WHERE visitor_id = ? AND qid LIKE 'mcq:%'")
+              .prepare("SELECT DISTINCT qid FROM answered_questions WHERE student_id = ? AND first_try = 1 AND qid LIKE 'mcq:%'")
               .all(auth.user.id);
             const excludeIds = new Set(seenRows.map((r) => r.qid));
-            const rec = fastify.mcqBank.pickForAssist({ isTeacherHost, excludeIds });
+            const rec = fastify.mcqBank.pickForAssist({ isTeacherHost, difficulty: isTeacherHost ? null : (existing.difficulty || chosenDifficulty), excludeIds });
             if (rec) {
               db.prepare('UPDATE experiment_assists SET qid = ?, version = 1, trials = 0, rev = 0 WHERE id = ?')
                 .run(rec.qid, existing.id);
@@ -966,7 +1185,7 @@ export default async function experimentRoutes(fastify) {
           };
         }
 
-        // Daily quota enforcement
+        // Daily Teacher quota & Classmate Assist Stamina enforcement
         const today = hkDay(now);
         db.prepare('INSERT OR IGNORE INTO daily_logs(student_id, day) VALUES(?, ?)').run(auth.user.id, today);
         const daily = db
@@ -978,31 +1197,42 @@ export default async function experimentRoutes(fastify) {
             throw new ApiError(409, 'DAILY_TEACHER_VISIT_LIMIT');
           }
         } else {
-          // Check if visitor already assisted this host today (allow only 3 distinct classmate hosts/day)
-          const alreadyAssistedHostToday = db
-            .prepare(
-              `SELECT 1 FROM ledger WHERE student_id = ? AND event = ?`
-            )
-            .get(auth.user.id, `assist_day:${today}:${visit.host_id}`);
-          if (!alreadyAssistedHostToday && daily.classmate_visits >= ASSIST_RULES.maxClassmateVisitsPerDay) {
-            throw new ApiError(409, 'DAILY_CLASSMATE_VISIT_LIMIT');
+          const stamina = syncAssistEnergy(db, auth.user.id, now);
+          if (stamina.energy < 1) {
+            throw new ApiError(409, 'NO_ASSIST_ENERGY', { nextSec: stamina.nextSec, max: stamina.max });
           }
         }
 
-        // Prefer verified ASTRA 6.3 Chemistry MCQ bank (552 keyed items, zero drafts)
+        const consumeClassmateEnergy = () => {
+          if (isTeacherHost) return;
+          db.prepare(
+            `UPDATE students
+             SET assist_energy = assist_energy - 1,
+                 assist_energy_updated_at = CASE WHEN assist_energy >= ? THEN ? ELSE assist_energy_updated_at END
+             WHERE id = ? AND assist_energy >= 1`
+          ).run(ASSIST_MAX_ENERGY, now, auth.user.id);
+        };
+
+        // Prefer verified ASTRA 6.3 Chemistry MCQ bank (keyed items, zero drafts)
         if (fastify.mcqBank?.size > 0) {
           const seenRows = db
-            .prepare("SELECT qid FROM experiment_assists WHERE visitor_id = ? AND qid LIKE 'mcq:%'")
+            .prepare("SELECT DISTINCT qid FROM answered_questions WHERE student_id = ? AND first_try = 1 AND qid LIKE 'mcq:%'")
             .all(auth.user.id);
           const excludeIds = new Set(seenRows.map((r) => r.qid));
-          const rec = fastify.mcqBank.pickForAssist({ isTeacherHost, difficulty: chosenDifficulty, excludeIds });
+          const rec = fastify.mcqBank.pickForAssist({
+            isTeacherHost,
+            difficulty: isTeacherHost ? null : chosenDifficulty,
+            excludeIds
+          });
           if (rec) {
+            consumeClassmateEnergy();
+            const actualDiff = chosenDifficulty;
             const ins = db
               .prepare(
                 `INSERT INTO experiment_assists(bench_exp_id, host_id, visitor_id, visit_id, qid, version, is_teacher_host, difficulty, apparatus, phase, trials, rev, started_at)
                  VALUES(?, ?, ?, ?, ?, 1, ?, ?, ?, 'main', 0, 0, ?)`
               )
-              .run(benchExpId, visit.host_id, auth.user.id, visitId, rec.qid, isTeacherHost ? 1 : 0, chosenDifficulty, chosenApparatus, now);
+              .run(benchExpId, visit.host_id, auth.user.id, visitId, rec.qid, isTeacherHost ? 1 : 0, actualDiff, chosenApparatus, now);
 
             return {
               status: 201,
@@ -1012,9 +1242,9 @@ export default async function experimentRoutes(fastify) {
                 phase: 'main',
                 trials: 0,
                 isTeacherHost,
+                ...fastify.mcqBank.toClientPayload(rec),
                 apparatus: chosenApparatus,
-                difficulty: chosenDifficulty,
-                ...fastify.mcqBank.toClientPayload(rec)
+                difficulty: actualDiff
               }
             };
           }
@@ -1136,11 +1366,16 @@ export default async function experimentRoutes(fastify) {
         const isTeacher = assist.is_teacher_host === 1;
         const diff = assist.difficulty || resolved.rec?.difficulty || 'Basic';
         const appUsed = assist.apparatus || 'beaker';
-        const { exp: expGain, tokens: molGain } = computeAssistReward({
+        let { exp: expGain, tokens: molGain } = computeAssistReward({
           difficulty: diff,
           trial: nextTrials,
           isTeacherHost: isTeacher
         });
+        const doubleRewardApplied = consumeDoubleRewardCharge(db, auth.user.id);
+        if (doubleRewardApplied) {
+          expGain *= 2;
+          molGain *= 2;
+        }
         const today = hkDay(now);
         db.prepare('INSERT OR IGNORE INTO daily_logs(student_id, day) VALUES(?, ?)').run(auth.user.id, today);
 
@@ -1186,6 +1421,7 @@ export default async function experimentRoutes(fastify) {
             difficulty: diff,
             apparatus: appUsed,
             sourceLabel: resolved.sourceLabel || null,
+            doubleRewardApplied,
             balance,
             ...(hasExtension ? publicExtension(resolved) : { explanation: resolved.extension?.reference })
           }
@@ -1238,12 +1474,17 @@ export default async function experimentRoutes(fastify) {
           : gradeExtension(text, ext.points);
         const isTeacher = assist.is_teacher_host === 1;
         const diff = assist.difficulty || resolved.rec?.difficulty || 'Basic';
-        const { exp: extExp, tokens: extMol } = computeExtensionReward({
+        let { exp: extExp, tokens: extMol } = computeExtensionReward({
           difficulty: diff,
           isTeacherHost: isTeacher,
           hits: graded.hits,
           total: graded.total
         });
+        const doubleRewardApplied = (extExp > 0 || extMol > 0) && consumeDoubleRewardCharge(db, auth.user.id);
+        if (doubleRewardApplied) {
+          extExp *= 2;
+          extMol *= 2;
+        }
 
         db.prepare("UPDATE experiment_assists SET phase = 'done', rev = ?, ext_mol = ? WHERE id = ?")
           .run(rev + 1, extMol, assistId);
@@ -1260,6 +1501,11 @@ export default async function experimentRoutes(fastify) {
         if (extMol > 0 || extExp > 0) {
           balance = creditStudent(db, auth.user.id, `assist_ext:${assistId}`, extMol, extExp, now);
         }
+        const bonusGift = correct ? maybeGrantBonusGift(db, auth.user.id, assistId, now) : null;
+        if (bonusGift) {
+          const b = db.prepare('SELECT exp, tokens, level FROM students WHERE id = ?').get(auth.user.id);
+          if (b) balance = { tokens: b.tokens, exp: b.exp, level: b.level };
+        }
 
         return {
           status: 200,
@@ -1268,6 +1514,8 @@ export default async function experimentRoutes(fastify) {
             percent: graded.percent,
             mol: extMol,
             exp: extExp,
+            doubleRewardApplied,
+            bonusGift,
             reference: ext.reference,
             ...(resolved.isMcq ? { correct, answer: ext.answer } : {}),
             points: graded.points,

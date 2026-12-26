@@ -90,7 +90,7 @@ export default async function authRoutes(fastify) {
 
   fastify.put('/me/password', async (req, reply) => {
     const auth = authenticate(fastify.db, req, { allowMustChange: true });
-    assertAllowedFields(req.body, ['old', 'new']);
+    assertAllowedFields(req.body, ['old', 'new', 'staySignedIn']);
 
     const { old: oldPassword, new: newPassword } = req.body;
     const isFirstChange = auth.user.must_change === 1;
@@ -129,6 +129,16 @@ export default async function authRoutes(fastify) {
         .prepare('UPDATE students SET password_hash = ?, must_change = 0 WHERE id = ?')
         .run(nextHash, auth.user.id);
       fastify.db.prepare('DELETE FROM sessions WHERE student_id = ?').run(auth.user.id);
+      if (req.body?.staySignedIn) {
+        const { cookieSecret, digest, csrfToken, csrfHash } = generateSessionTokens();
+        const expires = fastify.now() + SESSION_TTL_SEC;
+        fastify.db
+          .prepare('INSERT INTO sessions(digest, student_id, expires, csrf_hash) VALUES(?, ?, ?, ?)')
+          .run(digest, auth.user.id, expires, csrfHash);
+        fastify.db.exec('COMMIT');
+        setSessionCookie(reply, req, cookieSecret, csrfToken);
+        return { ok: true, autoSignedIn: true, csrf: csrfToken };
+      }
       fastify.db.exec('COMMIT');
     } catch (err) {
       fastify.db.exec('ROLLBACK');
@@ -137,6 +147,29 @@ export default async function authRoutes(fastify) {
 
     clearSessionCookie(reply, req);
     return { loginAgain: true };
+  });
+
+  fastify.post('/password-reset-requests', async (req) => {
+    assertAllowedFields(req.body, ['username']);
+    const username = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
+    if (!username || username.length > 32) {
+      throw new ApiError(400, 'BAD_REQUEST', 'Please enter your Student ID.');
+    }
+    const now = fastify.now();
+    const user = fastify.db
+      .prepare("SELECT id, username, class_id, role FROM students WHERE lower(username) = lower(?) AND role = 'student'")
+      .get(username);
+    if (user) {
+      const existing = fastify.db
+        .prepare("SELECT id FROM password_reset_requests WHERE student_id = ? AND status = 'pending'")
+        .get(user.id);
+      if (!existing) {
+        fastify.db
+          .prepare("INSERT INTO password_reset_requests(student_id, username, class_id, status, created_at) VALUES(?, ?, ?, 'pending', ?)")
+          .run(user.id, user.username, user.class_id || 'default', now);
+      }
+    }
+    return { ok: true, message: 'Password reset alert sent to your teacher. Once reset, sign in with password "student".' };
   });
 
   fastify.delete('/sessions/current', async (req, reply) => {

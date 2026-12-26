@@ -245,23 +245,23 @@ export default async function visitRoutes(fastify) {
       fastify.db,
       { studentId: auth.user.id, key, method: req.method, path: req.url, body: req.body ?? {} },
       (db) => {
-        const visit = db.prepare('SELECT id, visitor_id FROM visit_logs WHERE id = ?').get(visitId);
+        const visit = db.prepare('SELECT id, visitor_id, host_id FROM visit_logs WHERE id = ?').get(visitId);
         if (!visit) throw new ApiError(404, 'VISIT_NOT_FOUND');
         if (visit.visitor_id !== auth.user.id) throw new ApiError(403, 'FORBIDDEN');
+        const host = db.prepare('SELECT id, role FROM students WHERE id = ?').get(visit.host_id);
+        const isTeacherHost = host?.role === 'teacher';
 
         const existingRun = db
           .prepare(
             `SELECT r.id, r.phase, r.rev, q.payload
              FROM runs r
              JOIN questions_sample q ON q.qid = r.qid AND q.version = r.version
-             WHERE r.visit_id = ?`
+             WHERE r.visit_id = ?
+             ORDER BY r.id DESC LIMIT 1`
           )
           .get(visitId);
 
-        if (existingRun) {
-          if (existingRun.phase === 'done') {
-            throw new ApiError(409, 'CHALLENGE_ALREADY_COMPLETED');
-          }
+        if (existingRun && existingRun.phase !== 'done') {
           const q = JSON.parse(existingRun.payload);
           return {
             status: 200,
@@ -274,6 +274,20 @@ export default async function visitRoutes(fastify) {
               choices: q.choices
             }
           };
+        }
+
+        if (isTeacherHost) {
+          const st = db.prepare('SELECT teacher_challenge_at FROM students WHERE id = ?').get(auth.user.id);
+          const lastAt = Number(st?.teacher_challenge_at || 0);
+          const nextAllowedAt = lastAt + 7200;
+          if (lastAt > 0 && now < nextAllowedAt) {
+            throw new ApiError(409, 'TEACHER_CHALLENGE_COOLDOWN', {
+              nextSec: nextAllowedAt - now,
+              nextAllowedAt
+            });
+          }
+        } else if (existingRun && existingRun.phase === 'done') {
+          throw new ApiError(409, 'CHALLENGE_ALREADY_COMPLETED');
         }
 
         const nextQ = db
@@ -305,6 +319,9 @@ export default async function visitRoutes(fastify) {
              VALUES(?, ?, ?, ?, 'visit', 0, 0, ?)`
           )
           .run(auth.user.id, nextQ.qid, nextQ.version, visitId, now);
+        if (isTeacherHost) {
+          db.prepare('UPDATE students SET teacher_challenge_at = ? WHERE id = ?').run(now, auth.user.id);
+        }
 
         const q = JSON.parse(nextQ.payload);
         return {
@@ -860,5 +877,51 @@ export default async function visitRoutes(fastify) {
     );
 
     return reply.code(outcome.status).send(outcome.body);
+  });
+
+  // -------- Live Lab Multiplayer Presence Heartbeat --------
+  fastify.post('/presence/heartbeat', async (req) => {
+    const auth = authenticate(fastify.db, req);
+    assertAllowedFields(req.body, ['labOwnerId', 'x', 'z', 'yaw']);
+    const labOwnerId = Number(req.body?.labOwnerId);
+    if (!Number.isInteger(labOwnerId) || labOwnerId < 1) {
+      throw new ApiError(400, 'INVALID_LAB_OWNER_ID');
+    }
+    const x = Number.isFinite(Number(req.body?.x)) ? Number(req.body.x) : 0;
+    const z = Number.isFinite(Number(req.body?.z)) ? Number(req.body.z) : 0;
+    const yaw = Number.isFinite(Number(req.body?.yaw)) ? Number(req.body.yaw) : 0;
+    const now = fastify.now();
+
+    fastify.db
+      .prepare(
+        `INSERT INTO lab_presence(lab_owner_id, visitor_id, x, z, yaw, updated_at)
+         VALUES(?, ?, ?, ?, ?, ?)
+         ON CONFLICT(lab_owner_id, visitor_id)
+         DO UPDATE SET x = excluded.x, z = excluded.z, yaw = excluded.yaw, updated_at = excluded.updated_at`
+      )
+      .run(labOwnerId, auth.user.id, x, z, yaw, now);
+
+    fastify.db.prepare('DELETE FROM lab_presence WHERE updated_at < ?').run(now - 15);
+
+    const dupes = getDuplicateDisplayNames(fastify.db);
+    const rows = fastify.db
+      .prepare(
+        `SELECT lp.visitor_id, lp.x, lp.z, lp.yaw, s.username, s.display_name, s.avatar
+         FROM lab_presence lp
+         JOIN students s ON s.id = lp.visitor_id
+         WHERE lp.lab_owner_id = ? AND lp.visitor_id <> ?`
+      )
+      .all(labOwnerId, auth.user.id);
+
+    return {
+      peers: rows.map((r) => ({
+        id: r.visitor_id,
+        display_name: publicDisplayName(r.username, r.display_name, dupes),
+        avatar: resolvePublicAvatar(fastify.db, r.visitor_id, JSON.parse(r.avatar || '{}')),
+        x: r.x,
+        z: r.z,
+        yaw: r.yaw
+      }))
+    };
   });
 }

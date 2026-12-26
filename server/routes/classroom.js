@@ -11,7 +11,7 @@ import {
   resolvePublicAvatar,
   setCsrfCookie
 } from '../http.js';
-import { normalizeDisplayName, sha256Hex } from '../services/auth.js';
+import { hashPassword, normalizeDisplayName, sha256Hex } from '../services/auth.js';
 import { provisionClassroom } from '../scripts/provision.js';
 import { examCountdown, hkDay } from '../services/clock.js';
 import { ApiError } from '../services/transactions.js';
@@ -26,7 +26,12 @@ import {
   lighting,
   streak
 } from '../../config/gameConfig.js';
-import { getVisitorSummary, hkDayStartSec } from './experiments.js';
+import {
+  TEACHER_CHALLENGE_COOLDOWN_SEC,
+  getVisitorSummary,
+  hkDayStartSec,
+  syncAssistEnergy
+} from './experiments.js';
 
 const BUILTIN_VIDEOS = [
   {
@@ -195,6 +200,14 @@ export default async function classroomRoutes(fastify) {
     const unreadNotesRow = fastify.db
       .prepare('SELECT COUNT(*) AS n FROM lab_notes WHERE host_id = ? AND deleted_at IS NULL AND is_read = 0')
       .get(auth.user.id);
+    const pendingResetRow = auth.user.role === 'teacher'
+      ? fastify.db.prepare("SELECT COUNT(*) AS n FROM password_reset_requests WHERE status = 'pending'").get()
+      : { n: 0 };
+    const stamina = syncAssistEnergy(fastify.db, auth.user.id, now);
+    const teacherChalNextSec = Math.max(
+      0,
+      Number(auth.user.teacher_challenge_at || 0) + TEACHER_CHALLENGE_COOLDOWN_SEC - now
+    );
 
     return {
       csrf,
@@ -222,6 +235,12 @@ export default async function classroomRoutes(fastify) {
         classmateVisitsToday: dailyRow?.classmate_visits ?? 0,
         teacherVisitedToday: Boolean(dailyRow?.teacher_visited),
         unreadNotesCount: unreadNotesRow?.n ?? 0,
+        pendingResetCount: pendingResetRow?.n ?? 0,
+        assistEnergy: stamina.energy,
+        assistEnergyMax: stamina.max,
+        assistEnergyNextSec: stamina.nextSec,
+        teacherChallengeNextSec: teacherChalNextSec,
+        doubleRewardCharges: Number(auth.user.double_reward_charges ?? 0),
         visitorSummary
       },
       ...cal,
@@ -536,6 +555,58 @@ export default async function classroomRoutes(fastify) {
       deletedStudents,
       seededStudents
     };
+  });
+
+  fastify.get('/teacher/reset-requests', async (req) => {
+    const auth = authenticate(fastify.db, req);
+    if (auth.user.role !== 'teacher') {
+      throw new ApiError(403, 'TEACHER_ONLY');
+    }
+    const rows = fastify.db
+      .prepare(
+        `SELECT r.id, r.student_id, r.username, r.status, r.created_at, s.display_name
+         FROM password_reset_requests r
+         JOIN students s ON s.id = r.student_id
+         WHERE r.status = 'pending'
+         ORDER BY r.created_at DESC`
+      )
+      .all();
+    return { requests: rows };
+  });
+
+  fastify.post('/teacher/reset-student-password', async (req) => {
+    const auth = authenticate(fastify.db, req);
+    if (auth.user.role !== 'teacher') {
+      throw new ApiError(403, 'TEACHER_ONLY');
+    }
+    assertAllowedFields(req.body, ['studentId']);
+    const studentId = Number(req.body?.studentId);
+    if (!Number.isInteger(studentId) || studentId <= 0) {
+      throw new ApiError(400, 'BAD_REQUEST', 'Invalid studentId');
+    }
+    const student = fastify.db
+      .prepare("SELECT id, username, role FROM students WHERE id = ? AND role = 'student'")
+      .get(studentId);
+    if (!student) {
+      throw new ApiError(404, 'NOT_FOUND', 'Student not found');
+    }
+    const defaultHash = await hashPassword('student');
+    const now = fastify.now();
+    fastify.db.exec('BEGIN IMMEDIATE');
+    try {
+      fastify.db
+        .prepare('UPDATE students SET password_hash = ?, must_change = 1 WHERE id = ?')
+        .run(defaultHash, student.id);
+      fastify.db.prepare('DELETE FROM sessions WHERE student_id = ?').run(student.id);
+      fastify.db
+        .prepare("UPDATE password_reset_requests SET status = 'resolved', resolved_at = ?, resolved_by = ? WHERE student_id = ? AND status = 'pending'")
+        .run(now, auth.user.id, student.id);
+      fastify.db.exec('COMMIT');
+    } catch (err) {
+      fastify.db.exec('ROLLBACK');
+      throw err;
+    }
+    return { ok: true, username: student.username, temporaryPassword: 'student' };
   });
 
   fastify.get('/teacher/question-bank', async (req) => {

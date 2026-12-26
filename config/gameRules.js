@@ -520,10 +520,8 @@ export const DECOR_ITEM_IDS=[
  'wall_clock_digital','wall_timetable','wall_sconce_lamp','wall_neon_light',
  'wall_banner','wall_poster_safety',
  'lamp_pendant_stand','lamp_desk_brass','lamp_crystal_orb',
- 'decor_arch_lamp','decor_terrarium','decor_neon_dna','decor_plush_chair',
- 'decor_globe','decor_jelly_tank','decor_library','decor_tea_cart',
- 'sofa','shelf','cabinet','trolley','observatory',
- 'f01','f05','f08','f09','f11'
+ 'decor_neon_dna','decor_plush_chair',
+ 'decor_goldfish_tank','plant_monstera','plant_bonsai','plant_cactus_trio','plant_hanging_fern'
 ];
 
 export const STYLE_PACKAGE_SWITCH_PRICE=5;

@@ -30,7 +30,7 @@ export function openDatabase(dbPath) {
   if (!hasStudents) {
     db.exec(readFileSync(SCHEMA_PATH, 'utf8'));
     seed(db);
-    db.exec('PRAGMA user_version = 19;');
+    db.exec('PRAGMA user_version = 20;');
   } else {
     migrate(db);
   }
@@ -1132,5 +1132,56 @@ export function migrate(db) {
       throw err;
     }
     version = 19;
+  }
+  if (version < 20) {
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const cols = new Set(db.prepare('PRAGMA table_info(students)').all().map((c) => c.name));
+      if (!cols.has('assist_energy')) db.exec('ALTER TABLE students ADD COLUMN assist_energy INTEGER NOT NULL DEFAULT 4 CHECK(assist_energy >= 0);');
+      if (!cols.has('assist_energy_updated_at')) db.exec('ALTER TABLE students ADD COLUMN assist_energy_updated_at INTEGER NOT NULL DEFAULT 0;');
+      if (!cols.has('teacher_challenge_at')) db.exec('ALTER TABLE students ADD COLUMN teacher_challenge_at INTEGER NOT NULL DEFAULT 0;');
+      if (!cols.has('double_reward_charges')) db.exec('ALTER TABLE students ADD COLUMN double_reward_charges INTEGER NOT NULL DEFAULT 0 CHECK(double_reward_charges >= 0);');
+
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS password_reset_requests(
+          id INTEGER PRIMARY KEY,
+          student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+          username TEXT NOT NULL,
+          class_id TEXT NOT NULL DEFAULT 'default',
+          status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN('pending','resolved')),
+          created_at INTEGER NOT NULL,
+          resolved_at INTEGER,
+          resolved_by INTEGER REFERENCES students(id) ON DELETE SET NULL
+        ) STRICT;
+        CREATE INDEX IF NOT EXISTS prr_class_status_idx ON password_reset_requests(class_id,status,created_at DESC);
+        CREATE TABLE IF NOT EXISTS lab_presence(
+          lab_owner_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+          visitor_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+          x REAL NOT NULL DEFAULT 0,
+          z REAL NOT NULL DEFAULT 0,
+          yaw REAL NOT NULL DEFAULT 0,
+          updated_at INTEGER NOT NULL,
+          PRIMARY KEY(lab_owner_id,visitor_id)
+        ) STRICT;
+        CREATE INDEX IF NOT EXISTS lab_presence_owner_idx ON lab_presence(lab_owner_id,updated_at DESC);
+      `);
+
+      const insItem = db.prepare('INSERT OR IGNORE INTO catalog_items VALUES(?,?,?,?,?,?,?,?,?,?,?)');
+      const updGlb = db.prepare('UPDATE catalog_items SET glb_url = ? WHERE item_id = ? AND (glb_url IS NULL OR glb_url != ?)');
+      const insVar = db.prepare('INSERT OR IGNORE INTO item_variants VALUES(?,?,?,?)');
+      for (const i of catalogItems) {
+        insItem.run(i.item_id, i.name, i.kind, i.min_level, i.price, +i.is_free, ...i.footprint, i.heightTier, i.slot, i.glbUrl);
+        if (i.glbUrl) updGlb.run(i.glbUrl, i.item_id, i.glbUrl);
+        for (const v of i.variants || []) {
+          insVar.run(v.variant_id, i.item_id, v.name, JSON.stringify(v.variantMaterialOverrides));
+        }
+      }
+      db.exec('PRAGMA user_version = 20;');
+      db.exec('COMMIT;');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
+    version = 20;
   }
 }

@@ -25,6 +25,7 @@ export class DrawerController {
     this.currentName = null;
     this.onCleanup = null;
     this.onExit = null;
+    this.locked = false;
     this.toastTimer = null;
   }
 
@@ -62,6 +63,7 @@ export class DrawerController {
     }
 
     this.currentName = name;
+    this.locked = Boolean(options.lockClose);
     this.onCleanup = onCleanup;
     if (options.onExit !== undefined) {
       this.onExit = options.onExit;
@@ -76,12 +78,14 @@ export class DrawerController {
 
     const headActions = el('div', { class: 'drawer-head-actions' }, [
       options.headerExtra || null,
-      el('button', {
-        class: 'btn',
-        style: 'min-height:36px;padding:4px 12px',
-        text: 'Close',
-        onClick: () => this.close()
-      })
+      options.lockClose
+        ? null
+        : el('button', {
+            class: 'btn',
+            style: 'min-height:36px;padding:4px 12px',
+            text: 'Close',
+            onClick: () => this.close()
+          })
     ]);
 
     const titleText = typeof title === 'string' ? title : title?.textContent || 'Drawer';
@@ -106,7 +110,7 @@ export class DrawerController {
       {
         class: `drawer-backdrop ${options.cinematic ? 'cinematic' : ''} ${options.fullscreen ? 'fullscreen' : ''} ${options.questionMode ? 'question-mode' : ''} ${options.wide ? 'wide' : ''} ${options.upperMid ? 'upper-mid' : ''}`,
         onClick: (e) => {
-          if (e.target === backdrop) this.close();
+          if (e.target === backdrop && !this.locked) this.close();
         }
       },
       [card]
@@ -116,8 +120,10 @@ export class DrawerController {
     this.onOpen?.();
   }
 
-  close() {
+  close(force = false) {
     if (!this.currentName) return;
+    if (this.locked && !force) return;
+    this.locked = false;
     if (this.onCleanup) {
       try {
         this.onCleanup();

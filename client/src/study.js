@@ -529,11 +529,15 @@ export async function openBasicPracticeDrawer({ drawer, state, refreshUser, show
   renderLoad();
 
   try {
-    const [q, chalData] = await Promise.all([
-      api.startBasicPractice(),
+    const [qRes, chalData] = await Promise.all([
+      api.startBasicPractice().catch((err) => ({ _err: err })),
       api.getMyChallenges().catch(() => ({ pending: [], todayCount: 0, dailyCap: 5 }))
     ]);
     const pendingChals = Array.isArray(chalData?.pending) ? chalData.pending : [];
+    const q = qRes && !qRes._err ? qRes : null;
+    if (!q && pendingChals.length === 0) {
+      throw qRes?._err || new Error('Daily practice already completed today');
+    }
     let hintText = null;
     const renderQ = (cur) => {
       drawer.open('basic_practice', 'Daily Practice & Challenges', (body) => {
@@ -549,7 +553,7 @@ export async function openBasicPracticeDrawer({ drawer, state, refreshUser, show
             inboxCard.appendChild(
               el('div', { class: 'row', style: 'padding:6px 8px;border-radius:10px;background:rgba(255,255,255,0.85);' }, [
                 el('div', {}, [
-                  el('strong', { text: `From: ${ch.sender_name}` }),
+                  el('strong', { text: `Sent by ${ch.sender_name}` }),
                   el('div', { class: 'muted', style: 'font-size:12px;', text: ch.unit || 'Lab Challenge' })
                 ]),
                 el('button', {
@@ -571,6 +575,16 @@ export async function openBasicPracticeDrawer({ drawer, state, refreshUser, show
             );
           }
           fsWrap.appendChild(inboxCard);
+        }
+        if (!cur) {
+          fsWrap.appendChild(
+            el('div', { class: 'card', style: 'background:rgba(236,253,245,0.8);border-color:#10B981;' }, [
+              el('strong', { text: 'Daily Practice Complete (1/1)' }),
+              el('p', { class: 'muted', style: 'margin:4px 0 0;', text: 'Tap Accept above to answer incoming challenges sent by your classmates!' })
+            ])
+          );
+          body.appendChild(fsWrap);
+          return;
         }
         fsWrap.appendChild(
           el('div', { class: 'row' }, [
@@ -1090,8 +1104,13 @@ export async function openBenchAssistDrawer({
           requestAnimationFrame(() => hCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
         }
       } else if (cur.phase === 'extension' && cur.extensionChoices) {
+        shell.appendChild(
+          el('div', {
+            style: 'background:linear-gradient(135deg,#059669,#10B981);color:#fff;padding:10px 14px;border-radius:12px;font-weight:800;font-size:13.5px;display:flex;align-items:center;gap:8px;box-shadow:0 4px 12px rgba(16,185,129,0.28);'
+          }, [svgIcon('check', 16), el('span', { text: 'Question 1 Correct! Bonus Follow-Up Question' })])
+        );
         shell.appendChild(el('div', { class: 'mcq-stem-card' }, [
-          el('strong', { text: 'Correct on the first try · Follow-Up Question' }),
+          el('strong', { text: 'Follow-Up Question' }),
           el('p', { class: 'muted', text: `Your main reward is secured. Solve this follow-up for bonus XP & CHEM coins (${cur.difficulty || 'Basic'}).` }),
           el('h3', { text: cur.stem })
         ]));
@@ -1137,6 +1156,28 @@ export async function openBenchAssistDrawer({
                 el('p', { style: 'margin:0;', text: res.reference })
               ]);
               shell.appendChild(feedback);
+              if (res.bonusGift) {
+                const giftModal = el('div', {
+                  class: 'card',
+                  style: 'background:linear-gradient(135deg,#FFFBEB,#FEF3C7);border:2px solid #F59E0B;box-shadow:0 10px 26px rgba(245,158,11,0.25);gap:8px;text-align:center;animation:pulse 0.8s ease;'
+                }, [
+                  el('div', { style: 'font-size:28px;line-height:1;', text: '🎁' }),
+                  el('strong', { style: 'color:#B45309;font-size:16px;', text: res.bonusGift.title || 'Bonus Lab Gift!' }),
+                  el('div', { style: 'font-weight:800;color:#059669;font-size:14px;', text: res.bonusGift.rewardLabel }),
+                  el('p', { style: 'margin:0;font-size:13px;color:#78350F;', text: res.bonusGift.message }),
+                  el('button', {
+                    class: 'btn primary',
+                    style: 'align-self:center;min-height:36px;padding:6px 18px;',
+                    text: 'Claim Gift',
+                    onClick: () => {
+                      giftModal.style.opacity = '0.7';
+                      showToast(`Claimed: ${res.bonusGift.rewardLabel}!`);
+                      onCelebration?.('#FFD464');
+                    }
+                  })
+                ]);
+                shell.appendChild(giftModal);
+              }
               feedback.scrollIntoView({ block: 'nearest' });
               if (res.correct) { sound.playCorrect(3); onCelebration?.('#FFD464'); }
               else sound.playWrong();
@@ -1206,6 +1247,25 @@ export async function openBenchAssistDrawer({
   } catch (err) {
     drawer.open('bench_assist', title, (body) => {
       body.appendChild(el('p', { text: err.message }));
+      if (String(err.message || '').includes('NO_ASSIST_ENERGY') || String(err.message || '').toLowerCase().includes('energy')) {
+        body.appendChild(
+          el('button', {
+            class: 'btn primary',
+            text: 'Refill +1 Assist Energy with CHEM Coins',
+            onClick: async () => {
+              try {
+                const r = await api.refillAssistEnergy();
+                showToast(`+1 Assist Energy (${r.energy}/${r.max}) for ${r.cost} coins!`);
+                await refreshUser();
+                const retry = await api.startBenchAssist(visitId, benchExp.id, chosenApparatus || 'beaker');
+                renderAssist(retry);
+              } catch (e2) {
+                showToast(e2.message);
+              }
+            }
+          })
+        );
+      }
     }, null, drawerOpts);
   }
 }

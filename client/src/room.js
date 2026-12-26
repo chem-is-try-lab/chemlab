@@ -2851,7 +2851,22 @@ export class LabRoom {
           shadowPlane.position.set(0, 0.009, 0);
           obj.add(shadowPlane);
         }
-        return { placement: p, item, root: obj, meshes, flameMesh, fade: 0 };
+        let aquarium = null;
+        if (item.item_id === 'decor_goldfish_tank') {
+          const fishes = [];
+          const bubbles = [];
+          obj.traverse((child) => {
+            if (/^fish_[1-3]$/.test(child.name)) {
+              fishes.push({ node: child, base: child.position.clone(), idx: fishes.length });
+            } else if (/^bubble_[1-4]$/.test(child.name)) {
+              bubbles.push({ node: child, base: child.position.clone(), idx: bubbles.length });
+            }
+          });
+          if (fishes.length > 0 || bubbles.length > 0) {
+            aquarium = { fishes, bubbles };
+          }
+        }
+        return { placement: p, item, root: obj, meshes, flameMesh, aquarium, fade: 0 };
       })
     );
 
@@ -3285,6 +3300,23 @@ export class LabRoom {
 
     this.cinematic?.update(dt);
     this.benchSims?.update(dt);
+    const aqT = performance.now() * 0.001;
+    for (const entry of this.placedEntries) {
+      if (!entry.aquarium) continue;
+      for (const f of entry.aquarium.fishes) {
+        const phase = aqT * (0.95 + f.idx * 0.25) + f.idx * 2.1;
+        const nx = Math.sin(phase) * 0.34;
+        const nz = Math.sin(phase * 2.0) * 0.09;
+        const dx = Math.cos(phase) * 0.34;
+        const dz = Math.cos(phase * 2.0) * 0.18;
+        f.node.position.set(nx, f.base.y + Math.sin(phase * 1.7) * 0.028, nz);
+        f.node.rotation.y = Math.atan2(-dz, dx) + Math.sin(aqT * 8 + f.idx) * 0.12;
+      }
+      for (const b of entry.aquarium.bubbles) {
+        const cycle = (aqT * 0.35 + b.idx * 0.27) % 1;
+        b.node.position.y = b.base.y - 0.08 + cycle * 0.28;
+      }
+    }
     if (!this.cinematic?.isDollying) {
       this.controls?.update();
       this._clampTarget();

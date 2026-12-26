@@ -8708,5 +8708,308 @@
         }
       }
     ]
+  },
+  {
+    "item_id": "decor_goldfish_tank",
+    "name": "Animated Goldfish Tank",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 32,
+    "is_free": false,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "L",
+    "slot": "floor",
+    "glbUrl": "/assets/models/decor_goldfish_tank.glb",
+    "variants": [
+      {
+        "variant_id": "decor_goldfish_tank_1",
+        "name": "Oak & Aqua",
+        "variantMaterialOverrides": {
+          "mat_primary": { "color": "#8B5E3C" },
+          "mat_accent": { "color": "#1E8449" },
+          "mat_liquid": { "color": "#38BDF8" }
+        }
+      },
+      {
+        "variant_id": "decor_goldfish_tank_2",
+        "name": "Walnut & Emerald",
+        "variantMaterialOverrides": {
+          "mat_primary": { "color": "#4A3222" },
+          "mat_accent": { "color": "#145A32" },
+          "mat_liquid": { "color": "#2DD4BF" }
+        }
+      },
+      {
+        "variant_id": "decor_goldfish_tank_3",
+        "name": "Ivory & Reef",
+        "variantMaterialOverrides": {
+          "mat_primary": { "color": "#E5E7EB" },
+          "mat_accent": { "color": "#059669" },
+          "mat_liquid": { "color": "#60A5FA" }
+        }
+      },
+      {
+        "variant_id": "decor_goldfish_tank_4",
+        "name": "Obsidian & Lagoon",
+        "variantMaterialOverrides": {
+          "mat_primary": { "color": "#1F2937" },
+          "mat_accent": { "color": "#10B981" },
+          "mat_liquid": { "color": "#22D3EE" }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "plant_monstera",
+    "name": "Monstera Potted Plant",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 14,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": "floor",
+    "glbUrl": "/assets/models/plant_monstera.glb",
+    "variants": [
+      {
+        "variant_id": "plant_monstera_1",
+        "name": "Terracotta Leaf",
+        "variantMaterialOverrides": {
+          "mat_primary": { "color": "#C26D4A" },
+          "mat_accent": { "color": "#2E7D32" }
+        }
+      },
+      {
+        "variant_id": "plant_monstera_2",
+        "name": "Cream Ceramic",
+        "variantMaterialOverrides": {
+          "mat_primary": { "color": "#EDE4D3" },
+          "mat_accent": { "color": "#1B5E20" }
+        }
+      },
+      {
+        "variant_id": "plant_monstera_3",
+        "name": "Sage Glaze",
+        "variantMaterialOverrides": {
+          "mat_primary": { "color": "#7D9B84" },
+          "mat_accent": { "color": "#388E3C" }
+        }
+      },
+      {
+        "variant_id": "plant_monstera_4",
+        "name": "Slate Planter",
+        "variantMaterialOverrides": {
+          "mat_primary": { "color": "#374151" },
+          "mat_accent": { "color": "#43A047" }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "plant_bonsai",
+    "name": "Scholar Bonsai Tree",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 18,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": "surface",
+    "glbUrl": "/assets/models/plant_bonsai.glb",
+    "variants": [
+      {
+        "variant_id": "plant_bonsai_1",
+        "name": "Celadon Tray",
+        "variantMaterialOverrides": {
+          "mat_primary": { "color": "#5B8A72" },
+          "mat_accent": { "color": "#2E7D32" }
+        }
+      },
+      {
+        "variant_id": "plant_bonsai_2",
+        "name": "Cobalt Tray",
+        "variantMaterialOverrides": {
+          "mat_primary": { "color": "#2B4C7E" },
+          "mat_accent": { "color": "#33691E" }
+        }
+      },
+      {
+        "variant_id": "plant_bonsai_3",
+        "name": "Sakura Blossom",
+        "variantMaterialOverrides": {
+          "mat_primary": { "color": "#3F3A36" },
+          "mat_accent": { "color": "#F48FB1" }
+        }
+      },
+      {
+        "variant_id": "plant_bonsai_4",
+        "name": "Autumn Maple",
+        "variantMaterialOverrides": {
+          "mat_primary": { "color": "#78513A" },
+          "mat_accent": { "color": "#D97706" }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "plant_cactus_trio",
+    "name": "Desert Cactus Trio",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 12,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": "surface",
+    "glbUrl": "/assets/models/plant_cactus_trio.glb",
+    "variants": [
+      {
+        "variant_id": "plant_cactus_trio_1",
+        "name": "Warm Terracotta",
+        "variantMaterialOverrides": {
+          "mat_primary": { "color": "#C46D48" },
+          "mat_accent": { "color": "#3B8246" },
+          "mat_liquid": { "color": "#F472B6" }
+        }
+      },
+      {
+        "variant_id": "plant_cactus_trio_2",
+        "name": "Sandstone Pot",
+        "variantMaterialOverrides": {
+          "mat_primary": { "color": "#D4B895" },
+          "mat_accent": { "color": "#2F855A" },
+          "mat_liquid": { "color": "#FBBF24" }
+        }
+      },
+      {
+        "variant_id": "plant_cactus_trio_3",
+        "name": "Teal Ceramic",
+        "variantMaterialOverrides": {
+          "mat_primary": { "color": "#0F766E" },
+          "mat_accent": { "color": "#4ADE80" },
+          "mat_liquid": { "color": "#FB7185" }
+        }
+      },
+      {
+        "variant_id": "plant_cactus_trio_4",
+        "name": "Charcoal Tray",
+        "variantMaterialOverrides": {
+          "mat_primary": { "color": "#334155" },
+          "mat_accent": { "color": "#22C55E" },
+          "mat_liquid": { "color": "#F59E0B" }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "plant_hanging_fern",
+    "name": "Arched Hanging Fern",
+    "kind": "furniture",
+    "min_level": 2,
+    "price": 20,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": "floor",
+    "glbUrl": "/assets/models/plant_hanging_fern.glb",
+    "variants": [
+      {
+        "variant_id": "plant_hanging_fern_1",
+        "name": "Ivory & Emerald",
+        "variantMaterialOverrides": {
+          "mat_primary": { "color": "#ECE5D5" },
+          "mat_accent": { "color": "#2D7A47" }
+        }
+      },
+      {
+        "variant_id": "plant_hanging_fern_2",
+        "name": "Clay & Mint",
+        "variantMaterialOverrides": {
+          "mat_primary": { "color": "#B86B4B" },
+          "mat_accent": { "color": "#34A853" }
+        }
+      },
+      {
+        "variant_id": "plant_hanging_fern_3",
+        "name": "Walnut & Moss",
+        "variantMaterialOverrides": {
+          "mat_primary": { "color": "#5C4033" },
+          "mat_accent": { "color": "#1E6B38" }
+        }
+      },
+      {
+        "variant_id": "plant_hanging_fern_4",
+        "name": "Slate & Sage",
+        "variantMaterialOverrides": {
+          "mat_primary": { "color": "#475569" },
+          "mat_accent": { "color": "#52B788" }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "skill_assist_energy",
+    "name": "Assist Energy Drink (+2 Assists)",
+    "kind": "skill",
+    "min_level": 1,
+    "price": 15,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": "skill",
+    "glbUrl": null,
+    "variants": [
+      {
+        "variant_id": "skill_assist_energy_1",
+        "name": "+2 Assists",
+        "variantMaterialOverrides": {
+          "mat_primary": { "color": "#0EA5E9" },
+          "mat_accent": { "color": "#0369A1" }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "skill_double_reward",
+    "name": "Reward Booster (x2 Next Q)",
+    "kind": "skill",
+    "min_level": 1,
+    "price": 18,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "slot": "skill",
+    "glbUrl": null,
+    "variants": [
+      {
+        "variant_id": "skill_double_reward_1",
+        "name": "x2 XP & Coins",
+        "variantMaterialOverrides": {
+          "mat_primary": { "color": "#A855F7" },
+          "mat_accent": { "color": "#7E22CE" }
+        }
+      }
+    ]
   }
 ]

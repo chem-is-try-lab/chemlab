@@ -173,7 +173,30 @@ async function request(method, path, body = undefined, { idempotent = false } = 
 
 export const api = {
   login: (username, password) => request('POST', '/sessions', { username, password }),
-  changePassword: (oldPwd, newPwd) => request('PUT', '/me/password', { old: oldPwd, new: newPwd }),
+  changePassword: (oldPwd, newPwd, staySignedIn = false) =>
+    request('PUT', '/me/password', { old: oldPwd, new: newPwd, ...(staySignedIn ? { staySignedIn: true } : {}) }),
+  requestPasswordReset: (username) => request('POST', '/password-reset-requests', { username }),
+  checkGateStatus: async () => {
+    try {
+      const res = await fetch('/__gate-status', { credentials: 'include', cache: 'no-store' });
+      const ct = res.headers.get('content-type') || '';
+      if (!res.ok || !ct.includes('application/json')) return { passed: true, localDev: true };
+      return await res.json();
+    } catch {
+      return { passed: true, localDev: true };
+    }
+  },
+  submitClassCode: async (code) => {
+    const res = await fetch('/__gate', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data?.error?.message || 'Incorrect class code');
+    return data;
+  },
   logout: () => request('DELETE', '/sessions/current'),
   bootstrap: () => request('GET', '/bootstrap'),
   updateNickname: (display_name) => request('PATCH', '/me', { display_name }),
@@ -213,6 +236,8 @@ export const api = {
   getTeacherOverview: () => request('GET', '/teacher/overview'),
   getTeacherStats: () => request('GET', '/teacher/stats'),
   resetAllData: (confirmText, mode = 'clear_all') => request('POST', '/teacher/reset-all-data', { confirmText, mode }),
+  getTeacherResetRequests: () => request('GET', '/teacher/reset-requests'),
+  resetStudentPassword: (studentId) => request('POST', '/teacher/reset-student-password', { studentId }),
   getTeacherQuestionBank: (params = null) => {
     if (!params) return request('GET', '/teacher/question-bank');
     const qs = new URLSearchParams();
@@ -238,6 +263,10 @@ export const api = {
   collectExperiment: (expId) => request('POST', `/experiments/${expId}/collect`, {}, { idempotent: true }),
   speedupExperiment: (expId, skillItemId) => request('POST', `/experiments/${expId}/speedup`, { skillItemId }, { idempotent: true }),
   startWashing: (apparatusIds) => request('POST', '/washing/start', { apparatusIds }, { idempotent: true }),
+  speedupWashing: (skillItemId) => request('POST', '/washing/speedup', { skillItemId }, { idempotent: true }),
+  refillAssistEnergy: () => request('POST', '/assist-energy/refill', {}, { idempotent: true }),
+  useSkillCard: (itemId) => request('POST', '/skills/use-card', { itemId }, { idempotent: true }),
+  sendPresenceHeartbeat: (labOwnerId, x, z, yaw) => request('POST', '/presence/heartbeat', { labOwnerId, x, z, yaw }),
   buyMaterial: (materialId, qty = 1) => request('POST', '/materials/buy', { materialId, qty }, { idempotent: true }),
   startBasicPractice: () => request('POST', '/practice/basic', {}, { idempotent: true }),
   answerBasicPractice: (id, choice) => request('POST', `/practice/basic/${id}/answer`, { choice }, { idempotent: true }),

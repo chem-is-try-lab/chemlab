@@ -352,7 +352,7 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
     assert.equal(failedBonus.answer,bonus.answer);
     assert.equal(db.prepare('SELECT visitor_mol FROM experiment_assists WHERE id = ?').get(tAssist.id).visitor_mol,13);
 
-    // 11. Classmate 3/day cap check on s1 visiting s2, s3, s4, s5
+    // 11. Classmate 4-assist stamina cap check on s1 visiting s02..s05, 5th blocked
     const ids = {};
     for (const uname of ['s02', 's03', 's04', 's05']) {
       ids[uname] = db.prepare('SELECT id FROM students WHERE username = ?').get(uname).id;
@@ -368,7 +368,7 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
       })).json().id;
     }
 
-    for (const uname of ['s02', 's03', 's04']) {
+    for (const uname of ['s02', 's03', 's04', 's05']) {
       const v = (await app.inject({ method: 'POST', url: '/api/v1/visits', headers: s1.headers(), payload: { hostId: ids[uname] } })).json();
       const a = (await app.inject({ method: 'POST', url: `/api/v1/visits/${v.id}/assist`, headers: s1.headers(), payload: { benchExpId: benchIds[uname] } })).json();
       const aRow = db.prepare('SELECT qid, version FROM experiment_assists WHERE id = ?').get(a.id);
@@ -378,11 +378,18 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
       const ans = await app.inject({ method: 'POST', url: `/api/v1/visits/${v.id}/assist/${a.id}/answer`, headers: s1.headers(), payload: { rev: 0, choice: aAnswer } });
       assert.equal(ans.statusCode, 200);
     }
-    // 4th distinct classmate blocked
-    const v5 = (await app.inject({ method: 'POST', url: '/api/v1/visits', headers: s1.headers(), payload: { hostId: ids.s05 } })).json();
-    const blocked = await app.inject({ method: 'POST', url: `/api/v1/visits/${v5.id}/assist`, headers: s1.headers(), payload: { benchExpId: benchIds.s05 } });
-    assert.equal(blocked.statusCode, 409);
-    assert.equal(blocked.json().error.code, 'DAILY_CLASSMATE_VISIT_LIMIT');
+    // 5th classmate assist blocked by 0 assist energy
+    const s6Row = db.prepare("SELECT id FROM students WHERE username = 's06'").get();
+    if (s6Row) {
+      const tNow = app.now();
+      const s6Exp = db.prepare(
+        "INSERT INTO bench_experiments(student_id, bench_inv_id, exp_id, status, started_at, ready_at, assist_count, base_mol, base_exp) VALUES(?, 1, 'flame_test', 'running', ?, ?, 0, 14, 28)"
+      ).run(s6Row.id, tNow, tNow + 3600);
+      const v6 = (await app.inject({ method: 'POST', url: '/api/v1/visits', headers: s1.headers(), payload: { hostId: s6Row.id } })).json();
+      const blocked = await app.inject({ method: 'POST', url: `/api/v1/visits/${v6.id}/assist`, headers: s1.headers(), payload: { benchExpId: Number(s6Exp.lastInsertRowid) } });
+      assert.equal(blocked.statusCode, 409);
+      assert.equal(blocked.json().error.code, 'NO_ASSIST_ENERGY');
+    }
 
     // 12. Solo Daily Practice strictly 1/day, EXP only, NEVER repeating across days (06:00 HKT reset)
     const seenBasicQids = new Set();
