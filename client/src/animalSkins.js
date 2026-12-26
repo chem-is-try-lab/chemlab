@@ -464,20 +464,27 @@ export function buildAnimalTailGroup(skinId, toneIdx = '0') {
   const mMuz = mat(tone.muzzle, 0.55);
   const mAcc = mat(tone.accent, 0.55);
 
-  if (['rabbit', 'hamster', 'polar_bear', 'giant_panda', 'white_gorilla', 'brown_bear', 'koala'].includes(skinId)) {
+  if (skinId === 'turtle') {
+    // Patterned 3D tortoise shell backpack mounted cleanly on the back
+    addMesh(grp, new T.SphereGeometry(0.24, 16, 12), mAcc, 0, 0.62, -0.18, 0, 0, 0, 0.95, 1.15, 0.55);
+    addMesh(grp, new T.TorusGeometry(0.22, 0.032, 8, 18), mMuz, 0, 0.62, -0.14, 0, 0, 0, 0.96, 1.16, 0.8);
+    for (const [sx, sy] of [[0, 0.64], [-0.08, 0.72], [0.08, 0.72], [-0.08, 0.52], [0.08, 0.52]]) {
+      addMesh(grp, new T.SphereGeometry(0.055, 8, 8), mat(tone.detail, 0.5), sx, sy, -0.28, 0, 0, 0, 1, 1, 0.35);
+    }
+  } else if (['rabbit', 'hamster', 'polar_bear', 'giant_panda', 'white_gorilla', 'brown_bear', 'koala', 'deer'].includes(skinId)) {
     // Cute round pom-pom tail
     addMesh(grp, new T.SphereGeometry(0.085, 12, 10), skinId === 'giant_panda' ? mAcc : mMuz, 0, 0.44, -0.22);
   } else if (['pig'].includes(skinId)) {
     addMesh(grp, new T.TorusGeometry(0.048, 0.016, 8, 14, Math.PI * 1.6), mBase, 0, 0.45, -0.22, 0.4, 0.4, 0);
-  } else if (['dinosaur', 'crocodile', 'shark', 'red_snapper', 'sea_otter', 'spotted_seal'].includes(skinId)) {
-    // Tapered aquatic/reptile tail + fin tip for fish/shark
+  } else if (['dinosaur', 'dragon', 'crocodile', 'shark', 'red_snapper', 'sea_otter', 'spotted_seal'].includes(skinId)) {
+    // Tapered aquatic/reptile tail + fin tip for fish/shark/dragon
     addMesh(grp, new T.ConeGeometry(0.095, 0.38, 12), mBase, 0, 0.42, -0.32, -1.2, 0, 0);
-    if (skinId === 'shark' || skinId === 'red_snapper') {
-      addMesh(grp, new T.BoxGeometry(0.03, 0.18, 0.12), mAcc, 0, 0.46, -0.50, 0.4, 0, 0);
+    if (skinId === 'shark' || skinId === 'red_snapper' || skinId === 'dragon') {
+      addMesh(grp, new T.BoxGeometry(0.03, 0.18, 0.12), skinId === 'dragon' ? mat(tone.detail, 0.45) : mAcc, 0, 0.46, -0.50, 0.4, 0, 0);
     }
-  } else if (['flamingo', 'eagle', 'penguin', 'chicken'].includes(skinId)) {
+  } else if (['flamingo', 'eagle', 'penguin', 'chicken', 'parrot'].includes(skinId)) {
     addMesh(grp, new T.ConeGeometry(0.075, 0.18, 8), skinId === 'chicken' ? mBase : mAcc, 0, 0.43, -0.25, -1.1, 0, 0);
-  } else if (skinId === 'frog') {
+  } else if (skinId === 'frog' || skinId === 'crab') {
     return null;
   } else {
     // Long expressive feline/canine/primate/safari tail
@@ -506,6 +513,11 @@ export function buildAnimalHandMesh(skinId, toneIdx = '0', side = 1) {
     addMesh(grp, new T.SphereGeometry(0.048, 10, 8), mAcc, side * 0.01, -0.05, -0.02, 0, 0, side * 0.3, 0.55, 1.1, 0.9);
   } else if (limb === 'aquatic') {
     addMesh(grp, new T.SphereGeometry(0.072, 12, 10), mBase, 0, -0.02, 0.01, 0.2, 0, side * 0.2, 0.55, 1.4, 1.15);
+  } else if (limb === 'crab') {
+    // Rounded 3D crab claw pincers
+    addMesh(grp, new T.SphereGeometry(0.068, 12, 10), mBase, 0, -0.01, 0.01, 0, 0, 0, 1.0, 1.0, 1.25);
+    addMesh(grp, new T.ConeGeometry(0.032, 0.075, 8), mAcc, -0.025, -0.04, 0.075, 1.35, 0, 0.25);
+    addMesh(grp, new T.ConeGeometry(0.026, 0.065, 8), mAcc, 0.025, -0.04, 0.075, 1.35, 0, -0.25);
   } else if (limb === 'frog') {
     addMesh(grp, new T.SphereGeometry(0.055, 10, 8), mBase, 0, 0, 0, 0, 0, 0, 1.1, 0.85, 1.1);
     for (const dx of [-0.035, 0, 0.035]) {
@@ -544,6 +556,11 @@ export function buildAnimalFootMesh(skinId, toneIdx = '0', side = 1) {
     }
   } else if (limb === 'aquatic') {
     addMesh(grp, new T.SphereGeometry(0.088, 12, 10), mBase, 0, 0.032, 0.045, 0, 0, 0, 1.15, 0.42, 1.55);
+  } else if (limb === 'crab') {
+    // Rounded 3D crab claw pincers
+    addMesh(grp, new T.SphereGeometry(0.068, 12, 10), mBase, 0, -0.01, 0.01, 0, 0, 0, 1.0, 1.0, 1.25);
+    addMesh(grp, new T.ConeGeometry(0.032, 0.075, 8), mAcc, -0.025, -0.04, 0.075, 1.35, 0, 0.25);
+    addMesh(grp, new T.ConeGeometry(0.026, 0.065, 8), mAcc, 0.025, -0.04, 0.075, 1.35, 0, -0.25);
   } else if (limb === 'frog') {
     addMesh(grp, new T.SphereGeometry(0.082, 12, 10), mBase, 0, 0.03, 0.035, 0, 0, 0, 1.18, 0.42, 1.38);
     for (const dx of [-0.048, 0, 0.048]) {
@@ -564,6 +581,169 @@ const thumbCache = new Map();
 let thumbRenderer = null;
 let thumbScene = null;
 let thumbCam = null;
+
+const TOP_TIER_AURA_LEVEL = {
+  white_gorilla: 1, // Lv.5
+  tiger: 2,         // Lv.8
+  lion: 3,          // Lv.12
+  dinosaur: 4,      // Lv.15
+  dragon: 5         // Lv.20
+};
+
+function makeAuraMat(hex, opacity = 0.55) {
+  return new T.MeshBasicMaterial({
+    color: hex,
+    transparent: true,
+    opacity,
+    blending: T.AdditiveBlending,
+    depthWrite: false,
+    side: T.DoubleSide
+  });
+}
+
+/**
+ * 5-Tier Escalating Golden Aura for Top-Tier Animal Skins (Lv.5 -> Lv.20).
+ * Lightweight additive meshes animated via updateTopTierAura(root, dt).
+ */
+export function buildTopTierAuraGroup(skinId) {
+  const tier = TOP_TIER_AURA_LEVEL[skinId] || 0;
+  if (!tier) return null;
+
+  const grp = new T.Group();
+  grp.name = 'CustomTopTierAura';
+  grp.userData.tier = tier;
+  grp.userData.clock = 0;
+
+  const goldBright = '#FDE047';
+  const goldWarm = '#F59E0B';
+  const goldWhite = '#FEF9C3';
+
+  // Tier 1+: Base golden ground halo ring + soft aura disc
+  const groundRing = new T.Mesh(
+    new T.TorusGeometry(0.42 + tier * 0.025, 0.018 + tier * 0.003, 8, 36),
+    makeAuraMat(goldBright, 0.44 + tier * 0.07)
+  );
+  groundRing.rotation.x = Math.PI / 2;
+  groundRing.position.y = 0.03;
+  groundRing.userData.spinZ = 0.7 + tier * 0.15;
+  grp.add(groundRing);
+
+  const groundDisc = new T.Mesh(
+    new T.RingGeometry(0.18, 0.42 + tier * 0.025, 32),
+    makeAuraMat(goldWarm, 0.12 + tier * 0.03)
+  );
+  groundDisc.rotation.x = -Math.PI / 2;
+  groundDisc.position.y = 0.02;
+  groundDisc.userData.pulseBase = 0.12 + tier * 0.03;
+  grp.add(groundDisc);
+
+  // Tier 2+: Secondary counter-rotating golden ring
+  if (tier >= 2) {
+    const ring2 = new T.Mesh(
+      new T.TorusGeometry(0.50 + tier * 0.02, 0.014, 8, 36),
+      makeAuraMat(goldWarm, 0.42)
+    );
+    ring2.rotation.x = Math.PI / 2;
+    ring2.position.y = 0.05;
+    ring2.userData.spinZ = -1.1;
+    grp.add(ring2);
+  }
+
+  // Tier 3+: Angled royal orbital ring around torso
+  if (tier >= 3) {
+    const orb1 = new T.Mesh(
+      new T.TorusGeometry(0.54, 0.013, 8, 36),
+      makeAuraMat(goldBright, 0.36)
+    );
+    orb1.position.y = 0.68;
+    orb1.rotation.set(0.55, 0.35, 0);
+    orb1.userData.orbitSpeed = 0.9;
+    grp.add(orb1);
+  }
+
+  // Tier 4+: Radiant translucent golden energy column + 2nd opposing orbital ring
+  if (tier >= 4) {
+    const col = new T.Mesh(
+      new T.CylinderGeometry(0.46, 0.50, 1.35, 24, 1, true),
+      makeAuraMat(goldWarm, 0.09 + (tier === 5 ? 0.04 : 0))
+    );
+    col.position.y = 0.70;
+    col.userData.pulseBase = 0.09 + (tier === 5 ? 0.04 : 0);
+    grp.add(col);
+
+    const orb2 = new T.Mesh(
+      new T.TorusGeometry(0.58, 0.012, 8, 36),
+      makeAuraMat(goldWhite, 0.32)
+    );
+    orb2.position.y = 0.72;
+    orb2.rotation.set(-0.62, -0.4, 0);
+    orb2.userData.orbitSpeed = -1.15;
+    grp.add(orb2);
+  }
+
+  // Tier 5 (Dragon Lv.20): Legendary Imperial Crown Halo behind head
+  if (tier >= 5) {
+    const halo = new T.Mesh(
+      new T.TorusGeometry(0.36, 0.018, 8, 32),
+      makeAuraMat(goldWhite, 0.62)
+    );
+    halo.position.set(0, 1.24, -0.18);
+    halo.rotation.x = 0.12;
+    halo.userData.spinZ = 1.4;
+    halo.userData.bobY = 1.24;
+    grp.add(halo);
+  }
+
+  // Tier 2+: Orbiting & rising golden star motes (scaled by tier: 6 / 10 / 14 / 18)
+  if (tier >= 2) {
+    const moteCount = tier === 2 ? 6 : tier === 3 ? 10 : tier === 4 ? 14 : 18;
+    const moteGeo = new T.OctahedronGeometry(0.026 + tier * 0.003, 0);
+    for (let i = 0; i < moteCount; i++) {
+      const m = new T.Mesh(moteGeo, makeAuraMat(i % 2 === 0 ? goldBright : goldWhite, 0.72));
+      m.userData.moteAngle = (i / moteCount) * Math.PI * 2;
+      m.userData.moteRadius = 0.40 + (i % 3) * 0.09;
+      m.userData.moteSpeed = (0.9 + (i % 4) * 0.22) * (i % 2 === 0 ? 1 : -1);
+      m.userData.motePhase = i * 0.7;
+      m.userData.moteHeight = 0.25 + (i % 5) * 0.22;
+      grp.add(m);
+    }
+  }
+
+  return grp;
+}
+
+export function updateTopTierAura(root, dt) {
+  if (!root || !dt) return;
+  const aura = root.getObjectByName('CustomTopTierAura');
+  if (!aura) return;
+  aura.userData.clock = (aura.userData.clock || 0) + dt;
+  const t = aura.userData.clock;
+
+  for (const child of aura.children) {
+    if (child.userData.spinZ) {
+      child.rotation.z += child.userData.spinZ * dt;
+    }
+    if (child.userData.orbitSpeed) {
+      child.rotation.y += child.userData.orbitSpeed * dt;
+    }
+    if (child.userData.bobY !== undefined) {
+      child.position.y = child.userData.bobY + Math.sin(t * 2.2) * 0.03;
+    }
+    if (child.userData.pulseBase !== undefined && child.material) {
+      child.material.opacity = child.userData.pulseBase * (0.78 + 0.28 * Math.sin(t * 2.8));
+    }
+    if (child.userData.moteAngle !== undefined) {
+      const ang = child.userData.moteAngle + t * child.userData.moteSpeed;
+      const r = child.userData.moteRadius;
+      child.position.set(
+        Math.cos(ang) * r,
+        child.userData.moteHeight + Math.sin(t * 2.4 + child.userData.motePhase) * 0.14,
+        Math.sin(ang) * r
+      );
+      child.rotation.y += dt * 2.5;
+    }
+  }
+}
 
 export function renderAnimal3DThumb(skinId, toneIdx = '0', { isTeacher = false } = {}) {
   if (!skinId || skinId === 'human') {

@@ -3016,7 +3016,7 @@ function openShopDrawer(initialTab = 'apparatus') {
               const thumbImg = el('img', { class: 'item-thumb', src: renderAnimal3DThumb(sid, '0'), alt: spec.name });
               sGrid.appendChild(
                 el('div', {
-                  class: `card ${isOwned ? 'selected' : ''}`,
+                  class: `card ${isOwned ? 'selected' : ''} ${spec.tier === 'top' ? 'top-tier-skin' : ''}`,
                   onClick: () => updateSkinPreview(sid, '0')
                 }, [
                   el('div', { class: 'item-thumb-wrap' }, [

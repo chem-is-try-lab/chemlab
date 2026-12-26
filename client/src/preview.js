@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { model } from '../models.js';
 import { applyAvatarAppearance, resolveCatalogItemByVariant } from './avatar.js';
+import { updateTopTierAura } from './animalSkins.js';
 import { buildExperimentRig } from './benchSim.js';
 
 function disposeObjectMaterials(root) {
@@ -135,6 +136,7 @@ export class ShopPreviewStage {
         this.dragYaw += dt * 0.55;
         s.turntable.rotation.y = this.dragYaw;
       }
+      updateTopTierAura(s.turntable, dt);
       s.renderer.render(s.scene, s.camera);
       s.rafId = requestAnimationFrame(tick);
     };

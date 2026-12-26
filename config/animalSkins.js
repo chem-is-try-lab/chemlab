@@ -314,9 +314,9 @@ export const ANIMAL_SKINS = [
     price: 40,
     category: 'bird',
     tones: [
-      { id: '0', name: 'Falcon Slate', base: '#3F4754', muzzle: '#F8FAFC', accent: '#FACC15', detail: '#1E293B' },
-      { id: '1', name: 'Bald Eagle', base: '#4A3728', muzzle: '#FFFFFF', accent: '#FBBF24', detail: '#292524' },
-      { id: '2', name: 'Silver Peregrine', base: '#64748B', muzzle: '#F1F5F9', accent: '#F59E0B', detail: '#0F172A' }
+      { id: '0', name: 'Bald Eagle', base: '#F8FAFC', muzzle: '#FFFFFF', accent: '#F59E0B', detail: '#475569' },
+      { id: '1', name: 'Golden Crown', base: '#FFFBEB', muzzle: '#FFFFFF', accent: '#FBBF24', detail: '#78350F' },
+      { id: '2', name: 'Arctic Osprey', base: '#F1F5F9', muzzle: '#FFFFFF', accent: '#FB923C', detail: '#334155' }
     ]
   },
   {
@@ -499,6 +499,48 @@ export const ANIMAL_SKINS = [
       { id: '1', name: 'Choco Holstein', base: '#FFFBEB', muzzle: '#F9A8D4', accent: '#78350F', detail: '#FDE68A' },
       { id: '2', name: 'Caramel Calf', base: '#FDE68A', muzzle: '#F472B6', accent: '#92400E', detail: '#FEF3C7' }
     ]
+  },
+  {
+    id: 'turtle',
+    name: 'Turtle',
+    tier: 'standard',
+    min_level: 1,
+    price: 40,
+    category: 'reptile',
+    limbType: 'reptile',
+    tones: [
+      { id: '0', name: 'Meadow Green', base: '#7CB342', muzzle: '#FEF08A', accent: '#C4A46B', detail: '#1B4332' },
+      { id: '1', name: 'Jade Terrapin', base: '#2E7D32', muzzle: '#D9F99D', accent: '#92704A', detail: '#064E3B' },
+      { id: '2', name: 'Golden Tortoise', base: '#A3B146', muzzle: '#FEF9C3', accent: '#D97706', detail: '#365314' }
+    ]
+  },
+  {
+    id: 'deer',
+    name: 'Deer',
+    tier: 'standard',
+    min_level: 1,
+    price: 40,
+    category: 'mammal',
+    limbType: 'hoof',
+    tones: [
+      { id: '0', name: 'Autumn Stag', base: '#C87A46', muzzle: '#FDEBD0', accent: '#6E442A', detail: '#FFFBEB' },
+      { id: '1', name: 'Fawn Cream', base: '#DFA06E', muzzle: '#FFF8EE', accent: '#7C4A2D', detail: '#FFFFFF' },
+      { id: '2', name: 'Winter Reindeer', base: '#8D6E63', muzzle: '#EFEBE9', accent: '#4E342E', detail: '#FFFDF7' }
+    ]
+  },
+  {
+    id: 'crab',
+    name: 'Crab',
+    tier: 'standard',
+    min_level: 1,
+    price: 40,
+    category: 'aquatic',
+    limbType: 'crab',
+    tones: [
+      { id: '0', name: 'Coral Red', base: '#E5482E', muzzle: '#FDBA74', accent: '#991B1B', detail: '#FDE047' },
+      { id: '1', name: 'Sunset Orange', base: '#F97316', muzzle: '#FED7AA', accent: '#9A3412', detail: '#FEF08A' },
+      { id: '2', name: 'Blue Swimmer', base: '#2563EB', muzzle: '#BAE6FD', accent: '#1E3A8A', detail: '#FDE047' }
+    ]
   }
 ];
 
@@ -506,7 +548,8 @@ export const ANIMAL_SKIN_BY_ID = new Map(ANIMAL_SKINS.map((s) => [s.id, s]));
 export function getAnimalLimbType(skin) {
   if (!skin) return 'paw';
   if (skin.limbType) return skin.limbType;
-  if (['elephant', 'rhinoceros', 'hippopotamus', 'giraffe', 'pig'].includes(skin.id)) return 'hoof';
+  if (skin.id === 'crab') return 'crab';
+  if (['elephant', 'rhinoceros', 'hippopotamus', 'giraffe', 'pig', 'deer', 'cow'].includes(skin.id)) return 'hoof';
   if (skin.category === 'bird') return 'bird';
   if (skin.category === 'aquatic') return 'aquatic';
   if (skin.category === 'reptile') return 'reptile';

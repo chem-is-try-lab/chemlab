@@ -239,15 +239,21 @@ def build_animal_head(spec):
         add_happy_eyes(mats, x=0.118, y=-0.275, z=0.055, r=0.038)
 
     elif sid == "eagle":
-        # Sculpted curved golden raptor beak (smiling!) + white feathered crown & cheek tufts
-        create_sphere("EagleCrown", 0.295, (0, -0.01, 0.04), (1.02, 0.96, 0.96), (0, 0, 0), mats["muzzle"], subsurf=2)
-        create_sphere("EagleBeakUpper", 1.0, (0, -0.34, -0.02), (0.072, 0.115, 0.058), (0.28, 0, 0), mats["accent"], subsurf=2)
-        create_cone_smooth("EagleBeakHook", 0.042, 0.008, 0.085, (0, -0.425, -0.058), (-2.35, 0, 0), (0.85, 1.0, 1.0), mats["accent"], subsurf=1)
-        create_sphere("EagleBeakLower", 1.0, (0, -0.32, -0.072), (0.058, 0.085, 0.032), (-0.08, 0, 0), mats["detail"], subsurf=1)
+        # Classic Snow-White Bald Eagle: layered white crown/cheek plumes + ruffled collar + golden hooked beak
+        for i in range(3):
+            create_cone_smooth(f"EagleCrownPlume_{i}", 0.052, 0.010, 0.14, (0, -0.04 + i * 0.07, 0.305 - i * 0.025), (0.45 + i * 0.22, 0, 0), (0.72, 1.0, 1.0), mats["base"], subsurf=1)
         for s in (-1, 1):
-            create_cone_smooth(f"EagleTuft_{s}", 0.062, 0.012, 0.14, (s * 0.25, -0.04, 0.14), (0.1, -s * 0.85, 0), (1, 0.5, 1), mats["muzzle"], subsurf=1)
-        create_smile_arc("EagleSmile", width=0.046, thickness=0.0068, loc=(0, -0.395, -0.055), mat=mats["smile"])
-        add_happy_eyes(mats, x=0.112, y=-0.275, z=0.058, r=0.038)
+            create_cone_smooth(f"EagleCheekPlume1_{s}", 0.065, 0.012, 0.15, (s * 0.26, -0.05, 0.11), (0.12, -s * 0.92, 0), (0.85, 0.45, 1), mats["base"], subsurf=1)
+            create_cone_smooth(f"EagleCheekPlume2_{s}", 0.058, 0.010, 0.14, (s * 0.25, -0.06, -0.02), (0.18, -s * 1.05, 0), (0.85, 0.45, 1), mats["muzzle"], subsurf=1)
+            create_sphere(f"EagleBrow_{s}", 0.048, (s * 0.112, -0.255, 0.112), (1.35, 0.45, 0.42), (0.15, 0, -s * 0.15), mats["base"], subsurf=1)
+        for i in range(8):
+            a = (i / 8.0) * math.pi * 2.0
+            create_cone_smooth(f"EagleNeckRuff_{i}", 0.056, 0.012, 0.10, (math.cos(a) * 0.20, math.sin(a) * 0.20, -0.23), (math.pi - 0.35, 0, a), (1, 1, 1), mats["detail"], subsurf=1)
+        create_sphere("EagleBeakUpper", 1.0, (0, -0.345, -0.018), (0.078, 0.125, 0.062), (0.28, 0, 0), mats["accent"], subsurf=2)
+        create_cone_smooth("EagleBeakHook", 0.046, 0.008, 0.095, (0, -0.44, -0.062), (-2.38, 0, 0), (0.85, 1.0, 1.0), mats["accent"], subsurf=1)
+        create_sphere("EagleBeakLower", 1.0, (0, -0.32, -0.074), (0.060, 0.088, 0.032), (-0.06, 0, 0), mats["accent"], subsurf=1)
+        create_smile_arc("EagleSmile", width=0.048, thickness=0.0068, loc=(0, -0.405, -0.054), mat=mats["smile"])
+        add_happy_eyes(mats, x=0.112, y=-0.278, z=0.058, r=0.038)
 
     elif sid == "rhinoceros":
         # Rounded broad snout + two smooth organic ivory horns + folded ears + happy smile
@@ -484,6 +490,39 @@ def build_animal_head(spec):
             add_round_ears(mats, x=0.22, y=0.02, z=0.18, r=0.062, m_inner="muzzle")
             add_sculpted_snout(mats, y=-0.27, z=-0.06, rx=0.125, ry=0.088, rz=0.082, nose_r=0.032, nose_mat="nose_dark")
             add_happy_eyes(mats)
+
+    elif sid == "turtle":
+        # Cute smiling green turtle head + soft yellow-green jaw + little nostrils (shell backpack on body!)
+        create_sphere("TurtleJaw", 1.0, (0, -0.14, -0.09), (0.24, 0.22, 0.13), (0, 0, 0), mats["muzzle"], subsurf=1)
+        create_sphere("TurtleSnout", 1.0, (0, -0.285, -0.035), (0.14, 0.11, 0.085), (0, 0, 0), mats["base"], subsurf=1)
+        for s in (-1, 1):
+            create_sphere(f"TurtleNostril_{s}", 0.014, (s * 0.032, -0.382, -0.005), (1, 0.6, 1), (0, 0, 0), mats["detail"], subsurf=0)
+        create_smile_arc("TurtleSmile", width=0.058, thickness=0.0075, loc=(0, -0.378, -0.065), mat=mats["smile"])
+        add_happy_eyes(mats, x=0.118, y=-0.278, z=0.058, r=0.040)
+
+    elif sid == "deer":
+        # Graceful chestnut deer: branching antlers + leaf ears + cream snout + forehead/cheek spots + smile
+        for s in (-1, 1):
+            create_cone_smooth(f"DeerAntlerMain_{s}", 0.026, 0.010, 0.24, (s * 0.105, 0.02, 0.355), (0.12, -s * 0.32, 0), (1, 1, 1), mats["accent"], subsurf=1)
+            create_cone_smooth(f"DeerAntlerTine1_{s}", 0.016, 0.006, 0.10, (s * 0.125, -0.01, 0.355), (-0.45, -s * 0.55, 0), (1, 1, 1), mats["accent"], subsurf=1)
+            create_cone_smooth(f"DeerAntlerTine2_{s}", 0.015, 0.005, 0.09, (s * 0.145, 0.03, 0.405), (0.35, -s * 0.65, 0), (1, 1, 1), mats["accent"], subsurf=1)
+            create_sphere(f"DeerEar_{s}", 0.078, (s * 0.26, 0.02, 0.18), (1.35, 0.38, 0.65), (0, -s * 0.35, 0), mats["base"], subsurf=1)
+            create_sphere(f"DeerEarIn_{s}", 0.052, (s * 0.26, -0.01, 0.18), (1.15, 0.28, 0.48), (0, -s * 0.35, 0), mats["muzzle"], subsurf=1)
+            create_sphere(f"DeerSpot_{s}", 0.022, (s * 0.16, -0.21, 0.15), (1.1, 0.4, 0.9), (0, 0, 0), mats["detail"], subsurf=0)
+        add_sculpted_snout(mats, y=-0.285, z=-0.058, rx=0.115, ry=0.112, rz=0.082, nose_r=0.030, nose_mat="nose_dark", smile_w=0.042)
+        add_happy_eyes(mats, x=0.112, y=-0.278, z=0.055, r=0.038)
+
+    elif sid == "crab":
+        # Vibrant red crab shell head + cute stalked eyes + top shell ridges + feelers + joyful big smile
+        create_sphere("CrabLower", 1.0, (0, -0.05, -0.08), (0.28, 0.25, 0.16), (0, 0, 0), mats["muzzle"], subsurf=1)
+        for s in (-1, 1):
+            create_capsule(f"CrabEyeStalk_{s}", 0.026, 0.14, (s * 0.105, -0.16, 0.295), (-0.35, -s * 0.12, 0), mat=mats["base"])
+            create_capsule(f"CrabFeeler_{s}", 0.012, 0.11, (s * 0.052, -0.26, 0.215), (-0.45, -s * 0.25, 0), mat=mats["accent"])
+        for i in (-2, -1, 0, 1, 2):
+            create_cone_smooth(f"CrabRidge_{i}", 0.035, 0.008, 0.065, (i * 0.085, 0.0, 0.29 - abs(i) * 0.02), (0.2, -i * 0.15, 0), (1, 0.6, 1), mats["accent"], subsurf=1)
+        create_smile_arc("CrabSmile", width=0.072, thickness=0.0085, loc=(0, -0.295, -0.055), mat=mats["smile"])
+        add_happy_eyes(mats, x=0.112, y=-0.215, z=0.355, r=0.042, blush_z_off=-0.32)
+
     elif sid == "dragon":
         # Majestic happy sky dragon: tapered snout + golden horns + flame cheek/crown mane + whiskers
         create_sphere("DragonSnout", 1.0, (0, -0.32, -0.025), (0.125, 0.165, 0.078), (0.04, 0, 0), mats["base"], subsurf=2)
@@ -532,6 +571,38 @@ def build_animal_head(spec):
         create_sphere("CowMuzzle", 1.0, (0, -0.295, -0.068), (0.165, 0.112, 0.092), (0, 0, 0), mats["muzzle"], subsurf=2)
         create_smile_arc("CowSmile", width=0.056, thickness=0.0078, loc=(0, -0.398, -0.105), mat=mats["smile"])
         add_happy_eyes(mats, x=0.112, y=-0.282, z=0.055, r=0.038)
+
+    elif sid == "turtle":
+        # Cute smiling green turtle head + soft yellow-green jaw + little nostrils (shell backpack on body!)
+        create_sphere("TurtleJaw", 1.0, (0, -0.14, -0.09), (0.24, 0.22, 0.13), (0, 0, 0), mats["muzzle"], subsurf=1)
+        create_sphere("TurtleSnout", 1.0, (0, -0.285, -0.035), (0.14, 0.11, 0.085), (0, 0, 0), mats["base"], subsurf=1)
+        for s in (-1, 1):
+            create_sphere(f"TurtleNostril_{s}", 0.014, (s * 0.032, -0.382, -0.005), (1, 0.6, 1), (0, 0, 0), mats["detail"], subsurf=0)
+        create_smile_arc("TurtleSmile", width=0.058, thickness=0.0075, loc=(0, -0.378, -0.065), mat=mats["smile"])
+        add_happy_eyes(mats, x=0.118, y=-0.278, z=0.058, r=0.040)
+
+    elif sid == "deer":
+        # Graceful chestnut deer: branching antlers + leaf ears + cream snout + forehead/cheek spots + smile
+        for s in (-1, 1):
+            create_cone_smooth(f"DeerAntlerMain_{s}", 0.026, 0.010, 0.24, (s * 0.105, 0.02, 0.355), (0.12, -s * 0.32, 0), (1, 1, 1), mats["accent"], subsurf=1)
+            create_cone_smooth(f"DeerAntlerTine1_{s}", 0.016, 0.006, 0.10, (s * 0.125, -0.01, 0.355), (-0.45, -s * 0.55, 0), (1, 1, 1), mats["accent"], subsurf=1)
+            create_cone_smooth(f"DeerAntlerTine2_{s}", 0.015, 0.005, 0.09, (s * 0.145, 0.03, 0.405), (0.35, -s * 0.65, 0), (1, 1, 1), mats["accent"], subsurf=1)
+            create_sphere(f"DeerEar_{s}", 0.078, (s * 0.26, 0.02, 0.18), (1.35, 0.38, 0.65), (0, -s * 0.35, 0), mats["base"], subsurf=1)
+            create_sphere(f"DeerEarIn_{s}", 0.052, (s * 0.26, -0.01, 0.18), (1.15, 0.28, 0.48), (0, -s * 0.35, 0), mats["muzzle"], subsurf=1)
+            create_sphere(f"DeerSpot_{s}", 0.022, (s * 0.16, -0.21, 0.15), (1.1, 0.4, 0.9), (0, 0, 0), mats["detail"], subsurf=0)
+        add_sculpted_snout(mats, y=-0.285, z=-0.058, rx=0.115, ry=0.112, rz=0.082, nose_r=0.030, nose_mat="nose_dark", smile_w=0.042)
+        add_happy_eyes(mats, x=0.112, y=-0.278, z=0.055, r=0.038)
+
+    elif sid == "crab":
+        # Vibrant red crab shell head + cute stalked eyes + top shell ridges + feelers + joyful big smile
+        create_sphere("CrabLower", 1.0, (0, -0.05, -0.08), (0.28, 0.25, 0.16), (0, 0, 0), mats["muzzle"], subsurf=1)
+        for s in (-1, 1):
+            create_capsule(f"CrabEyeStalk_{s}", 0.026, 0.14, (s * 0.105, -0.16, 0.295), (-0.35, -s * 0.12, 0), mat=mats["base"])
+            create_capsule(f"CrabFeeler_{s}", 0.012, 0.11, (s * 0.052, -0.26, 0.215), (-0.45, -s * 0.25, 0), mat=mats["accent"])
+        for i in (-2, -1, 0, 1, 2):
+            create_cone_smooth(f"CrabRidge_{i}", 0.035, 0.008, 0.065, (i * 0.085, 0.0, 0.29 - abs(i) * 0.02), (0.2, -i * 0.15, 0), (1, 0.6, 1), mats["accent"], subsurf=1)
+        create_smile_arc("CrabSmile", width=0.072, thickness=0.0085, loc=(0, -0.295, -0.055), mat=mats["smile"])
+        add_happy_eyes(mats, x=0.112, y=-0.215, z=0.355, r=0.042, blush_z_off=-0.32)
 
     else:
         add_round_ears(mats)

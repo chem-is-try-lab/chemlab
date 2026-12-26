@@ -11,7 +11,14 @@ import {
 import { sound } from './sound.js';
 import { COAT_COLOR_BY_ID, EYE_STYLE_CHOICES, HAIR_COLOR_HEX, SKIN_COLOR_HEX } from '../../config/gameRules.js';
 import { ANIMAL_SKIN_BY_ID } from '../../config/animalSkins.js';
-import { buildAnimalFootMesh, buildAnimalHandMesh, buildAnimalHeadGroup, buildAnimalTailGroup } from './animalSkins.js';
+import {
+  buildAnimalFootMesh,
+  buildAnimalHandMesh,
+  buildAnimalHeadGroup,
+  buildAnimalTailGroup,
+  buildTopTierAuraGroup,
+  updateTopTierAura
+} from './animalSkins.js';
 
 const INNER_BOUND = 4.58; // 5.0 half-floor minus 0.42m capsule + baseboard clearance
 const APPEARANCE_KEYS = new Set([
@@ -434,6 +441,7 @@ export function applyAvatarAppearance(root, avatarVariantMap = {}, { highRes = n
       o.name === 'CustomFaceMouth' ||
       o.name === 'CustomAnimalHead' ||
       o.name === 'CustomAnimalTail' ||
+      o.name === 'CustomTopTierAura' ||
       o.name?.startsWith('CustomAnimalHand_') ||
       o.name?.startsWith('CustomAnimalFoot_') ||
       o.name?.startsWith('CustomEarStud_')
@@ -451,6 +459,10 @@ export function applyAvatarAppearance(root, avatarVariantMap = {}, { highRes = n
     if (aHead) anchor.add(aHead);
     const aTail = buildAnimalTailGroup(animalSkinId, animalToneIdx);
     if (aTail) root.add(aTail);
+    if (animalSpec.tier === 'top') {
+      const aura = buildTopTierAuraGroup(animalSkinId);
+      if (aura) root.add(aura);
+    }
     if (handLNode?.parent) {
       const hl = buildAnimalHandMesh(animalSkinId, animalToneIdx, -1);
       if (hl) {
@@ -889,6 +901,7 @@ export class LabAvatar {
 
   update(dt) {
     if (this.mixer) this.mixer.update(dt);
+    updateTopTierAura(this.group, dt);
 
     if (this.mode === 'player') {
       this._updatePlayer(dt);
