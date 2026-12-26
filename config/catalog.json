@@ -9490,5 +9490,159 @@
         }
       }
     ]
+  },
+  {
+    "item_id": "a7",
+    "name": "Scholar Round Glasses",
+    "kind": "wear",
+    "min_level": 1,
+    "price": 12,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "slot": "Face",
+    "glbUrl": "/assets/models/a7.glb",
+    "variants": [
+      {
+        "variant_id": "a7_1",
+        "name": "Champagne Gold",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          },
+          "mat_accent": {
+            "color": "#78350F"
+          },
+          "mat_liquid": {
+            "color": "#E0F2FE"
+          }
+        }
+      },
+      {
+        "variant_id": "a7_2",
+        "name": "Silver Wire",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#94A3B8"
+          },
+          "mat_accent": {
+            "color": "#334155"
+          },
+          "mat_liquid": {
+            "color": "#F0F9FF"
+          }
+        }
+      },
+      {
+        "variant_id": "a7_3",
+        "name": "Rose Copper",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#E11D48"
+          },
+          "mat_accent": {
+            "color": "#881337"
+          },
+          "mat_liquid": {
+            "color": "#FFE4E6"
+          }
+        }
+      },
+      {
+        "variant_id": "a7_4",
+        "name": "Obsidian Rim",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1E293B"
+          },
+          "mat_accent": {
+            "color": "#0F172A"
+          },
+          "mat_liquid": {
+            "color": "#DBEAFE"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "a8",
+    "name": "Studio Square Glasses",
+    "kind": "wear",
+    "min_level": 2,
+    "price": 18,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "slot": "Face",
+    "glbUrl": "/assets/models/a8.glb",
+    "variants": [
+      {
+        "variant_id": "a8_1",
+        "name": "Jet Acetate",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F172A"
+          },
+          "mat_accent": {
+            "color": "#F59E0B"
+          },
+          "mat_liquid": {
+            "color": "#E0F2FE"
+          }
+        }
+      },
+      {
+        "variant_id": "a8_2",
+        "name": "Tortoise Amber",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#92400E"
+          },
+          "mat_accent": {
+            "color": "#FBBF24"
+          },
+          "mat_liquid": {
+            "color": "#FEF3C7"
+          }
+        }
+      },
+      {
+        "variant_id": "a8_3",
+        "name": "Teal Clear",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          },
+          "mat_accent": {
+            "color": "#2DD4BF"
+          },
+          "mat_liquid": {
+            "color": "#CCFBF1"
+          }
+        }
+      },
+      {
+        "variant_id": "a8_4",
+        "name": "Crimson Frame",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          },
+          "mat_accent": {
+            "color": "#FDA4AF"
+          },
+          "mat_liquid": {
+            "color": "#FFF1F2"
+          }
+        }
+      }
+    ]
   }
 ]

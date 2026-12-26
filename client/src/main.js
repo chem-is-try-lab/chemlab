@@ -2734,7 +2734,7 @@ function openShopDrawer(initialTab = 'apparatus') {
       ['exp_apparatus', 'Experiment Apparatus'],
       ['benches_taps', 'Benches & Taps'],
       ['materials', 'Chemicals and Agents'],
-      ['skills', 'Skill Cards']
+      ['skills', 'Function Cards']
     ],
     decoration: [
       ['furniture', 'Furniture & Lamps'],
@@ -2762,7 +2762,9 @@ function openShopDrawer(initialTab = 'apparatus') {
         .sort((a, b) => (b.is_free ? 1 : 0) - (a.is_free ? 1 : 0) || a.min_level - b.min_level || a.price - b.price);
     }
     if (subTab === 'benches_taps') return visible.filter((i) => SHOP_BENCH_TAP_SET.has(i.item_id));
-    if (subTab === 'skills') return visible.filter((i) => i.kind === 'skill');
+    if (subTab === 'skills') {
+      return visible.filter((i) => i.kind === 'skill' && !['hint', 'formula', 'unit'].includes(i.item_id));
+    }
     if (subTab === 'furniture') return visible.filter((i) => DECOR_ITEM_SET.has(i.item_id) && !SHOP_APPARATUS_SET.has(i.item_id) && !WALL_DECOR_ITEM_SET.has(i.item_id));
     if (subTab === 'wall_items') return visible.filter((i) => WALL_DECOR_ITEM_SET.has(i.item_id));
     if (subTab === 'wall_floor') {
@@ -3448,7 +3450,7 @@ function openShopDrawer(initialTab = 'apparatus') {
                     : item.kind === 'theme'
                       ? 'Theme'
                       : item.kind === 'skill'
-                        ? 'Skill Card'
+                        ? 'Function Card'
                         : '';
 
           const ownedTapInv =
@@ -4046,7 +4048,8 @@ function openOnboardingWizard(startStep = 0) {
         return;
       }
 
-      // Student Step 2: 6 Starter Styles + Bench & Cupboard
+      if (step === 2) {
+      // Student Step 2: 8 Starter Styles + Bench & Cupboard
       const starterList = STARTER_LABS.filter((s) => !s.shopOnly);
       let selectedId = state.lab?.shell_style?.starterStyle || starterList[0].id;
       if (!starterList.some((s) => s.id === selectedId)) selectedId = starterList[0].id;
@@ -4059,7 +4062,7 @@ function openOnboardingWizard(startStep = 0) {
       body.appendChild(step2Wrap);
       const renderStep2 = () => DrawerController.preserveScroll(body, () => {
         step2Wrap.innerHTML = '';
-        step2Wrap.appendChild(el('strong', { text: 'Step 3 · Choose Your Starting Lab Design (6 Free Presets)' }));
+        step2Wrap.appendChild(el('strong', { text: `Step 3 · Choose Your Starting Lab Design (${starterList.length} Free Presets)` }));
         const grid = el('div', { class: 'starter-style-grid' });
         for (const st of starterList) {
           grid.appendChild(
@@ -4115,7 +4118,7 @@ function openOnboardingWizard(startStep = 0) {
             }),
             el('button', {
               class: 'btn primary',
-              text: 'Finish & Enter My Lab',
+              text: 'Next: Materials & Colours',
               onClick: async () => {
                 try {
                   const res = await api.roomUpgrade({
@@ -4127,8 +4130,130 @@ function openOnboardingWizard(startStep = 0) {
                   state.lab.revision = res.revision;
                   state.lab.shell_style = res.shell_style;
                   state.lab.placements = res.placements;
+                  await refreshScene({ respawn: true });
+                  step = 3;
+                  renderWizard();
+                } catch (err) {
+                  showToast(err.message);
+                }
+              }
+            })
+          ])
+        );
+      });
+      renderStep2();
+      return;
+      }
+
+      // Student Step 3 (Screen 4): Basic Materials, Colours & Live 3D Room Preview
+      let draftShell = { ...(state.lab?.shell_style || {}) };
+      let roomStage = null;
+      const pvCanvas = el('canvas', { class: 'preview-canvas' });
+      const step3Wrap = el('div', { class: 'finish-editor' });
+      body.appendChild(
+        el('div', { class: 'preview-box sticky-preview-box' }, [
+          pvCanvas,
+          el('div', { class: 'preview-meta' }, [
+            el('strong', { text: 'Step 4 · Customize Basic Materials & Colours' }),
+            el('span', { class: 'muted', text: 'Drag 3D room preview to inspect · tap Enter My ChemLab! when ready' })
+          ])
+        ])
+      );
+      body.appendChild(step3Wrap);
+
+      const syncRoomPv = () => {
+        roomStage?.showRoomFinishPreview(draftShell);
+      };
+
+      const renderStep3 = () => DrawerController.preserveScroll(body, () => {
+        step3Wrap.innerHTML = '';
+        const wallFin = resolveWallFinish(draftShell);
+        const floorFin = resolveFloorFinish(draftShell);
+        const rugFin = resolveRugFinish(draftShell);
+        const unlockedWallSet = new Set(['smooth_plaster', 'ceramic_tile', 'brick', 'wainscot', 'starry', ...(draftShell.unlockedWallDesigns || [])]);
+        const unlockedFloorSet = new Set(['wood_plank', 'checkered_tile', 'herringbone', 'terrazzo', 'slate_stone', ...(draftShell.unlockedFloorDesigns || [])]);
+
+        step3Wrap.appendChild(el('strong', { text: 'Wall Material & Colour' }));
+        step3Wrap.appendChild(
+          el('div', { class: 'style-chip-grid' }, WALL_DESIGN_CHOICES.filter(([id]) => unlockedWallSet.has(id)).map(([id, label]) =>
+            el('button', {
+              class: `style-chip ${wallFin.design === id ? 'active' : ''}`,
+              text: label,
+              onClick: () => { draftShell = { ...draftShell, wallStyle: id }; syncRoomPv(); renderStep3(); }
+            })
+          ))
+        );
+        step3Wrap.appendChild(
+          el('div', { class: 'color-dot-grid' }, WALL_COLOR_CHOICES.slice(0, 10).map(([id, label, hex]) =>
+            el('button', {
+              class: `color-dot-btn ${wallFin.colorId === id ? 'active' : ''}`,
+              style: `background:${hex};`,
+              title: label,
+              onClick: () => { draftShell = { ...draftShell, wallColor: id }; syncRoomPv(); renderStep3(); }
+            })
+          ))
+        );
+
+        step3Wrap.appendChild(el('strong', { text: 'Floor Material & Colour' }));
+        step3Wrap.appendChild(
+          el('div', { class: 'style-chip-grid' }, FLOOR_DESIGN_CHOICES.filter(([id]) => unlockedFloorSet.has(id)).map(([id, label]) =>
+            el('button', {
+              class: `style-chip ${floorFin.design === id ? 'active' : ''}`,
+              text: label,
+              onClick: () => { draftShell = { ...draftShell, floorStyle: id }; syncRoomPv(); renderStep3(); }
+            })
+          ))
+        );
+        step3Wrap.appendChild(
+          el('div', { class: 'color-dot-grid' }, FLOOR_COLOR_CHOICES.slice(0, 8).map(([id, label, hex]) =>
+            el('button', {
+              class: `color-dot-btn ${floorFin.colorId === id ? 'active' : ''}`,
+              style: `background:${hex};`,
+              title: label,
+              onClick: () => { draftShell = { ...draftShell, floorColor: id }; syncRoomPv(); renderStep3(); }
+            })
+          ))
+        );
+
+        step3Wrap.appendChild(el('strong', { text: 'Area Rug Colour' }));
+        step3Wrap.appendChild(
+          el('div', { class: 'color-dot-grid' }, RUG_COLOR_CHOICES.map(([id, label, hex]) =>
+            el('button', {
+              class: `color-dot-btn ${rugFin.colorId === id ? 'active' : ''}`,
+              style: `background:${hex};`,
+              title: label,
+              onClick: () => { draftShell = { ...draftShell, rugColor: id }; syncRoomPv(); renderStep3(); }
+            })
+          ))
+        );
+
+        step3Wrap.appendChild(
+          el('div', { class: 'drawer-sticky-footer' }, [
+            el('button', {
+              class: 'btn btn-reset-footer',
+              text: 'Back',
+              onClick: () => {
+                roomStage?.destroy();
+                step = 2;
+                renderWizard();
+              }
+            }),
+            el('button', {
+              class: 'btn btn-save-prominent is-dirty',
+              text: 'Enter My ChemLab!',
+              onClick: async () => {
+                try {
+                  const res = await api.saveLab({
+                    revision: state.lab.revision,
+                    theme_id: null,
+                    placements: state.lab.placements,
+                    shell_style: { ...draftShell, styleChosen: true }
+                  });
+                  state.lab.revision = res.revision;
+                  state.lab.shell_style = res.shell_style;
                   await api.updateProfile({ onboarding_step: 3 });
                   state.boot.me.onboarding_step = 3;
+                  roomStage?.destroy();
                   drawer.close(true);
                   await refreshUserData();
                   await refreshScene({ respawn: true });
@@ -4150,7 +4275,13 @@ function openOnboardingWizard(startStep = 0) {
           ])
         );
       });
-      renderStep2();
+
+      renderStep3();
+      requestAnimationFrame(() => {
+        if (!pvCanvas.isConnected) return;
+        roomStage = new ShopPreviewStage(pvCanvas);
+        syncRoomPv();
+      });
     }, destroyPreview, { fullscreen: true, lockClose: true });
   };
 

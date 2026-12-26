@@ -4,6 +4,8 @@ import { applyAvatarAppearance, resolveCatalogItemByVariant } from './avatar.js'
 import { updateTopTierAura } from './animalSkins.js';
 import { attachWallItemArt, updateWallArtAnimations } from './wallArt.js';
 import { buildExperimentRig } from './benchSim.js';
+import { buildDetailedAccessory } from './accessories.js';
+import { resolveFloorFinish, resolveRugFinish, resolveWallFinish } from '../../config/gameRules.js';
 
 function disposeObjectMaterials(root) {
   root.traverse((o) => {
@@ -158,7 +160,9 @@ export class ShopPreviewStage {
     if (this.disposed || !item) return;
     const s = this.shared;
     const seq = ++s.loadSeq;
-    const obj = await model(item, variant?.variantMaterialOverrides || {});
+    const obj =
+      buildDetailedAccessory(item.item_id, variant?.variantMaterialOverrides || {}) ||
+      (await model(item, variant?.variantMaterialOverrides || {}));
     if (this.disposed || seq !== s.loadSeq) {
       disposeObjectMaterials(obj);
       return;
@@ -205,7 +209,9 @@ export class ShopPreviewStage {
       const variant = item.variants?.find((v) => v.variant_id === variantId) || item.variants?.[0];
       const sock = obj.getObjectByName(`Socket_${slot}`);
       if (!sock) continue;
-      const acc = await model(item, variant?.variantMaterialOverrides || {});
+      const acc =
+        buildDetailedAccessory(item.item_id, variant?.variantMaterialOverrides || {}) ||
+        (await model(item, variant?.variantMaterialOverrides || {}));
       if (this.disposed || seq !== s.loadSeq) {
         disposeObjectMaterials(acc);
         disposeObjectMaterials(obj);
@@ -276,6 +282,111 @@ export class ShopPreviewStage {
 
     s.camera.position.set(1.25, 1.05, 1.65);
     s.camera.lookAt(0, 0.34, 0);
+  }
+
+  showRoomFinishPreview(shellStyle = {}) {
+    if (this.disposed) return;
+    const s = this.shared;
+    s.loadSeq++;
+    if (s.currentModel) {
+      s.turntable.remove(s.currentModel);
+      disposeObjectMaterials(s.currentModel);
+      s.currentModel = null;
+    }
+    s.activeSimAnims = [];
+
+    const wf = resolveWallFinish(shellStyle);
+    const ff = resolveFloorFinish(shellStyle);
+    const rf = resolveRugFinish(shellStyle);
+    const styleId = shellStyle.starterStyle || 'classic';
+
+    const wrap = new T.Group();
+
+    const floorMat = new T.MeshStandardMaterial({ color: ff.colorHex || '#C49A6C', roughness: 0.58 });
+    const wallMat = new T.MeshStandardMaterial({ color: wf.colorHex || '#E2D4BC', roughness: 0.72 });
+    const trimMat = new T.MeshStandardMaterial({ color: '#0F766E', roughness: 0.36, metalness: 0.14 });
+    const woodMat = new T.MeshStandardMaterial({ color: '#8B5A2B', roughness: 0.52 });
+
+    // Floor slab
+    const floor = new T.Mesh(new T.BoxGeometry(2.2, 0.08, 2.2), floorMat);
+    floor.position.y = -0.04;
+    wrap.add(floor);
+
+    // Back & Left walls
+    const backWall = new T.Mesh(new T.BoxGeometry(2.2, 1.35, 0.08), wallMat);
+    backWall.position.set(0, 0.675, -1.06);
+    const leftWall = new T.Mesh(new T.BoxGeometry(0.08, 1.35, 2.2), wallMat);
+    leftWall.position.set(-1.06, 0.675, 0);
+    wrap.add(backWall, leftWall);
+
+    // Baseboard trim
+    const trimBack = new T.Mesh(new T.BoxGeometry(2.2, 0.08, 0.095), trimMat);
+    trimBack.position.set(0, 0.04, -1.055);
+    const trimLeft = new T.Mesh(new T.BoxGeometry(0.095, 0.08, 2.2), trimMat);
+    trimLeft.position.set(-1.055, 0.04, 0);
+    wrap.add(trimBack, trimLeft);
+
+    // Window on back wall
+    const winFrame = new T.Mesh(new T.BoxGeometry(0.66, 0.52, 0.05), woodMat);
+    winFrame.position.set(-0.42, 0.78, -1.01);
+    const winGlass = new T.Mesh(
+      new T.PlaneGeometry(0.56, 0.42),
+      new T.MeshStandardMaterial({ color: '#BAE6FD', emissive: '#E0F2FE', emissiveIntensity: 0.35 })
+    );
+    winGlass.position.set(-0.42, 0.78, -0.98);
+    wrap.add(winFrame, winGlass);
+
+    // Chalkboard on back wall
+    const board = new T.Mesh(
+      new T.BoxGeometry(0.76, 0.44, 0.05),
+      new T.MeshStandardMaterial({ color: '#14532D', roughness: 0.8 })
+    );
+    board.position.set(0.45, 0.78, -1.01);
+    wrap.add(board);
+
+    // Area Rug
+    if (rf.design !== 'none') {
+      const rug = new T.Mesh(
+        new T.CylinderGeometry(0.56, 0.56, 0.015, 28),
+        new T.MeshStandardMaterial({ color: rf.colorHex || '#68A18D', roughness: 0.88 })
+      );
+      rug.scale.set(1.2, 1, 0.82);
+      rug.position.set(0.05, 0.008, 0.15);
+      wrap.add(rug);
+    }
+
+    // Mini Lab Bench & Cupboard
+    const benchTop = new T.Mesh(new T.BoxGeometry(0.74, 0.06, 0.38), new T.MeshStandardMaterial({ color: '#1E293B', roughness: 0.28 }));
+    benchTop.position.set(0.05, 0.36, 0.08);
+    const benchBody = new T.Mesh(new T.BoxGeometry(0.68, 0.34, 0.32), woodMat);
+    benchBody.position.set(0.05, 0.17, 0.08);
+    const cupboard = new T.Mesh(new T.BoxGeometry(0.42, 0.78, 0.28), woodMat);
+    cupboard.position.set(-0.68, 0.39, -0.78);
+    wrap.add(benchTop, benchBody, cupboard);
+
+    // Style-specific ceiling rafters / arch hint
+    if (styleId === 'classic' || styleId === 'apothecary' || styleId === 'kyoto_zen' || styleId === 'copper_earth') {
+      for (const rx of [-0.6, 0, 0.6]) {
+        const beam = new T.Mesh(new T.BoxGeometry(0.08, 0.06, 2.1), woodMat);
+        beam.position.set(rx, 1.32, 0);
+        wrap.add(beam);
+      }
+    } else if (styleId === 'cyber_quantum' || styleId === 'aurora_ice' || styleId === 'crystal_cavern') {
+      const neon = new T.Mesh(
+        new T.BoxGeometry(1.8, 0.035, 0.06),
+        new T.MeshStandardMaterial({ color: '#38BDF8', emissive: '#38BDF8', emissiveIntensity: 0.7 })
+      );
+      neon.position.set(0, 1.30, -0.4);
+      wrap.add(neon);
+    }
+
+    s.turntable.add(wrap);
+    s.currentModel = wrap;
+    this.dragYaw = 0.52;
+    s.turntable.rotation.y = this.dragYaw;
+
+    s.camera.position.set(2.05, 1.75, 2.35);
+    s.camera.lookAt(0, 0.45, 0);
   }
 
   destroy() {

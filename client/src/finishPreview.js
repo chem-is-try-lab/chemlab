@@ -343,19 +343,37 @@ const STYLE_ACCENT_HEX = {
 };
 
 export function makeStarterStylePreviewSvg(styleObj) {
+  const id = styleObj?.id || 'classic';
   const s = styleObj?.shell_style || {};
   const wallHex = WALL_COLOR_HEX[s.wallColor] || '#D4C4AA';
   const floorHex = FLOOR_COLOR_HEX[s.floorColor] || '#9D683A';
   const rugHex = RUG_COLOR_HEX[s.rugColor] || '#68A18D';
-  const trimHex = STYLE_ACCENT_HEX[styleObj?.id] || '#267F68';
+  const trimHex = STYLE_ACCENT_HEX[id] || '#267F68';
   const bx = Math.round(16 + ((styleObj?.benchPose?.x ?? 4) / 10) * 148);
   const by = Math.round(78 + ((styleObj?.benchPose?.z ?? 3) / 10) * 34);
   const cx = Math.round(16 + ((styleObj?.cupboardPose?.x ?? 1) / 10) * 150);
   const tx = Math.round(16 + ((styleObj?.tapPose?.x ?? 8) / 10) * 150);
+
+  let arch = '';
+  if (id === 'classic' || id === 'apothecary') {
+    arch = `<rect x="20" y="0" width="8" height="70" fill="${trimHex}" opacity="0.65"/><rect x="172" y="0" width="8" height="70" fill="${trimHex}" opacity="0.65"/>`;
+  } else if (id === 'greenhouse' || id === 'nordic_glass') {
+    arch = `<rect x="18" y="8" width="164" height="28" rx="4" fill="#E0F2FE" opacity="0.55" stroke="${trimHex}" stroke-width="2"/><line x1="65" y1="8" x2="65" y2="36" stroke="${trimHex}" stroke-width="2"/><line x1="135" y1="8" x2="135" y2="36" stroke="${trimHex}" stroke-width="2"/>`;
+  } else if (id === 'gold_vault' || id === 'art_deco' || id === 'aurora_ice') {
+    arch = `<path d="M44 68 A56 50 0 0 1 156 68" fill="none" stroke="${trimHex}" stroke-width="4"/>`;
+  } else if (id === 'cyber_quantum' || id === 'crystal_cavern') {
+    arch = `<polygon points="100,12 118,22 118,44 100,54 82,44 82,22" fill="none" stroke="${trimHex}" stroke-width="3"/><line x1="18" y1="8" x2="182" y2="8" stroke="${trimHex}" stroke-width="3"/>`;
+  } else if (id === 'kyoto_zen') {
+    arch = `<rect x="16" y="14" width="38" height="46" fill="#FAF3E3" stroke="${trimHex}" stroke-width="2"/><rect x="146" y="14" width="38" height="46" fill="#FAF3E3" stroke="${trimHex}" stroke-width="2"/>`;
+  } else if (id === 'steampunk_brass' || id === 'copper_earth') {
+    arch = `<line x1="0" y1="14" x2="200" y2="14" stroke="${trimHex}" stroke-width="5"/><circle cx="38" cy="30" r="10" fill="none" stroke="${trimHex}" stroke-width="3"/><circle cx="162" cy="30" r="10" fill="none" stroke="${trimHex}" stroke-width="3"/>`;
+  }
+
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 130">
     <rect width="200" height="76" fill="${wallHex}"/>
     <rect y="68" width="200" height="8" fill="${trimHex}"/>
     <rect y="76" width="200" height="54" fill="${floorHex}"/>
+    ${arch}
     <ellipse cx="100" cy="105" rx="46" ry="15" fill="${rugHex}" stroke="${trimHex}" stroke-width="2"/>
     <rect x="64" y="18" width="72" height="36" rx="4" fill="#1F3B32" stroke="${trimHex}" stroke-width="3"/>
     <rect x="${cx}" y="34" width="26" height="44" rx="3" fill="${trimHex}" stroke="#fff" stroke-width="1.2"/>

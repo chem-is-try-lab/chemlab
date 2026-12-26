@@ -1943,6 +1943,63 @@ export class LabRoom {
     duct.position.set(-4.72, 2.85, -4.25);
     grp.add(duct);
 
+    // Long School Chemistry Benches with Integrated Ceramic Sinks, Gooseneck Faucets & Reagent Racks
+    const benchWoodMat = new T.MeshStandardMaterial({ color: '#B47B44', roughness: 0.48 });
+    const benchTopMat = new T.MeshStandardMaterial({ color: '#1E293B', roughness: 0.28, metalness: 0.12 });
+    const sinkCeramicMat = new T.MeshStandardMaterial({ color: '#F8FAFC', roughness: 0.18 });
+    const chromeMat = new T.MeshStandardMaterial({ color: '#CBD5E1', roughness: 0.18, metalness: 0.85 });
+    const bottleCols = ['#38BDF8', '#10B981', '#F59E0B', '#F43F5E'];
+
+    for (const side of [-1, 1]) {
+      const bx = side * 4.35;
+      const bGroup = new T.Group();
+      bGroup.position.set(bx, 0, -0.65);
+
+      // Long bench cabinet + chemical-resistant epoxy top
+      const cabinet = new T.Mesh(new T.BoxGeometry(0.86, 0.78, 3.35), benchWoodMat);
+      cabinet.position.set(0, 0.39, 0);
+      cabinet.castShadow = true;
+      cabinet.receiveShadow = true;
+      const top = new T.Mesh(new T.BoxGeometry(0.94, 0.06, 3.44), benchTopMat);
+      top.position.set(0, 0.81, 0);
+      top.castShadow = true;
+      bGroup.add(cabinet, top);
+
+      // 2 Integrated Ceramic Sinks + Metallic Gooseneck Faucets per long bench
+      for (const sz of [-0.95, 0.95]) {
+        const basin = new T.Mesh(new T.BoxGeometry(0.42, 0.08, 0.46), sinkCeramicMat);
+        basin.position.set(0, 0.835, sz);
+        const basinInner = new T.Mesh(new T.BoxGeometry(0.32, 0.05, 0.36), new T.MeshStandardMaterial({ color: '#CBD5E1', roughness: 0.25 }));
+        basinInner.position.set(0, 0.855, sz);
+        const tapStem = new T.Mesh(new T.CylinderGeometry(0.018, 0.022, 0.24, 10), chromeMat);
+        tapStem.position.set(side * 0.22, 0.96, sz);
+        const tapNeck = new T.Mesh(new T.TorusGeometry(0.075, 0.015, 8, 16, Math.PI), chromeMat);
+        tapNeck.rotation.y = side > 0 ? 0 : Math.PI;
+        tapNeck.position.set(side * 0.145, 1.07, sz);
+        bGroup.add(basin, basinInner, tapStem, tapNeck);
+      }
+
+      // Upper Reagent Rack + Colorful Chemical Bottles
+      const rackPost1 = new T.Mesh(new T.CylinderGeometry(0.022, 0.022, 0.46, 8), chromeMat);
+      rackPost1.position.set(0, 1.05, -0.45);
+      const rackPost2 = new T.Mesh(new T.CylinderGeometry(0.022, 0.022, 0.46, 8), chromeMat);
+      rackPost2.position.set(0, 1.05, 0.45);
+      const shelf = new T.Mesh(new T.BoxGeometry(0.28, 0.035, 1.1), benchWoodMat);
+      shelf.position.set(0, 1.24, 0);
+      bGroup.add(rackPost1, rackPost2, shelf);
+
+      bottleCols.forEach((bCol, bi) => {
+        const bottle = new T.Mesh(
+          new T.CylinderGeometry(0.035, 0.04, 0.14, 10),
+          new T.MeshStandardMaterial({ color: bCol, roughness: 0.2, transparent: true, opacity: 0.86 })
+        );
+        bottle.position.set(0, 1.33, -0.34 + bi * 0.22);
+        bGroup.add(bottle);
+      });
+
+      grp.add(bGroup);
+    }
+
     grp.visible = false;
     return grp;
   }
@@ -1954,16 +2011,23 @@ export class LabRoom {
 
     if (styleId === 'gold_vault') {
       const gold = makeMat('#F59E0B', { metalness: 0.85, roughness: 0.22 });
+      const emerald = makeMat('#064E3B', { roughness: 0.55 });
       const amberGlow = makeMat('#FDE047', { emissive: '#F59E0B', emissiveIntensity: 0.85, roughness: 0.2 });
-      const arch = new T.Mesh(new T.TorusGeometry(1.45, 0.08, 12, 28, Math.PI), gold);
-      arch.position.set(0, 1.45, -4.85);
+      const arch = new T.Mesh(new T.TorusGeometry(1.55, 0.09, 12, 32, Math.PI), gold);
+      arch.position.set(0, 1.55, -4.85);
       grp.add(arch);
-      for (const x of [-1.45, 1.45]) {
-        const col = new T.Mesh(new T.CylinderGeometry(0.08, 0.09, 1.45, 12), gold);
-        col.position.set(x, 0.725, -4.85);
-        const orb = new T.Mesh(new T.SphereGeometry(0.14, 14, 10), amberGlow);
-        orb.position.set(x, 1.62, -4.85);
+      for (const x of [-1.55, 1.55]) {
+        const col = new T.Mesh(new T.CylinderGeometry(0.09, 0.10, 1.55, 12), emerald);
+        col.position.set(x, 0.775, -4.85);
+        const orb = new T.Mesh(new T.SphereGeometry(0.15, 14, 10), amberGlow);
+        orb.position.set(x, 1.72, -4.85);
         grp.add(col, orb);
+      }
+      // Coffered golden ceiling ribs
+      for (const z of [-2.4, 0.0, 2.4]) {
+        const beam = new T.Mesh(new T.BoxGeometry(9.6, 0.12, 0.18), gold);
+        beam.position.set(0, 3.38, z);
+        grp.add(beam);
       }
     } else if (styleId === 'copper_earth') {
       const copper = makeMat('#C86D44', { metalness: 0.78, roughness: 0.28 });
@@ -1978,17 +2042,24 @@ export class LabRoom {
         jar.position.set(bx, 1.92, -4.78);
         grp.add(jar);
       }
+      for (const x of [-3.0, 0, 3.0]) {
+        const truss = new T.Mesh(new T.BoxGeometry(0.14, 0.16, 9.4), copper);
+        truss.position.set(x, 3.36, 0);
+        grp.add(truss);
+      }
     } else if (styleId === 'nordic_glass') {
       const birch = makeMat('#DFD2BC', { roughness: 0.62 });
       const glass = makeMat('#DCEEFF', { roughness: 0.12, transparent: true, opacity: 0.35 });
       for (const x of [-3.2, -1.2, 1.2, 3.2]) {
-        const mullion = new T.Mesh(new T.BoxGeometry(0.11, 3.0, 0.12), birch);
+        const mullion = new T.Mesh(new T.BoxGeometry(0.12, 3.1, 0.12), birch);
         mullion.position.set(x, 1.55, -4.88);
         grp.add(mullion);
       }
-      const pane = new T.Mesh(new T.PlaneGeometry(6.8, 2.2), glass);
+      const pane = new T.Mesh(new T.PlaneGeometry(7.2, 2.3), glass);
       pane.position.set(0, 1.85, -4.92);
-      grp.add(pane);
+      const skylight = new T.Mesh(new T.BoxGeometry(4.8, 0.06, 2.8), glass);
+      skylight.position.set(0, 3.42, -0.4);
+      grp.add(pane, skylight);
     } else if (styleId === 'kyoto_zen') {
       const cedar = makeMat('#8B5E3C', { roughness: 0.68 });
       const paper = makeMat('#FAF3E3', { emissive: '#FFE8BA', emissiveIntensity: 0.22, roughness: 0.85 });
@@ -1999,20 +2070,26 @@ export class LabRoom {
         shoji.position.set(x, 1.65, -4.835);
         grp.add(frame, shoji);
       }
+      for (const z of [-3.0, -1.0, 1.0, 3.0]) {
+        const slat = new T.Mesh(new T.BoxGeometry(9.2, 0.07, 0.09), cedar);
+        slat.position.set(0, 3.38, z);
+        grp.add(slat);
+      }
       const lantern = new T.Mesh(new T.SphereGeometry(0.24, 16, 12), makeMat('#FFF3D1', { emissive: '#FFCC66', emissiveIntensity: 0.75 }));
       lantern.position.set(0, 2.95, -2.5);
       grp.add(lantern);
     } else if (styleId === 'cyber_quantum') {
       const neon = makeMat('#38BDF8', { emissive: '#0EA5E9', emissiveIntensity: 1.6, roughness: 0.2 });
+      const mag = makeMat('#EC4899', { emissive: '#EC4899', emissiveIntensity: 1.2, roughness: 0.2 });
       const slate = makeMat('#1E293B', { metalness: 0.55, roughness: 0.35 });
-      for (const x of [-2.2, 0, 2.2]) {
-        const hex = new T.Mesh(new T.TorusGeometry(0.55, 0.04, 8, 6), neon);
+      for (const [i, x] of [[-2.2, 0], [0, 1], [2.2, 2]].map((v, idx) => [idx, v[0]])) {
+        const hex = new T.Mesh(new T.TorusGeometry(0.58, 0.045, 8, 6), i === 1 ? mag : neon);
         hex.position.set(x, 1.95, -4.84);
         grp.add(hex);
       }
-      const gantry = new T.Mesh(new T.BoxGeometry(6.4, 0.12, 0.28), slate);
+      const gantry = new T.Mesh(new T.BoxGeometry(6.8, 0.12, 0.28), slate);
       gantry.position.set(0, 3.25, -2.2);
-      const strip = new T.Mesh(new T.BoxGeometry(6.0, 0.04, 0.08), neon);
+      const strip = new T.Mesh(new T.BoxGeometry(6.4, 0.04, 0.08), neon);
       strip.position.set(0, 3.18, -2.2);
       grp.add(gantry, strip);
     } else if (styleId === 'art_deco') {
@@ -2025,42 +2102,57 @@ export class LabRoom {
         cap.position.set(x, 3.06, -4.85);
         grp.add(pilaster, cap);
       }
-      const sun = new T.Mesh(new T.TorusGeometry(0.68, 0.05, 10, 24), gold);
+      const sun = new T.Mesh(new T.TorusGeometry(0.72, 0.055, 10, 24), gold);
       sun.position.set(0, 2.05, -4.84);
-      grp.add(sun);
+      const crown = new T.Mesh(new T.TorusGeometry(1.1, 0.04, 8, 24, Math.PI), gold);
+      crown.position.set(0, 2.05, -4.84);
+      grp.add(sun, crown);
     } else if (styleId === 'steampunk_brass') {
       const copper = makeMat('#C8734A', { metalness: 0.85, roughness: 0.28 });
       const brass = makeMat('#D4A338', { metalness: 0.86, roughness: 0.25 });
-      const pipe = new T.Mesh(new T.CylinderGeometry(0.08, 0.08, 7.6, 12), copper);
+      const pipe = new T.Mesh(new T.CylinderGeometry(0.08, 0.08, 8.2, 12), copper);
       pipe.rotation.z = Math.PI / 2;
       pipe.position.set(0, 2.75, -4.78);
       grp.add(pipe);
       for (const x of [-2.0, 2.0]) {
-        const gauge = new T.Mesh(new T.CylinderGeometry(0.24, 0.24, 0.08, 18), brass);
+        const gauge = new T.Mesh(new T.CylinderGeometry(0.26, 0.26, 0.08, 18), brass);
         gauge.rotation.x = Math.PI / 2;
         gauge.position.set(x, 2.25, -4.82);
-        grp.add(gauge);
+        const gear = new T.Mesh(new T.TorusGeometry(0.36, 0.04, 6, 12), copper);
+        gear.position.set(x, 2.25, -4.85);
+        grp.add(gauge, gear);
       }
     } else if (styleId === 'crystal_cavern') {
       const crystal = makeMat('#A78BFA', { emissive: '#7C3AED', emissiveIntensity: 0.55, roughness: 0.15, metalness: 0.15 });
-      for (const [x, h] of [[-3.4, 0.9], [-2.9, 1.3], [3.1, 1.15], [3.5, 0.85]]) {
+      for (const [x, h] of [[-3.4, 0.95], [-2.9, 1.35], [3.1, 1.2], [3.5, 0.88]]) {
         const shard = new T.Mesh(new T.ConeGeometry(0.22, h, 6), crystal);
         shard.position.set(x, h * 0.5, -4.65);
         grp.add(shard);
       }
+      for (const [cx, cz] of [[-2.4, -2.0], [2.4, -1.8], [0, -3.2]]) {
+        const stal = new T.Mesh(new T.ConeGeometry(0.16, 0.65, 6), crystal);
+        stal.rotation.x = Math.PI;
+        stal.position.set(cx, 3.15, cz);
+        grp.add(stal);
+      }
     } else if (styleId === 'paris_atelier') {
       const gold = makeMat('#D8B57C', { metalness: 0.72, roughness: 0.3 });
       const mirror = makeMat('#E2EEF8', { metalness: 0.9, roughness: 0.08 });
-      const frame = new T.Mesh(new T.BoxGeometry(2.1, 2.2, 0.07), gold);
+      const frame = new T.Mesh(new T.BoxGeometry(2.2, 2.3, 0.07), gold);
       frame.position.set(0, 1.85, -4.88);
-      const glass = new T.Mesh(new T.PlaneGeometry(1.88, 1.98), mirror);
+      const glass = new T.Mesh(new T.PlaneGeometry(1.96, 2.06), mirror);
       glass.position.set(0, 1.85, -4.835);
-      grp.add(frame, glass);
+      const chand = new T.Mesh(new T.TorusGeometry(0.55, 0.04, 8, 24), gold);
+      chand.rotation.x = Math.PI / 2;
+      chand.position.set(0, 3.15, -1.6);
+      grp.add(frame, glass, chand);
     } else if (styleId === 'aurora_ice') {
-      const ice = makeMat('#BAE6FD', { emissive: '#22D3EE', emissiveIntensity: 0.45, transparent: true, opacity: 0.7, roughness: 0.15 });
-      const ribbon = new T.Mesh(new T.TorusGeometry(2.2, 0.09, 10, 32, Math.PI), ice);
+      const ice = makeMat('#BAE6FD', { emissive: '#22D3EE', emissiveIntensity: 0.45, transparent: true, opacity: 0.72, roughness: 0.15 });
+      const ribbon = new T.Mesh(new T.TorusGeometry(2.4, 0.09, 10, 32, Math.PI), ice);
       ribbon.position.set(0, 1.4, -4.84);
-      grp.add(ribbon);
+      const rib2 = new T.Mesh(new T.TorusGeometry(1.6, 0.06, 8, 28, Math.PI), ice);
+      rib2.position.set(0, 1.4, -4.82);
+      grp.add(ribbon, rib2);
     }
 
     grp.visible = false;

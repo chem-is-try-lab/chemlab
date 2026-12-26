@@ -9,6 +9,7 @@ import {
   shortestPath
 } from './pathing.js';
 import { sound } from './sound.js';
+import { buildDetailedAccessory } from './accessories.js';
 import { COAT_COLOR_BY_ID, EYE_STYLE_CHOICES, HAIR_COLOR_HEX, SKIN_COLOR_HEX } from '../../config/gameRules.js';
 import { ANIMAL_SKIN_BY_ID } from '../../config/animalSkins.js';
 import {
@@ -642,7 +643,9 @@ export class LabAvatar {
       const variant = item.variants.find((v) => v.variant_id === variantId) || item.variants[0];
       const socket = this.root.getObjectByName(`Socket_${slot}`);
       if (socket) {
-        const wearObj = await model(item, variant?.variantMaterialOverrides || {});
+        const wearObj =
+          buildDetailedAccessory(item.item_id, variant?.variantMaterialOverrides || {}) ||
+          (await model(item, variant?.variantMaterialOverrides || {}));
         if (slot === 'Head') wearObj.position.y += 0.03;
         if (slot === 'Face') wearObj.position.z += 0.02;
         socket.add(wearObj);

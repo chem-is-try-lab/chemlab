@@ -210,7 +210,7 @@ function buildTourSteps(role, actions = {}) {
       fallbackSelector: '.drawer',
       subLabel: 'Step 7 · Inside Shop',
       title: 'Preview & Claim Free Gear',
-      pills: ['Live 3D Preview', 'Skill Cards'],
+      pills: ['Live 3D Preview', 'Function Cards'],
       bullets: [
         'Tap any card to preview it in 3D above, then tap Claim Free or Buy.'
       ],

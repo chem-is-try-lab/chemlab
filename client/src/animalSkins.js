@@ -602,8 +602,9 @@ function makeAuraMat(hex, opacity = 0.55) {
 }
 
 /**
- * 5-Tier Escalating Golden Aura for Top-Tier Animal Skins (Lv.5 -> Lv.20).
- * Lightweight additive meshes animated via updateTopTierAura(root, dt).
+ * 5-Tier Refined Prestige Golden Aura for Top-Tier Animal Skins (Lv.5 -> Lv.20).
+ * Sleek, confident, and non-bulky: slim golden ground rune rings, slender orbital rings,
+ * floating crown-arc halo (Lv.20), and silky rising stardust motes.
  */
 export function buildTopTierAuraGroup(skinId) {
   const tier = TOP_TIER_AURA_LEVEL[skinId] || 0;
@@ -618,95 +619,101 @@ export function buildTopTierAuraGroup(skinId) {
   const goldWarm = '#F59E0B';
   const goldWhite = '#FEF9C3';
 
-  // Tier 1+: Base golden ground halo ring + soft aura disc
+  // Tier 1+: Slim golden ground ring + soft inner shimmer disc
   const groundRing = new T.Mesh(
-    new T.TorusGeometry(0.42 + tier * 0.025, 0.018 + tier * 0.003, 8, 36),
-    makeAuraMat(goldBright, 0.44 + tier * 0.07)
+    new T.TorusGeometry(0.42 + tier * 0.018, 0.011 + tier * 0.0015, 8, 48),
+    makeAuraMat(goldBright, 0.42 + tier * 0.05)
   );
   groundRing.rotation.x = Math.PI / 2;
-  groundRing.position.y = 0.03;
-  groundRing.userData.spinZ = 0.7 + tier * 0.15;
+  groundRing.position.y = 0.025;
+  groundRing.userData.spinZ = 0.55 + tier * 0.12;
   grp.add(groundRing);
 
   const groundDisc = new T.Mesh(
-    new T.RingGeometry(0.18, 0.42 + tier * 0.025, 32),
-    makeAuraMat(goldWarm, 0.12 + tier * 0.03)
+    new T.RingGeometry(0.24, 0.42 + tier * 0.018, 40),
+    makeAuraMat(goldWarm, 0.08 + tier * 0.02)
   );
   groundDisc.rotation.x = -Math.PI / 2;
-  groundDisc.position.y = 0.02;
-  groundDisc.userData.pulseBase = 0.12 + tier * 0.03;
+  groundDisc.position.y = 0.016;
+  groundDisc.userData.pulseBase = 0.08 + tier * 0.02;
   grp.add(groundDisc);
 
-  // Tier 2+: Secondary counter-rotating golden ring
+  // Tier 2+: Secondary counter-rotating slim ground ring
   if (tier >= 2) {
     const ring2 = new T.Mesh(
-      new T.TorusGeometry(0.50 + tier * 0.02, 0.014, 8, 36),
-      makeAuraMat(goldWarm, 0.42)
+      new T.TorusGeometry(0.48 + tier * 0.016, 0.009, 8, 48),
+      makeAuraMat(goldWarm, 0.36)
     );
     ring2.rotation.x = Math.PI / 2;
-    ring2.position.y = 0.05;
-    ring2.userData.spinZ = -1.1;
+    ring2.position.y = 0.04;
+    ring2.userData.spinZ = -0.85;
     grp.add(ring2);
   }
 
-  // Tier 3+: Angled royal orbital ring around torso
+  // Tier 3+: Slender angled royal orbital ring
   if (tier >= 3) {
     const orb1 = new T.Mesh(
-      new T.TorusGeometry(0.54, 0.013, 8, 36),
-      makeAuraMat(goldBright, 0.36)
+      new T.TorusGeometry(0.50, 0.009, 8, 48),
+      makeAuraMat(goldBright, 0.34)
     );
-    orb1.position.y = 0.68;
-    orb1.rotation.set(0.55, 0.35, 0);
-    orb1.userData.orbitSpeed = 0.9;
+    orb1.position.y = 0.66;
+    orb1.rotation.set(0.48, 0.32, 0);
+    orb1.userData.orbitSpeed = 0.72;
     grp.add(orb1);
   }
 
-  // Tier 4+: Radiant translucent golden energy column + 2nd opposing orbital ring
+  // Tier 4+: Twin opposing slender orbital rings + subtle warm golden back-glow rim
   if (tier >= 4) {
-    const col = new T.Mesh(
-      new T.CylinderGeometry(0.46, 0.50, 1.35, 24, 1, true),
-      makeAuraMat(goldWarm, 0.09 + (tier === 5 ? 0.04 : 0))
-    );
-    col.position.y = 0.70;
-    col.userData.pulseBase = 0.09 + (tier === 5 ? 0.04 : 0);
-    grp.add(col);
-
     const orb2 = new T.Mesh(
-      new T.TorusGeometry(0.58, 0.012, 8, 36),
-      makeAuraMat(goldWhite, 0.32)
+      new T.TorusGeometry(0.54, 0.008, 8, 48),
+      makeAuraMat(goldWhite, 0.30)
     );
-    orb2.position.y = 0.72;
-    orb2.rotation.set(-0.62, -0.4, 0);
-    orb2.userData.orbitSpeed = -1.15;
+    orb2.position.y = 0.70;
+    orb2.rotation.set(-0.54, -0.38, 0);
+    orb2.userData.orbitSpeed = -0.92;
     grp.add(orb2);
+
+    const backRim = new T.Mesh(
+      new T.RingGeometry(0.28, 0.34, 36),
+      makeAuraMat(goldWarm, 0.16)
+    );
+    backRim.position.set(0, 0.78, -0.22);
+    backRim.userData.pulseBase = 0.16;
+    grp.add(backRim);
   }
 
-  // Tier 5 (Dragon Lv.20): Legendary Imperial Crown Halo behind head
+  // Tier 5 (Dragon Lv.20): Imperial 3rd ground ring + sleek floating golden crown-arc halo behind head
   if (tier >= 5) {
+    const ring3 = new T.Mesh(
+      new T.TorusGeometry(0.60, 0.007, 8, 48),
+      makeAuraMat(goldWhite, 0.34)
+    );
+    ring3.rotation.x = Math.PI / 2;
+    ring3.position.y = 0.055;
+    ring3.userData.spinZ = 1.15;
+    grp.add(ring3);
+
     const halo = new T.Mesh(
-      new T.TorusGeometry(0.36, 0.018, 8, 32),
-      makeAuraMat(goldWhite, 0.62)
+      new T.TorusGeometry(0.28, 0.012, 8, 40),
+      makeAuraMat(goldWhite, 0.52)
     );
     halo.position.set(0, 1.24, -0.18);
-    halo.rotation.x = 0.12;
-    halo.userData.spinZ = 1.4;
+    halo.rotation.x = 0.14;
+    halo.userData.spinZ = 1.1;
     halo.userData.bobY = 1.24;
     grp.add(halo);
   }
 
-  // Tier 2+: Orbiting & rising golden star motes (scaled by tier: 6 / 10 / 14 / 18)
-  if (tier >= 2) {
-    const moteCount = tier === 2 ? 6 : tier === 3 ? 10 : tier === 4 ? 14 : 18;
-    const moteGeo = new T.OctahedronGeometry(0.026 + tier * 0.003, 0);
-    for (let i = 0; i < moteCount; i++) {
-      const m = new T.Mesh(moteGeo, makeAuraMat(i % 2 === 0 ? goldBright : goldWhite, 0.72));
-      m.userData.moteAngle = (i / moteCount) * Math.PI * 2;
-      m.userData.moteRadius = 0.40 + (i % 3) * 0.09;
-      m.userData.moteSpeed = (0.9 + (i % 4) * 0.22) * (i % 2 === 0 ? 1 : -1);
-      m.userData.motePhase = i * 0.7;
-      m.userData.moteHeight = 0.25 + (i % 5) * 0.22;
-      grp.add(m);
-    }
+  // Tier 1+: Silky rising golden stardust motes (4 / 7 / 10 / 13 / 16)
+  const moteCount = tier === 1 ? 4 : tier === 2 ? 7 : tier === 3 ? 10 : tier === 4 ? 13 : 16;
+  const moteGeo = new T.OctahedronGeometry(0.018 + tier * 0.002, 0);
+  for (let i = 0; i < moteCount; i++) {
+    const m = new T.Mesh(moteGeo, makeAuraMat(i % 2 === 0 ? goldBright : goldWhite, 0.65));
+    m.userData.moteAngle = (i / moteCount) * Math.PI * 2;
+    m.userData.moteRadius = 0.38 + (i % 3) * 0.07;
+    m.userData.moteSpeed = (0.7 + (i % 4) * 0.16) * (i % 2 === 0 ? 1 : -1);
+    m.userData.motePhase = (i / moteCount);
+    grp.add(m);
   }
 
   return grp;
@@ -727,20 +734,24 @@ export function updateTopTierAura(root, dt) {
       child.rotation.y += child.userData.orbitSpeed * dt;
     }
     if (child.userData.bobY !== undefined) {
-      child.position.y = child.userData.bobY + Math.sin(t * 2.2) * 0.03;
+      child.position.y = child.userData.bobY + Math.sin(t * 2.1) * 0.024;
     }
     if (child.userData.pulseBase !== undefined && child.material) {
-      child.material.opacity = child.userData.pulseBase * (0.78 + 0.28 * Math.sin(t * 2.8));
+      child.material.opacity = child.userData.pulseBase * (0.82 + 0.22 * Math.sin(t * 2.4));
     }
     if (child.userData.moteAngle !== undefined) {
+      const cycle = (t * 0.32 + child.userData.motePhase) % 1;
       const ang = child.userData.moteAngle + t * child.userData.moteSpeed;
-      const r = child.userData.moteRadius;
+      const r = child.userData.moteRadius + Math.sin(cycle * Math.PI) * 0.04;
       child.position.set(
         Math.cos(ang) * r,
-        child.userData.moteHeight + Math.sin(t * 2.4 + child.userData.motePhase) * 0.14,
+        0.10 + cycle * 1.25,
         Math.sin(ang) * r
       );
-      child.rotation.y += dt * 2.5;
+      if (child.material) {
+        child.material.opacity = Math.sin(cycle * Math.PI) * 0.72;
+      }
+      child.rotation.y += dt * 2.2;
     }
   }
 }
