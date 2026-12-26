@@ -206,10 +206,25 @@ def main():
         center, radius = compute_scene_bounds(meshes)
         setup_studio(center, radius)
 
+        loaded_glb = None
         for variant in item.get('variants', []):
             out_file = OUT_DIR / f"{item['item_id']}_{variant['variant_id']}.png"
             if os.environ.get('ONLY_MISSING') == '1' and out_file.exists() and out_file.stat().st_size > 500:
                 continue
+            v_glb = variant.get('variantMaterialOverrides', {}).get('glbUrl') or glb_rel
+            if v_glb != loaded_glb:
+                v_path = ROOT / v_glb.lstrip('/')
+                if not v_path.exists():
+                    continue
+                bpy.ops.wm.read_factory_settings(use_empty=True)
+                bpy.ops.import_scene.gltf(filepath=str(v_path))
+                meshes = [ob for ob in bpy.context.scene.objects if ob.type == 'MESH']
+                if not meshes:
+                    continue
+                setup_render_engine(bpy.context.scene)
+                center, radius = compute_scene_bounds(meshes)
+                setup_studio(center, radius)
+                loaded_glb = v_glb
             apply_variant_overrides(variant.get('variantMaterialOverrides', {}))
             bpy.context.scene.render.filepath = str(out_file)
             bpy.ops.render.render(write_still=True)

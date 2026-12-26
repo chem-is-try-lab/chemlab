@@ -48,7 +48,7 @@ test('v16 migration, staySignedIn password change, forgot-password + teacher res
   let nowSec = 1_800_000_000;
   try {
     const app = await buildApp({ dbPath, now: () => nowSec });
-    assert.equal(app.db.prepare('PRAGMA user_version').get().user_version, 20);
+    assert.equal(app.db.prepare('PRAGMA user_version').get().user_version, 21);
 
     // Seed s01 (must_change=1, password='student') & Teacher
     const studHash = await hashPassword('student');
@@ -146,7 +146,7 @@ test('v16 assist stamina, coin refill, skill cards, washing auto-queue + speedup
     });
     assert.equal(refill.statusCode, 200);
     assert.equal(refill.json().energy, 3);
-    assert.equal(refill.json().cost, 4);
+    assert.equal(refill.json().cost, 8);
 
     // Regen +1 after 1800s
     nowSec += 1800;

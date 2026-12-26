@@ -30,7 +30,7 @@ export function openDatabase(dbPath) {
   if (!hasStudents) {
     db.exec(readFileSync(SCHEMA_PATH, 'utf8'));
     seed(db);
-    db.exec('PRAGMA user_version = 20;');
+    db.exec('PRAGMA user_version = 21;');
   } else {
     migrate(db);
   }
@@ -1183,5 +1183,26 @@ export function migrate(db) {
       throw err;
     }
     version = 20;
+  }
+  if (version < 21) {
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const upsertVar = db.prepare(
+        `INSERT INTO item_variants(variant_id, item_id, name, overrides)
+         VALUES(?, ?, ?, ?)
+         ON CONFLICT(variant_id) DO UPDATE SET name = excluded.name, overrides = excluded.overrides`
+      );
+      for (const i of catalogItems) {
+        for (const v of i.variants || []) {
+          upsertVar.run(v.variant_id, i.item_id, v.name, JSON.stringify(v.variantMaterialOverrides));
+        }
+      }
+      db.exec('PRAGMA user_version = 21;');
+      db.exec('COMMIT;');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
+    version = 21;
   }
 }

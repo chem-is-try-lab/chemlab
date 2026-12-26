@@ -350,6 +350,60 @@ function renderRunInDrawer({ drawer, state, run, refreshUser, showToast, onCeleb
   render(run);
 }
 
+export function openLimitNoticeModal({
+  drawer,
+  drawerName = 'limit_notice',
+  title = 'Limit Reached',
+  subtitle = '',
+  badgeText = 'Limit Reached',
+  iconName = 'clock',
+  accent = 'amber', // 'amber' | 'teal' | 'sky'
+  actions = []
+}) {
+  const palettes = {
+    amber: { grad: 'linear-gradient(135deg,#F59E0B,#D97706)', bg: '#FFFBEB', border: '#F59E0B', text: '#92400E', pillBg: '#FEF3C7' },
+    teal: { grad: 'linear-gradient(135deg,#0D9488,#0F766E)', bg: '#F0FDFA', border: '#14B8A6', text: '#115E59', pillBg: '#CCFBF1' },
+    sky: { grad: 'linear-gradient(135deg,#0EA5E9,#0369A1)', bg: '#F0F9FF', border: '#38BDF8', text: '#075985', pillBg: '#E0F2FE' }
+  };
+  const pal = palettes[accent] || palettes.amber;
+  drawer.open(drawerName, title, (body) => {
+    const wrap = el('div', { class: 'study-fullscreen-wrap', style: 'justify-content:center;align-items:center;padding:12px;' });
+    const card = el('div', {
+      class: 'card',
+      style: `width:min(440px,100%);padding:0;overflow:hidden;border:2px solid ${pal.border};background:${pal.bg};box-shadow:0 18px 40px rgba(15,23,42,0.14);`
+    }, [
+      el('div', {
+        style: `background:${pal.grad};color:#fff;padding:22px 20px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;`
+      }, [
+        el('div', {
+          style: 'width:56px;height:56px;border-radius:999px;background:rgba(255,255,255,0.22);display:flex;align-items:center;justify-content:center;border:2px solid rgba(255,255,255,0.45);'
+        }, [svgIcon(iconName, 28)]),
+        el('strong', { style: 'font-size:19px;line-height:1.2;', text: title }),
+        badgeText
+          ? el('span', {
+              style: 'background:rgba(255,255,255,0.22);color:#fff;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:800;',
+              text: badgeText
+            })
+          : null
+      ]),
+      el('div', { style: 'padding:18px 20px;display:flex;flex-direction:column;gap:14px;text-align:center;' }, [
+        subtitle ? el('p', { style: `margin:0;font-size:13.5px;line-height:1.5;color:${pal.text};font-weight:600;`, text: subtitle }) : null,
+        el('div', { style: 'display:flex;flex-direction:column;gap:8px;' }, [
+          ...actions,
+          el('button', {
+            class: 'btn',
+            style: 'min-height:42px;',
+            text: 'Got It',
+            onClick: () => drawer.close()
+          })
+        ])
+      ])
+    ]);
+    wrap.appendChild(card);
+    body.appendChild(wrap);
+  }, null, { fullscreen: true });
+}
+
 export async function openVisitChallengeDrawer({
   drawer,
   visitId,
@@ -422,9 +476,19 @@ export async function openVisitChallengeDrawer({
       body.appendChild(wrap);
     }, null, fsOpts);
   } catch (err) {
-    drawer.open('visit_challenge', `${hostName}'s Challenge`, (body) => {
-      body.appendChild(el('div', { class: 'study-fullscreen-wrap' }, [el('p', { text: err.message })]));
-    }, null, fsOpts);
+    const msg = String(err.message || '');
+    const isCooldown = msg.includes('COOLDOWN') || msg.toLowerCase().includes('cooldown');
+    openLimitNoticeModal({
+      drawer,
+      drawerName: 'visit_challenge',
+      title: isCooldown ? 'Challenge Cooling Down' : 'Challenge Limit Reached',
+      subtitle: isCooldown
+        ? 'You can challenge the Teacher once every 2 hours. Come back soon!'
+        : (msg || 'You have already completed this challenge.'),
+      badgeText: 'Teacher Challenge · 2h Cooldown',
+      iconName: 'clock',
+      accent: 'amber'
+    });
   }
 }
 
@@ -681,16 +745,15 @@ export async function openBasicPracticeDrawer({ drawer, state, refreshUser, show
     };
     renderQ(q);
   } catch (err) {
-    drawer.open('basic_practice', 'Daily Basic Practice', (body) => {
-      body.appendChild(
-        el('div', { class: 'study-fullscreen-wrap' }, [
-          el('div', { class: 'card' }, [
-            el('strong', { text: 'Daily Practice Limit Reached' }),
-            el('p', { class: 'muted', text: err.message })
-          ])
-        ])
-      );
-    }, null, fsOpts);
+    openLimitNoticeModal({
+      drawer,
+      drawerName: 'basic_practice',
+      title: 'Daily Practice Complete!',
+      subtitle: 'You have completed today’s 1/1 Daily Practice. Resets daily at 06:00 HKT!',
+      badgeText: '1 / 1 Completed · Resets 06:00 HKT',
+      iconName: 'check',
+      accent: 'teal'
+    });
   }
 }
 
@@ -1245,17 +1308,39 @@ export async function openBenchAssistDrawer({
     const assist = await api.startBenchAssist(visitId, benchExp.id, chosenApparatus || 'beaker');
     renderAssist(assist);
   } catch (err) {
-    drawer.open('bench_assist', title, (body) => {
-      body.appendChild(el('p', { text: err.message }));
-      if (String(err.message || '').includes('NO_ASSIST_ENERGY') || String(err.message || '').toLowerCase().includes('energy')) {
-        body.appendChild(
+    const msg = String(err.message || '');
+    const isEnergy = msg.includes('NO_ASSIST_ENERGY') || msg.toLowerCase().includes('energy');
+    const isTeacherLim = msg.includes('DAILY_TEACHER_VISIT_LIMIT') || msg.toLowerCase().includes('teacher');
+    const actions = [];
+    if (isEnergy) {
+      const nextSec = state?.boot?.me?.assistEnergyNextSec || 1800;
+      const cost = Math.max(2, Math.min(12, Math.ceil(nextSec / 300) * 2));
+      actions.push(
+        el('button', {
+          class: 'btn primary',
+          style: 'min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;',
+          onClick: async () => {
+            try {
+              const r = await api.refillAssistEnergy();
+              showToast(`+1 Assist Energy (${r.energy}/${r.max}) for ${r.cost} coins!`);
+              await refreshUser();
+              const retry = await api.startBenchAssist(visitId, benchExp.id, chosenApparatus || 'beaker');
+              renderAssist(retry);
+            } catch (e2) {
+              showToast(e2.message);
+            }
+          }
+        }, [svgIcon('zap', 15), `Refill +1 Energy (`, chemCoinIcon(14), `${cost})`])
+      );
+      if ((state?.inventory || []).some((inv) => inv.item_id === 'skill_assist_energy')) {
+        actions.push(
           el('button', {
-            class: 'btn primary',
-            text: 'Refill +1 Assist Energy with CHEM Coins',
+            class: 'btn amber',
+            style: 'min-height:42px;',
+            text: 'Use Assist Energy Drink (+2)',
             onClick: async () => {
               try {
-                const r = await api.refillAssistEnergy();
-                showToast(`+1 Assist Energy (${r.energy}/${r.max}) for ${r.cost} coins!`);
+                await api.useSkillCard('skill_assist_energy');
                 await refreshUser();
                 const retry = await api.startBenchAssist(visitId, benchExp.id, chosenApparatus || 'beaker');
                 renderAssist(retry);
@@ -1266,7 +1351,21 @@ export async function openBenchAssistDrawer({
           })
         );
       }
-    }, null, drawerOpts);
+    }
+    openLimitNoticeModal({
+      drawer,
+      drawerName: 'bench_assist',
+      title: isEnergy ? 'Out of Assist Energy!' : isTeacherLim ? 'Daily Teacher Assist Done' : 'Assist Limit Reached',
+      subtitle: isEnergy
+        ? 'Your 4/4 Assist Energy recovers +1 every 30 minutes, or refill instantly with CHEM coins.'
+        : isTeacherLim
+          ? 'You have already assisted the Teacher’s main bench today (1/1). Resets at 06:00 HKT!'
+          : (msg || 'You have already assisted this setup.'),
+      badgeText: isEnergy ? '⚡ 0 / 4 Energy · +1 every 30m' : isTeacherLim ? 'Teacher Assist · 1 / 1 Today' : 'Limit Reached',
+      iconName: isEnergy ? 'zap' : 'award',
+      accent: isEnergy ? 'sky' : 'amber',
+      actions
+    });
   }
 }
 

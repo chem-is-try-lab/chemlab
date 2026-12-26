@@ -691,7 +691,7 @@ export default async function experimentRoutes(fastify) {
         if (st.energy >= ASSIST_MAX_ENERGY) {
           throw new ApiError(409, 'ASSIST_ENERGY_FULL');
         }
-        const cost = Math.max(1, Math.min(6, Math.ceil(st.nextSec / 300)));
+        const cost = Math.max(2, Math.min(12, Math.ceil(st.nextSec / 300) * 2));
         const balance = creditStudent(db, auth.user.id, `assist_refill:${now}`, -cost, 0, now);
         const newEnergy = st.energy + 1;
         const newUpdatedAt = newEnergy >= ASSIST_MAX_ENERGY ? now : undefined;

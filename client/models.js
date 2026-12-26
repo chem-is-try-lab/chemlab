@@ -201,15 +201,16 @@ export function style(root, overrides = {}) {
 
 export async function model({ item_id, glbUrl, footprint = [1, 1], actor = false }, variantMaterialOverrides = {}) {
   let root;
-  if (glbUrl) {
+  const effectiveGlbUrl = variantMaterialOverrides?.glbUrl || glbUrl;
+  if (effectiveGlbUrl) {
     try {
-      if (!cache.has(glbUrl)) cache.set(glbUrl, loader.loadAsync(glbUrl));
-      const asset = await cache.get(glbUrl);
+      if (!cache.has(effectiveGlbUrl)) cache.set(effectiveGlbUrl, loader.loadAsync(effectiveGlbUrl));
+      const asset = await cache.get(effectiveGlbUrl);
       root = clone(asset.scene);
       root.animations = asset.animations;
     } catch (err) {
-      cache.delete(glbUrl);
-      console.warn('Asset fallback', glbUrl, err.message);
+      cache.delete(effectiveGlbUrl);
+      console.warn('Asset fallback', effectiveGlbUrl, err.message);
     }
   }
   return style(root || fallback(actor, footprint, item_id), variantMaterialOverrides);

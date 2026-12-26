@@ -36,61 +36,64 @@
       },
       {
         "variant_id": "bench_2",
-        "name": "Dark Walnut & Gold",
+        "name": "Cyber Holo-Console",
         "variantMaterialOverrides": {
+          "glbUrl": "/assets/models/bench_cyber.glb",
           "mat_primary": {
-            "color": "#6C4932",
-            "roughness": 0.56
+            "color": "#1E293B",
+            "roughness": 0.42
           },
           "mat_accent": {
-            "color": "#D1A452",
+            "color": "#38BDF8",
             "metalness": 0.85,
-            "roughness": 0.28
+            "roughness": 0.24
           },
           "mat_liquid": {
-            "color": "#3AC8F0",
-            "emissive": "#1E8FB3",
-            "emissiveIntensity": 0.42
+            "color": "#22D3EE",
+            "emissive": "#06B6D4",
+            "emissiveIntensity": 0.72
           }
         }
       },
       {
         "variant_id": "bench_3",
-        "name": "Sage Lab & Brass",
+        "name": "Alchemist Copper Forge",
         "variantMaterialOverrides": {
+          "glbUrl": "/assets/models/bench_alchemy.glb",
           "mat_primary": {
-            "color": "#5F8F72",
-            "roughness": 0.6
+            "color": "#6B4226",
+            "roughness": 0.56
           },
           "mat_accent": {
-            "color": "#C89B4D",
-            "metalness": 0.85,
-            "roughness": 0.28
+            "color": "#D97706",
+            "metalness": 0.86,
+            "roughness": 0.26
           },
           "mat_liquid": {
-            "color": "#5EEAD4",
-            "emissive": "#0F766E",
-            "emissiveIntensity": 0.42
+            "color": "#34D399",
+            "emissive": "#059669",
+            "emissiveIntensity": 0.65
           }
         }
       },
       {
         "variant_id": "bench_4",
-        "name": "Slate Blue & Steel",
+        "name": "Botanical Greenhouse Table",
         "variantMaterialOverrides": {
+          "glbUrl": "/assets/models/bench_botanical.glb",
           "mat_primary": {
-            "color": "#4A698A",
-            "roughness": 0.56
+            "color": "#A1623B",
+            "roughness": 0.6
           },
           "mat_accent": {
-            "color": "#94A9BD",
-            "metalness": 0.82,
-            "roughness": 0.28
+            "color": "#2E7D32",
+            "metalness": 0.12,
+            "roughness": 0.48
           },
           "mat_liquid": {
-            "color": "#60A5FA",
-            "emissive": "#2563EB",
-            "emissiveIntensity": 0.42
+            "color": "#6EE7B7",
+            "emissive": "#10B981",
+            "emissiveIntensity": 0.35
           }
         }
       },
@@ -147,6 +150,67 @@
             "color": "#2AC7A5",
             "emissive": "#1D9C80",
             "emissiveIntensity": 0.36
+          }
+        }
+      },
+      {
+        "variant_id": "stool_2",
+        "name": "Hover-Pod Tech Stool",
+        "variantMaterialOverrides": {
+          "glbUrl": "/assets/models/stool_hover.glb",
+          "mat_primary": {
+            "color": "#F1F5F9",
+            "roughness": 0.36
+          },
+          "mat_accent": {
+            "color": "#334155",
+            "metalness": 0.78,
+            "roughness": 0.26
+          },
+          "mat_liquid": {
+            "color": "#38BDF8",
+            "emissive": "#0284C7",
+            "emissiveIntensity": 0.75
+          }
+        }
+      },
+      {
+        "variant_id": "stool_3",
+        "name": "Victorian Gear Screw-Stool",
+        "variantMaterialOverrides": {
+          "glbUrl": "/assets/models/stool_steampunk.glb",
+          "mat_primary": {
+            "color": "#7C4A2D",
+            "roughness": 0.52
+          },
+          "mat_accent": {
+            "color": "#991B1B",
+            "roughness": 0.48
+          },
+          "mat_liquid": {
+            "color": "#FBBF24",
+            "emissive": "#D97706",
+            "emissiveIntensity": 0.45
+          }
+        }
+      },
+      {
+        "variant_id": "stool_4",
+        "name": "Mushroom Forest Stool",
+        "variantMaterialOverrides": {
+          "glbUrl": "/assets/models/stool_mushroom.glb",
+          "mat_primary": {
+            "color": "#EFE6D5",
+            "roughness": 0.65
+          },
+          "mat_accent": {
+            "color": "#E11D48",
+            "roughness": 0.46
+          },
+          "mat_liquid": {
+            "color": "#FEF08A",
+            "emissive": "#FACC15",
+            "emissiveIntensity": 0.55
           }
         }
       }
@@ -4413,10 +4477,11 @@
       },
       {
         "variant_id": "cupboard_2",
-        "name": "Dark Walnut Arch",
+        "name": "Gothic Arch Observatory",
         "variantMaterialOverrides": {
+          "glbUrl": "/assets/models/cupboard_gothic.glb",
           "mat_primary": {
-            "color": "#5E3F2B",
+            "color": "#4A3548",
             "roughness": 0.56
           },
           "mat_accent": {
@@ -4425,49 +4490,51 @@
             "roughness": 0.28
           },
           "mat_liquid": {
-            "color": "#38BDF8",
-            "emissive": "#0284C7",
-            "emissiveIntensity": 0.34
+            "color": "#C084FC",
+            "emissive": "#9333EA",
+            "emissiveIntensity": 0.68
           }
         }
       },
       {
         "variant_id": "cupboard_3",
-        "name": "Sage Apothecary",
+        "name": "Sci-Fi Bio-Capsule Vault",
         "variantMaterialOverrides": {
+          "glbUrl": "/assets/models/cupboard_scifi.glb",
           "mat_primary": {
-            "color": "#5E8B70",
-            "roughness": 0.58
+            "color": "#E2E8F0",
+            "roughness": 0.38
           },
           "mat_accent": {
-            "color": "#C89B4D",
-            "metalness": 0.8,
-            "roughness": 0.3
+            "color": "#0F766E",
+            "metalness": 0.72,
+            "roughness": 0.26
           },
           "mat_liquid": {
-            "color": "#6EE7B7",
-            "emissive": "#059669",
-            "emissiveIntensity": 0.34
+            "color": "#2DD4BF",
+            "emissive": "#14B8A6",
+            "emissiveIntensity": 0.72
           }
         }
       },
       {
         "variant_id": "cupboard_4",
-        "name": "Slate Cleanroom",
+        "name": "Treehouse Botanical Hutch",
         "variantMaterialOverrides": {
+          "glbUrl": "/assets/models/cupboard_botanical.glb",
           "mat_primary": {
-            "color": "#4B6885",
-            "roughness": 0.52
+            "color": "#8D5B3E",
+            "roughness": 0.62
           },
           "mat_accent": {
-            "color": "#A2B5C7",
-            "metalness": 0.85,
-            "roughness": 0.26
+            "color": "#2D7A47",
+            "metalness": 0.10,
+            "roughness": 0.48
           },
           "mat_liquid": {
-            "color": "#7DD3FC",
-            "emissive": "#0284C7",
-            "emissiveIntensity": 0.36
+            "color": "#FDE68A",
+            "emissive": "#F59E0B",
+            "emissiveIntensity": 0.60
           }
         }
       },
