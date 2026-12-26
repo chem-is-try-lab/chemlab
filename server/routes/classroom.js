@@ -232,7 +232,7 @@ export default async function classroomRoutes(fastify) {
       ownedAnimalSkins = ownedSkinsRows.map((r) => r.skin_id);
       const starterSet = new Set(ownedSkinsRows.filter((r) => r.source === 'starter').map((r) => r.skin_id));
       dailyShopAnimals = getPermanentShopAnimalIds(auth.user.id, starterSet);
-      topTierShopAnimals = ['white_gorilla', 'tiger', 'lion', 'dinosaur'];
+      topTierShopAnimals = ['white_gorilla', 'tiger', 'lion', 'dinosaur', 'dragon'];
     }
 
     return {

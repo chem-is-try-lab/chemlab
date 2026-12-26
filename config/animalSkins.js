@@ -18,8 +18,8 @@ export const ANIMAL_SKINS = [
     id: 'tiger',
     name: 'Tiger',
     tier: 'top',
-    min_level: 10,
-    price: 80,
+    min_level: 8,
+    price: 75,
     category: 'feline',
     limbType: 'paw',
     tones: [
@@ -32,8 +32,8 @@ export const ANIMAL_SKINS = [
     id: 'lion',
     name: 'Lion',
     tier: 'top',
-    min_level: 15,
-    price: 120,
+    min_level: 12,
+    price: 110,
     category: 'feline',
     limbType: 'paw',
     tones: [
@@ -46,14 +46,28 @@ export const ANIMAL_SKINS = [
     id: 'dinosaur',
     name: 'Dinosaur',
     tier: 'top',
-    min_level: 20,
-    price: 180,
+    min_level: 15,
+    price: 150,
     category: 'reptile',
     limbType: 'reptile',
     tones: [
       { id: '0', name: 'Raptor Emerald', base: '#4C9A4A', muzzle: '#A8D08D', accent: '#1F4D26', detail: '#F4D03F' },
       { id: '1', name: 'Cobalt Rex', base: '#34699A', muzzle: '#8AB4D8', accent: '#1B3554', detail: '#6EE7B7' },
       { id: '2', name: 'Volcanic Amber', base: '#A94438', muzzle: '#E29578', accent: '#4A1812', detail: '#FBBF24' }
+    ]
+  },
+  {
+    id: 'dragon',
+    name: 'Dragon',
+    tier: 'top',
+    min_level: 20,
+    price: 220,
+    category: 'reptile',
+    limbType: 'reptile',
+    tones: [
+      { id: '0', name: 'Azure Sky', base: '#2EB8C8', muzzle: '#FEF3C7', accent: '#D97706', detail: '#FBBF24' },
+      { id: '1', name: 'Emerald Jade', base: '#10B981', muzzle: '#ECFDF5', accent: '#047857', detail: '#FDE047' },
+      { id: '2', name: 'Crimson Flame', base: '#DC2626', muzzle: '#FEE2E2', accent: '#7F1D1D', detail: '#F59E0B' }
     ]
   },
 
@@ -442,6 +456,48 @@ export const ANIMAL_SKINS = [
       { id: '0', name: 'Ocean Sky', base: '#4AA8D8', muzzle: '#FFFFFF', accent: '#2577A3', detail: '#F87171' },
       { id: '1', name: 'Deep Steel', base: '#5B768E', muzzle: '#F8FAFC', accent: '#334155', detail: '#FB7185' },
       { id: '2', name: 'Lagoon Teal', base: '#2FA8B8', muzzle: '#FFFFFF', accent: '#0E7490', detail: '#F87171' }
+    ]
+  },
+  {
+    id: 'bee',
+    name: 'Honey Bee',
+    tier: 'standard',
+    min_level: 1,
+    price: 40,
+    category: 'insect',
+    limbType: 'paw',
+    tones: [
+      { id: '0', name: 'Sunny Honey', base: '#FACC15', muzzle: '#FEF9C3', accent: '#18181B', detail: '#FDE047' },
+      { id: '1', name: 'Amber Bumble', base: '#F59E0B', muzzle: '#FEF3C7', accent: '#292524', detail: '#FBBF24' },
+      { id: '2', name: 'Golden Pollinator', base: '#EAB308', muzzle: '#FFFBEB', accent: '#1E293B', detail: '#FEF08A' }
+    ]
+  },
+  {
+    id: 'parrot',
+    name: 'Parrot',
+    tier: 'standard',
+    min_level: 1,
+    price: 40,
+    category: 'bird',
+    limbType: 'bird',
+    tones: [
+      { id: '0', name: 'Emerald Amazon', base: '#16A34A', muzzle: '#BBF7D0', accent: '#F59E0B', detail: '#DC2626' },
+      { id: '1', name: 'Scarlet Macaw', base: '#EF4444', muzzle: '#FEE2E2', accent: '#FBBF24', detail: '#2563EB' },
+      { id: '2', name: 'Sky Budgie', base: '#0EA5E9', muzzle: '#E0F2FE', accent: '#FACC15', detail: '#10B981' }
+    ]
+  },
+  {
+    id: 'cow',
+    name: 'Milk Cow',
+    tier: 'standard',
+    min_level: 1,
+    price: 40,
+    category: 'mammal',
+    limbType: 'hoof',
+    tones: [
+      { id: '0', name: 'Cream Dairy', base: '#F8FAFC', muzzle: '#F472B6', accent: '#1E293B', detail: '#FBCFE8' },
+      { id: '1', name: 'Choco Holstein', base: '#FFFBEB', muzzle: '#F9A8D4', accent: '#78350F', detail: '#FDE68A' },
+      { id: '2', name: 'Caramel Calf', base: '#FDE68A', muzzle: '#F472B6', accent: '#92400E', detail: '#FEF3C7' }
     ]
   }
 ];

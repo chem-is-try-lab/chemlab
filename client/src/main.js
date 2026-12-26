@@ -2969,7 +2969,7 @@ function openShopDrawer(initialTab = 'apparatus') {
         if (subTab === 'animal_skins') {
           const ownedSet = new Set(me.ownedAnimalSkins || []);
           const dailyIds = me.shopAnimalSkins?.daily || [];
-          const topIds = me.shopAnimalSkins?.topTier || ['white_gorilla', 'tiger', 'lion', 'dinosaur'];
+          const topIds = me.shopAnimalSkins?.topTier || ['white_gorilla', 'tiger', 'lion', 'dinosaur', 'dragon'];
           const allSkinIds = [...dailyIds, ...topIds];
           let previewSkinId = allSkinIds[0] || 'white_gorilla';
           let previewToneIdx = '0';
