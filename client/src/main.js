@@ -2513,7 +2513,7 @@ function renderWardrobeEditor({ body, render, onStageReady, onControllerReady })
           if (!spec) return null;
           const tIdx = curAnimalSkin === sid ? curAnimalTone : '0';
           return el('button', {
-            class: `appearance-icon-btn ${curAnimalSkin === sid ? 'active' : ''}`,
+            class: `appearance-icon-btn ${curAnimalSkin === sid ? 'active' : ''} ${spec.tier === 'top' ? 'top-tier-skin' : spec.rarity === 'tier2' ? 'tier2-silver-skin' : ''}`,
             style: 'flex-direction:column;gap:4px;padding:6px;height:auto;',
             onClick: () => updateDraft({ animalSkin: sid, animalTone: curAnimalSkin === sid ? curAnimalTone : '0' })
           }, [
@@ -3022,7 +3022,7 @@ function openShopDrawer(initialTab = 'apparatus') {
             updateSkinPreview(previewSkinId, previewToneIdx);
           });
 
-          const renderSkinSection = (heading, ids) => {
+          const renderSkinSection = (heading, ids, badgeText = null) => {
             body.appendChild(el('strong', { style: 'margin-top:6px;', text: heading }));
             const sGrid = el('div', { class: 'grid-cards' });
             for (const sid of ids) {
@@ -3032,9 +3032,10 @@ function openShopDrawer(initialTab = 'apparatus') {
               const locked = me.level < spec.min_level;
               const cantAfford = me.tokens < spec.price;
               const thumbImg = el('img', { class: 'item-thumb', src: renderAnimal3DThumb(sid, '0'), alt: spec.name });
+              const tierCls = spec.tier === 'top' ? 'top-tier-skin' : spec.rarity === 'tier2' ? 'tier2-silver-skin' : '';
               sGrid.appendChild(
                 el('div', {
-                  class: `card ${isOwned ? 'selected' : ''} ${spec.tier === 'top' ? 'top-tier-skin' : ''}`,
+                  class: `card ${isOwned ? 'selected' : ''} ${tierCls}`,
                   onClick: () => updateSkinPreview(sid, '0')
                 }, [
                   el('div', { class: 'item-thumb-wrap' }, [
@@ -3044,6 +3045,13 @@ function openShopDrawer(initialTab = 'apparatus') {
                   el('div', { class: 'card-title-row' }, [
                     el('strong', { class: 'card-title', text: spec.name })
                   ]),
+                  badgeText
+                    ? el('span', {
+                        class: `badge ${spec.tier === 'top' ? 'amber' : ''}`,
+                        style: 'align-self:center;font-size:10.5px;',
+                        text: badgeText
+                      })
+                    : null,
                   el('div', { class: 'row', style: 'gap:4px;justify-content:center;margin:2px 0;' }, spec.tones.map((t, tIdx) =>
                     el('button', {
                       type: 'button',
@@ -3078,8 +3086,8 @@ function openShopDrawer(initialTab = 'apparatus') {
             body.appendChild(sGrid);
           };
 
-          renderSkinSection('Shop Animal Skins (2 Permanent Picks)', dailyIds);
-          renderSkinSection('Top-Tier Target Skins (Permanent)', topIds);
+          renderSkinSection('Today’s Special', dailyIds, 'Today’s Special');
+          renderSkinSection('Precious Skin', topIds, 'Precious Skin');
           return;
         }
 

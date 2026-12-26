@@ -114,6 +114,32 @@ function buildFloorPatternDef(id, designId, hex, usePerspective = true) {
       <rect x="10" y="10" width="10" height="10" fill="${light}"/>
     </pattern>`;
   }
+  if (designId === 'brick_tile') {
+    return `<pattern id="${id}" width="24" height="14" patternUnits="userSpaceOnUse"${xform}>
+      <rect width="24" height="14" fill="${hex}"/>
+      <path d="M0 7H24 M12 0V7 M0 7V14" fill="none" stroke="${light}" stroke-width="1.3" opacity="0.7"/>
+    </pattern>`;
+  }
+  if (designId === 'marble_tile') {
+    return `<pattern id="${id}" width="28" height="28" patternUnits="userSpaceOnUse"${xform}>
+      <rect width="28" height="28" fill="${light}"/>
+      <path d="M28 0H0V28" fill="none" stroke="${dark}" stroke-width="1" opacity="0.4"/>
+      <path d="M4 8 Q14 14 24 22" fill="none" stroke="${dark}" stroke-width="1" opacity="0.35"/>
+    </pattern>`;
+  }
+  if (designId === 'hex_tile') {
+    return `<pattern id="${id}" width="22" height="19" patternUnits="userSpaceOnUse"${xform}>
+      <rect width="22" height="19" fill="${hex}"/>
+      <polygon points="11,1 20,5 20,14 11,18 2,14 2,5" fill="none" stroke="${light}" stroke-width="1.2" opacity="0.75"/>
+    </pattern>`;
+  }
+  if (designId === 'plush_carpet' || designId === 'woven_carpet' || designId === 'velvet_carpet') {
+    return `<pattern id="${id}" width="12" height="12" patternUnits="userSpaceOnUse"${xform}>
+      <rect width="12" height="12" fill="${hex}"/>
+      <circle cx="3" cy="3" r="1" fill="${light}" opacity="0.35"/>
+      <circle cx="9" cy="9" r="1" fill="${dark}" opacity="0.28"/>
+    </pattern>`;
+  }
   if (designId === 'honey_herringbone') {
     return `<pattern id="${id}" width="24" height="24" patternUnits="userSpaceOnUse"${xform}>
       <rect width="24" height="24" fill="${hex}"/>

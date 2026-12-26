@@ -13,7 +13,7 @@ export const STARTER_LABS = [
       floorStyle: 'warm_oak',
       floorColor: 'warm_oak',
       wallArt: 'periodic_classic',
-      rugStyle: 'sage_oval',
+      rugStyle: 'none',
       rugColor: 'sage'
     },
     defaultBenchVariant: 'bench_1',
@@ -38,7 +38,7 @@ export const STARTER_LABS = [
       floorStyle: 'beige_stone',
       floorColor: 'sage_stone',
       wallArt: 'botanical_lab',
-      rugStyle: 'rose_braid',
+      rugStyle: 'none',
       rugColor: 'olive'
     },
     defaultBenchVariant: 'bench_2',
@@ -63,7 +63,7 @@ export const STARTER_LABS = [
       floorStyle: 'terrazzo',
       floorColor: 'pearl_terrazzo',
       wallArt: 'dse_formulas',
-      rugStyle: 'sky_cloud',
+      rugStyle: 'none',
       rugColor: 'sky'
     },
     defaultBenchVariant: 'bench_3',
@@ -88,7 +88,7 @@ export const STARTER_LABS = [
       floorStyle: 'honey_herringbone',
       floorColor: 'walnut',
       wallArt: 'periodic_classic',
-      rugStyle: 'rose_braid',
+      rugStyle: 'none',
       rugColor: 'berry'
     },
     defaultBenchVariant: 'bench_4',
@@ -113,7 +113,7 @@ export const STARTER_LABS = [
       floorStyle: 'terrazzo',
       floorColor: 'blush',
       wallArt: 'neon_molecules',
-      rugStyle: 'sky_cloud',
+      rugStyle: 'none',
       rugColor: 'indigo'
     },
     defaultBenchVariant: 'bench_5',
@@ -138,7 +138,7 @@ export const STARTER_LABS = [
       floorStyle: 'checkered_tile',
       floorColor: 'sky',
       wallArt: 'dse_formulas',
-      rugStyle: 'sage_oval',
+      rugStyle: 'none',
       rugColor: 'teal'
     },
     defaultBenchVariant: 'bench_3',
@@ -163,7 +163,7 @@ export const STARTER_LABS = [
       floorStyle: 'honey_herringbone',
       floorColor: 'walnut',
       wallArt: 'periodic_classic',
-      rugStyle: 'rose_braid',
+      rugStyle: 'none',
       rugColor: 'gold_ochre'
     },
     defaultBenchVariant: 'bench_1',
@@ -188,7 +188,7 @@ export const STARTER_LABS = [
       floorStyle: 'slate_mosaic',
       floorColor: 'slate',
       wallArt: 'dse_formulas',
-      rugStyle: 'sage_oval',
+      rugStyle: 'none',
       rugColor: 'coral'
     },
     defaultBenchVariant: 'bench_4',
@@ -216,7 +216,7 @@ export const STARTER_LABS = [
       floorStyle: 'slate_mosaic',
       floorColor: 'espresso',
       wallArt: 'dse_formulas',
-      rugStyle: 'sky_cloud',
+      rugStyle: 'none',
       rugColor: 'mist_grey'
     },
     benchPose: { x: 1.6, z: 3.6, rotation: 90 },
@@ -241,7 +241,7 @@ export const STARTER_LABS = [
       floorStyle: 'warm_oak',
       floorColor: 'birch',
       wallArt: 'botanical_lab',
-      rugStyle: 'rose_braid',
+      rugStyle: 'none',
       rugColor: 'rose'
     },
     benchPose: { x: 4.2, z: 3.8, rotation: 0 },
@@ -266,7 +266,7 @@ export const STARTER_LABS = [
       floorStyle: 'epoxy_lab',
       floorColor: 'slate',
       wallArt: 'neon_molecules',
-      rugStyle: 'sky_cloud',
+      rugStyle: 'none',
       rugColor: 'indigo'
     },
     benchPose: { x: 6.0, z: 3.2, rotation: 270 },
@@ -291,7 +291,7 @@ export const STARTER_LABS = [
       floorStyle: 'chevron_parquet',
       floorColor: 'walnut',
       wallArt: 'periodic_classic',
-      rugStyle: 'rose_braid',
+      rugStyle: 'none',
       rugColor: 'gold_ochre'
     },
     benchPose: { x: 3.6, z: 2.3, rotation: 0 },
@@ -316,7 +316,7 @@ export const STARTER_LABS = [
       floorStyle: 'warm_oak',
       floorColor: 'mahogany',
       wallArt: 'periodic_classic',
-      rugStyle: 'peach_woven',
+      rugStyle: 'none',
       rugColor: 'coral'
     },
     benchPose: { x: 2.0, z: 1.9, rotation: 0 },
@@ -341,7 +341,7 @@ export const STARTER_LABS = [
       floorStyle: 'terrazzo',
       floorColor: 'blush',
       wallArt: 'neon_molecules',
-      rugStyle: 'lavender_petal',
+      rugStyle: 'none',
       rugColor: 'lilac_mist'
     },
     benchPose: { x: 2.4, z: 4.2, rotation: 0 },
@@ -366,7 +366,7 @@ export const STARTER_LABS = [
       floorStyle: 'beige_stone',
       floorColor: 'cream_marble',
       wallArt: 'botanical_lab',
-      rugStyle: 'rose_braid',
+      rugStyle: 'none',
       rugColor: 'butter'
     },
     benchPose: { x: 5.6, z: 2.5, rotation: 0 },
@@ -391,7 +391,7 @@ export const STARTER_LABS = [
       floorStyle: 'terrazzo',
       floorColor: 'pearl_terrazzo',
       wallArt: 'neon_molecules',
-      rugStyle: 'sky_cloud',
+      rugStyle: 'none',
       rugColor: 'teal'
     },
     benchPose: { x: 4.1, z: 2.1, rotation: 0 },

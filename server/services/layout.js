@@ -104,7 +104,8 @@ const WALL_ONLY_ITEMS = new Set([
   'wall_poster_periodic', 'wall_art_molecular', 'wall_frame_honor', 'wall_poster_flame'
 ]);
 const FLOOR_ONLY_ITEMS = new Set([
-  'stool', 'f01', 'sofa', 'decor_plush_chair', 'bench', 'bench_extra', 'titrate',
+  'stool', 'stool_swivel_modern', 'stool_hex_lounge', 'f01', 'sofa', 'decor_plush_chair',
+  'bench', 'bench_extra', 'bench_compact_island', 'bench_modern_glass', 'bench_pro_executive', 'titrate',
   'cupboard', 'shelf', 'cabinet', 'f08', 'f09', 'tap', 'sink', 'hood', 'display_cabinet',
   'side_table', 'coffee_table', 'wall_bookcase', 'corner_console', 'lamp_pendant_stand'
 ]);

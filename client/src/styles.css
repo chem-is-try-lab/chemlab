@@ -3993,6 +3993,18 @@ body.visiting-mode .hud-bottom {
   background: linear-gradient(180deg, #fffbeb 0%, #fffdf7 100%);
   box-shadow: 0 4px 16px rgba(245, 158, 11, 0.22);
 }
+/* ===== v27: Tier 2 Silver Metallic Card ===== */
+.card.tier2-silver-skin,
+.appearance-icon-btn.tier2-silver-skin {
+  border-color: #94a3b8;
+  background: linear-gradient(160deg, #f8fafc 0%, #e2e8f0 52%, #f1f5f9 100%);
+  box-shadow: 0 4px 14px rgba(100, 116, 139, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+.card.top-tier-skin.selected,
+.appearance-icon-btn.top-tier-skin {
+  border-color: #d97706;
+  background: linear-gradient(180deg, #fef3c7 0%, #fffbeb 100%);
+}
 
 /* ===== v25: Sticky Bottom Save Look / Apply Changes Footer ===== */
 .drawer-sticky-footer {

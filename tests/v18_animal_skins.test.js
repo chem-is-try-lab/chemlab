@@ -6,7 +6,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildApp } from '../server/main.js';
 import { hashPassword } from '../server/services/auth.js';
-import { ANIMAL_SKINS, STANDARD_ANIMAL_SKINS, TOP_TIER_ANIMAL_SKINS } from '../config/animalSkins.js';
+import {
+  ANIMAL_SKINS,
+  STANDARD_ANIMAL_SKINS,
+  TIER1_ANIMAL_SKINS,
+  TIER2_ANIMAL_SKINS,
+  TOP_TIER_ANIMAL_SKINS,
+  getPermanentShopAnimalIds,
+  pickStarterAnimalIds
+} from '../config/animalSkins.js';
 
 function cookieHeader(res) {
   const setCookie = res.headers['set-cookie'];
@@ -17,7 +25,19 @@ function cookieHeader(res) {
 test('v24 animal skins: 40 skins with 3 tones, starter 2 random, daily 2 random shop, level-gated top tier (Dragon Lv.20) & Teacher all-skins access', async () => {
   assert.equal(ANIMAL_SKINS.length, 40);
   assert.equal(STANDARD_ANIMAL_SKINS.length, 35);
+  assert.equal(TIER1_ANIMAL_SKINS.length, 20);
+  assert.equal(TIER2_ANIMAL_SKINS.length, 15);
   assert.equal(TOP_TIER_ANIMAL_SKINS.length, 5);
+  for (const s of TIER1_ANIMAL_SKINS) assert.equal(s.price, 30);
+  for (const s of TIER2_ANIMAL_SKINS) assert.equal(s.price, 50);
+  const starterPick = pickStarterAnimalIds(2);
+  assert.equal(starterPick.length, 2);
+  assert.equal(TIER1_ANIMAL_SKINS.some((s) => s.id === starterPick[0]), true);
+  assert.equal(TIER2_ANIMAL_SKINS.some((s) => s.id === starterPick[1]), true);
+  const shopPick = getPermanentShopAnimalIds(123, new Set(starterPick));
+  assert.equal(shopPick.length, 2);
+  assert.equal(TIER1_ANIMAL_SKINS.some((s) => s.id === shopPick[0]), true);
+  assert.equal(TIER2_ANIMAL_SKINS.some((s) => s.id === shopPick[1]), true);
   for (const s of ANIMAL_SKINS) {
     assert.equal(s.tones.length, 3, `${s.id} must have 3 tones`);
   }

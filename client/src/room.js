@@ -10,6 +10,7 @@ import { CinematicLabController } from './cinematic.js';
 import { BenchSimulationManager } from './benchSim.js';
 import { CupboardDisplayManager } from './cupboardDisplay.js';
 import { attachWallItemArt, updateWallArtAnimations } from './wallArt.js';
+import { buildModernBenchOrStool } from './benchesStools.js';
 import {
   SHOP_SPECIAL_FINISHES_BY_ID,
   getRoomDimensions,
@@ -677,6 +678,100 @@ function createFloorStyleTextures(design = 'warm_oak', colorHex = '#9D683A', siz
     }
     bCtx.fillStyle = '#d4d4d4'; bCtx.fillRect(0, 0, size, size);
     rCtx.fillStyle = '#a8a8a8'; rCtx.fillRect(0, 0, size, size);
+  } else if (design === 'brick_tile') {
+    const mortar = mixHex(colorHex, '#E5E0D8', 0.65);
+    ctx.fillStyle = mortar;
+    ctx.fillRect(0, 0, size, size);
+    const rows = 12;
+    const cols = 6;
+    const bh = size / rows;
+    const bw = size / cols;
+    const tones = [colorHex, adjustHex(colorHex, -0.08), adjustHex(colorHex, 0.07), adjustHex(colorHex, -0.14)];
+    for (let row = 0; row < rows; row++) {
+      const off = (row % 2) * (bw * 0.5);
+      for (let col = -1; col <= cols; col++) {
+        ctx.fillStyle = tones[(row * 3 + col + 16) % tones.length];
+        ctx.fillRect(col * bw + off + 5, row * bh + 5, bw - 10, bh - 10);
+      }
+    }
+    bCtx.fillStyle = '#b8b8b8'; bCtx.fillRect(0, 0, size, size);
+    rCtx.fillStyle = '#c8c8c8'; rCtx.fillRect(0, 0, size, size);
+  } else if (design === 'marble_tile') {
+    const base = mixHex(colorHex, '#F8FAFC', 0.35);
+    ctx.fillStyle = adjustHex(base, -0.16);
+    ctx.fillRect(0, 0, size, size);
+    const cells = 4;
+    const step = size / cells;
+    for (let row = 0; row < cells; row++) {
+      for (let col = 0; col < cells; col++) {
+        ctx.fillStyle = (row + col) % 2 === 0 ? base : adjustHex(base, -0.04);
+        ctx.fillRect(col * step + 4, row * step + 4, step - 8, step - 8);
+        ctx.strokeStyle = 'rgba(100,116,139,0.20)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(col * step + 18, row * step + 28);
+        ctx.bezierCurveTo(col * step + step * 0.4, row * step + step * 0.25, col * step + step * 0.65, row * step + step * 0.78, col * step + step - 18, row * step + step - 26);
+        ctx.stroke();
+      }
+    }
+    bCtx.fillStyle = '#e8e8e8'; bCtx.fillRect(0, 0, size, size);
+    rCtx.fillStyle = '#6e6e6e'; rCtx.fillRect(0, 0, size, size);
+  } else if (design === 'hex_tile') {
+    const mortar = adjustHex(colorHex, -0.25);
+    ctx.fillStyle = mortar;
+    ctx.fillRect(0, 0, size, size);
+    const rHex = size / 14;
+    const wStep = rHex * 1.732;
+    const hStep = rHex * 1.5;
+    const tones = [colorHex, adjustHex(colorHex, 0.08), adjustHex(colorHex, -0.07)];
+    for (let row = -1; row < 16; row++) {
+      for (let col = -1; col < 12; col++) {
+        const cx = col * wStep + (row % 2 === 0 ? 0 : wStep * 0.5);
+        const cy = row * hStep;
+        ctx.fillStyle = tones[(row * 5 + col * 3 + 32) % tones.length];
+        ctx.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const a = (k * Math.PI) / 3 + Math.PI / 6;
+          const px = cx + Math.cos(a) * (rHex - 4);
+          const py = cy + Math.sin(a) * (rHex - 4);
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+    bCtx.fillStyle = '#cccccc'; bCtx.fillRect(0, 0, size, size);
+    rCtx.fillStyle = '#a4a4a4'; rCtx.fillRect(0, 0, size, size);
+  } else if (design === 'plush_carpet' || design === 'woven_carpet' || design === 'velvet_carpet') {
+    ctx.fillStyle = colorHex;
+    ctx.fillRect(0, 0, size, size);
+    let seed = design === 'plush_carpet' ? 911 : design === 'woven_carpet' ? 2027 : 3307;
+    const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    if (design === 'woven_carpet') {
+      const step = size / 32;
+      ctx.strokeStyle = adjustHex(colorHex, -0.12);
+      ctx.lineWidth = Math.max(2, step * 0.14);
+      for (let i = 0; i < 32; i++) {
+        ctx.beginPath(); ctx.moveTo(i * step, 0); ctx.lineTo(i * step, size); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i * step); ctx.lineTo(size, i * step); ctx.stroke();
+      }
+    }
+    const flecks = design === 'velvet_carpet' ? 1800 : 2800;
+    for (let i = 0; i < flecks; i++) {
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.07)';
+      ctx.fillRect(rand() * size, rand() * size, 4 + rand() * 5, 4 + rand() * 5);
+    }
+    if (design === 'velvet_carpet') {
+      ctx.fillStyle = 'rgba(255,255,255,0.16)';
+      for (let i = 0; i < 120; i++) {
+        ctx.beginPath();
+        ctx.arc(rand() * size, rand() * size, 3 + rand() * 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    bCtx.fillStyle = '#bcbcbc'; bCtx.fillRect(0, 0, size, size);
+    rCtx.fillStyle = '#e6e6e6'; rCtx.fillRect(0, 0, size, size);
   } else {
     // terrazzo tinted with chosen colorHex + harmonious mineral chips
     const base = mixHex(colorHex, '#EAE3D6', 0.42);
@@ -2866,7 +2961,7 @@ export class LabRoom {
             roughness: finishDef.roughness
           };
         }
-        const obj = await model(item, baseOverrides);
+        const obj = buildModernBenchOrStool(p.item_id, baseOverrides) || (await model(item, baseOverrides));
         setGlassQuality(obj, this.qualityMode === 'high');
         attachWallItemArt(obj, p.item_id, p.variant_id, baseOverrides);
 
@@ -3118,7 +3213,7 @@ export class LabRoom {
     this.clearPreview();
     if (!item) return;
     const variant = item.variants.find((v) => v.variant_id === variantId) || item.variants[0];
-    const obj = await model(item, variant?.variantMaterialOverrides || {});
+    const obj = buildModernBenchOrStool(item.item_id, variant?.variantMaterialOverrides || {}) || (await model(item, variant?.variantMaterialOverrides || {}));
     const py = extra?.layer === 'surface' ? (extra.surfaceY ?? 0.80) : 0.02;
     obj.rotation.y = (-rotation * Math.PI) / 180;
     obj.position.set(x + w / 2 - this.gridW / 2, py, z + d / 2 - this.gridD / 2);

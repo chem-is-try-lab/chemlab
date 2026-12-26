@@ -3,6 +3,7 @@ import { model } from '../models.js';
 import { applyAvatarAppearance, resolveCatalogItemByVariant } from './avatar.js';
 import { updateTopTierAura } from './animalSkins.js';
 import { attachWallItemArt, updateWallArtAnimations } from './wallArt.js';
+import { buildModernBenchOrStool } from './benchesStools.js';
 import { buildExperimentRig } from './benchSim.js';
 import { buildDetailedAccessory } from './accessories.js';
 import { resolveFloorFinish, resolveRugFinish, resolveWallFinish } from '../../config/gameRules.js';
@@ -161,6 +162,7 @@ export class ShopPreviewStage {
     const s = this.shared;
     const seq = ++s.loadSeq;
     const obj =
+      buildModernBenchOrStool(item.item_id, variant?.variantMaterialOverrides || {}) ||
       buildDetailedAccessory(item.item_id, variant?.variantMaterialOverrides || {}) ||
       (await model(item, variant?.variantMaterialOverrides || {}));
     if (this.disposed || seq !== s.loadSeq) {

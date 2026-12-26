@@ -16,84 +16,61 @@
     "variants": [
       {
         "variant_id": "bench_1",
-        "name": "Warm Oak Brass",
+        "name": "Nordic White Oak",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#DF9C3C",
-            "roughness": 0.6
+            "color": "#E5D7C3"
           },
           "mat_accent": {
-            "color": "#CB8D2C",
-            "metalness": 0.85,
-            "roughness": 0.28
+            "color": "#1E293B"
           },
           "mat_liquid": {
-            "color": "#2AC7A5",
-            "emissive": "#1D9C80",
-            "emissiveIntensity": 0.42
+            "color": "#38BDF8"
           }
         }
       },
       {
         "variant_id": "bench_2",
-        "name": "Cyber Holo-Console",
+        "name": "Matte Obsidian Steel",
         "variantMaterialOverrides": {
-          "glbUrl": "/assets/models/bench_cyber.glb",
           "mat_primary": {
-            "color": "#1E293B",
-            "roughness": 0.42
+            "color": "#334155"
           },
           "mat_accent": {
-            "color": "#38BDF8",
-            "metalness": 0.85,
-            "roughness": 0.24
+            "color": "#0F172A"
           },
           "mat_liquid": {
-            "color": "#22D3EE",
-            "emissive": "#06B6D4",
-            "emissiveIntensity": 0.72
+            "color": "#22D3EE"
           }
         }
       },
       {
         "variant_id": "bench_3",
-        "name": "Alchemist Copper Forge",
+        "name": "Studio Sage & Brass",
         "variantMaterialOverrides": {
-          "glbUrl": "/assets/models/bench_alchemy.glb",
           "mat_primary": {
-            "color": "#6B4226",
-            "roughness": 0.56
+            "color": "#88A89A"
           },
           "mat_accent": {
-            "color": "#D97706",
-            "metalness": 0.86,
-            "roughness": 0.26
+            "color": "#D97706"
           },
           "mat_liquid": {
-            "color": "#34D399",
-            "emissive": "#059669",
-            "emissiveIntensity": 0.65
+            "color": "#34D399"
           }
         }
       },
       {
         "variant_id": "bench_4",
-        "name": "Botanical Greenhouse Table",
+        "name": "Glass Studio Teal",
         "variantMaterialOverrides": {
-          "glbUrl": "/assets/models/bench_botanical.glb",
           "mat_primary": {
-            "color": "#A1623B",
-            "roughness": 0.6
+            "color": "#F1F5F9"
           },
           "mat_accent": {
-            "color": "#2E7D32",
-            "metalness": 0.12,
-            "roughness": 0.48
+            "color": "#0F766E"
           },
           "mat_liquid": {
-            "color": "#6EE7B7",
-            "emissive": "#10B981",
-            "emissiveIntensity": 0.35
+            "color": "#2DD4BF"
           }
         }
       },
@@ -136,81 +113,61 @@
     "variants": [
       {
         "variant_id": "stool_1",
-        "name": "Warm Oak Brass",
+        "name": "Nordic Ivory Steel",
         "variantMaterialOverrides": {
           "mat_primary": {
-            "color": "#E0963A",
-            "roughness": 0.62
+            "color": "#F1F5F9"
           },
           "mat_accent": {
-            "color": "#7D4F32",
-            "roughness": 0.56
+            "color": "#0F766E"
           },
           "mat_liquid": {
-            "color": "#2AC7A5",
-            "emissive": "#1D9C80",
-            "emissiveIntensity": 0.36
+            "color": "#38BDF8"
           }
         }
       },
       {
         "variant_id": "stool_2",
-        "name": "Hover-Pod Tech Stool",
+        "name": "Matte Graphite",
         "variantMaterialOverrides": {
-          "glbUrl": "/assets/models/stool_hover.glb",
           "mat_primary": {
-            "color": "#F1F5F9",
-            "roughness": 0.36
+            "color": "#334155"
           },
           "mat_accent": {
-            "color": "#334155",
-            "metalness": 0.78,
-            "roughness": 0.26
+            "color": "#F59E0B"
           },
           "mat_liquid": {
-            "color": "#38BDF8",
-            "emissive": "#0284C7",
-            "emissiveIntensity": 0.75
+            "color": "#FBBF24"
           }
         }
       },
       {
         "variant_id": "stool_3",
-        "name": "Victorian Gear Screw-Stool",
+        "name": "Blush Velvet",
         "variantMaterialOverrides": {
-          "glbUrl": "/assets/models/stool_steampunk.glb",
           "mat_primary": {
-            "color": "#7C4A2D",
-            "roughness": 0.52
+            "color": "#F472B6"
           },
           "mat_accent": {
-            "color": "#991B1B",
-            "roughness": 0.48
+            "color": "#475569"
           },
           "mat_liquid": {
-            "color": "#FBBF24",
-            "emissive": "#D97706",
-            "emissiveIntensity": 0.45
+            "color": "#FBCFE8"
           }
         }
       },
       {
         "variant_id": "stool_4",
-        "name": "Mushroom Forest Stool",
+        "name": "Sky Studio",
         "variantMaterialOverrides": {
-          "glbUrl": "/assets/models/stool_mushroom.glb",
           "mat_primary": {
-            "color": "#EFE6D5",
-            "roughness": 0.65
+            "color": "#38BDF8"
           },
           "mat_accent": {
-            "color": "#E11D48",
-            "roughness": 0.46
+            "color": "#1E293B"
           },
           "mat_liquid": {
-            "color": "#FEF08A",
-            "emissive": "#FACC15",
-            "emissiveIntensity": 0.55
+            "color": "#BAE6FD"
           }
         }
       }
@@ -9640,6 +9597,391 @@
           },
           "mat_liquid": {
             "color": "#FFF1F2"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "bench_compact_island",
+    "name": "Compact Prep Island Bench (1x1)",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 18,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "slot": "floor",
+    "glbUrl": "/assets/models/bench_compact_island.glb",
+    "variants": [
+      {
+        "variant_id": "bench_compact_island_1",
+        "name": "Nordic Snow & Steel",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F8FAFC"
+          },
+          "mat_accent": {
+            "color": "#0F766E"
+          },
+          "mat_liquid": {
+            "color": "#38BDF8"
+          }
+        }
+      },
+      {
+        "variant_id": "bench_compact_island_2",
+        "name": "Matte Obsidian",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1E293B"
+          },
+          "mat_accent": {
+            "color": "#0F172A"
+          },
+          "mat_liquid": {
+            "color": "#22D3EE"
+          }
+        }
+      },
+      {
+        "variant_id": "bench_compact_island_3",
+        "name": "Warm Oak & Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D6B892"
+          },
+          "mat_accent": {
+            "color": "#B45309"
+          },
+          "mat_liquid": {
+            "color": "#FDE047"
+          }
+        }
+      },
+      {
+        "variant_id": "bench_compact_island_4",
+        "name": "Blush Studio",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#FCE7F3"
+          },
+          "mat_accent": {
+            "color": "#9D174D"
+          },
+          "mat_liquid": {
+            "color": "#F472B6"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "bench_modern_glass",
+    "name": "Sleek Glass-Steel Lab Bench (2x1)",
+    "kind": "furniture",
+    "min_level": 2,
+    "price": 32,
+    "is_free": false,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "M",
+    "slot": "floor",
+    "glbUrl": "/assets/models/bench_modern_glass.glb",
+    "variants": [
+      {
+        "variant_id": "bench_modern_glass_1",
+        "name": "Nordic Snow & Steel",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F8FAFC"
+          },
+          "mat_accent": {
+            "color": "#0F766E"
+          },
+          "mat_liquid": {
+            "color": "#38BDF8"
+          }
+        }
+      },
+      {
+        "variant_id": "bench_modern_glass_2",
+        "name": "Matte Obsidian",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1E293B"
+          },
+          "mat_accent": {
+            "color": "#0F172A"
+          },
+          "mat_liquid": {
+            "color": "#22D3EE"
+          }
+        }
+      },
+      {
+        "variant_id": "bench_modern_glass_3",
+        "name": "Warm Oak & Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D6B892"
+          },
+          "mat_accent": {
+            "color": "#B45309"
+          },
+          "mat_liquid": {
+            "color": "#FDE047"
+          }
+        }
+      },
+      {
+        "variant_id": "bench_modern_glass_4",
+        "name": "Blush Studio",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#FCE7F3"
+          },
+          "mat_accent": {
+            "color": "#9D174D"
+          },
+          "mat_liquid": {
+            "color": "#F472B6"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "bench_pro_executive",
+    "name": "Executive Long Lab Island (3x1)",
+    "kind": "furniture",
+    "min_level": 4,
+    "price": 58,
+    "is_free": false,
+    "footprint": [
+      3,
+      1
+    ],
+    "heightTier": "M",
+    "slot": "floor",
+    "glbUrl": "/assets/models/bench_pro_executive.glb",
+    "variants": [
+      {
+        "variant_id": "bench_pro_executive_1",
+        "name": "Nordic Snow & Steel",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F8FAFC"
+          },
+          "mat_accent": {
+            "color": "#0F766E"
+          },
+          "mat_liquid": {
+            "color": "#38BDF8"
+          }
+        }
+      },
+      {
+        "variant_id": "bench_pro_executive_2",
+        "name": "Matte Obsidian",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1E293B"
+          },
+          "mat_accent": {
+            "color": "#0F172A"
+          },
+          "mat_liquid": {
+            "color": "#22D3EE"
+          }
+        }
+      },
+      {
+        "variant_id": "bench_pro_executive_3",
+        "name": "Warm Oak & Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D6B892"
+          },
+          "mat_accent": {
+            "color": "#B45309"
+          },
+          "mat_liquid": {
+            "color": "#FDE047"
+          }
+        }
+      },
+      {
+        "variant_id": "bench_pro_executive_4",
+        "name": "Blush Studio",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#FCE7F3"
+          },
+          "mat_accent": {
+            "color": "#9D174D"
+          },
+          "mat_liquid": {
+            "color": "#F472B6"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "stool_swivel_modern",
+    "name": "Modern Swivel Lab Stool (1x1)",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 14,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "slot": "floor",
+    "glbUrl": "/assets/models/stool_swivel_modern.glb",
+    "variants": [
+      {
+        "variant_id": "stool_swivel_modern_1",
+        "name": "Nordic Snow & Steel",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F8FAFC"
+          },
+          "mat_accent": {
+            "color": "#0F766E"
+          },
+          "mat_liquid": {
+            "color": "#38BDF8"
+          }
+        }
+      },
+      {
+        "variant_id": "stool_swivel_modern_2",
+        "name": "Matte Obsidian",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1E293B"
+          },
+          "mat_accent": {
+            "color": "#0F172A"
+          },
+          "mat_liquid": {
+            "color": "#22D3EE"
+          }
+        }
+      },
+      {
+        "variant_id": "stool_swivel_modern_3",
+        "name": "Warm Oak & Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D6B892"
+          },
+          "mat_accent": {
+            "color": "#B45309"
+          },
+          "mat_liquid": {
+            "color": "#FDE047"
+          }
+        }
+      },
+      {
+        "variant_id": "stool_swivel_modern_4",
+        "name": "Blush Studio",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#FCE7F3"
+          },
+          "mat_accent": {
+            "color": "#9D174D"
+          },
+          "mat_liquid": {
+            "color": "#F472B6"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "stool_hex_lounge",
+    "name": "Geometric Cushioned Stool (1x1)",
+    "kind": "furniture",
+    "min_level": 2,
+    "price": 20,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "slot": "floor",
+    "glbUrl": "/assets/models/stool_hex_lounge.glb",
+    "variants": [
+      {
+        "variant_id": "stool_hex_lounge_1",
+        "name": "Nordic Snow & Steel",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F8FAFC"
+          },
+          "mat_accent": {
+            "color": "#0F766E"
+          },
+          "mat_liquid": {
+            "color": "#38BDF8"
+          }
+        }
+      },
+      {
+        "variant_id": "stool_hex_lounge_2",
+        "name": "Matte Obsidian",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1E293B"
+          },
+          "mat_accent": {
+            "color": "#0F172A"
+          },
+          "mat_liquid": {
+            "color": "#22D3EE"
+          }
+        }
+      },
+      {
+        "variant_id": "stool_hex_lounge_3",
+        "name": "Warm Oak & Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D6B892"
+          },
+          "mat_accent": {
+            "color": "#B45309"
+          },
+          "mat_liquid": {
+            "color": "#FDE047"
+          }
+        }
+      },
+      {
+        "variant_id": "stool_hex_lounge_4",
+        "name": "Blush Studio",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#FCE7F3"
+          },
+          "mat_accent": {
+            "color": "#9D174D"
+          },
+          "mat_liquid": {
+            "color": "#F472B6"
           }
         }
       }

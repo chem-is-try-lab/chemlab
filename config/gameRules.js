@@ -320,18 +320,31 @@ export const WALL_COLOR_HEX=Object.fromEntries(WALL_COLOR_CHOICES.map(([id,,hex]
 
 export const FLOOR_DESIGN_CHOICES=[
  ['warm_oak','Wood Plank'],
- ['checkered_tile','Checkered Tile'],
- ['honey_herringbone','Herringbone'],
+ ['honey_herringbone','Herringbone Wood'],
+ ['chevron_parquet','Chevron Parquet'],
  ['beige_stone','Stone Slab'],
  ['terrazzo','Terrazzo'],
- ['epoxy_lab','Epoxy Lab'],
+ ['brick_tile','Heritage Brick'],
+ ['checkered_tile','Checkered Tile'],
+ ['marble_tile','Marble Tile'],
+ ['hex_tile','Hexagonal Tile'],
+ ['epoxy_lab','Epoxy Lab Tile'],
  ['slate_mosaic','Slate Mosaic'],
- ['chevron_parquet','Chevron Parquet']
+ ['plush_carpet','Plush Full Carpet'],
+ ['woven_carpet','Woven Full Carpet'],
+ ['velvet_carpet','Velvet Star Carpet']
 ];
 export const SHOP_FLOOR_DESIGNS=[
+ {id:'brick_tile',name:'Heritage Brick Floor',price:14,min_level:1,previewHex:'#B25D44',desc:'Warm kiln-fired brick floor with crisp mortar joints.'},
+ {id:'checkered_tile',name:'Checkered Studio Tile',price:14,min_level:1,previewHex:'#CBD5E1',desc:'Classic two-tone checkered ceramic laboratory tiles.'},
+ {id:'marble_tile',name:'Veined Marble Tile',price:20,min_level:1,previewHex:'#E2E8F0',desc:'Polished architectural marble floor slabs with subtle veining.'},
+ {id:'hex_tile',name:'Hexagonal Ceramic Tile',price:18,min_level:1,previewHex:'#78A094',desc:'Modern honeycomb hexagonal floor tiles.'},
  {id:'epoxy_lab',name:'Chemical Epoxy Floor',price:12,min_level:1,previewHex:'#8B9CA8',desc:'Smooth school-grade chemical-resistant epoxy floor.'},
  {id:'slate_mosaic',name:'Slate Diamond Mosaic',price:16,min_level:1,previewHex:'#7F8C96',desc:'Refined stone mosaic grid with contrasting corner diamonds.'},
- {id:'chevron_parquet',name:'Chevron Wood Parquet',price:18,min_level:2,previewHex:'#B58250',desc:'Warm angled chevron hardwood parquet flooring.'}
+ {id:'chevron_parquet',name:'Chevron Wood Parquet',price:18,min_level:2,previewHex:'#B58250',desc:'Warm angled chevron hardwood parquet flooring.'},
+ {id:'plush_carpet',name:'Plush Full Carpet',price:18,min_level:1,previewHex:'#68A18D',desc:'Soft wall-to-wall plush tufted laboratory carpet.'},
+ {id:'woven_carpet',name:'Woven Nordic Carpet',price:20,min_level:2,previewHex:'#8D99AE',desc:'Cozy herringbone-weave full-room textile carpet.'},
+ {id:'velvet_carpet',name:'Velvet Star Carpet',price:26,min_level:3,previewHex:'#4338CA',desc:'Rich deep-pile velvet carpet with subtle woven sheen.'}
 ];
 export const SHOP_FLOOR_DESIGNS_BY_ID=new Map(SHOP_FLOOR_DESIGNS.map(d=>[d.id,d]));
 
@@ -504,7 +517,7 @@ export const FUTURE_APPARATUS_NOTES={
  f10:'Prepared for upcoming Rate of Reaction experiments'
 };
 export const SHOP_APPARATUS_IDS=[...APPARATUS_IDS,...FUTURE_APPARATUS_IDS];
-export const SHOP_BENCH_TAP_IDS=['bench_extra','tap_brass','tap_sensor','tap_copper','tap_crystal','sink'];
+export const SHOP_BENCH_TAP_IDS=['bench_extra','bench_compact_island','bench_modern_glass','bench_pro_executive','stool_swivel_modern','stool_hex_lounge','tap_brass','tap_sensor','tap_copper','tap_crystal','sink'];
 
 export const WALL_DECOR_ITEM_IDS=[
  'led_screen','neon_molecule_art',
@@ -514,6 +527,7 @@ export const WALL_DECOR_ITEM_IDS=[
  'wall_poster_periodic','wall_art_molecular','wall_frame_honor','wall_poster_flame'
 ];
 export const DECOR_ITEM_IDS=[
+ 'bench_compact_island','bench_modern_glass','bench_pro_executive','stool_swivel_modern','stool_hex_lounge',
  'side_table','coffee_table','wall_bookcase','corner_console',
  'led_screen','digital_balance','magnetic_stirrer','smart_spectrometer',
  'glass_crystal_set','glass_gold_burette','neon_molecule_art','display_cabinet',

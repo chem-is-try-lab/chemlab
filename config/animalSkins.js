@@ -544,6 +544,20 @@ export const ANIMAL_SKINS = [
   }
 ];
 
+const TIER2_SKIN_IDS = new Set([
+  'giant_panda', 'red_panda', 'sea_otter', 'polar_bear', 'eagle',
+  'flamingo', 'rhinoceros', 'giraffe', 'shark', 'crocodile',
+  'penguin', 'koala', 'deer', 'turtle', 'golden_monkey'
+]);
+
+for (const skin of ANIMAL_SKINS) {
+  if (skin.tier === 'standard') {
+    const isT2 = TIER2_SKIN_IDS.has(skin.id);
+    skin.rarity = isT2 ? 'tier2' : 'tier1';
+    skin.price = isT2 ? 50 : 30;
+  }
+}
+
 export const ANIMAL_SKIN_BY_ID = new Map(ANIMAL_SKINS.map((s) => [s.id, s]));
 export function getAnimalLimbType(skin) {
   if (!skin) return 'paw';
@@ -556,9 +570,16 @@ export function getAnimalLimbType(skin) {
   return 'paw';
 }
 export const STANDARD_ANIMAL_SKINS = ANIMAL_SKINS.filter((s) => s.tier === 'standard');
+export const TIER1_ANIMAL_SKINS = STANDARD_ANIMAL_SKINS.filter((s) => s.rarity === 'tier1');
+export const TIER2_ANIMAL_SKINS = STANDARD_ANIMAL_SKINS.filter((s) => s.rarity === 'tier2');
 export const TOP_TIER_ANIMAL_SKINS = ANIMAL_SKINS.filter((s) => s.tier === 'top');
 
 export function pickStarterAnimalIds(count = 2) {
+  const t1 = TIER1_ANIMAL_SKINS.map((s) => s.id);
+  const t2 = TIER2_ANIMAL_SKINS.map((s) => s.id);
+  const pick1 = t1[Math.floor(Math.random() * t1.length)];
+  const pick2 = t2[Math.floor(Math.random() * t2.length)];
+  if (count === 2 && pick1 && pick2) return [pick1, pick2];
   const pool = STANDARD_ANIMAL_SKINS.map((s) => s.id);
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -568,25 +589,23 @@ export function pickStarterAnimalIds(count = 2) {
 }
 
 /**
- * Deterministic permanent 2 random standard animal skins per student,
- * excluding starter skins already granted to that student.
+ * Deterministic permanent 2 Today's Special animal skins per student:
+ * 1 unowned Tier 1 (30 Token) + 1 unowned Tier 2 (50 Token).
  */
 export function getPermanentShopAnimalIds(studentId, starterOwnedSet = new Set()) {
-  const unowned = STANDARD_ANIMAL_SKINS.filter((s) => !starterOwnedSet.has(s.id)).map((s) => s.id);
-  const pool = unowned.length >= 2 ? unowned : STANDARD_ANIMAL_SKINS.map((s) => s.id);
   const seedStr = `perm:${studentId}`;
   let h = 2166136261;
   for (let i = 0; i < seedStr.length; i++) {
     h ^= seedStr.charCodeAt(i);
     h = Math.imul(h, 16777619) >>> 0;
   }
-  const copy = [...pool];
-  for (let i = copy.length - 1; i > 0; i--) {
+  const pickFrom = (arr) => {
+    const unowned = arr.filter((s) => !starterOwnedSet.has(s.id)).map((s) => s.id);
+    const pool = unowned.length > 0 ? unowned : arr.map((s) => s.id);
     h = (Math.imul(h, 1664525) + 1013904223) >>> 0;
-    const j = h % (i + 1);
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy.slice(0, 2);
+    return pool[h % pool.length];
+  };
+  return [pickFrom(TIER1_ANIMAL_SKINS), pickFrom(TIER2_ANIMAL_SKINS)].filter(Boolean);
 }
 
 export function getDailyShopAnimalIds(studentId, _hkDayStr, starterOwnedSet = new Set()) {
