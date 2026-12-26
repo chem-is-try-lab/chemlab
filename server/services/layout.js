@@ -88,13 +88,15 @@ function validatePose(pose) {
 }
 
 const SURFACE_HOST_ITEMS = new Set([
-  'bench', 'bench_extra', 'titrate', 'f09', 'shelf', 'cabinet', 'cupboard', 'hood', 'f08', 'display_cabinet',
-  'side_table', 'coffee_table', 'wall_bookcase', 'corner_console'
+  'bench', 'bench_extra', 'bench_compact_island', 'bench_modern_glass', 'bench_pro_executive',
+  'titrate', 'f09', 'shelf', 'cabinet', 'cupboard', 'hood', 'f08', 'display_cabinet',
+  'side_table', 'coffee_table', 'wall_bookcase', 'corner_console',
+  'furniture_computer_desk', 'furniture_display_stage'
 ]);
 const SURFACE_ONLY_ITEMS = new Set([
   'f03', 'glass_crystal_set', 'glass_gold_burette', 'digital_balance', 'magnetic_stirrer',
   'smart_spectrometer', 'gift_test_tube', 'gift_stationery', 'lim_crystal_flask', 'lim_brass_scope',
-  'lamp_desk_brass', 'lamp_crystal_orb'
+  'lamp_desk_brass', 'lamp_crystal_orb', 'furniture_desktop_set'
 ]);
 const WALL_ONLY_ITEMS = new Set([
   'led_screen', 'neon_molecule_art',
@@ -107,7 +109,8 @@ const FLOOR_ONLY_ITEMS = new Set([
   'stool', 'stool_swivel_modern', 'stool_hex_lounge', 'f01', 'sofa', 'decor_plush_chair',
   'bench', 'bench_extra', 'bench_compact_island', 'bench_modern_glass', 'bench_pro_executive', 'titrate',
   'cupboard', 'shelf', 'cabinet', 'f08', 'f09', 'tap', 'sink', 'hood', 'display_cabinet',
-  'side_table', 'coffee_table', 'wall_bookcase', 'corner_console', 'lamp_pendant_stand'
+  'side_table', 'coffee_table', 'wall_bookcase', 'corner_console', 'lamp_pendant_stand',
+  'furniture_floor_lamp', 'furniture_computer_desk', 'furniture_display_stage'
 ]);
 const VALID_WALL_SLOTS = new Set(['back_left', 'back_right', 'left_front']);
 const VALID_WALL_FACES = new Set(['back', 'left', 'right']);
@@ -315,8 +318,11 @@ export function validateLabPlacements(db, studentId, { theme_id, placements, she
   for (const p of placements) {
     assertAllowedFields(p, [
       'id', 'item_id', 'variant_id', 'x', 'z', 'rotation', 'w', 'd',
-      'layer', 'hostId', 'wallSlot', 'wallFace', 'wallU', 'wallY', 'customFinish'
+      'layer', 'hostId', 'wallSlot', 'wallFace', 'wallU', 'wallY', 'customFinish', 'powerOn'
     ]);
+    if (p.powerOn !== undefined && typeof p.powerOn !== 'boolean') {
+      throw new ApiError(422, 'INVALID_POWER_STATE');
+    }
     if (!Number.isInteger(p.id) || p.id < 1) throw new ApiError(422, 'INVALID_PLACEMENT_ID');
     if (seenIds.has(p.id)) throw new ApiError(422, 'DUPLICATE_PLACEMENT_ID');
     seenIds.add(p.id);
@@ -398,7 +404,8 @@ export function validateLabPlacements(db, studentId, { theme_id, placements, she
       rotation: p.rotation,
       w,
       d,
-      ...(p.customFinish ? { customFinish: p.customFinish } : {})
+      ...(p.customFinish ? { customFinish: p.customFinish } : {}),
+      ...(p.powerOn === false ? { powerOn: false } : {})
     };
     floorById.set(inv.id, entry);
     normalized.push(entry);
@@ -428,7 +435,8 @@ export function validateLabPlacements(db, studentId, { theme_id, placements, she
           d: 1,
           layer: 'surface',
           hostId: 'windowsill',
-          ...(p.customFinish ? { customFinish: p.customFinish } : {})
+          ...(p.customFinish ? { customFinish: p.customFinish } : {}),
+          ...(p.powerOn === false ? { powerOn: false } : {})
         });
         continue;
       }
@@ -452,7 +460,8 @@ export function validateLabPlacements(db, studentId, { theme_id, placements, she
         d: 1,
         layer: 'surface',
         hostId: host.id,
-        ...(p.customFinish ? { customFinish: p.customFinish } : {})
+        ...(p.customFinish ? { customFinish: p.customFinish } : {}),
+        ...(p.powerOn === false ? { powerOn: false } : {})
       });
     } else if (layer === 'wall') {
       if (!WALL_ONLY_ITEMS.has(inv.item_id)) {
@@ -505,7 +514,8 @@ export function validateLabPlacements(db, studentId, { theme_id, placements, she
         wallU: u,
         wallY: y,
         ...(p.wallSlot ? { wallSlot: p.wallSlot } : {}),
-        ...(p.customFinish ? { customFinish: p.customFinish } : {})
+        ...(p.customFinish ? { customFinish: p.customFinish } : {}),
+        ...(p.powerOn === false ? { powerOn: false } : {})
       });
     }
   }

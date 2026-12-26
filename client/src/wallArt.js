@@ -778,6 +778,20 @@ export function updateWallArtAnimations(root, dt) {
   root.traverse((obj) => {
     const anim = obj.userData?.wallArtAnim;
     if (!anim) return;
+    if (obj.userData.powerOn === false) {
+      if (!anim.isOffDrawn) {
+        anim.ctx.fillStyle = '#0B1120';
+        anim.ctx.fillRect(0, 0, anim.canvas.width, anim.canvas.height);
+        anim.ctx.fillStyle = '#475569';
+        anim.ctx.font = '700 22px sans-serif';
+        anim.ctx.textAlign = 'center';
+        anim.ctx.fillText('STANDBY · OFF', anim.canvas.width / 2, anim.canvas.height / 2);
+        anim.tex.needsUpdate = true;
+        anim.isOffDrawn = true;
+      }
+      return;
+    }
+    anim.isOffDrawn = false;
     anim.elapsed += dt;
     anim.accum += dt;
     if (anim.accum < anim.interval) return;

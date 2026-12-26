@@ -9986,5 +9986,313 @@
         }
       }
     ]
+  },
+  {
+    "item_id": "furniture_floor_lamp",
+    "name": "Modern Studio Floor Lamp",
+    "kind": "furniture",
+    "min_level": 1,
+    "price": 24,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "slot": "floor",
+    "glbUrl": "/assets/models/furniture_floor_lamp.glb",
+    "variants": [
+      {
+        "variant_id": "furniture_floor_lamp_1",
+        "name": "Studio Ivory & Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F8FAFC"
+          },
+          "mat_accent": {
+            "color": "#B45309"
+          },
+          "mat_liquid": {
+            "color": "#FDE047"
+          }
+        }
+      },
+      {
+        "variant_id": "furniture_floor_lamp_2",
+        "name": "Matte Obsidian & Cyan",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1E293B"
+          },
+          "mat_accent": {
+            "color": "#0F172A"
+          },
+          "mat_liquid": {
+            "color": "#22D3EE"
+          }
+        }
+      },
+      {
+        "variant_id": "furniture_floor_lamp_3",
+        "name": "Warm Oak & Emerald",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D6B892"
+          },
+          "mat_accent": {
+            "color": "#0F766E"
+          },
+          "mat_liquid": {
+            "color": "#34D399"
+          }
+        }
+      },
+      {
+        "variant_id": "furniture_floor_lamp_4",
+        "name": "Nordic Slate & Gold",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#64748B"
+          },
+          "mat_accent": {
+            "color": "#334155"
+          },
+          "mat_liquid": {
+            "color": "#FBBF24"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furniture_computer_desk",
+    "name": "Workstation Computer Desk",
+    "kind": "furniture",
+    "min_level": 2,
+    "price": 36,
+    "is_free": false,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "M",
+    "slot": "floor",
+    "glbUrl": "/assets/models/furniture_computer_desk.glb",
+    "variants": [
+      {
+        "variant_id": "furniture_computer_desk_1",
+        "name": "Studio Ivory & Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F8FAFC"
+          },
+          "mat_accent": {
+            "color": "#B45309"
+          },
+          "mat_liquid": {
+            "color": "#FDE047"
+          }
+        }
+      },
+      {
+        "variant_id": "furniture_computer_desk_2",
+        "name": "Matte Obsidian & Cyan",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1E293B"
+          },
+          "mat_accent": {
+            "color": "#0F172A"
+          },
+          "mat_liquid": {
+            "color": "#22D3EE"
+          }
+        }
+      },
+      {
+        "variant_id": "furniture_computer_desk_3",
+        "name": "Warm Oak & Emerald",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D6B892"
+          },
+          "mat_accent": {
+            "color": "#0F766E"
+          },
+          "mat_liquid": {
+            "color": "#34D399"
+          }
+        }
+      },
+      {
+        "variant_id": "furniture_computer_desk_4",
+        "name": "Nordic Slate & Gold",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#64748B"
+          },
+          "mat_accent": {
+            "color": "#334155"
+          },
+          "mat_liquid": {
+            "color": "#FBBF24"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furniture_desktop_set",
+    "name": "Dual-View Desktop PC Set",
+    "kind": "furniture",
+    "min_level": 2,
+    "price": 42,
+    "is_free": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "slot": "surface",
+    "glbUrl": "/assets/models/furniture_desktop_set.glb",
+    "variants": [
+      {
+        "variant_id": "furniture_desktop_set_1",
+        "name": "Studio Ivory & Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F8FAFC"
+          },
+          "mat_accent": {
+            "color": "#B45309"
+          },
+          "mat_liquid": {
+            "color": "#FDE047"
+          }
+        }
+      },
+      {
+        "variant_id": "furniture_desktop_set_2",
+        "name": "Matte Obsidian & Cyan",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1E293B"
+          },
+          "mat_accent": {
+            "color": "#0F172A"
+          },
+          "mat_liquid": {
+            "color": "#22D3EE"
+          }
+        }
+      },
+      {
+        "variant_id": "furniture_desktop_set_3",
+        "name": "Warm Oak & Emerald",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D6B892"
+          },
+          "mat_accent": {
+            "color": "#0F766E"
+          },
+          "mat_liquid": {
+            "color": "#34D399"
+          }
+        }
+      },
+      {
+        "variant_id": "furniture_desktop_set_4",
+        "name": "Nordic Slate & Gold",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#64748B"
+          },
+          "mat_accent": {
+            "color": "#334155"
+          },
+          "mat_liquid": {
+            "color": "#FBBF24"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furniture_display_stage",
+    "name": "Illuminated Display Mini-Stage",
+    "kind": "furniture",
+    "min_level": 3,
+    "price": 48,
+    "is_free": false,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "M",
+    "slot": "floor",
+    "glbUrl": "/assets/models/furniture_display_stage.glb",
+    "variants": [
+      {
+        "variant_id": "furniture_display_stage_1",
+        "name": "Studio Ivory & Brass",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#F8FAFC"
+          },
+          "mat_accent": {
+            "color": "#B45309"
+          },
+          "mat_liquid": {
+            "color": "#FDE047"
+          }
+        }
+      },
+      {
+        "variant_id": "furniture_display_stage_2",
+        "name": "Matte Obsidian & Cyan",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1E293B"
+          },
+          "mat_accent": {
+            "color": "#0F172A"
+          },
+          "mat_liquid": {
+            "color": "#22D3EE"
+          }
+        }
+      },
+      {
+        "variant_id": "furniture_display_stage_3",
+        "name": "Warm Oak & Emerald",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D6B892"
+          },
+          "mat_accent": {
+            "color": "#0F766E"
+          },
+          "mat_liquid": {
+            "color": "#34D399"
+          }
+        }
+      },
+      {
+        "variant_id": "furniture_display_stage_4",
+        "name": "Nordic Slate & Gold",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#64748B"
+          },
+          "mat_accent": {
+            "color": "#334155"
+          },
+          "mat_liquid": {
+            "color": "#FBBF24"
+          }
+        }
+      }
+    ]
   }
 ]

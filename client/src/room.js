@@ -77,6 +77,11 @@ const tmpCol = new T.Color();
 const SURFACE_HEIGHTS = {
   bench: 0.80,
   bench_extra: 0.80,
+  bench_compact_island: 0.81,
+  bench_modern_glass: 0.81,
+  bench_pro_executive: 0.82,
+  furniture_computer_desk: 0.79,
+  furniture_display_stage: 0.34,
   titrate: 0.21,
   f09: 0.82,
   sink: 0.83,
@@ -3055,6 +3060,7 @@ export class LabRoom {
             aquarium = { fishes, bubbles };
           }
         }
+        this._applyPropPowerState(obj, item.item_id, p.powerOn !== false);
         return { placement: p, item, root: obj, meshes, flameMesh, aquarium, fade: 0 };
       })
     );
@@ -3067,6 +3073,49 @@ export class LabRoom {
 
     this._rebuildBeakerBubbles();
     this._updateNearestGlowLight();
+  }
+
+  _applyPropPowerState(obj, itemId, powerOn) {
+    if (!obj) return;
+    obj.traverse((child) => {
+      if (child.name === 'WallArtOverlay') {
+        child.userData.powerOn = powerOn;
+        if (child.material) {
+          if (child.userData.baseEmissive === undefined) {
+            child.userData.baseEmissive = child.material.emissiveIntensity ?? 0.55;
+          }
+          child.material.emissiveIntensity = powerOn ? child.userData.baseEmissive : 0.04;
+        }
+        return;
+      }
+      if (!child.isMesh || !child.material) return;
+      for (const m of [child.material].flat()) {
+        const mn = (m.name || '').toLowerCase();
+        if (mn.includes('mat_liquid') || mn.includes('emissive') || (m.emissiveIntensity || 0) > 0) {
+          if (m.userData.baseEmissiveIntensity === undefined) {
+            m.userData.baseEmissiveIntensity = m.emissiveIntensity ?? 0.45;
+          }
+          if (m.userData.baseEmissiveHex === undefined && m.emissive) {
+            m.userData.baseEmissiveHex = m.emissive.getHex();
+          }
+          if (powerOn) {
+            if (m.emissive && m.userData.baseEmissiveHex !== undefined) {
+              m.emissive.setHex(m.userData.baseEmissiveHex);
+            }
+            m.emissiveIntensity = m.userData.baseEmissiveIntensity || 0.45;
+          } else {
+            m.emissiveIntensity = 0;
+          }
+        }
+      }
+    });
+  }
+
+  setPropPowerState(invId, powerOn) {
+    const entry = this.placedEntries.find((e) => e.placement?.id === invId);
+    if (!entry) return;
+    entry.placement.powerOn = powerOn;
+    this._applyPropPowerState(entry.root, entry.item?.item_id, powerOn);
   }
 
   setBenchFlame(colorHex = null, durationSec = 0) {

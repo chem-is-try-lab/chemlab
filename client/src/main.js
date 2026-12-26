@@ -54,6 +54,7 @@ import {
   MALE_HAIR_STYLE_IDS,
   MOUTH_STYLE_CHOICES,
   NOSE_STYLE_CHOICES,
+  POWERABLE_ITEM_IDS,
   RAW_MATERIALS,
   RAW_MATERIALS_BY_ID,
   ROOM_SHAPE_OPTIONS,
@@ -82,6 +83,8 @@ import {
   resolveRugFinish,
   resolveWallFinish
 } from '../../config/gameRules.js';
+
+const POWERABLE_ITEM_SET = new Set(POWERABLE_ITEM_IDS);
 
 const appEl = document.getElementById('app');
 appEl.innerHTML = `
@@ -2754,28 +2757,43 @@ function openShopDrawer(initialTab = 'apparatus') {
   const isVariantOwned = (itemId, variantId) =>
     state.inventory.some((x) => x.item_id === itemId && x.variant_id === variantId);
 
+  const sortShopList = (arr) => {
+    const meLv = state.boot?.me?.level || 1;
+    const isTeacherUser = state.boot?.me?.role === 'teacher';
+    return [...arr].sort((a, b) => {
+      const aFree = isTeacherUser || a.is_free || (a.price || 0) === 0 ? 1 : 0;
+      const bFree = isTeacherUser || b.is_free || (b.price || 0) === 0 ? 1 : 0;
+      if (aFree !== bFree) return bFree - aFree;
+      const aLocked = !isTeacherUser && (a.min_level || 1) > meLv ? 1 : 0;
+      const bLocked = !isTeacherUser && (b.min_level || 1) > meLv ? 1 : 0;
+      if (aLocked !== bLocked) return aLocked - bLocked;
+      if (!aLocked) {
+        return (a.price || 0) - (b.price || 0) || (a.min_level || 1) - (b.min_level || 1);
+      }
+      return (a.min_level || 1) - (b.min_level || 1) || (a.price || 0) - (b.price || 0);
+    });
+  };
+
   const getTabItems = () => {
     const visible = state.catalog.filter((i) => !i.limitedOnly && !LIMITED_GIFT_ITEM_SET.has(i.item_id));
     if (subTab === 'exp_apparatus') {
-      return visible
-        .filter((i) => SHOP_APPARATUS_SET.has(i.item_id))
-        .sort((a, b) => (b.is_free ? 1 : 0) - (a.is_free ? 1 : 0) || a.min_level - b.min_level || a.price - b.price);
+      return sortShopList(visible.filter((i) => SHOP_APPARATUS_SET.has(i.item_id)));
     }
-    if (subTab === 'benches_taps') return visible.filter((i) => SHOP_BENCH_TAP_SET.has(i.item_id));
+    if (subTab === 'benches_taps') return sortShopList(visible.filter((i) => SHOP_BENCH_TAP_SET.has(i.item_id)));
     if (subTab === 'skills') {
-      return visible.filter((i) => i.kind === 'skill' && !['hint', 'formula', 'unit'].includes(i.item_id));
+      return sortShopList(visible.filter((i) => i.kind === 'skill' && !['hint', 'formula', 'unit'].includes(i.item_id)));
     }
-    if (subTab === 'furniture') return visible.filter((i) => DECOR_ITEM_SET.has(i.item_id) && !SHOP_APPARATUS_SET.has(i.item_id) && !WALL_DECOR_ITEM_SET.has(i.item_id));
-    if (subTab === 'wall_items') return visible.filter((i) => WALL_DECOR_ITEM_SET.has(i.item_id));
+    if (subTab === 'furniture') return sortShopList(visible.filter((i) => DECOR_ITEM_SET.has(i.item_id) && !SHOP_APPARATUS_SET.has(i.item_id) && !WALL_DECOR_ITEM_SET.has(i.item_id)));
+    if (subTab === 'wall_items') return sortShopList(visible.filter((i) => WALL_DECOR_ITEM_SET.has(i.item_id)));
     if (subTab === 'wall_floor') {
-      return visible.filter(
+      return sortShopList(visible.filter(
         (i) => i.kind === 'theme' && (i.variants || []).some((v) => !isVariantOwned(i.item_id, v.variant_id))
-      );
+      ));
     }
     if (subTab === 'wear') {
-      return visible.filter(
+      return sortShopList(visible.filter(
         (i) => i.kind === 'wear' && (i.variants || []).some((v) => !isVariantOwned(i.item_id, v.variant_id))
-      );
+      ));
     }
     return [];
   };
@@ -6296,6 +6314,84 @@ function openBenchActionPopover(entry) {
   document.body.appendChild(ov);
 }
 
+function openPowerActionPopover(entry) {
+  const invId = entry?.placement?.id;
+  if (!invId) return;
+  document.querySelector('.bench-action-overlay')?.remove();
+  const itemName = entry?.item?.name || 'Electronic Item';
+  let isPoweredOn = entry.placement.powerOn !== false;
+  const close = () => ov.remove();
+
+  const statusBadge = el('span', {
+    class: `badge ${isPoweredOn ? 'amber' : ''}`,
+    text: isPoweredOn ? 'Power: ON' : 'Power: OFF'
+  });
+
+  const ov = el('div', { class: 'bench-action-overlay', onClick: close }, [
+    el('div', { class: 'bench-action-card', onClick: (e) => e.stopPropagation() }, [
+      el('div', { class: 'bench-action-head' }, [
+        el('div', { class: 'bench-action-title-wrap' }, [
+          el('strong', { text: itemName }),
+          statusBadge
+        ]),
+        el('button', {
+          type: 'button',
+          class: 'icon-btn',
+          'aria-label': 'Close',
+          onClick: close
+        }, [svgIcon('x', 16)])
+      ]),
+      el('div', { class: 'bench-action-btns' }, [
+        el('button', {
+          type: 'button',
+          class: 'btn primary bench-action-main-btn',
+          onClick: async () => {
+            sound.playClick();
+            const nextPower = !isPoweredOn;
+            isPoweredOn = nextPower;
+            state.room?.setPropPowerState(invId, nextPower);
+            if (state.lab?.placements) {
+              const nextPlacements = structuredClone(state.lab.placements);
+              const target = nextPlacements.find((p) => p.id === invId);
+              if (target) {
+                if (nextPower) delete target.powerOn;
+                else target.powerOn = false;
+              }
+              try {
+                const res = await api.saveLab({
+                  revision: state.lab.revision,
+                  theme_id: state.lab.theme_id,
+                  placements: nextPlacements,
+                  shell_style: state.lab.shell_style || {}
+                });
+                state.lab.revision = res.revision;
+                state.lab.placements = nextPlacements;
+              } catch (err) {
+                showToast(err.message);
+              }
+            }
+            close();
+            showToast(`${itemName} turned ${nextPower ? 'ON' : 'OFF'}`);
+          }
+        }, [
+          svgIcon('zap', 17),
+          isPoweredOn ? ' Turn Off' : ' Turn On'
+        ]),
+        el('button', {
+          type: 'button',
+          class: 'btn move-prominent bench-action-move-btn',
+          onClick: () => {
+            sound.playClick();
+            close();
+            startDirectMovePlacement(invId, itemName);
+          }
+        }, [svgIcon('move', 17), ' Move'])
+      ])
+    ])
+  ]);
+  document.body.appendChild(ov);
+}
+
 function openBenchHub(invId) {
   sound.playClick();
   openBenchExperimentDrawer(invId);
@@ -7517,7 +7613,7 @@ async function initSession() {
           } else {
             openTapStation(entry);
           }
-        } else if (id === 'stool' || id === 'f01') {
+        } else if (id === 'stool' || id === 'f01' || id === 'stool_swivel_modern' || id === 'stool_hex_lounge') {
           if (state.visiting) {
             const p = entry.root.position;
             state.playerAvatar?.setSitting(true, [p.x, p.z], entry.root.rotation.y, 0.28);
@@ -7526,6 +7622,8 @@ async function initSession() {
           } else {
             startDirectMovePlacement(entry.placement.id, entry.item?.name || 'Bench Stool');
           }
+        } else if (!state.visiting && POWERABLE_ITEM_SET.has(id)) {
+          openPowerActionPopover(entry);
         } else if (id === 'sofa' || id === 'decor_plush_chair') {
           const p = entry.root.position;
           const rotY = entry.root.rotation.y;

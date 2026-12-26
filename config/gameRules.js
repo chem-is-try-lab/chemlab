@@ -528,6 +528,7 @@ export const WALL_DECOR_ITEM_IDS=[
 ];
 export const DECOR_ITEM_IDS=[
  'bench_compact_island','bench_modern_glass','bench_pro_executive','stool_swivel_modern','stool_hex_lounge',
+ 'furniture_floor_lamp','furniture_computer_desk','furniture_desktop_set','furniture_display_stage',
  'side_table','coffee_table','wall_bookcase','corner_console',
  'led_screen','digital_balance','magnetic_stirrer','smart_spectrometer',
  'glass_crystal_set','glass_gold_burette','neon_molecule_art','display_cabinet',
@@ -538,6 +539,13 @@ export const DECOR_ITEM_IDS=[
  'lamp_pendant_stand','lamp_desk_brass','lamp_crystal_orb',
  'decor_neon_dna','decor_plush_chair',
  'decor_goldfish_tank','plant_monstera','plant_bonsai','plant_cactus_trio','plant_hanging_fern'
+];
+
+export const POWERABLE_ITEM_IDS=[
+ 'furniture_floor_lamp','furniture_desktop_set','furniture_display_stage',
+ 'decor_arch_lamp','decor_neon_dna','led_screen','digital_balance',
+ 'magnetic_stirrer','smart_spectrometer','neon_molecule_art','wall_clock_digital',
+ 'wall_sconce_lamp','wall_neon_light','lamp_pendant_stand','lamp_desk_brass','lamp_crystal_orb'
 ];
 
 export const STYLE_PACKAGE_SWITCH_PRICE=5;
