@@ -70,7 +70,7 @@ export function ensureDailyAssistAward(db, now) {
   }
 
   const classId = tied[0]?.class_id || 'default';
-  const msg = `Daily Most-Assisted Award (${prevDay}): ${winnerNames.join(', ')} (${maxAssist} assists) won the Golden Star Gift Box!`;
+  const msg = `Award (${prevDay.slice(5)}): ${winnerNames.join(', ')} (${maxAssist} assists) won Golden Gift!`;
   db.prepare(
     "INSERT INTO teacher_board_messages(class_id, author_id, author_name, author_role, kind, body, pinned, created_at) VALUES(?, NULL, 'ChemLab Award', 'system', 'award', ?, 1, ?)"
   ).run(classId, msg.slice(0, 200), now);

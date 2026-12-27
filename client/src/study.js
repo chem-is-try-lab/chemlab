@@ -1233,20 +1233,20 @@ export async function openBenchAssistDrawer({
               if (res.bonusGift) {
                 const giftModal = el('div', {
                   class: 'card',
-                  style: 'background:linear-gradient(135deg,#FFFBEB,#FEF3C7);border:2px solid #F59E0B;box-shadow:0 10px 26px rgba(245,158,11,0.25);gap:8px;text-align:center;animation:pulse 0.8s ease;'
+                  style: 'background:linear-gradient(135deg,#ECFDF5,#D1FAE5);border:2px solid #10B981;box-shadow:0 10px 26px rgba(16,185,129,0.28);gap:8px;text-align:center;animation:pulse 0.8s ease;'
                 }, [
-                  el('div', { style: 'font-size:28px;line-height:1;', text: '🎁' }),
-                  el('strong', { style: 'color:#B45309;font-size:16px;', text: res.bonusGift.title || 'Bonus Lab Gift!' }),
-                  el('div', { style: 'font-weight:800;color:#059669;font-size:14px;', text: res.bonusGift.rewardLabel }),
-                  el('p', { style: 'margin:0;font-size:13px;color:#78350F;', text: res.bonusGift.message }),
+                  el('div', { style: 'display:flex;justify-content:center;align-items:center;width:46px;height:46px;margin:0 auto;border-radius:14px;background:#059669;color:#ffffff;' }, [svgIcon('gift', 24)]),
+                  el('strong', { style: 'color:#065F46;font-size:16px;', text: `Green Gift Box · ${res.bonusGift.title || 'Bonus Lab Gift!'}` }),
+                  el('div', { style: 'font-weight:800;color:#047857;font-size:14px;', text: res.bonusGift.rewardLabel }),
+                  el('p', { style: 'margin:0;font-size:13px;color:#064E3B;', text: res.bonusGift.message }),
                   el('button', {
                     class: 'btn primary',
-                    style: 'align-self:center;min-height:36px;padding:6px 18px;',
-                    text: 'Claim Gift',
+                    style: 'align-self:center;min-height:36px;padding:6px 18px;background:#059669;',
+                    text: 'Claim Green Gift',
                     onClick: () => {
                       giftModal.style.opacity = '0.7';
-                      showToast(`Claimed: ${res.bonusGift.rewardLabel}!`);
-                      onCelebration?.('#FFD464');
+                      showToast(`Claimed Green Gift: ${res.bonusGift.rewardLabel}!`);
+                      onCelebration?.('#10B981');
                     }
                   })
                 ]);

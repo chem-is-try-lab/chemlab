@@ -238,7 +238,7 @@ test('v31 client files wire camera view, avatar collision, Home FAB, chat sideba
   assert.match(roomJs, /setWallPreview/);
   assert.match(roomJs, /2\.55,\s*11\.6/);
   assert.match(avatarJs, /minSep\s*=\s*0\.68/);
-  assert.match(mainJs, /visit-home-fab/);
+  assert.match(mainJs, /visit-banner-home-btn/);
   assert.match(mainJs, /teacher-chat-sidebar/);
   assert.match(mainJs, /visit-card-needs-assist/);
   assert.match(mainJs, /openSimpleMovePopover/);

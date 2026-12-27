@@ -2940,32 +2940,43 @@ export class LabRoom {
       return;
     }
     if (!this.wallPreviewMesh) {
+      const grp = new T.Group();
       const geo = new T.PlaneGeometry(1, 1);
       const mat = new T.MeshBasicMaterial({
         color: '#22c55e',
         transparent: true,
-        opacity: 0.42,
-        side: T.DoubleSide,
+        opacity: 0.34,
+        side: T.FrontSide,
         depthWrite: false
       });
-      this.wallPreviewMesh = new T.Mesh(geo, mat);
-      this.wallPreviewMesh.renderOrder = 5;
+      const fill = new T.Mesh(geo, mat);
+      const borderGeo = new T.EdgesGeometry(geo);
+      const borderMat = new T.LineBasicMaterial({ color: '#16a34a' });
+      const border = new T.LineSegments(borderGeo, borderMat);
+      border.position.z = 0.004;
+      grp.add(fill, border);
+      grp.renderOrder = 5;
+      this.wallPreviewFill = fill;
+      this.wallPreviewBorder = border;
+      this.wallPreviewMesh = grp;
       this.scene.add(this.wallPreviewMesh);
     }
-    const span = Math.max(0.7, Number(spec.span || 1.1));
-    const h = Number(spec.height || 0.82);
+    const span = Math.max(0.7, Math.min(3.5, Number(spec.span || 1.1)));
+    const h = Math.max(0.5, Math.min(1.6, Number(spec.height || 0.82)));
+    const valid = spec.valid !== false;
     this.wallPreviewMesh.scale.set(span, h, 1);
-    this.wallPreviewMesh.material.color.set(spec.valid === false ? '#ef4444' : '#22c55e');
+    this.wallPreviewFill.material.color.set(valid ? '#22c55e' : '#ef4444');
+    this.wallPreviewBorder.material.color.set(valid ? '#15803d' : '#b91c1c');
     const halfW = this.gridW / 2;
     const halfD = this.gridD / 2;
     if (spec.wallFace === 'left') {
-      this.wallPreviewMesh.position.set(-halfW + 0.06, spec.wallY, spec.wallU - halfD);
+      this.wallPreviewMesh.position.set(-halfW + 0.05, spec.wallY, spec.wallU - halfD);
       this.wallPreviewMesh.rotation.set(0, Math.PI / 2, 0);
     } else if (spec.wallFace === 'right') {
-      this.wallPreviewMesh.position.set(halfW - 0.06, spec.wallY, spec.wallU - halfD);
+      this.wallPreviewMesh.position.set(halfW - 0.05, spec.wallY, spec.wallU - halfD);
       this.wallPreviewMesh.rotation.set(0, -Math.PI / 2, 0);
     } else {
-      this.wallPreviewMesh.position.set(spec.wallU - halfW, spec.wallY, -halfD + 0.06);
+      this.wallPreviewMesh.position.set(spec.wallU - halfW, spec.wallY, -halfD + 0.05);
       this.wallPreviewMesh.rotation.set(0, 0, 0);
     }
     this.wallPreviewMesh.visible = true;
@@ -3242,6 +3253,7 @@ export class LabRoom {
   setEditMode(enabled) {
     if (!enabled) {
       this.clearPreview();
+      this.setWallPreview(null);
       this.setSelectionIndicator(null);
     }
     if (this.controls) {
@@ -3629,11 +3641,15 @@ export class LabRoom {
     let bestDist = Infinity;
     const pt = new T.Vector3();
     for (const entry of planes) {
+      const { hideBack = false, hideLeft = false, hideRight = false } = this.cutawayState || {};
+      if ((entry.face === 'back' && hideBack) || (entry.face === 'left' && hideLeft) || (entry.face === 'right' && hideRight)) continue;
+      if (this.raycaster.ray.direction.dot(entry.plane.normal) >= -0.05) continue;
       if (!this.raycaster.ray.intersectPlane(entry.plane, pt)) continue;
       if (pt.y < 0.65 || pt.y > 3.35) continue;
       const u = entry.face === 'back' ? pt.x + hw : pt.z + hd;
       if (u < 0.2 || u > entry.len - 0.2) continue;
       const d = this.raycaster.ray.origin.distanceTo(pt);
+      if (d < 1.5) continue;
       if (d < bestDist) {
         bestDist = d;
         best = {

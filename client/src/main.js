@@ -840,6 +840,7 @@ function syncControlsVisibility() {
     state.activePrompt = null;
     state.lastPromptKey = '';
   }
+  syncTeacherChatSidebar();
 }
 
 function fmtRelativeAgo(epochSec) {
@@ -990,7 +991,7 @@ function syncHostActionPointer() {
 }
 
 let teacherBoardPollTimer = null;
-let teacherBoardCollapsed = false;
+let teacherBoardCollapsed = typeof window !== 'undefined' && window.innerWidth < 768;
 
 function unmountTeacherChatSidebar() {
   if (teacherBoardPollTimer) {
@@ -1004,7 +1005,7 @@ function syncTeacherChatSidebar() {
   const inTeacherLab =
     Boolean(state.boot?.me && !state.boot.me.must_change) &&
     (state.visiting?.host?.role === 'teacher' || (!state.visiting && state.boot?.me?.role === 'teacher'));
-  if (!inTeacherLab || state.editMode) {
+  if (!inTeacherLab || state.editMode || Boolean(drawer.currentName)) {
     unmountTeacherChatSidebar();
     return;
   }
@@ -1455,134 +1456,135 @@ function updateHud() {
     const visitRefillCost = Math.max(1, Math.min(3, Math.ceil((state.boot.me.assistEnergyNextSec || 1800) / 600)));
     topStack.appendChild(
       el('div', { class: 'visit-banner visit-hud-bar' }, [
-        el('span', {
-          class: 'mobile-hide',
-          style: 'font-weight:700;',
-          text: `Visiting ${v.host.display_name}`
-        }),
-        !isTeacher && (state.boot.me.assistEnergy ?? 4) < (state.boot.me.assistEnergyMax ?? 4)
-          ? el('button', {
-              class: 'btn',
-              style: 'min-height:30px;padding:2px 8px;font-size:11.5px;display:inline-flex;align-items:center;gap:3px;',
-              onClick: async () => {
-                try {
-                  const r = await api.refillAssistEnergy();
-                  sound.playPurchase();
-                  showToast(`+1 Assist Energy (${r.energy}/${r.max}) for ${r.cost} coins`);
-                  await refreshUserData();
-                } catch (err) {
-                  showToast(err.message);
+        el('div', { class: 'visit-banner-scroll' }, [
+          el('span', {
+            class: 'mobile-hide',
+            style: 'font-weight:700;flex-shrink:0;',
+            text: `Visiting ${v.host.display_name}`
+          }),
+          !isTeacher && (state.boot.me.assistEnergy ?? 4) < (state.boot.me.assistEnergyMax ?? 4)
+            ? el('button', {
+                class: 'btn',
+                style: 'min-height:30px;padding:2px 8px;font-size:11.5px;display:inline-flex;align-items:center;gap:3px;',
+                onClick: async () => {
+                  try {
+                    const r = await api.refillAssistEnergy();
+                    sound.playPurchase();
+                    showToast(`+1 Assist Energy (${r.energy}/${r.max}) for ${r.cost} coins`);
+                    await refreshUserData();
+                  } catch (err) {
+                    showToast(err.message);
+                  }
                 }
-              }
-            }, ['+1 Energy (', chemCoinIcon(12), String(visitRefillCost), ')'])
-          : null,
-        assistExp
-          ? el('button', {
-              class: 'btn primary',
-              style: 'min-height:34px;padding:4px 12px',
-              onClick: () => triggerVisitBenchAssist(assistExp)
-            }, [svgIcon('beaker', 15), assistExp.myAssistPhase === 'extension' ? ' Bonus MCQ' : ' Assist'])
-          : anyExp
-            ? el('span', { class: 'badge', text: 'Assisted' })
+              }, ['+1 Energy (', chemCoinIcon(12), String(visitRefillCost), ')'])
             : null,
-        el('button', {
-          class: `btn ${v.greetedToday ? '' : 'primary'}`,
-          style: 'min-height:34px;padding:4px 10px',
-          disabled: Boolean(v.greetedToday),
-          onClick: async () => {
-            try {
-              const res = await api.greetHost(v.visitId);
-              v.greetedToday = true;
-              sound.playWave();
-              state.playerAvatar?.triggerWave();
-              state.hostAvatar?.triggerWave();
-              state.hostAvatar?.say(`Nice to see you!`, 3200);
-              triggerCelebration('#38BDF8');
-              showToast(`Cheered ${res.hostName}! +${res.exp} EXP · +${res.mol ?? 2} Coins`);
-              await refreshUserData();
-              updateHud();
-            } catch (err) {
-              showToast(err.message);
-            }
-          }
-        }, [svgIcon('wave', 15), v.greetedToday ? ' Cheered' : ' Cheer']),
-        el('button', {
-          class: 'btn',
-          style: 'min-height:34px;padding:4px 10px',
-          onClick: () => openLeaveNoteModal(v)
-        }, [svgIcon('edit', 15), ' Note']),
-        isTeacher
-          ? el('button', {
-              class: `btn ${(state.boot.me.teacherChallengeNextSec || 0) > 0 ? '' : 'amber'}`,
-              style: 'min-height:34px;padding:4px 10px',
-              text: (state.boot.me.teacherChallengeNextSec || 0) > 0
-                ? `Challenge · ${fmtDuration(state.boot.me.teacherChallengeNextSec)}`
-                : 'Challenge',
-              onClick: () => {
-                openVisitChallengeDrawer({
-                  drawer,
-                  visitId: v.visitId,
-                  hostName: v.host.display_name,
-                  refreshUser: refreshUserData,
-                  showToast,
-                  onCelebration: triggerCelebration,
-                  state
-                });
-              }
-            })
-          : el('button', {
-              class: `btn ${v.challengedOwnerToday ? '' : 'amber'}`,
-              style: 'min-height:34px;padding:4px 10px',
-              disabled: Boolean(v.challengedOwnerToday),
-              text: v.challengedOwnerToday ? 'Sent' : 'Leave Challenge',
-              onClick: async () => {
-                try {
-                  const res = await api.challengeOwner(v.visitId);
-                  v.challengedOwnerToday = true;
-                  sound.playPop();
-                  state.hostAvatar?.say('Challenge accepted! I will try it soon!', 3200);
-                  showToast(`Left a ${res.unit} challenge for ${res.recipientName}!`);
-                  updateHud();
-                } catch (err) {
-                  showToast(err.message);
-                }
-              }
-            }),
-        el('button', {
-          class: `btn mobile-hide ${v.liked ? 'amber' : ''}`,
-          style: 'min-height:34px;padding:4px 10px',
-          onClick: async () => {
-            try {
-              const res = await api.likeVisit(v.visitId, !v.liked);
-              v.liked = res.liked;
-              if (res.liked) {
-                sound.playHeart();
-                state.room?.spawnCelebrationBurst(state.hostAvatar?.group.position, '#F472B6');
+          assistExp
+            ? el('button', {
+                class: 'btn primary',
+                style: 'min-height:34px;padding:4px 12px',
+                onClick: () => triggerVisitBenchAssist(assistExp)
+              }, [svgIcon('beaker', 15), assistExp.myAssistPhase === 'extension' ? ' Bonus MCQ' : ' Assist'])
+            : anyExp
+              ? el('span', { class: 'badge', text: 'Assisted' })
+              : null,
+          el('button', {
+            class: `btn ${v.greetedToday ? '' : 'primary'}`,
+            style: 'min-height:34px;padding:4px 10px',
+            disabled: Boolean(v.greetedToday),
+            onClick: async () => {
+              try {
+                const res = await api.greetHost(v.visitId);
+                v.greetedToday = true;
+                sound.playWave();
+                state.playerAvatar?.triggerWave();
                 state.hostAvatar?.triggerWave();
-                state.hostAvatar?.say('Thanks for the like!', 3200);
-              } else {
-                sound.playClick();
+                state.hostAvatar?.say(`Nice to see you!`, 3200);
+                triggerCelebration('#38BDF8');
+                showToast(`Cheered ${res.hostName}! +${res.exp} EXP · +${res.mol ?? 2} Coins`);
+                await refreshUserData();
+                updateHud();
+              } catch (err) {
+                showToast(err.message);
               }
-              updateHud();
-            } catch (err) {
-              showToast(err.message);
             }
+          }, [svgIcon('wave', 15), v.greetedToday ? ' Cheered' : ' Cheer']),
+          el('button', {
+            class: 'btn',
+            style: 'min-height:34px;padding:4px 10px',
+            onClick: () => openLeaveNoteModal(v)
+          }, [svgIcon('edit', 15), ' Note']),
+          isTeacher
+            ? el('button', {
+                class: `btn ${(state.boot.me.teacherChallengeNextSec || 0) > 0 ? '' : 'amber'}`,
+                style: 'min-height:34px;padding:4px 10px',
+                text: (state.boot.me.teacherChallengeNextSec || 0) > 0
+                  ? `Challenge · ${fmtDuration(state.boot.me.teacherChallengeNextSec)}`
+                  : 'Challenge',
+                onClick: () => {
+                  openVisitChallengeDrawer({
+                    drawer,
+                    visitId: v.visitId,
+                    hostName: v.host.display_name,
+                    refreshUser: refreshUserData,
+                    showToast,
+                    onCelebration: triggerCelebration,
+                    state
+                  });
+                }
+              })
+            : el('button', {
+                class: `btn ${v.challengedOwnerToday ? '' : 'amber'}`,
+                style: 'min-height:34px;padding:4px 10px',
+                disabled: Boolean(v.challengedOwnerToday),
+                text: v.challengedOwnerToday ? 'Sent' : 'Leave Challenge',
+                onClick: async () => {
+                  try {
+                    const res = await api.challengeOwner(v.visitId);
+                    v.challengedOwnerToday = true;
+                    sound.playPop();
+                    state.hostAvatar?.say('Challenge accepted! I will try it soon!', 3200);
+                    showToast(`Left a ${res.unit} challenge for ${res.recipientName}!`);
+                    updateHud();
+                  } catch (err) {
+                    showToast(err.message);
+                  }
+                }
+              }),
+          el('button', {
+            class: `btn mobile-hide ${v.liked ? 'amber' : ''}`,
+            style: 'min-height:34px;padding:4px 10px',
+            onClick: async () => {
+              try {
+                const res = await api.likeVisit(v.visitId, !v.liked);
+                v.liked = res.liked;
+                if (res.liked) {
+                  sound.playHeart();
+                  state.room?.spawnCelebrationBurst(state.hostAvatar?.group.position, '#F472B6');
+                  state.hostAvatar?.triggerWave();
+                  state.hostAvatar?.say('Thanks for the like!', 3200);
+                } else {
+                  sound.playClick();
+                }
+                updateHud();
+              } catch (err) {
+                showToast(err.message);
+              }
+            }
+          }, [svgIcon(v.liked ? 'heart-filled' : 'heart', 15), v.liked ? ' Liked' : ' Like'])
+        ]),
+        el('span', { class: 'visit-banner-divider', 'aria-hidden': 'true' }),
+        el('button', {
+          class: 'visit-banner-home-btn',
+          title: 'Return to Your Lab',
+          onClick: async () => {
+            sound.playClick();
+            state.visiting = null;
+            state.needsRespawn = true;
+            updateHud();
+            await refreshScene({ respawn: true });
           }
-        }, [svgIcon(v.liked ? 'heart-filled' : 'heart', 15), v.liked ? ' Liked' : ' Like'])
+        }, [homeColorIcon(18), el('span', { text: 'Home' })])
       ])
-    );
-    hudRoot.appendChild(
-      el('button', {
-        class: 'visit-home-fab',
-        title: 'Return to Your Lab',
-        onClick: async () => {
-          sound.playClick();
-          state.visiting = null;
-          state.needsRespawn = true;
-          updateHud();
-          await refreshScene({ respawn: true });
-        }
-      }, [homeColorIcon(22), el('span', { text: 'Home' })])
     );
   }
   hudRoot.appendChild(topStack);
@@ -4145,6 +4147,17 @@ async function startDirectMovePlacement(placementId, label = 'item') {
   state.room?.setEditMode(true);
   if (target && (!target.layer || target.layer === 'floor')) {
     state.room?.setSelectedTile(target.x, target.z);
+  } else if (target && target.layer === 'wall') {
+    const item = state.catalogById.get(target.item_id);
+    const { gridW } = getRoomDimensions(state.editDraft.shell_style || {});
+    state.room?.setWallPreview({
+      wallFace: target.wallFace || 'back',
+      wallU: target.wallU ?? gridW * 0.5,
+      wallY: target.wallY ?? 1.95,
+      span: Math.max(0.7, (item?.footprint?.[0] || 1) * 0.85),
+      height: 0.82,
+      valid: true
+    });
   }
   updateHud();
   await refreshScene();
@@ -4552,25 +4565,27 @@ function openOnboardingWizard(startStep = 0) {
       return;
       }
 
-      // Student Step 3 (Screen 4): Basic Materials, Colours & Live 3D Room Preview
+      // Student Step 3 (Screen 4): Basic Materials, Colours & Instant Sticky Preview
       let draftShell = { ...(state.lab?.shell_style || {}) };
       let roomStage = null;
-      const pvCanvas = el('canvas', { class: 'preview-canvas' });
+      const previewCardSlot = el('div', { class: 'finish-preview-sticky' });
       const step3Wrap = el('div', { class: 'finish-editor' });
-      body.appendChild(
-        el('div', { class: 'preview-box sticky-preview-box' }, [
-          pvCanvas,
-          el('div', { class: 'preview-meta' }, [
-            el('strong', { text: 'Step 4 · Customize Basic Materials & Colours' }),
-            el('span', { class: 'muted', text: 'Drag 3D room preview to inspect · tap Enter My ChemLab! when ready' })
-          ])
-        ])
-      );
+      body.appendChild(previewCardSlot);
       body.appendChild(step3Wrap);
 
       const syncRoomPv = () => {
-        roomStage?.showRoomFinishPreview(draftShell);
+        previewCardSlot.innerHTML = '';
+        previewCardSlot.appendChild(
+          el('div', { class: 'finish-preview-card' }, [
+            makeRoomFinishPreviewSvg(draftShell),
+            el('div', { class: 'finish-preview-info' }, [
+              el('strong', { text: 'Live Lab Preview' }),
+              el('span', { class: 'muted', text: 'Tap any material or colour below — tap Enter My ChemLab! when ready.' })
+            ])
+          ])
+        );
       };
+      syncRoomPv();
 
       const renderStep3 = () => DrawerController.preserveScroll(body, () => {
         step3Wrap.innerHTML = '';
@@ -4684,11 +4699,6 @@ function openOnboardingWizard(startStep = 0) {
       });
 
       renderStep3();
-      requestAnimationFrame(() => {
-        if (!pvCanvas.isConnected) return;
-        roomStage = new ShopPreviewStage(pvCanvas);
-        syncRoomPv();
-      });
     }, destroyPreview, { fullscreen: true, lockClose: true });
   };
 
@@ -5046,7 +5056,16 @@ function openLayoutDrawer(initialTab = 'place') {
                     state.selectedInvToPlace = inv;
                     state.selectedPlacedId = null;
                     drawer.close();
-                    showToast(`Tap any wall (back, left, or right) to hang ${item.name}`);
+                    const { gridW } = getRoomDimensions(state.editDraft?.shell_style || state.lab?.shell_style || {});
+                    state.room?.setWallPreview({
+                      wallFace: 'back',
+                      wallU: Math.round((gridW * 0.5) * 20) / 20,
+                      wallY: 1.95,
+                      span: Math.max(0.7, (item.footprint?.[0] || 1) * 0.85),
+                      height: 0.82,
+                      valid: true
+                    });
+                    showToast(`Tap any visible wall to hang ${item.name}`);
                   }
                 })
               );
@@ -8083,15 +8102,6 @@ async function initSession() {
           } else {
             showToast(`Already left a challenge for ${state.visiting.host.display_name} today!`);
           }
-        } else if (!state.visiting) {
-          openStudyDrawer({
-            drawer,
-            state,
-            refreshUser: refreshUserData,
-            showToast,
-            onCelebration: triggerCelebration,
-            makeSkipBtn: makeSkipFxBtn
-          });
         }
       },
       onFurnitureClick: (entry) => {
