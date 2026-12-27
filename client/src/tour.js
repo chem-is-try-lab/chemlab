@@ -139,20 +139,42 @@ function buildTourSteps(role, actions = {}) {
 
   return [
     {
-      selector: '[data-tour="hud-pill"]',
-      fallbackSelector: '[data-tour="hud-level"]',
+      selector: '[data-tour="hud-level"]',
+      fallbackSelector: '[data-tour="hud-pill"]',
       subLabel: 'Step 1 · Top Bar',
-      title: 'Level, Coins & Energy',
-      pills: ['Lv & EXP', '1 Coin / 10m Refill'],
+      title: 'Level & Experience',
+      pills: ['Lv.1–20', 'EXP Bar'],
       bullets: [
-        'Track Lv, Coins & Assist Energy here. Tap Energy anytime to refill.'
+        'Earn EXP from practice questions, lab assists & quests to level up and unlock new benches and top-tier skins.'
+      ],
+      enter: () => actions.closeDrawer?.()
+    },
+    {
+      selector: '[data-tour="hud-coins"]',
+      fallbackSelector: '[data-tour="hud-pill"]',
+      subLabel: 'Step 2 · Top Bar',
+      title: 'CHEM Coins',
+      pills: ['Currency', 'Shop & Refills'],
+      bullets: [
+        'Spend CHEM Coins in the Shop for furniture, wall art, animal skins, or instant Energy refills.'
+      ],
+      enter: () => actions.closeDrawer?.()
+    },
+    {
+      selector: '[data-tour="hud-energy"]',
+      fallbackSelector: '[data-tour="hud-pill"]',
+      subLabel: 'Step 3 · Top Bar',
+      title: 'Assist Energy',
+      pills: ['Max 4 Energy', '1 Coin / 10m Refill'],
+      bullets: [
+        'Each classmate lab assist uses 1 Energy (+1 recovers every 30m). Tap Energy anytime to refill with Coins.'
       ],
       enter: () => actions.closeDrawer?.()
     },
     {
       selector: '[data-tour="dock-practice"]',
       interactive: true,
-      subLabel: 'Step 2 · Try Tapping',
+      subLabel: 'Step 4 · Try Tapping',
       title: 'Tap Practice Below',
       pills: ['Daily Questions', 'Classmate Challenges'],
       bullets: [
@@ -163,11 +185,11 @@ function buildTourSteps(role, actions = {}) {
     {
       selector: '.drawer-body',
       fallbackSelector: '.drawer',
-      subLabel: 'Step 3 · Live Practice',
+      subLabel: 'Step 5 · Live Practice',
       title: 'Answer & Unlock Hints',
       pills: ['1st-Try Mastery', 'Hints on Retry'],
       bullets: [
-        'Pick A–D for EXP & Coins; wrong tries unlock Hints below.'
+        'Pick A–D on the live question card for EXP & Coins; wrong tries unlock Hints below.'
       ],
       cardDock: 'bottom',
       enter: () => actions.openPractice?.()
@@ -175,7 +197,7 @@ function buildTourSteps(role, actions = {}) {
     {
       selector: '[data-tour="dock-shop"]',
       interactive: true,
-      subLabel: 'Step 4 · Try Tapping',
+      subLabel: 'Step 6 · Try Tapping',
       title: 'Tap Shop Below',
       pills: ['2 Free Starters', 'Skins & Wall Art'],
       bullets: [
@@ -187,7 +209,7 @@ function buildTourSteps(role, actions = {}) {
       selector: '[data-tour="inner-shop-tabs"]',
       fallbackSelector: '.drawer',
       interactive: true,
-      subLabel: 'Step 5 · Live Shop',
+      subLabel: 'Step 7 · Live Shop',
       title: 'Browse Categories',
       pills: ['Apparatus', 'Decoration', 'Animal Skins'],
       bullets: [
@@ -199,7 +221,7 @@ function buildTourSteps(role, actions = {}) {
     {
       selector: '[data-tour="dock-decor"]',
       interactive: true,
-      subLabel: 'Step 6 · Try Tapping',
+      subLabel: 'Step 8 · Try Tapping',
       title: 'Tap My Items Below',
       pills: ['Place & Move', 'Wear Owned Skins'],
       bullets: [
@@ -210,7 +232,7 @@ function buildTourSteps(role, actions = {}) {
     {
       selector: '.drawer .tabs',
       fallbackSelector: '.drawer',
-      subLabel: 'Step 7 · Live My Items',
+      subLabel: 'Step 9 · Live My Items',
       title: 'Decorate & Save Look',
       pills: ['Inventory & Placed', 'Save Look'],
       bullets: [
@@ -222,9 +244,9 @@ function buildTourSteps(role, actions = {}) {
     {
       selector: '[data-tour="dock-visit"]',
       interactive: true,
-      subLabel: 'Step 8 · Try Tapping',
+      subLabel: 'Step 10 · Try Tapping',
       title: 'Tap Visit Below',
-      pills: ['Assist = +20%', 'Challenge Teacher'],
+      pills: ['Teacher & Classmates', 'Assist = +20%'],
       bullets: [
         'Tap Visit to tour Teacher & classmates’ labs.'
       ],
@@ -233,11 +255,11 @@ function buildTourSteps(role, actions = {}) {
     {
       selector: '[data-tour="visit-energy-bar"]',
       fallbackSelector: '.drawer-body',
-      subLabel: 'Step 9 · Visit & Energy',
-      title: 'Energy & Apparatus Level',
-      pills: ['Max 4 (+1 / 30m)', 'Beaker / Conical / Volumetric'],
+      subLabel: 'Step 11 · Teacher & Classmates',
+      title: 'Visit, Assist & Challenge',
+      pills: ['Teacher: 1/day + 2h Challenge', 'Beaker / Conical / Volumetric'],
       bullets: [
-        'Each assist uses 1 Energy. Pick Beaker (Basic), Conical (Moderate), or Volumetric (Advanced).'
+        'Visit Teacher to assist the demo bench (1/day) & take Teacher Challenges (every 2h). Visit classmates to assist setups (+20% Coins/EXP) by choosing Beaker (Basic), Conical (Moderate) or Volumetric (Advanced), or leave a Challenge!'
       ],
       cardDock: 'bottom',
       enter: () => actions.openVisit?.()
@@ -245,7 +267,7 @@ function buildTourSteps(role, actions = {}) {
     {
       selector: '[data-tour="dock-quests"]',
       interactive: true,
-      subLabel: 'Step 10 · Try Tapping',
+      subLabel: 'Step 12 · Try Tapping',
       title: 'Tap Quests Below',
       pills: ['Daily Gift Box', 'Daily Missions'],
       bullets: [
@@ -256,7 +278,7 @@ function buildTourSteps(role, actions = {}) {
     {
       selector: '[data-tour="hud-settings"]',
       fallbackSelector: '.drawer',
-      subLabel: 'Step 11 · Ready!',
+      subLabel: 'Step 13 · Ready!',
       title: 'You’re All Set',
       pills: ['Replay in Settings', 'Have Fun!'],
       bullets: [

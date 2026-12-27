@@ -541,13 +541,41 @@ export const ANIMAL_SKINS = [
       { id: '1', name: 'Sunset Orange', base: '#F97316', muzzle: '#FED7AA', accent: '#9A3412', detail: '#FEF08A' },
       { id: '2', name: 'Blue Swimmer', base: '#2563EB', muzzle: '#BAE6FD', accent: '#1E3A8A', detail: '#FDE047' }
     ]
+  },
+  {
+    id: 'yellow_duck',
+    name: 'Yellow Duck',
+    tier: 'standard',
+    min_level: 1,
+    price: 30,
+    category: 'bird',
+    limbType: 'bird',
+    tones: [
+      { id: '0', name: 'Sunny Duckling', base: '#FACC15', muzzle: '#FEF08A', accent: '#F97316', detail: '#FEF9C3' },
+      { id: '1', name: 'Honey Quack', base: '#FBBF24', muzzle: '#FDE68A', accent: '#EA580C', detail: '#FFFBEB' },
+      { id: '2', name: 'Cream Mallard', base: '#FDE047', muzzle: '#FFFBEB', accent: '#FB923C', detail: '#FFFFFF' }
+    ]
+  },
+  {
+    id: 'leopard_gecko',
+    name: 'Leopard Gecko',
+    tier: 'standard',
+    min_level: 1,
+    price: 50,
+    category: 'reptile',
+    limbType: 'reptile',
+    tones: [
+      { id: '0', name: 'Sunburst Gecko', base: '#F59E0B', muzzle: '#FEF3C7', accent: '#451A03', detail: '#FDE68A' },
+      { id: '1', name: 'Tangerine Morph', base: '#FB923C', muzzle: '#FFEDD5', accent: '#3F2305', detail: '#FED7AA' },
+      { id: '2', name: 'Moonlight Morph', base: '#E2E8F0', muzzle: '#F8FAFC', accent: '#334155', detail: '#CBD5E1' }
+    ]
   }
 ];
 
 const TIER2_SKIN_IDS = new Set([
   'giant_panda', 'red_panda', 'sea_otter', 'polar_bear', 'eagle',
   'flamingo', 'rhinoceros', 'giraffe', 'shark', 'crocodile',
-  'penguin', 'koala', 'deer', 'turtle', 'golden_monkey'
+  'penguin', 'koala', 'deer', 'turtle', 'golden_monkey', 'leopard_gecko'
 ]);
 
 for (const skin of ANIMAL_SKINS) {

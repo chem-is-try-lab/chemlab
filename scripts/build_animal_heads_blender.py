@@ -286,6 +286,26 @@ def build_animal_head(spec):
         create_smile_arc("FlamingoSmile", width=0.042, thickness=0.0065, loc=(0, -0.395, -0.052), mat=mats["smile"])
         add_happy_eyes(mats, x=0.106, y=-0.28, z=0.052, r=0.038)
 
+    elif sid == "yellow_duck":
+        # Broad cute rounded orange duck bill + fluffy yellow crown tuft + cheerful smile
+        create_sphere("DuckBillUpper", 1.0, (0, -0.335, -0.042), (0.145, 0.125, 0.048), (0.06, 0, 0), mats["accent"], subsurf=2)
+        create_sphere("DuckBillLower", 1.0, (0, -0.320, -0.078), (0.125, 0.105, 0.032), (-0.06, 0, 0), mats["accent"], subsurf=2)
+        for i in range(2):
+            create_cone_smooth(f"DuckTuft_{i}", 0.038, 0.008, 0.105, (i * 0.035 - 0.015, 0.02 + i * 0.04, 0.32), (0.28 + i * 0.25, 0, 0), (0.9, 1.0, 1.0), mats["base"], subsurf=1)
+        create_smile_arc("DuckSmile", width=0.065, thickness=0.007, loc=(0, -0.425, -0.062), mat=mats["smile"])
+        add_happy_eyes(mats, x=0.108, y=-0.278, z=0.055, r=0.038)
+
+    elif sid == "leopard_gecko":
+        # Rounded cute gecko snout + dark leopard spots on crown/cheeks + big bright gecko eyes
+        create_sphere("GeckoSnout", 1.0, (0, -0.285, -0.052), (0.145, 0.115, 0.072), (0.04, 0, 0), mats["muzzle"], subsurf=2)
+        for s in (-1, 1):
+            create_sphere(f"GeckoNostril_{s}", 0.013, (s * 0.042, -0.388, -0.020), (1, 1, 0.8), (0, 0, 0), mats["accent"], subsurf=1)
+            create_sphere(f"GeckoSpot1_{s}", 0.026, (s * 0.145, -0.225, 0.145), (1.0, 0.45, 1.0), (0, 0, 0), mats["accent"], subsurf=1)
+            create_sphere(f"GeckoSpot2_{s}", 0.022, (s * 0.215, -0.175, 0.045), (0.45, 1.0, 1.0), (0, 0, 0), mats["accent"], subsurf=1)
+            create_sphere(f"GeckoSpot3_{s}", 0.020, (s * 0.085, -0.185, 0.235), (1.0, 0.45, 1.0), (0, 0, 0), mats["accent"], subsurf=1)
+        create_smile_arc("GeckoSmile", width=0.072, thickness=0.0075, loc=(0, -0.388, -0.075), mat=mats["smile"])
+        add_happy_eyes(mats, x=0.118, y=-0.275, z=0.058, r=0.042)
+
     elif sid == "tiger":
         # Plush sculpted feline muzzle + puffy smiling cheek ruffs + curved tiger stripes (happy, NO angry brows!)
         add_pointed_ears(mats, x=0.20, y=0.0, z=0.255, r=0.095, h=0.19, tilt=0.25, m_outer="base", m_inner="detail")

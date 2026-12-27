@@ -2975,6 +2975,9 @@ export class LabRoom {
     } else if (spec.wallFace === 'right') {
       this.wallPreviewMesh.position.set(halfW - 0.05, spec.wallY, spec.wallU - halfD);
       this.wallPreviewMesh.rotation.set(0, -Math.PI / 2, 0);
+    } else if (spec.wallFace === 'front') {
+      this.wallPreviewMesh.position.set(spec.wallU - halfW, spec.wallY, halfD - 0.05);
+      this.wallPreviewMesh.rotation.set(0, Math.PI, 0);
     } else {
       this.wallPreviewMesh.position.set(spec.wallU - halfW, spec.wallY, -halfD + 0.05);
       this.wallPreviewMesh.rotation.set(0, 0, 0);
@@ -3026,6 +3029,9 @@ export class LabRoom {
             } else if (p.wallFace === 'right') {
               obj.position.set(halfW - 0.08, p.wallY, p.wallU - halfD);
               obj.rotation.y = -Math.PI / 2;
+            } else if (p.wallFace === 'front') {
+              obj.position.set(p.wallU - halfW, p.wallY, halfD - 0.08);
+              obj.rotation.y = Math.PI;
             } else {
               obj.position.set(p.wallU - halfW, p.wallY, -halfD + 0.08);
               obj.rotation.y = 0;
@@ -3045,10 +3051,18 @@ export class LabRoom {
           if (host) {
             const hx = host.x + host.w / 2 - halfW;
             const hz = host.z + host.d / 2 - halfD;
-            const hy = SURFACE_HEIGHTS[host.item_id] ?? 0.80;
+            const CABINET_TIERS = {
+              cupboard: [0.92, 1.38, 1.88, 1.88],
+              display_cabinet: [0.88, 1.35, 1.84, 1.84],
+              wall_bookcase: [0.76, 1.24, 1.72, 1.72],
+              shelf: [0.84, 1.22, 1.57, 1.57],
+              cabinet: [0.86, 1.24, 1.61, 1.61]
+            };
             const siblings = placements.filter((x) => x.layer === 'surface' && x.hostId === p.hostId);
             const idx = Math.max(0, siblings.findIndex((x) => x.id === p.id));
-            const spread = siblings.length <= 1 ? 0 : (idx - (siblings.length - 1) / 2) * 0.44;
+            const tiers = CABINET_TIERS[host.item_id];
+            const hy = tiers ? tiers[Math.min(idx, tiers.length - 1)] : (SURFACE_HEIGHTS[host.item_id] ?? 0.80);
+            const spread = siblings.length <= 1 ? 0 : ((idx % 2) - 0.5) * 0.44;
             const alongX = host.w >= host.d;
             obj.position.set(hx + (alongX ? spread : 0), hy, hz + (alongX ? 0 : spread));
             obj.rotation.y = (-p.rotation * Math.PI) / 180;
@@ -3637,16 +3651,17 @@ export class LabRoom {
       { face: 'right', plane: new T.Vector3(-1, 0, 0), len: gd }
     ];
     planes[2] = { face: 'right', plane: new T.Plane(new T.Vector3(-1, 0, 0), hw), len: gd };
+    planes.push({ face: 'front', plane: new T.Plane(new T.Vector3(0, 0, -1), hd), len: gw });
     let best = null;
     let bestDist = Infinity;
     const pt = new T.Vector3();
     for (const entry of planes) {
-      const { hideBack = false, hideLeft = false, hideRight = false } = this.cutawayState || {};
-      if ((entry.face === 'back' && hideBack) || (entry.face === 'left' && hideLeft) || (entry.face === 'right' && hideRight)) continue;
+      const { hideFront = false, hideBack = false, hideLeft = false, hideRight = false } = this.cutawayState || {};
+      if ((entry.face === 'back' && hideBack) || (entry.face === 'front' && hideFront) || (entry.face === 'left' && hideLeft) || (entry.face === 'right' && hideRight)) continue;
       if (this.raycaster.ray.direction.dot(entry.plane.normal) >= -0.05) continue;
       if (!this.raycaster.ray.intersectPlane(entry.plane, pt)) continue;
-      if (pt.y < 0.65 || pt.y > 3.35) continue;
-      const u = entry.face === 'back' ? pt.x + hw : pt.z + hd;
+      if (pt.y < 0.65 || pt.y > 3.60) continue;
+      const u = (entry.face === 'back' || entry.face === 'front') ? pt.x + hw : pt.z + hd;
       if (u < 0.2 || u > entry.len - 0.2) continue;
       const d = this.raycaster.ray.origin.distanceTo(pt);
       if (d < 1.5) continue;
@@ -3655,7 +3670,7 @@ export class LabRoom {
         best = {
           wallFace: entry.face,
           wallU: Math.round(Math.max(0.5, Math.min(entry.len - 0.5, u)) * 20) / 20,
-          wallY: Math.round(Math.max(0.70, Math.min(3.25, pt.y)) * 20) / 20
+          wallY: Math.round(Math.max(0.70, Math.min(3.55, pt.y)) * 20) / 20
         };
       }
     }
@@ -3682,6 +3697,7 @@ export class LabRoom {
         if (p.layer === 'wall') {
           if (p.wallFace) {
             if (p.wallFace === 'back' && hideBack) skip = true;
+            else if (p.wallFace === 'front' && hideFront) skip = true;
             else if (p.wallFace === 'left' && hideLeft) skip = true;
             else if (p.wallFace === 'right' && hideRight) skip = true;
           } else {

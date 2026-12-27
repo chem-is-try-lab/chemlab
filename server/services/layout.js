@@ -113,7 +113,7 @@ const FLOOR_ONLY_ITEMS = new Set([
   'furniture_floor_lamp', 'furniture_computer_desk', 'furniture_display_stage'
 ]);
 const VALID_WALL_SLOTS = new Set(['back_left', 'back_right', 'left_front']);
-const VALID_WALL_FACES = new Set(['back', 'left', 'right']);
+const VALID_WALL_FACES = new Set(['back', 'left', 'right', 'front']);
 const LEGACY_WALL_SLOT_POS = {
   back_left: { wallFace: 'back', wallU: 2.6, wallY: 1.95 },
   back_right: { wallFace: 'back', wallU: 7.4, wallY: 1.95 },
@@ -444,9 +444,18 @@ export function validateLabPlacements(db, studentId, { theme_id, placements, she
       if (!host || !SURFACE_HOST_ITEMS.has(host.item_id)) {
         throw new ApiError(422, 'INVALID_SURFACE_HOST');
       }
+      const maxSurf = ['cupboard', 'display_cabinet', 'wall_bookcase', 'shelf', 'cabinet'].includes(host.item_id) ? 4 : 3;
       const count = surfaceCounts.get(host.id) || 0;
-      if (count >= 3) {
+      if (count >= maxSurf) {
         throw new ApiError(422, 'SURFACE_FULL');
+      }
+      if (['bench_compact_island'].includes(host.item_id) || (['bench', 'bench_extra', 'bench_modern_glass', 'bench_pro_executive'].includes(host.item_id) && Math.max(host.w || 1, host.d || 1) < 2)) {
+        const busyExp = db
+          .prepare("SELECT 1 FROM bench_experiments WHERE student_id = ? AND bench_inv_id = ? AND status = 'running' LIMIT 1")
+          .get(studentId, host.id);
+        if (busyExp) {
+          throw new ApiError(409, 'BENCH_BUSY_NO_PROPS');
+        }
       }
       surfaceCounts.set(host.id, count + 1);
       normalized.push({
@@ -484,10 +493,10 @@ export function validateLabPlacements(db, studentId, { theme_id, placements, she
       }
       const wallSpan = Math.max(0.7, inv.w * 0.85);
       const wallH = 0.82;
-      const wallLen = wallFace === 'back' ? gridW : gridD;
+      const wallLen = (wallFace === 'back' || wallFace === 'front') ? gridW : gridD;
       const u = round2(wallU);
       const y = round2(wallY);
-      if (u < wallSpan * 0.5 || u > wallLen - wallSpan * 0.5 || y < 0.70 || y > 3.25) {
+      if (u < wallSpan * 0.5 || u > wallLen - wallSpan * 0.5 || y < 0.70 || y > 3.55) {
         throw new ApiError(422, 'WALL_OUT_OF_BOUNDS');
       }
       const halfU = wallSpan * 0.5;
@@ -499,7 +508,7 @@ export function validateLabPlacements(db, studentId, { theme_id, placements, she
         }
       }
       usedWallBoxes.push({ wallFace, u, y, halfU, halfY });
-      const rot = wallFace === 'left' ? 90 : wallFace === 'right' ? 270 : 0;
+      const rot = wallFace === 'left' ? 90 : wallFace === 'right' ? 270 : wallFace === 'front' ? 180 : 0;
       normalized.push({
         id: inv.id,
         item_id: inv.item_id,

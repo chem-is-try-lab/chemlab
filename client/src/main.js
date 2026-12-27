@@ -289,9 +289,19 @@ const drawer = new DrawerController(
 const showToast = (msg, ms) => drawer.showToast(msg, ms);
 
 const SURFACE_HOST_ITEMS = new Set([
-  'bench', 'bench_extra', 'titrate', 'f09', 'shelf', 'cabinet', 'cupboard', 'hood', 'f08', 'display_cabinet',
+  'bench', 'bench_extra', 'bench_compact_island', 'bench_modern_glass', 'bench_pro_executive',
+  'furniture_computer_desk', 'furniture_display_stage',
+  'titrate', 'f09', 'shelf', 'cabinet', 'cupboard', 'hood', 'f08', 'display_cabinet',
   'side_table', 'coffee_table', 'wall_bookcase', 'corner_console'
 ]);
+const CABINET_MULTI_SURFACE_ITEMS = new Set(['cupboard', 'display_cabinet', 'wall_bookcase', 'shelf', 'cabinet']);
+
+function is1x1BenchBusy(host) {
+  if (!host) return false;
+  if ((host.w || 1) !== 1 || (host.d || 1) !== 1) return false;
+  const exps = state.labState?.experiments || [];
+  return exps.some((e) => e.status === 'running' && e.benchId === host.id);
+}
 const SURFACE_ONLY_ITEMS = new Set([
   'f03', 'glass_crystal_set', 'glass_gold_burette', 'digital_balance', 'magnetic_stirrer',
   'smart_spectrometer', 'gift_test_tube', 'gift_stationery', 'lim_crystal_flask', 'lim_brass_scope',
@@ -413,11 +423,12 @@ function validateDraftPlacement(draftPlacements, candidate) {
     const host = draftPlacements.find(
       (p) => p.id === candidate.hostId && (p.layer || 'floor') === 'floor' && SURFACE_HOST_ITEMS.has(p.item_id)
     );
-    if (!host) return false;
+    if (!host || is1x1BenchBusy(host)) return false;
     const count = draftPlacements.filter(
       (p) => p.id !== candidate.id && p.layer === 'surface' && p.hostId === host.id
     ).length;
-    return count < 3;
+    const maxItems = CABINET_MULTI_SURFACE_ITEMS.has(host.item_id) ? 4 : 3;
+    return count < maxItems;
   }
 
   if (layer === 'wall') {
@@ -425,12 +436,12 @@ function validateDraftPlacement(draftPlacements, candidate) {
     const face = candidate.wallFace;
     const u = candidate.wallU;
     const y = candidate.wallY;
-    if (!['back', 'left', 'right'].includes(face) || typeof u !== 'number' || typeof y !== 'number') return false;
-    const wallLen = face === 'back' ? gridW : gridD;
+    if (!['back', 'left', 'right', 'front'].includes(face) || typeof u !== 'number' || typeof y !== 'number') return false;
+    const wallLen = (face === 'back' || face === 'front') ? gridW : gridD;
     const span = Math.max(0.7, (item.footprint?.[0] || 1) * 0.85);
     const halfU = span * 0.5;
     const halfY = 0.41;
-    if (u < halfU || u > wallLen - halfU || y < 0.70 || y > 3.25) return false;
+    if (u < halfU || u > wallLen - halfU || y < 0.70 || y > 3.55) return false;
     return !draftPlacements.some((p) => {
       if (p.id === candidate.id || p.layer !== 'wall') return false;
       const pFace = p.wallFace || (p.wallSlot === 'left_front' ? 'left' : 'back');
@@ -495,7 +506,7 @@ function buildPlacementCandidate(inv, item, x, z, rotation, draftPlacements, cli
     const wallFace = hit?.wallFace || 'back';
     const wallU = hit?.wallU ?? Math.round((gridW * 0.5) * 20) / 20;
     const wallY = hit?.wallY ?? 1.95;
-    const rot = wallFace === 'left' ? 90 : wallFace === 'right' ? 270 : 0;
+    const rot = wallFace === 'left' ? 90 : wallFace === 'right' ? 270 : wallFace === 'front' ? 180 : 0;
     return {
       candidate: {
         id: inv.id,
@@ -544,11 +555,12 @@ function buildPlacementCandidate(inv, item, x, z, rotation, draftPlacements, cli
         SURFACE_HOST_ITEMS.has(p.item_id) &&
         pointInsideObb(x, z, getPlacementObb(p), 0.12)
     );
-    if (host) {
+    if (host && !is1x1BenchBusy(host)) {
       const count = draftPlacements.filter(
         (p) => p.id !== inv.id && p.layer === 'surface' && p.hostId === host.id
       ).length;
-      if (count < 3) {
+      const maxItems = CABINET_MULTI_SURFACE_ITEMS.has(host.item_id) ? 4 : 3;
+      if (count < maxItems) {
         return {
           candidate: {
             id: inv.id,
@@ -945,7 +957,29 @@ function syncHostActionPointer() {
   }
   const v = state.visiting;
   const isTeacher = v.host.role === 'teacher';
-  if (isTeacher) {
+  if (!v.greetedToday) {
+    state.hostAvatar.setActionPointer({
+      label: isTeacher ? 'Greet Teacher' : 'Cheer Classmate',
+      variant: isTeacher ? 'teacher' : 'cheer',
+      onClick: async () => {
+        try {
+          const res = await api.greetHost(v.visitId);
+          v.greetedToday = true;
+          sound.playWave();
+          state.playerAvatar?.triggerWave();
+          state.hostAvatar?.triggerWave();
+          state.hostAvatar?.say('Nice to see you!', 3200);
+          triggerCelebration('#38BDF8');
+          showToast(`Cheered ${res.hostName}! +${res.exp} EXP · +${res.mol ?? 2} Coins`);
+          await refreshUserData();
+          updateHud();
+          syncHostActionPointer();
+        } catch (err) {
+          showToast(err.message);
+        }
+      }
+    });
+  } else if (isTeacher) {
     const cd = state.boot?.me?.teacherChallengeNextSec || 0;
     if (cd <= 0) {
       state.hostAvatar.setActionPointer({
@@ -969,7 +1003,7 @@ function syncHostActionPointer() {
     }
   } else if (!v.challengedOwnerToday) {
     state.hostAvatar.setActionPointer({
-      label: 'Send Challenge',
+      label: 'Leave Challenge',
       variant: 'challenge',
       onClick: async () => {
         try {
@@ -4577,7 +4611,7 @@ function openOnboardingWizard(startStep = 0) {
         previewCardSlot.innerHTML = '';
         previewCardSlot.appendChild(
           el('div', { class: 'finish-preview-card' }, [
-            makeRoomFinishPreviewSvg(draftShell),
+            el('img', { src: makeRoomFinishPreviewSvg(draftShell), class: 'finish-preview-img', alt: 'Lab Finish Preview' }),
             el('div', { class: 'finish-preview-info' }, [
               el('strong', { text: 'Live Lab Preview' }),
               el('span', { class: 'muted', text: 'Tap any material or colour below — tap Enter My ChemLab! when ready.' })
@@ -6631,7 +6665,7 @@ async function openVisitsDrawer(initialTab = 'peers') {
           const hasUnassisted = (p.unassistedCount || 0) > 0;
           const allAssisted = (p.activeExpCount || 0) > 0 && !hasUnassisted;
           grid.appendChild(
-            el('div', { class: `card ${hasUnassisted ? 'visit-card-needs-assist' : ''}` }, [
+            el('div', { class: 'card' }, [
               el('div', { class: 'visit-member-row' }, [
                 memberAvatarThumb(p),
                 el('div', { class: 'visit-member-info' }, [
@@ -8003,6 +8037,14 @@ function computeProximityAction() {
 }
 
 function updateProximityPrompt() {
+  if (state.visiting) {
+    state.activePrompt = null;
+    if (state.lastPromptKey !== '') {
+      state.lastPromptKey = '';
+      proximityRoot.innerHTML = '';
+    }
+    return;
+  }
   const prompt = computeProximityAction();
   state.activePrompt = prompt;
   const nextKey = prompt ? prompt.key : '';

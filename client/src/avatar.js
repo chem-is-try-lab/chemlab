@@ -1139,7 +1139,7 @@ export class LabAvatar {
         ev.stopPropagation();
         this._actionPointerHandler?.();
       });
-      this.room.overlayRoot?.appendChild(btn);
+      (this.room?.overlayRoot || document.getElementById('nameplate-layer'))?.appendChild(btn);
       this.actionPointerEl = btn;
     }
     this._actionPointerHandler = config.onClick || null;

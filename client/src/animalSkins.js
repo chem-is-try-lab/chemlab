@@ -406,9 +406,13 @@ function buildProceduralAnimalHead(skinId, tone) {
       addMesh(grp, new T.ConeGeometry(0.07, 0.12, 10), mBase, 0, 0.31, 0.02);
     }
     addCuteEyes(grp, { x: 0.092, y: 0.04, z: 0.305 });
-  } else if (skinId === 'flamingo' || skinId === 'eagle' || skinId === 'penguin') {
+  } else if (skinId === 'flamingo' || skinId === 'eagle' || skinId === 'penguin' || skinId === 'yellow_duck') {
     // Beak & crest / brow
-    if (skinId === 'flamingo') {
+    if (skinId === 'yellow_duck') {
+      // Broad rounded cheerful duck bill + fluffy top tuft
+      addMesh(grp, new T.SphereGeometry(0.115, 14, 10), mAcc, 0, -0.055, 0.30, 0.1, 0, 0, 1.35, 0.55, 1.05);
+      addMesh(grp, new T.ConeGeometry(0.042, 0.11, 8), mMuz, 0, 0.31, 0.0, -0.25, 0, 0);
+    } else if (skinId === 'flamingo') {
       // Curved black-tipped flamingo beak
       addMesh(grp, new T.ConeGeometry(0.052, 0.15, 12), mMuz, 0, -0.05, 0.33, 1.45, 0, 0);
       addMesh(grp, new T.ConeGeometry(0.036, 0.11, 10), mAcc, 0, -0.11, 0.37, 2.2, 0, 0);
@@ -427,6 +431,14 @@ function buildProceduralAnimalHead(skinId, tone) {
       addMesh(grp, new T.ConeGeometry(0.055, 0.12, 10), mAcc, 0, -0.05, 0.33, 1.5, 0, 0);
     }
     addCuteEyes(grp, { y: 0.045, z: 0.295 });
+  } else if (skinId === 'leopard_gecko') {
+    addMesh(grp, new T.SphereGeometry(0.14, 14, 10), mMuz, 0, -0.06, 0.23, 0, 0, 0, 1.25, 0.72, 0.85);
+    for (const s of [-1, 1]) {
+      addMesh(grp, new T.SphereGeometry(0.024, 8, 8), mAcc, s * 0.14, 0.14, 0.23, 0, 0, 0, 1, 1, 0.45);
+      addMesh(grp, new T.SphereGeometry(0.020, 8, 8), mAcc, s * 0.21, 0.03, 0.19, 0, 0, 0, 1, 1, 0.45);
+      addMesh(grp, new T.SphereGeometry(0.018, 8, 8), mAcc, s * 0.08, 0.21, 0.19, 0, 0, 0, 1, 1, 0.45);
+    }
+    addCuteEyes(grp, { x: 0.115, y: 0.048, z: 0.285 });
   } else if (skinId === 'spotted_seal') {
     addSnout(grp, tone.muzzle, '#1F2937', { y: -0.06, z: 0.268, rx: 0.125, ry: 0.085, rz: 0.08 });
     for (const s of [-1, 1]) {
@@ -476,13 +488,13 @@ export function buildAnimalTailGroup(skinId, toneIdx = '0') {
     addMesh(grp, new T.SphereGeometry(0.085, 12, 10), skinId === 'giant_panda' ? mAcc : mMuz, 0, 0.44, -0.22);
   } else if (['pig'].includes(skinId)) {
     addMesh(grp, new T.TorusGeometry(0.048, 0.016, 8, 14, Math.PI * 1.6), mBase, 0, 0.45, -0.22, 0.4, 0.4, 0);
-  } else if (['dinosaur', 'dragon', 'crocodile', 'shark', 'red_snapper', 'sea_otter', 'spotted_seal'].includes(skinId)) {
+  } else if (['dinosaur', 'dragon', 'crocodile', 'shark', 'red_snapper', 'sea_otter', 'spotted_seal', 'leopard_gecko'].includes(skinId)) {
     // Tapered aquatic/reptile tail + fin tip for fish/shark/dragon
     addMesh(grp, new T.ConeGeometry(0.095, 0.38, 12), mBase, 0, 0.42, -0.32, -1.2, 0, 0);
     if (skinId === 'shark' || skinId === 'red_snapper' || skinId === 'dragon') {
       addMesh(grp, new T.BoxGeometry(0.03, 0.18, 0.12), skinId === 'dragon' ? mat(tone.detail, 0.45) : mAcc, 0, 0.46, -0.50, 0.4, 0, 0);
     }
-  } else if (['flamingo', 'eagle', 'penguin', 'chicken', 'parrot'].includes(skinId)) {
+  } else if (['flamingo', 'eagle', 'penguin', 'chicken', 'parrot', 'yellow_duck'].includes(skinId)) {
     addMesh(grp, new T.ConeGeometry(0.075, 0.18, 8), skinId === 'chicken' ? mBase : mAcc, 0, 0.43, -0.25, -1.1, 0, 0);
   } else if (skinId === 'frog' || skinId === 'crab') {
     return null;
