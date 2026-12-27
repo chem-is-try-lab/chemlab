@@ -27,7 +27,9 @@ import {
   lighting,
   streak
 } from '../../config/gameConfig.js';
+import { ensureDailyAssistAward } from './visits.js';
 import {
+  ASSIST_REGEN_SEC,
   TEACHER_CHALLENGE_COOLDOWN_SEC,
   getVisitorSummary,
   hkDayStartSec,
@@ -168,14 +170,21 @@ export default async function classroomRoutes(fastify) {
       .prepare('SELECT checked_at, streak, sim_count, last_sim, visit_count, basic_count, classmate_visits, teacher_visited FROM daily_logs WHERE student_id = ? AND day = ?')
       .get(auth.user.id, today);
 
+    ensureDailyAssistAward(fastify.db, now);
     const activeExpStmt = fastify.db.prepare(
       "SELECT COUNT(*) AS n FROM bench_experiments WHERE student_id = ? AND status = 'running'"
     );
+    const todayStart = hkDayStartSec(now);
+    const studentCutoff = now - ASSIST_REGEN_SEC;
     const assistedExpStmt = fastify.db.prepare(
       `SELECT COUNT(*) AS n
        FROM bench_experiments be
-       WHERE be.student_id = ? AND be.status = 'running'
-         AND EXISTS (SELECT 1 FROM experiment_assists ea WHERE ea.bench_exp_id = be.id AND ea.visitor_id = ?)`
+       WHERE be.student_id = ?1 AND be.status = 'running'
+         AND EXISTS (
+           SELECT 1 FROM experiment_assists ea
+           WHERE ea.bench_exp_id = be.id AND ea.visitor_id = ?2
+             AND ea.phase = 'done' AND ea.solved_at >= ?3
+         )`
     );
     const dupes = getDuplicateDisplayNames(fastify.db);
     const allMembers = fastify.db
@@ -183,7 +192,8 @@ export default async function classroomRoutes(fastify) {
       .all()
       .map((r) => {
         const activeExpCount = activeExpStmt.get(r.id).n;
-        const assistedCount = r.id === auth.user.id ? 0 : assistedExpStmt.get(r.id, auth.user.id).n;
+        const cutoff = r.role === 'teacher' ? todayStart : studentCutoff;
+        const assistedCount = r.id === auth.user.id ? 0 : assistedExpStmt.get(r.id, auth.user.id, cutoff).n;
         const unassistedCount = Math.max(0, activeExpCount - assistedCount);
         return {
           id: r.id,
@@ -195,6 +205,10 @@ export default async function classroomRoutes(fastify) {
           unassistedCount
         };
       });
+
+    const pendingGoldenRow = fastify.db
+      .prepare('SELECT id, day, assist_count FROM daily_assist_awards WHERE student_id = ? AND claimed_at IS NULL ORDER BY id DESC LIMIT 1')
+      .get(auth.user.id);
 
     const peers = samplePeers(fastify.db, auth.user.id);
     const visitorSummary = getVisitorSummary(fastify.db, auth.user.id, hkDayStartSec(now));
@@ -275,6 +289,9 @@ export default async function classroomRoutes(fastify) {
         teacherVisitedToday: Boolean(dailyRow?.teacher_visited),
         unreadNotesCount: unreadNotesRow?.n ?? 0,
         unreadNotificationsCount,
+        pendingGoldenGift: pendingGoldenRow
+          ? { id: pendingGoldenRow.id, day: pendingGoldenRow.day, assistCount: pendingGoldenRow.assist_count }
+          : null,
         pendingResetCount: pendingResetRow?.n ?? 0,
         assistEnergy: stamina.energy,
         assistEnergyMax: stamina.max,

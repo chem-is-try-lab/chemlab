@@ -29,6 +29,11 @@ export function dayToUtcMs(dayStr) {
 /**
  * Return previous calendar day YYYY-MM-DD.
  */
+export function hkDayBounds(dayStr) {
+  const startSec = Math.floor(dayToUtcMs(dayStr) / 1000) - 8 * 3600 + GAME_DAY_OFFSET_SEC;
+  return { startSec, endSec: startSec + 86400 };
+}
+
 export function hkPrevDay(dayStr) {
   const ms = dayToUtcMs(dayStr) - MS_PER_DAY;
   return new Date(ms).toISOString().slice(0, 10);

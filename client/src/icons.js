@@ -315,3 +315,18 @@ export function dockIcon(name, size = 24) {
     th.art;
   return svg;
 }
+
+export function homeColorIcon(size = 20) {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('width', String(size));
+  svg.setAttribute('height', String(size));
+  svg.setAttribute('viewBox', '0 0 28 28');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.innerHTML =
+    '<path d="M3.5 13 14 4.2 24.5 13" fill="none" stroke="#EA580C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<path d="M6 12.2V23a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 22 23V12.2L14 5.5 6 12.2Z" fill="#FEF3C7" stroke="#B45309" stroke-width="1.4" stroke-linejoin="round"/>' +
+    '<rect x="11.2" y="15.8" width="5.6" height="8.7" rx="1.1" fill="#0D9488" stroke="#065F46" stroke-width="1.1"/>' +
+    '<rect x="8" y="11.2" width="3.2" height="3.2" rx="0.6" fill="#38BDF8" stroke="#0369A1" stroke-width="0.9"/>' +
+    '<rect x="16.8" y="11.2" width="3.2" height="3.2" rx="0.6" fill="#38BDF8" stroke="#0369A1" stroke-width="0.9"/>';
+  return svg;
+}

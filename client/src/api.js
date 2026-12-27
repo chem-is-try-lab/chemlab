@@ -320,7 +320,7 @@ export const api = {
   markNotesRead: () => request('POST', '/me/notes/read', {}),
   deleteLabNote: (noteId) => request('DELETE', `/me/notes/${noteId}`),
   getLabState: () => request('GET', '/me/lab-state'),
-  startExperiment: (benchInvId, expId) => request('POST', '/experiments/start', { benchInvId, expId }, { idempotent: true }),
+  startExperiment: (benchInvId, expId, slotIdx = 0) => request('POST', '/experiments/start', { benchInvId, expId, slotIdx }, { idempotent: true }),
   collectExperiment: (expId) => request('POST', `/experiments/${expId}/collect`, {}, { idempotent: true }),
   speedupExperiment: (expId, skillItemId) => request('POST', `/experiments/${expId}/speedup`, { skillItemId }, { idempotent: true }),
   startWashing: (apparatusIds) => request('POST', '/washing/start', { apparatusIds }, { idempotent: true }),
@@ -337,5 +337,9 @@ export const api = {
   submitBenchAssistExtension: (visitId, assistId, rev, text) => request('POST', `/visits/${visitId}/assist/${assistId}/extension`, { rev, text }, { idempotent: true }),
   getNotifications: () => request('GET', '/notifications'),
   markNotificationsRead: () => request('POST', '/notifications/read', {}),
+  getTeacherBoard: () => request('GET', '/teacher-board'),
+  postTeacherBoard: (body, kind = 'chat') => request('POST', '/teacher-board', { body, kind }),
+  deleteTeacherBoard: (id) => request('DELETE', `/teacher-board/${id}`),
+  claimGoldenGift: (awardId) => request('POST', '/awards/golden-gift/claim', { awardId }, { idempotent: true }),
   devFastForward: () => request('POST', '/dev/fast-forward', {})
 };

@@ -9,8 +9,8 @@ import { samplePeers } from './classroom.js';
 import { ApiError, creditStudent, runIdempotentTx } from '../services/transactions.js';
 import { computeCheerReward } from '../services/rewards.js';
 import { gradeExtension } from '../services/grading.js';
-import { hkDay } from '../services/clock.js';
-import { ASSIST_RULES, CHALLENGE_REWARD, EXPERIMENTS_BY_ID, GREET_REWARD } from '../../config/gameConfig.js';
+import { hkDay, hkDayBounds } from '../services/clock.js';
+import { ASSIST_RULES, CHALLENGE_REWARD, EXPERIMENTS_BY_ID, GREET_REWARD, LIMITED_GIFT_ITEM_IDS } from '../../config/gameConfig.js';
 import {
   ensureTeacherDemoExperiment,
   getHostActiveExperiments,
@@ -18,6 +18,63 @@ import {
   getVisitorSummary,
   hkDayStartSec
 } from './experiments.js';
+
+export function ensureDailyAssistAward(db, now) {
+  const prevDay = hkDay(now - 86400);
+  const existing = db.prepare('SELECT id FROM daily_assist_awards WHERE day = ? LIMIT 1').get(prevDay);
+  if (existing) return;
+
+  const { startSec, endSec } = hkDayBounds(prevDay);
+  const counts = db
+    .prepare(
+      `SELECT ea.host_id AS student_id, COUNT(*) AS assist_count,
+              s.username, s.display_name, s.class_id
+       FROM experiment_assists ea
+       JOIN students s ON s.id = ea.host_id
+       WHERE ea.solved_at >= ? AND ea.solved_at < ? AND s.role = 'student'
+       GROUP BY ea.host_id
+       ORDER BY assist_count DESC`
+    )
+    .all(startSec, endSec);
+  if (counts.length === 0) return;
+
+  const maxAssist = Number(counts[0].assist_count || 0);
+  if (maxAssist <= 0) return;
+  let tied = counts.filter((c) => Number(c.assist_count) === maxAssist);
+
+  const visitStmt = db.prepare(
+    'SELECT COUNT(*) AS n FROM visit_logs WHERE host_id = ? AND visited_at >= ? AND visited_at < ?'
+  );
+  tied = tied.map((c) => ({ ...c, visit_count: Number(visitStmt.get(c.student_id, startSec, endSec)?.n || 0) }));
+  if (tied.length > 1) {
+    const maxVisits = Math.max(...tied.map((c) => c.visit_count));
+    tied = tied.filter((c) => c.visit_count === maxVisits);
+  }
+  if (tied.length > 3) {
+    // Shuffle deterministically or randomly and pick 3
+    for (let i = tied.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [tied[i], tied[j]] = [tied[j], tied[i]];
+    }
+    tied = tied.slice(0, 3);
+  }
+
+  const dupes = getDuplicateDisplayNames(db);
+  const insAward = db.prepare(
+    'INSERT OR IGNORE INTO daily_assist_awards(day, student_id, assist_count, visit_count) VALUES(?, ?, ?, ?)'
+  );
+  const winnerNames = [];
+  for (const w of tied) {
+    insAward.run(prevDay, w.student_id, maxAssist, w.visit_count);
+    winnerNames.push(publicDisplayName(w.username, w.display_name, dupes));
+  }
+
+  const classId = tied[0]?.class_id || 'default';
+  const msg = `Daily Most-Assisted Award (${prevDay}): ${winnerNames.join(', ')} (${maxAssist} assists) won the Golden Star Gift Box!`;
+  db.prepare(
+    "INSERT INTO teacher_board_messages(class_id, author_id, author_name, author_role, kind, body, pinned, created_at) VALUES(?, NULL, 'ChemLab Award', 'system', 'award', ?, 1, ?)"
+  ).run(classId, msg.slice(0, 200), now);
+}
 
 export default async function visitRoutes(fastify) {
   // In-memory live presence (zero SQLite disk writes on heartbeat; 30s profile cache)
@@ -1070,5 +1127,131 @@ export default async function visitRoutes(fastify) {
     const now = fastify.now();
     fastify.db.prepare('UPDATE students SET notifications_seen_at = ? WHERE id = ?').run(now, auth.user.id);
     return { ok: true, seenAt: now };
+  });
+
+  fastify.get('/teacher-board', async (req) => {
+    const auth = authenticate(fastify.db, req);
+    const now = fastify.now();
+    ensureDailyAssistAward(fastify.db, now);
+    const classId = auth.user.class_id || 'default';
+    const rows = fastify.db
+      .prepare(
+        `SELECT id, author_id, author_name, author_role, kind, body, pinned, created_at
+         FROM teacher_board_messages
+         WHERE class_id = ? AND deleted_at IS NULL
+         ORDER BY pinned DESC, id DESC
+         LIMIT 50`
+      )
+      .all(classId);
+    return { messages: rows };
+  });
+
+  fastify.post('/teacher-board', async (req, reply) => {
+    const auth = authenticate(fastify.db, req);
+    assertAllowedFields(req.body ?? {}, ['body', 'kind']);
+    const raw = typeof req.body?.body === 'string' ? req.body.body.trim().replace(/\s+/g, ' ') : '';
+    if (!raw || raw.length > 200) {
+      throw new ApiError(400, 'INVALID_MESSAGE_BODY');
+    }
+    const kind = auth.user.role === 'teacher' && req.body?.kind === 'notice' ? 'notice' : 'chat';
+    const pinned = kind === 'notice' ? 1 : 0;
+    const now = fastify.now();
+    const classId = auth.user.class_id || 'default';
+    const last = fastify.db
+      .prepare('SELECT created_at FROM teacher_board_messages WHERE author_id = ? AND deleted_at IS NULL ORDER BY id DESC LIMIT 1')
+      .get(auth.user.id);
+    if (last && now - Number(last.created_at) < 3) {
+      throw new ApiError(429, 'CHAT_COOLDOWN');
+    }
+    const dupes = getDuplicateDisplayNames(fastify.db);
+    const authorName = publicDisplayName(auth.user.username, auth.user.display_name, dupes);
+    const ins = fastify.db
+      .prepare(
+        'INSERT INTO teacher_board_messages(class_id, author_id, author_name, author_role, kind, body, pinned, created_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?)'
+      )
+      .run(classId, auth.user.id, authorName, auth.user.role, kind, raw, pinned, now);
+    return reply.code(201).send({
+      id: Number(ins.lastInsertRowid),
+      author_id: auth.user.id,
+      author_name: authorName,
+      author_role: auth.user.role,
+      kind,
+      body: raw,
+      pinned,
+      created_at: now
+    });
+  });
+
+  fastify.delete('/teacher-board/:id', async (req) => {
+    const auth = authenticate(fastify.db, req);
+    const msgId = Number(req.params.id);
+    if (!Number.isInteger(msgId) || msgId < 1) throw new ApiError(400, 'INVALID_MESSAGE_ID');
+    const row = fastify.db.prepare('SELECT id, author_id FROM teacher_board_messages WHERE id = ? AND deleted_at IS NULL').get(msgId);
+    if (!row) throw new ApiError(404, 'MESSAGE_NOT_FOUND');
+    if (auth.user.role !== 'teacher' && row.author_id !== auth.user.id) {
+      throw new ApiError(403, 'FORBIDDEN');
+    }
+    fastify.db.prepare('UPDATE teacher_board_messages SET deleted_at = ? WHERE id = ?').run(fastify.now(), msgId);
+    return { ok: true };
+  });
+
+  fastify.post('/awards/golden-gift/claim', async (req, reply) => {
+    const auth = authenticate(fastify.db, req);
+    assertAllowedFields(req.body ?? {}, ['awardId']);
+    const awardId = Number(req.body?.awardId);
+    if (!Number.isInteger(awardId) || awardId < 1) throw new ApiError(400, 'INVALID_AWARD_ID');
+    const key = req.headers['idempotency-key'];
+    const now = fastify.now();
+
+    const outcome = runIdempotentTx(
+      fastify.db,
+      { studentId: auth.user.id, key, method: req.method, path: req.url, body: req.body },
+      (db) => {
+        const award = db
+          .prepare('SELECT * FROM daily_assist_awards WHERE id = ? AND student_id = ?')
+          .get(awardId, auth.user.id);
+        if (!award) throw new ApiError(404, 'AWARD_NOT_FOUND');
+        if (award.claimed_at) throw new ApiError(409, 'AWARD_ALREADY_CLAIMED');
+
+        const bonusCoins = 25 + Math.floor(Math.random() * 16); // 25..40 coins
+        const bonusExp = 35;
+        const balance = creditStudent(db, auth.user.id, `golden_gift:${award.day}`, bonusCoins, bonusExp, now);
+
+        let specialReward = null;
+        if (Math.random() < 0.35 && LIMITED_GIFT_ITEM_IDS.length > 0) {
+          const pickId = LIMITED_GIFT_ITEM_IDS[Math.floor(Math.random() * LIMITED_GIFT_ITEM_IDS.length)];
+          const cat = db
+            .prepare(
+              `SELECT c.item_id, c.name, v.variant_id
+               FROM catalog_items c
+               JOIN item_variants v ON v.item_id = c.item_id
+               WHERE c.item_id = ? LIMIT 1`
+            )
+            .get(pickId);
+          if (cat) {
+            db.prepare(
+              "INSERT INTO inventory(student_id, item_id, variant_id, acquired_at, source) VALUES(?, ?, ?, ?, 'gift')"
+            ).run(auth.user.id, cat.item_id, cat.variant_id, now);
+            specialReward = { item_id: cat.item_id, name: cat.name, variant_id: cat.variant_id };
+          }
+        }
+
+        const reward = { coins: bonusCoins, exp: bonusExp, specialReward };
+        db.prepare('UPDATE daily_assist_awards SET claimed_at = ?, reward_json = ? WHERE id = ?')
+          .run(now, JSON.stringify(reward), award.id);
+
+        return {
+          status: 200,
+          body: {
+            awardId: award.id,
+            day: award.day,
+            assistCount: award.assist_count,
+            ...reward,
+            balance
+          }
+        };
+      }
+    );
+    return reply.code(outcome.status).send(outcome.body);
   });
 }

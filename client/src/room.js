@@ -44,8 +44,8 @@ const LED_COVE_COLORS = {
   night: '#FFE2A4'
 };
 
-const DEFAULT_CAM_POS = new T.Vector3(0.0, 4.25, 16.8);
-const DEFAULT_TARGET = new T.Vector3(0.0, 1.05, -0.35);
+const DEFAULT_CAM_POS = new T.Vector3(0.0, 2.55, 11.6);
+const DEFAULT_TARGET = new T.Vector3(0.0, 1.32, -0.35);
 const DEFAULT_CAM_DIST = DEFAULT_CAM_POS.distanceTo(DEFAULT_TARGET);
 const STARTER_STYLE_IDS = [
   'classic', 'greenhouse', 'cleanroom', 'apothecary', 'observatory', 'marine', 'gold_vault', 'copper_earth', 'school_lab',
@@ -2934,6 +2934,43 @@ export class LabRoom {
     this.actors = actors.filter(Boolean);
   }
 
+  setWallPreview(spec = null) {
+    if (!spec || !spec.wallFace) {
+      if (this.wallPreviewMesh) this.wallPreviewMesh.visible = false;
+      return;
+    }
+    if (!this.wallPreviewMesh) {
+      const geo = new T.PlaneGeometry(1, 1);
+      const mat = new T.MeshBasicMaterial({
+        color: '#22c55e',
+        transparent: true,
+        opacity: 0.42,
+        side: T.DoubleSide,
+        depthWrite: false
+      });
+      this.wallPreviewMesh = new T.Mesh(geo, mat);
+      this.wallPreviewMesh.renderOrder = 5;
+      this.scene.add(this.wallPreviewMesh);
+    }
+    const span = Math.max(0.7, Number(spec.span || 1.1));
+    const h = Number(spec.height || 0.82);
+    this.wallPreviewMesh.scale.set(span, h, 1);
+    this.wallPreviewMesh.material.color.set(spec.valid === false ? '#ef4444' : '#22c55e');
+    const halfW = this.gridW / 2;
+    const halfD = this.gridD / 2;
+    if (spec.wallFace === 'left') {
+      this.wallPreviewMesh.position.set(-halfW + 0.06, spec.wallY, spec.wallU - halfD);
+      this.wallPreviewMesh.rotation.set(0, Math.PI / 2, 0);
+    } else if (spec.wallFace === 'right') {
+      this.wallPreviewMesh.position.set(halfW - 0.06, spec.wallY, spec.wallU - halfD);
+      this.wallPreviewMesh.rotation.set(0, -Math.PI / 2, 0);
+    } else {
+      this.wallPreviewMesh.position.set(spec.wallU - halfW, spec.wallY, -halfD + 0.06);
+      this.wallPreviewMesh.rotation.set(0, 0, 0);
+    }
+    this.wallPreviewMesh.visible = true;
+  }
+
   async setPlacements(placements, catalogById) {
     this.cinematic?.reset();
     for (const entry of this.placedEntries) {
@@ -3593,7 +3630,7 @@ export class LabRoom {
     const pt = new T.Vector3();
     for (const entry of planes) {
       if (!this.raycaster.ray.intersectPlane(entry.plane, pt)) continue;
-      if (pt.y < 0.7 || pt.y > 3.1) continue;
+      if (pt.y < 0.65 || pt.y > 3.35) continue;
       const u = entry.face === 'back' ? pt.x + hw : pt.z + hd;
       if (u < 0.2 || u > entry.len - 0.2) continue;
       const d = this.raycaster.ray.origin.distanceTo(pt);
@@ -3602,7 +3639,7 @@ export class LabRoom {
         best = {
           wallFace: entry.face,
           wallU: Math.round(Math.max(0.5, Math.min(entry.len - 0.5, u)) * 20) / 20,
-          wallY: Math.round(Math.max(1.05, Math.min(2.65, pt.y)) * 20) / 20
+          wallY: Math.round(Math.max(0.70, Math.min(3.25, pt.y)) * 20) / 20
         };
       }
     }

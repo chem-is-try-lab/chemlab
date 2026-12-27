@@ -487,7 +487,7 @@ export function validateLabPlacements(db, studentId, { theme_id, placements, she
       const wallLen = wallFace === 'back' ? gridW : gridD;
       const u = round2(wallU);
       const y = round2(wallY);
-      if (u < wallSpan * 0.5 || u > wallLen - wallSpan * 0.5 || y < 0.95 || y > 2.75) {
+      if (u < wallSpan * 0.5 || u > wallLen - wallSpan * 0.5 || y < 0.70 || y > 3.25) {
         throw new ApiError(422, 'WALL_OUT_OF_BOUNDS');
       }
       const halfU = wallSpan * 0.5;

@@ -1,5 +1,5 @@
 import { assertAllowedFields, authenticate, getDuplicateDisplayNames, publicDisplayName } from '../http.js';
-import { hkDay } from '../services/clock.js';
+import { hkDay, hkDayBounds } from '../services/clock.js';
 import { gradeExtension } from '../services/grading.js';
 import { MCQ_PREFIX } from '../services/mcqBank.js';
 import { ApiError, creditStudent, runIdempotentTx } from '../services/transactions.js';
@@ -17,7 +17,9 @@ import {
   EXTRA_BENCH_TIERS,
   RAW_MATERIALS_BY_ID,
   TAP_WASH_SPECS,
+  getBenchSlotCount,
   getMaxBenchesForLevel,
+  isBenchItem,
   isWashableApparatus
 } from '../../config/gameConfig.js';
 
@@ -188,9 +190,13 @@ export function ensureTeacherDemoExperiment(db, teacherId, now) {
 }
 
 export function getHostActiveExperiments(db, hostId, viewerId, now) {
+  const hostRow = db.prepare('SELECT role FROM students WHERE id = ?').get(hostId);
+  const isTeacherHost = hostRow?.role === 'teacher';
+  const today = hkDay(now);
+  const nextResetAt = hkDayBounds(today).endSec;
   const rows = db
     .prepare(
-      `SELECT id, bench_inv_id, exp_id, started_at, ready_at, assist_count, base_mol, base_exp
+      `SELECT id, bench_inv_id, slot_idx, exp_id, started_at, ready_at, assist_count, base_mol, base_exp
        FROM bench_experiments
        WHERE student_id = ? AND status = 'running'
        ORDER BY id ASC`
@@ -215,6 +221,22 @@ export function getHostActiveExperiments(db, hostId, viewerId, now) {
     const mult = ASSIST_RULES.hostBonusMultiplier(r.assist_count);
     const bonusPct = Math.round((mult - 1) * 100);
     const myAssist = viewerId && viewerId !== hostId ? myAssistStmt.get(r.id, viewerId) : null;
+    let assistedByMe = false;
+    let reassistInSec = 0;
+    if (myAssist && myAssist.phase === 'done' && myAssist.solved_at) {
+      if (isTeacherHost) {
+        if (hkDay(myAssist.solved_at) === today) {
+          assistedByMe = true;
+          reassistInSec = Math.max(0, nextResetAt - now);
+        }
+      } else {
+        const elapsed = now - Number(myAssist.solved_at);
+        if (elapsed < ASSIST_REGEN_SEC) {
+          assistedByMe = true;
+          reassistInSec = ASSIST_REGEN_SEC - elapsed;
+        }
+      }
+    }
     const assisters = assistListStmt.all(r.id).map((a) => ({
       display_name: publicDisplayName(a.username, a.display_name, dupes),
       solved_at: a.solved_at
@@ -222,6 +244,7 @@ export function getHostActiveExperiments(db, hostId, viewerId, now) {
     return {
       id: r.id,
       bench_inv_id: r.bench_inv_id,
+      slot_idx: Number(r.slot_idx || 0),
       exp_id: r.exp_id,
       name: def?.name || r.exp_id,
       tier: def?.tier || 'simple',
@@ -237,8 +260,9 @@ export function getHostActiveExperiments(db, hostId, viewerId, now) {
       projected_mol: Math.round(r.base_mol * mult),
       projected_exp: Math.round(r.base_exp * mult),
       assisters,
-      assistedByMe: Boolean(myAssist && myAssist.solved_at),
-      myAssistPhase: myAssist?.phase || null
+      assistedByMe,
+      reassistInSec,
+      myAssistPhase: myAssist && myAssist.phase !== 'done' ? myAssist.phase : null
     };
   });
 }
@@ -250,7 +274,7 @@ function buildLabStatePayload(db, user, now) {
   const layout = db.prepare('SELECT placements FROM lab_layouts WHERE student_id = ?').get(user.id);
   const placements = layout ? JSON.parse(layout.placements || '[]') : [];
   const placedBenches = placements.filter(
-    (p) => (!p.layer || p.layer === 'floor') && (p.item_id === 'bench' || p.item_id === 'bench_extra')
+    (p) => (!p.layer || p.layer === 'floor') && isBenchItem(p.item_id)
   );
   const activeExperiments = getHostActiveExperiments(db, user.id, user.id, now);
   const expByBench = new Map(activeExperiments.map((e) => [e.bench_inv_id, e]));
@@ -325,9 +349,11 @@ export default async function experimentRoutes(fastify) {
 
   fastify.post('/experiments/start', async (req, reply) => {
     const auth = authenticate(fastify.db, req);
-    assertAllowedFields(req.body, ['benchInvId', 'expId']);
+    assertAllowedFields(req.body, ['benchInvId', 'expId', 'slotIdx']);
     const { benchInvId, expId } = req.body;
+    const slotIdx = req.body.slotIdx === undefined ? 0 : Number(req.body.slotIdx);
     if (!Number.isInteger(benchInvId) || benchInvId < 1) throw new ApiError(400, 'INVALID_BENCH_ID');
+    if (!Number.isInteger(slotIdx) || slotIdx < 0 || slotIdx > 1) throw new ApiError(400, 'INVALID_SLOT_IDX');
     if (typeof expId !== 'string' || !EXPERIMENTS_BY_ID.has(expId)) throw new ApiError(422, 'UNKNOWN_EXPERIMENT');
 
     const key = req.headers['idempotency-key'];
@@ -347,8 +373,15 @@ export default async function experimentRoutes(fastify) {
         const benchInv = db
           .prepare('SELECT id, item_id FROM inventory WHERE id = ? AND student_id = ? AND used_at IS NULL')
           .get(benchInvId, auth.user.id);
-        if (!benchInv || (benchInv.item_id !== 'bench' && benchInv.item_id !== 'bench_extra')) {
+        if (!benchInv || !isBenchItem(benchInv.item_id)) {
           throw new ApiError(422, 'INVALID_BENCH_ID');
+        }
+        const catBench = db
+          .prepare('SELECT item_id, w, d FROM catalog_items WHERE item_id = ?')
+          .get(benchInv.item_id);
+        const slotCount = getBenchSlotCount(catBench || { item_id: benchInv.item_id, w: 2, d: 1 });
+        if (slotIdx >= slotCount) {
+          throw new ApiError(422, 'INVALID_SLOT_IDX', { slotCount });
         }
 
         const layout = db.prepare('SELECT placements FROM lab_layouts WHERE student_id = ?').get(auth.user.id);
@@ -357,9 +390,21 @@ export default async function experimentRoutes(fastify) {
           throw new ApiError(422, 'FURNITURE_NOT_PLACED');
         }
 
+        const activeCount = db
+          .prepare("SELECT COUNT(*) AS n FROM bench_experiments WHERE student_id = ? AND status = 'running'")
+          .get(auth.user.id).n;
+        const maxConcurrent = getMaxBenchesForLevel(stu.level);
+        if (activeCount >= maxConcurrent) {
+          const nextTier = EXTRA_BENCH_TIERS.find((t) => t.slot === maxConcurrent + 1);
+          throw new ApiError(409, 'EXPERIMENT_SLOT_LEVEL_LOCKED', {
+            maxActive: maxConcurrent,
+            nextLevel: nextTier?.min_level || 20
+          });
+        }
+
         const busy = db
-          .prepare("SELECT id FROM bench_experiments WHERE student_id = ? AND bench_inv_id = ? AND status = 'running'")
-          .get(auth.user.id, benchInvId);
+          .prepare("SELECT id FROM bench_experiments WHERE student_id = ? AND bench_inv_id = ? AND slot_idx = ? AND status = 'running'")
+          .get(auth.user.id, benchInvId, slotIdx);
         if (busy) throw new ApiError(409, 'BENCH_BUSY');
 
         // Verify required clean apparatus
@@ -398,10 +443,10 @@ export default async function experimentRoutes(fastify) {
         const readyAt = now + expDef.durationSec;
         const ins = db
           .prepare(
-            `INSERT INTO bench_experiments(student_id, bench_inv_id, exp_id, status, started_at, ready_at, assist_count, base_mol, base_exp)
-             VALUES(?, ?, ?, 'running', ?, ?, 0, ?, ?)`
+            `INSERT INTO bench_experiments(student_id, bench_inv_id, slot_idx, exp_id, status, started_at, ready_at, assist_count, base_mol, base_exp)
+             VALUES(?, ?, ?, ?, 'running', ?, ?, 0, ?, ?)`
           )
-          .run(auth.user.id, benchInvId, expId, now, readyAt, expDef.rewardMol, expDef.rewardExp);
+          .run(auth.user.id, benchInvId, slotIdx, expId, now, readyAt, expDef.rewardMol, expDef.rewardExp);
         const benchExpId = Number(ins.lastInsertRowid);
 
         // Lock apparatus as in_use
@@ -415,6 +460,7 @@ export default async function experimentRoutes(fastify) {
           body: {
             id: benchExpId,
             bench_inv_id: benchInvId,
+            slot_idx: slotIdx,
             exp_id: expId,
             started_at: now,
             ready_at: readyAt,
@@ -1084,11 +1130,26 @@ export default async function experimentRoutes(fastify) {
           .get(benchExpId, auth.user.id);
 
         if (existing) {
-          if (existing.phase === 'done') throw new ApiError(409, 'ALREADY_ASSISTED_SETUP');
-          if (existing.visit_id !== visitId) {
-            db.prepare('UPDATE experiment_assists SET visit_id = ? WHERE id = ?').run(visitId, existing.id);
-          }
-          const resolved = resolveAssistQuestion(db, fastify.mcqBank, existing);
+          if (existing.phase === 'done') {
+            if (isTeacherHost) {
+              if (existing.solved_at && hkDay(existing.solved_at) === hkDay(now)) {
+                const nextResetAt = hkDayBounds(hkDay(now)).endSec;
+                throw new ApiError(409, 'DAILY_TEACHER_VISIT_LIMIT', {
+                  nextAssistSec: Math.max(0, nextResetAt - now)
+                });
+              }
+            } else if (existing.solved_at && now - Number(existing.solved_at) < ASSIST_REGEN_SEC) {
+              throw new ApiError(409, 'ASSIST_COOLDOWN', {
+                nextAssistSec: ASSIST_REGEN_SEC - (now - Number(existing.solved_at))
+              });
+            }
+            // Cooldown elapsed: remove previous completed record so a fresh assist can start
+            db.prepare('DELETE FROM experiment_assists WHERE id = ?').run(existing.id);
+          } else {
+            if (existing.visit_id !== visitId) {
+              db.prepare('UPDATE experiment_assists SET visit_id = ? WHERE id = ?').run(visitId, existing.id);
+            }
+            const resolved = resolveAssistQuestion(db, fastify.mcqBank, existing);
           if (!resolved) {
             if (existing.phase === 'main' && fastify.mcqBank?.size > 0) {
               const seenRows = db
@@ -1186,6 +1247,7 @@ export default async function experimentRoutes(fastify) {
               choices: q.choices
             }
           };
+          }
         }
 
         // Daily Teacher quota & Classmate Assist Stamina enforcement

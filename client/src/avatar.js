@@ -998,7 +998,22 @@ export class LabAvatar {
       const nextX = this.group.position.x + wx * speed * dt;
       const nextZ = this.group.position.z + wz * speed * dt;
 
-      const [rx, rz] = resolveContinuousCollision(nextX, nextZ, this.placements, this.radius, this.gridW, this.gridD);
+      let [rx, rz] = resolveContinuousCollision(nextX, nextZ, this.placements, this.radius, this.gridW, this.gridD);
+      const peers = this.room?.actors || [];
+      const minSep = 0.68;
+      for (const other of peers) {
+        if (!other || other === this || !other.group?.visible) continue;
+        const ox = other.group.position.x;
+        const oz = other.group.position.z;
+        const dx = rx - ox;
+        const dz = rz - oz;
+        const dist = Math.hypot(dx, dz);
+        if (dist < minSep) {
+          const nx = dist > 1e-4 ? dx / dist : 1;
+          const nz = dist > 1e-4 ? dz / dist : 0;
+          [rx, rz] = resolveContinuousCollision(ox + nx * minSep, oz + nz * minSep, this.placements, this.radius, this.gridW, this.gridD);
+        }
+      }
       this.group.position.x = rx;
       this.group.position.z = rz;
 

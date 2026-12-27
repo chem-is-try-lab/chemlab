@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { getBenchSlotCount, isBenchItem } from '../../config/gameRules.js';
 
 function makeGlassMat(color = '#e0f4ff', opacity = 0.42) {
   return new T.MeshPhysicalMaterial({
@@ -528,7 +529,7 @@ export class BenchSimulationManager {
     const expList = Array.isArray(experiments) ? experiments : [];
     const entryByBenchId = new Map();
     for (const e of placedEntries || []) {
-      if (e.item?.item_id === 'bench' || e.item?.item_id === 'bench_extra') {
+      if (isBenchItem(e.item?.item_id)) {
         entryByBenchId.set(e.placement.id, e);
       }
     }
@@ -537,17 +538,23 @@ export class BenchSimulationManager {
     for (const exp of expList) {
       const benchEntry = entryByBenchId.get(exp.bench_inv_id);
       if (!benchEntry) continue;
-      keepIds.add(exp.bench_inv_id);
+      const slotIdx = Number(exp.slot_idx || 0);
+      const rigKey = `${exp.bench_inv_id}:${slotIdx}`;
+      keepIds.add(rigKey);
 
-      const existing = this.activeRigs.get(exp.bench_inv_id);
+      const existing = this.activeRigs.get(rigKey);
       const pos = benchEntry.root.position;
       const rotY = benchEntry.root.rotation.y;
+      const slotCount = getBenchSlotCount(benchEntry.item);
+      const localOffsetX = slotCount >= 2 ? (slotIdx === 0 ? -0.46 : 0.46) : 0;
+      const rx = pos.x + Math.cos(rotY) * localOffsetX;
+      const rz = pos.z - Math.sin(rotY) * localOffsetX;
 
       if (existing && existing.exp.id === exp.id && existing.exp.exp_id === exp.exp_id) {
         existing.exp = exp;
-        existing.rig.group.position.set(pos.x, 0.802, pos.z);
+        existing.rig.group.position.set(rx, 0.802, rz);
         existing.rig.group.rotation.y = rotY;
-        existing.anchorPos.set(pos.x, 1.56, pos.z);
+        existing.anchorPos.set(rx, 1.56 + slotIdx * 0.14, rz);
         continue;
       }
 
@@ -558,7 +565,7 @@ export class BenchSimulationManager {
       }
 
       const rig = buildExperimentRig(exp.exp_id);
-      rig.group.position.set(pos.x, 0.802, pos.z);
+      rig.group.position.set(rx, 0.802, rz);
       rig.group.rotation.y = rotY;
       this.root.add(rig.group);
 
@@ -571,12 +578,12 @@ export class BenchSimulationManager {
       });
       this.layer?.appendChild(badgeEl);
 
-      this.activeRigs.set(exp.bench_inv_id, {
+      this.activeRigs.set(rigKey, {
         exp,
         benchEntry,
         rig,
         badgeEl,
-        anchorPos: new T.Vector3(pos.x, 1.56, pos.z),
+        anchorPos: new T.Vector3(rx, 1.56 + slotIdx * 0.14, rz),
         lastLabel: ''
       });
     }
@@ -644,11 +651,16 @@ export class BenchSimulationManager {
           item.badgeEl.classList.toggle('visit-assist-ready', Boolean(needsVisitAssist));
           const assistPart =
             item.exp.assist_count > 0 ? ` · ${item.exp.assist_count} assist${item.exp.assist_count > 1 ? 's' : ''}` : '';
+          const reassistRem = this.isVisiting && item.exp.assistedByMe && item.exp.reassistInSec > 0
+            ? Math.max(0, item.exp.reassistInSec - elapsedSec)
+            : 0;
           const label = needsVisitAssist
             ? (item.exp.myAssistPhase === 'extension'
                 ? `Bonus MCQ · ${item.exp.name || item.exp.exp_id}`
                 : `Assist Setup · ${item.exp.name || item.exp.exp_id}`)
-            : `${item.exp.name || item.exp.exp_id} · ${formatShortTime(rem)}${assistPart}`;
+            : reassistRem > 0
+              ? `${item.exp.name || item.exp.exp_id} · Re-assist in ${formatShortTime(reassistRem)}`
+              : `${item.exp.name || item.exp.exp_id} · ${formatShortTime(rem)}${assistPart}`;
           if (label !== item.lastLabel) {
             item.lastLabel = label;
             item.badgeEl.textContent = label;

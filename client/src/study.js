@@ -1322,6 +1322,9 @@ export async function openBenchAssistDrawer({
     const msg = String(err.message || '');
     const isEnergy = msg.includes('NO_ASSIST_ENERGY') || msg.toLowerCase().includes('energy');
     const isTeacherLim = msg.includes('DAILY_TEACHER_VISIT_LIMIT') || msg.toLowerCase().includes('teacher');
+    const isCooldown = msg.includes('ASSIST_COOLDOWN') || msg.toLowerCase().includes('cooldown');
+    const cdSec = Number(err.data?.nextAssistSec || 0);
+    const cdText = cdSec > 0 ? `${Math.floor(cdSec / 60)}m ${cdSec % 60}s` : '30m';
     const actions = [];
     if (isEnergy) {
       const nextSec = state?.boot?.me?.assistEnergyNextSec || 1800;
@@ -1366,13 +1369,15 @@ export async function openBenchAssistDrawer({
     openLimitNoticeModal({
       drawer,
       drawerName: 'bench_assist',
-      title: isEnergy ? 'Out of Assist Energy!' : isTeacherLim ? 'Daily Teacher Assist Done' : 'Assist Limit Reached',
+      title: isEnergy ? 'Out of Assist Energy!' : isTeacherLim ? 'Daily Teacher Assist Done' : isCooldown ? 'Re-Assist Cooldown' : 'Assist Limit Reached',
       subtitle: isEnergy
         ? 'Your 4/4 Assist Energy recovers +1 every 30 minutes, or refill instantly with CHEM coins.'
         : isTeacherLim
-          ? 'You have already assisted the Teacher’s main bench today (1/1). Resets at 06:00 HKT!'
-          : (msg || 'You have already assisted this setup.'),
-      badgeText: isEnergy ? '⚡ 0 / 4 Energy · +1 every 30m' : isTeacherLim ? 'Teacher Assist · 1 / 1 Today' : 'Limit Reached',
+          ? `You have already assisted the Teacher’s main bench today (1/1). Resets at 06:00 HKT${cdSec > 0 ? ` (in ${cdText})` : ''}!`
+          : isCooldown
+            ? `You recently assisted this setup. You can re-assist it in ${cdText}!`
+            : (msg || 'You have already assisted this setup.'),
+      badgeText: isEnergy ? '0 / 4 Energy · +1 every 30m' : isTeacherLim ? 'Teacher · Resets 06:00 HKT' : isCooldown ? `Re-assist in ${cdText}` : 'Limit Reached',
       iconName: isEnergy ? 'zap' : 'award',
       accent: isEnergy ? 'sky' : 'amber',
       actions

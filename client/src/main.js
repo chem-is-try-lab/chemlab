@@ -1,6 +1,6 @@
 import './styles.css';
 import { api, setCsrfToken } from './api.js';
-import { chemCoinIcon, dockIcon, energyLogoIcon, svgIcon } from './icons.js';
+import { chemCoinIcon, dockIcon, energyLogoIcon, homeColorIcon, svgIcon } from './icons.js';
 import { startGameTour } from './tour.js';
 import { LabRoom } from './room.js';
 import { ANIMAL_SKINS, ANIMAL_SKIN_BY_ID, TOP_TIER_ANIMAL_SKINS } from '../../config/animalSkins.js';
@@ -31,6 +31,7 @@ import { getPlacementObb, obbBounds, obbIntersects, pointInsideObb } from './pat
 import { STARTER_LABS, STARTER_LABS_BY_ID } from '../../config/starterLabs.js';
 import {
   APPARATUS_IDS,
+  BENCH_ITEM_IDS,
   BROW_STYLE_CHOICES,
   COAT_COLOR_CHOICES,
   COAT_STYLE_CHOICES,
@@ -48,6 +49,8 @@ import {
   FUTURE_APPARATUS_NOTES,
   GENDER_CHOICES,
   GREET_REWARD,
+  getBenchSlotCount,
+  isBenchItem,
   HAIR_COLOR_CHOICES,
   HAIR_STYLE_CHOICES,
   LIMITED_GIFT_ITEM_SET,
@@ -427,7 +430,7 @@ function validateDraftPlacement(draftPlacements, candidate) {
     const span = Math.max(0.7, (item.footprint?.[0] || 1) * 0.85);
     const halfU = span * 0.5;
     const halfY = 0.41;
-    if (u < halfU || u > wallLen - halfU || y < 0.95 || y > 2.75) return false;
+    if (u < halfU || u > wallLen - halfU || y < 0.70 || y > 3.25) return false;
     return !draftPlacements.some((p) => {
       if (p.id === candidate.id || p.layer !== 'wall') return false;
       const pFace = p.wallFace || (p.wallSlot === 'left_front' ? 'left' : 'back');
@@ -986,6 +989,177 @@ function syncHostActionPointer() {
   }
 }
 
+let teacherBoardPollTimer = null;
+let teacherBoardCollapsed = false;
+
+function unmountTeacherChatSidebar() {
+  if (teacherBoardPollTimer) {
+    clearInterval(teacherBoardPollTimer);
+    teacherBoardPollTimer = null;
+  }
+  document.querySelector('.teacher-chat-sidebar')?.remove();
+}
+
+function syncTeacherChatSidebar() {
+  const inTeacherLab =
+    Boolean(state.boot?.me && !state.boot.me.must_change) &&
+    (state.visiting?.host?.role === 'teacher' || (!state.visiting && state.boot?.me?.role === 'teacher'));
+  if (!inTeacherLab || state.editMode) {
+    unmountTeacherChatSidebar();
+    return;
+  }
+
+  let sidebar = document.querySelector('.teacher-chat-sidebar');
+  if (!sidebar) {
+    sidebar = el('aside', { class: `teacher-chat-sidebar ${teacherBoardCollapsed ? 'collapsed' : ''}`, 'aria-label': 'Teacher Lab Public Board' });
+    const head = el('div', { class: 'teacher-chat-head' }, [
+      el('strong', { text: 'Class Noticeboard & Chat' }),
+      el('button', {
+        type: 'button',
+        class: 'btn',
+        style: 'min-height:24px;padding:1px 8px;font-size:11px;',
+        text: teacherBoardCollapsed ? 'Open' : 'Hide',
+        onClick: () => {
+          teacherBoardCollapsed = !teacherBoardCollapsed;
+          sidebar.classList.toggle('collapsed', teacherBoardCollapsed);
+          const btn = head.querySelector('button');
+          if (btn) btn.textContent = teacherBoardCollapsed ? 'Open' : 'Hide';
+        }
+      })
+    ]);
+    const list = el('div', { class: 'teacher-chat-list' }, [
+      el('div', { class: 'muted', style: 'font-size:11.5px;padding:8px;', text: 'Loading board…' })
+    ]);
+    const input = el('input', {
+      type: 'text',
+      class: 'teacher-chat-input',
+      maxlength: 200,
+      placeholder: 'Say hi or post a message…'
+    });
+    const sendBtn = el('button', {
+      type: 'button',
+      class: 'btn primary',
+      style: 'min-height:30px;padding:2px 10px;font-size:11.5px;',
+      text: 'Send'
+    });
+    const doSend = async () => {
+      const txt = input.value.trim();
+      if (!txt) return;
+      sendBtn.disabled = true;
+      try {
+        await api.postTeacherBoard(txt, 'chat');
+        input.value = '';
+        sound.playPop();
+        await refreshBoard();
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        sendBtn.disabled = false;
+      }
+    };
+    sendBtn.addEventListener('click', doSend);
+    input.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') doSend();
+    });
+    const form = el('div', { class: 'teacher-chat-form' }, [input, sendBtn]);
+    sidebar.append(head, list, form);
+    document.body.appendChild(sidebar);
+
+    const refreshBoard = async () => {
+      if (!document.body.contains(sidebar)) return;
+      try {
+        const res = await api.getTeacherBoard();
+        const msgs = res.messages || [];
+        list.innerHTML = '';
+        if (msgs.length === 0) {
+          list.appendChild(el('div', { class: 'muted', style: 'font-size:11.5px;padding:8px;', text: 'No messages yet. Start the conversation!' }));
+          return;
+        }
+        const isTeacherUser = state.boot?.me?.role === 'teacher';
+        const myId = state.boot?.me?.id;
+        for (const m of msgs) {
+          const isAward = m.kind === 'award';
+          const isTeacherMsg = m.author_role === 'teacher';
+          const canDel = isTeacherUser || (myId && m.author_id === myId);
+          list.appendChild(
+            el('div', { class: `teacher-chat-msg ${isAward ? 'award' : isTeacherMsg ? 'teacher' : ''}` }, [
+              el('div', { class: 'teacher-chat-msg-head' }, [
+                el('strong', { text: isAward ? 'Daily Award' : m.author_name }),
+                el('span', { class: 'muted', style: 'font-size:10px;', text: fmtRelativeAgo(m.created_at) }),
+                canDel
+                  ? el('button', {
+                      type: 'button',
+                      class: 'teacher-chat-del',
+                      title: 'Delete',
+                      text: '×',
+                      onClick: async () => {
+                        try {
+                          await api.deleteTeacherBoard(m.id);
+                          await refreshBoard();
+                        } catch (err) {
+                          showToast(err.message);
+                        }
+                      }
+                    })
+                  : null
+              ]),
+              el('div', { class: 'teacher-chat-msg-body', text: m.body })
+            ])
+          );
+        }
+      } catch {
+        // ignore transient poll errors
+      }
+    };
+    refreshBoard();
+    if (teacherBoardPollTimer) clearInterval(teacherBoardPollTimer);
+    teacherBoardPollTimer = setInterval(refreshBoard, 5000);
+  }
+}
+
+function openGoldenGiftModal() {
+  const g = state.boot?.me?.pendingGoldenGift;
+  if (!g) return;
+  if (document.querySelector('.daily-gift-overlay')) return;
+  const close = () => ov.remove();
+  let claiming = false;
+  const btn = el('button', {
+    class: 'btn amber',
+    style: 'min-height:42px;font-weight:900;',
+    text: 'Open Golden Star Gift!'
+  });
+  const ov = el('div', { class: 'daily-gift-overlay', onClick: close }, [
+    el('div', { class: 'daily-gift-card golden-gift-card', style: 'width:min(380px,94vw);text-align:center;', onClick: (e) => e.stopPropagation() }, [
+      el('div', { class: 'badge amber', style: 'align-self:center;', text: `Daily Most-Assisted Winner (${g.day})` }),
+      el('strong', { style: 'font-size:18px;', text: 'Golden Star Gift Box' }),
+      el('p', { class: 'muted', style: 'margin:0;font-size:13px;', text: `Congratulations! You received ${g.assistCount} classmate assists! Higher chance (35%) for Limited gear + bonus CHEM Coins!` }),
+      btn,
+      el('button', { class: 'btn', text: 'Later', onClick: close })
+    ])
+  ]);
+  btn.addEventListener('click', async () => {
+    if (claiming) return;
+    claiming = true;
+    btn.disabled = true;
+    btn.textContent = 'Opening…';
+    try {
+      const res = await api.claimGoldenGift(g.id);
+      sound.playGiftOpen(true);
+      triggerCelebration('#FBBF24');
+      close();
+      await refreshUserData();
+      const extra = res.specialReward ? ` + Limited ${res.specialReward.name}!` : '';
+      showToast(`Golden Gift: +${res.coins} CHEM Coins · +${res.exp} EXP${extra}`);
+    } catch (err) {
+      claiming = false;
+      btn.disabled = false;
+      btn.textContent = 'Open Golden Star Gift!';
+      showToast(err.message);
+    }
+  });
+  document.body.appendChild(ov);
+}
+
 function openAssistEnergyDrawer() {
   const render = () => {
     const me = state.boot.me;
@@ -1137,7 +1311,17 @@ function updateHud() {
               }
             }, [svgIcon('gift', 13), ' Gift'])
           : null,
-        me.streakCount > 0 ? el('span', { class: 'badge amber' }, [svgIcon('flame', 14), `${me.streakCount}d`]) : null
+        me.streakCount > 0 ? el('span', { class: 'badge amber' }, [svgIcon('flame', 14), `${me.streakCount}d`]) : null,
+        me.pendingGoldenGift
+          ? el('button', {
+              class: 'badge golden-gift-btn',
+              title: 'Claim your Daily Most-Assisted Golden Gift Box!',
+              onClick: () => {
+                sound.playClick();
+                openGoldenGiftModal();
+              }
+            }, [svgIcon('award', 13), ' Golden Gift'])
+          : null
       ])
     ]),
     el('div', { class: 'hud-actions' }, [
@@ -1384,24 +1568,26 @@ function updateHud() {
               showToast(err.message);
             }
           }
-        }, [svgIcon(v.liked ? 'heart-filled' : 'heart', 15), v.liked ? ' Liked' : ' Like']),
-        el('button', {
-          class: 'btn',
-          style: 'min-height:34px;padding:4px 10px',
-          text: 'Home',
-          onClick: async () => {
-            sound.playClick();
-            state.visiting = null;
-            state.needsRespawn = true;
-            updateHud();
-            await refreshScene({ respawn: true });
-          }
-        })
+        }, [svgIcon(v.liked ? 'heart-filled' : 'heart', 15), v.liked ? ' Liked' : ' Like'])
       ])
+    );
+    hudRoot.appendChild(
+      el('button', {
+        class: 'visit-home-fab',
+        title: 'Return to Your Lab',
+        onClick: async () => {
+          sound.playClick();
+          state.visiting = null;
+          state.needsRespawn = true;
+          updateHud();
+          await refreshScene({ respawn: true });
+        }
+      }, [homeColorIcon(22), el('span', { text: 'Home' })])
     );
   }
   hudRoot.appendChild(topStack);
   syncHostActionPointer();
+  syncTeacherChatSidebar();
 
   if (state.editMode) {
     const selEntry = state.selectedPlacedId
@@ -2912,10 +3098,10 @@ function mapLegacyShopTab(tab) {
     case 'hair_coat': return ['wardrobe', 'hair_coat'];
     case 'decoration': return ['decoration', 'furniture'];
     case 'wardrobe': return ['wardrobe', 'animal_skins'];
+    case 'apparatus': return ['apparatus', 'exp_apparatus'];
     case 'free':
     case 'furniture':
-    case 'apparatus':
-    default: return ['apparatus', 'exp_apparatus'];
+    default: return ['apparatus', 'benches_taps'];
   }
 }
 
@@ -2928,9 +3114,9 @@ function openShopDrawer(initialTab = 'apparatus') {
 
   const PILLAR_SUBTABS = {
     apparatus: [
-      ['exp_apparatus', 'Experiment Apparatus'],
-      ['benches_taps', 'Benches & Taps'],
-      ['materials', 'Chemicals and Agents'],
+      ['benches_taps', 'Bench & Stool'],
+      ['exp_apparatus', 'Apparatus'],
+      ['materials', 'Chemicals'],
       ['skills', 'Function Cards']
     ],
     decoration: [
@@ -4730,6 +4916,7 @@ function openStarterStyleModal({ firstTime = false, onApplied = null } = {}) {
 
 function openLayoutDrawer(initialTab = 'place') {
   let tab = initialTab || 'place';
+  let placeFilter = 'all'; // 'all' | 'bench_stool' | 'apparatus' | 'furniture' | 'wall'
   let previewInvId = null;
   let avatarPreviewStage = null;
   const destroyAvatarPreview = () => {
@@ -4757,12 +4944,52 @@ function openLayoutDrawer(initialTab = 'place') {
           state.editDraft.placements.filter((p) => p.layer === 'wall').map((p) => p.wallSlot)
         );
         const freeWallSlot = WALL_SLOT_CHOICES.find(([id]) => !usedWallSlots.has(id))?.[0] || null;
-        const available = state.inventory.filter((inv) => {
-          const item = state.catalogById.get(inv.item_id);
-          return item && (item.kind === 'starter' || item.kind === 'furniture') && !placedSet.has(inv.id);
-        });
+        const appStatusByItem = new Map();
+        for (const a of (state.labState?.apparatus || [])) {
+          if (!appStatusByItem.has(a.item_id)) appStatusByItem.set(a.item_id, []);
+          appStatusByItem.get(a.item_id).push(a.state);
+        }
+        const getInvCategory = (item) => {
+          const id = item.item_id;
+          if (isBenchItem(id) || id === 'stool' || id === 'f01' || id === 'stool_swivel_modern' || id === 'stool_hex_lounge') return 'bench_stool';
+          if (APPARATUS_IDS.includes(id) || SHOP_APPARATUS_SET.has(id)) return 'apparatus';
+          if (WALL_ONLY_ITEMS.has(id)) return 'wall';
+          return 'furniture';
+        };
+        const CAT_RANK = { bench_stool: 0, apparatus: 1, furniture: 2, wall: 3 };
+        const availableAll = state.inventory
+          .filter((inv) => {
+            const item = state.catalogById.get(inv.item_id);
+            return item && (item.kind === 'starter' || item.kind === 'furniture') && !placedSet.has(inv.id);
+          })
+          .sort((a, b) => {
+            const ia = state.catalogById.get(a.item_id);
+            const ib = state.catalogById.get(b.item_id);
+            return (CAT_RANK[getInvCategory(ia)] ?? 9) - (CAT_RANK[getInvCategory(ib)] ?? 9) || a.id - b.id;
+          });
+        const available = placeFilter === 'all'
+          ? availableAll
+          : availableAll.filter((inv) => getInvCategory(state.catalogById.get(inv.item_id)) === placeFilter);
+
+        body.appendChild(
+          el('div', { class: 'tabs', style: 'margin-bottom:8px;flex-wrap:wrap;' }, [
+            ['all', 'All'],
+            ['bench_stool', 'Bench & Stool'],
+            ['apparatus', 'Apparatus'],
+            ['furniture', 'Furniture'],
+            ['wall', 'Wall Art']
+          ].map(([fid, flabel]) =>
+            el('button', {
+              class: `tab-btn ${placeFilter === fid ? 'active' : ''}`,
+              style: 'min-height:30px;padding:3px 10px;font-size:12px;',
+              text: flabel,
+              onClick: () => { placeFilter = fid; previewInvId = null; render(); }
+            })
+          ))
+        );
+
         if (available.length === 0) {
-          body.appendChild(el('p', { class: 'muted', text: 'No unplaced furniture in storage. Visit the Shop to claim free items or buy new stylized decor!' }));
+          body.appendChild(el('p', { class: 'muted', text: availableAll.length === 0 ? 'No unplaced furniture in storage. Visit the Shop to claim free items or buy new stylized decor!' : 'No items in this category.' }));
         } else {
           const pvInv = available.find((x) => x.id === previewInvId) || available[0];
           const pvItem = pvInv ? state.catalogById.get(pvInv.item_id) : null;
@@ -4795,8 +5022,21 @@ function openLayoutDrawer(initialTab = 'place') {
             const item = state.catalogById.get(inv.item_id);
             const v = item.variants.find((x) => x.variant_id === inv.variant_id);
             const isWallOnly = WALL_ONLY_ITEMS.has(item.item_id);
+            const appStates = appStatusByItem.get(item.item_id) || [];
+            const hasCleanApp = appStates.length === 0 || appStates.includes('clean');
+            const lockReason = !hasCleanApp
+              ? (appStates.includes('in_use') ? 'Used in Experiment' : appStates.includes('washing') ? 'In Cleaning' : 'Needs Washing')
+              : null;
             const actionRow = [];
-            if (isWallOnly) {
+            if (lockReason) {
+              actionRow.push(
+                el('span', {
+                  class: `badge ${lockReason === 'In Cleaning' ? '' : 'amber'}`,
+                  style: 'align-self:flex-start;',
+                  text: lockReason
+                })
+              );
+            } else if (isWallOnly) {
               actionRow.push(
                 el('button', {
                   class: 'btn primary',
@@ -5350,9 +5590,11 @@ async function carryDirtyApparatusToSink(appIds = null, sourceBenchEntry = null)
   }
 }
 
-function openBenchExperimentDrawer(benchInvId) {
+function openBenchExperimentDrawer(benchInvId, initialSlot = 0) {
   const cinematic = state.room?.cinematic;
   const benchEntry = state.room?.placedEntries.find((e) => e.placement?.id === benchInvId) || null;
+  const slotCount = getBenchSlotCount(benchEntry?.item) || 1;
+  let activeSlot = Math.max(0, Math.min(slotCount - 1, Number(initialSlot || 0)));
   let activeTier = 'simple';
   let selectedExpId = null;
   let setupPreviewStage = null;
@@ -5424,7 +5666,7 @@ function openBenchExperimentDrawer(benchInvId) {
         style: 'min-height:34px;padding:4px 10px;font-size:12px;',
         title: 'Use a Speed-Up Skill Card (+2h / +5h / +10h)',
         onClick: () => {
-          const runningExp = (state.labState?.experiments || []).find((e) => e.bench_inv_id === benchInvId) || null;
+          const runningExp = (state.labState?.experiments || []).find((e) => e.bench_inv_id === benchInvId && Number(e.slot_idx || 0) === activeSlot) || null;
           if (!runningExp) {
             showToast('Start an experiment first to use a Skill Card');
             return;
@@ -5450,7 +5692,8 @@ function openBenchExperimentDrawer(benchInvId) {
   const render = () => {
     const me = state.boot.me;
     const ls = state.labState;
-    const runningExp = (ls?.experiments || []).find((e) => e.bench_inv_id === benchInvId) || null;
+    const allExpsRunning = ls?.experiments || [];
+    const runningExp = allExpsRunning.find((e) => e.bench_inv_id === benchInvId && Number(e.slot_idx || 0) === activeSlot) || null;
     const apparatusList = ls?.apparatus || [];
     const materialsMap = ls?.materials || {};
 
@@ -5463,6 +5706,18 @@ function openBenchExperimentDrawer(benchInvId) {
       'bench_exp',
       runningExp ? `Active Setup · ${runningExp.name}` : 'Experiment Setup Studio',
       (body) => {
+        if (slotCount >= 2) {
+          body.appendChild(
+            el('div', { class: 'tabs', style: 'margin-bottom:8px;' }, [0, 1].map((sIdx) => {
+              const sExp = allExpsRunning.find((e) => e.bench_inv_id === benchInvId && Number(e.slot_idx || 0) === sIdx);
+              return el('button', {
+                class: `tab-btn ${activeSlot === sIdx ? 'active' : ''}`,
+                text: sExp ? `Slot ${sIdx + 1} · ${sExp.name}` : `Slot ${sIdx + 1} (Idle)`,
+                onClick: () => { activeSlot = sIdx; render(); }
+              });
+            }))
+          );
+        }
         if (runningExp) {
           const grid = el('div', { class: 'setup-studio-grid' });
           const left = el('div', { class: 'setup-detail-pane' });
@@ -5827,21 +6082,35 @@ function openBenchExperimentDrawer(benchInvId) {
             ])
           );
 
-          const canStart = !locked && allAppOk && allMatOk;
+          const maxConcurrent = ls?.benchLimits?.maxBenches ?? 1;
+          const activeCount = allExpsRunning.length;
+          const slotLevelLocked = activeCount >= maxConcurrent;
+          const nextTier = EXTRA_BENCH_TIERS.find((t) => t.slot === maxConcurrent + 1);
+          const canStart = !locked && !slotLevelLocked && allAppOk && allMatOk;
+          if (slotLevelLocked) {
+            rightPane.appendChild(
+              el('div', { class: 'card', style: 'background:#fffbeb;border-color:#f59e0b;padding:8px 10px;' }, [
+                el('strong', { style: 'font-size:12.5px;color:#92400e;', text: `Concurrent Experiment Limit Reached (${activeCount}/${maxConcurrent})` }),
+                el('span', { class: 'muted', style: 'font-size:11.5px;', text: `Reach Lv.${nextTier?.min_level || 20} to run more experiments at the same time!` })
+              ])
+            );
+          }
           rightPane.appendChild(
             el('div', { class: 'row', style: 'margin-top:6px;' }, [
               el('button', {
                 class: `btn ${canStart ? 'primary' : ''}`,
                 style: 'min-width:220px;',
                 disabled: !canStart,
-                text: locked
-                  ? `Requires Lv.${selectedExp.min_level}`
-                  : canStart
-                    ? `Start 12h Setup · ${selectedExp.name}`
-                    : 'Get Missing Apparatus / Chemicals',
+                text: slotLevelLocked
+                  ? `Reach Lv.${nextTier?.min_level || 20} for More Slots`
+                  : locked
+                    ? `Requires Lv.${selectedExp.min_level}`
+                    : canStart
+                      ? `Start 12h Setup · ${selectedExp.name}`
+                      : 'Get Missing Apparatus / Chemicals',
                 onClick: async () => {
                   try {
-                    await api.startExperiment(benchInvId, selectedExp.id);
+                    await api.startExperiment(benchInvId, selectedExp.id, activeSlot);
                     sound.playCorrect(1);
                     triggerCelebration('#38BDF8');
                     showToast(`Started ${selectedExp.name} on your bench! Live 3D simulation running.`);
@@ -6327,10 +6596,15 @@ async function openVisitsDrawer(initialTab = 'peers') {
         const sortedPeerIds = [...(state.boot.peers || [])].sort((a, b) => {
           const pa = byId.get(a);
           const pb = byId.get(b);
-          const ua = pa?.unassistedCount || 0;
-          const ub = pb?.unassistedCount || 0;
-          if (ub !== ua) return ub - ua;
-          return (pb?.activeExpCount || 0) - (pa?.activeExpCount || 0);
+          const tier = (m) => {
+            if ((m?.unassistedCount || 0) > 0) return 0;
+            if ((m?.activeExpCount || 0) > 0) return 1;
+            return 2;
+          };
+          const ta = tier(pa);
+          const tb = tier(pb);
+          if (ta !== tb) return ta - tb;
+          return (pb?.unassistedCount || 0) - (pa?.unassistedCount || 0);
         });
         for (const pid of sortedPeerIds) {
           const p = byId.get(pid);
@@ -6338,15 +6612,15 @@ async function openVisitsDrawer(initialTab = 'peers') {
           const hasUnassisted = (p.unassistedCount || 0) > 0;
           const allAssisted = (p.activeExpCount || 0) > 0 && !hasUnassisted;
           grid.appendChild(
-            el('div', { class: 'card' }, [
+            el('div', { class: `card ${hasUnassisted ? 'visit-card-needs-assist' : ''}` }, [
               el('div', { class: 'visit-member-row' }, [
                 memberAvatarThumb(p),
                 el('div', { class: 'visit-member-info' }, [
                   el('strong', { text: p.display_name }),
                   el('span', {
-                    class: hasUnassisted ? 'badge' : allAssisted ? 'badge green' : 'muted',
+                    class: hasUnassisted ? 'badge visit-badge-needs-assist' : allAssisted ? 'badge green' : 'muted',
                     text: hasUnassisted
-                      ? `Needs Assist (${p.unassistedCount})`
+                      ? `Need Assistance (${p.unassistedCount})`
                       : allAssisted
                         ? 'Assisted all setup'
                         : 'No Setup'
@@ -6599,6 +6873,52 @@ function openPowerActionPopover(entry) {
             startDirectMovePlacement(invId, itemName);
           }
         }, [svgIcon('move', 17), ' Move'])
+      ])
+    ])
+  ]);
+  document.body.appendChild(ov);
+}
+
+function openSimpleMovePopover(entry) {
+  const invId = entry?.placement?.id;
+  if (!invId) return;
+  document.querySelector('.bench-action-overlay')?.remove();
+  const itemName = entry?.item?.name || 'Lab Item';
+  const close = () => ov.remove();
+
+  const ov = el('div', { class: 'bench-action-overlay', onClick: close }, [
+    el('div', { class: 'bench-action-card', onClick: (e) => e.stopPropagation() }, [
+      el('div', { class: 'bench-action-head' }, [
+        el('div', { class: 'bench-action-title-wrap' }, [
+          el('strong', { text: itemName }),
+          el('span', { class: 'muted', style: 'font-size:12px;', text: 'Tap Move to relocate this item' })
+        ]),
+        el('button', {
+          type: 'button',
+          class: 'icon-btn',
+          'aria-label': 'Close',
+          onClick: close
+        }, [svgIcon('x', 16)])
+      ]),
+      el('div', { class: 'bench-action-btns' }, [
+        el('button', {
+          type: 'button',
+          class: 'btn move-prominent bench-action-main-btn',
+          onClick: () => {
+            sound.playClick();
+            close();
+            startDirectMovePlacement(invId, itemName);
+          }
+        }, [svgIcon('move', 17), ' Move']),
+        el('button', {
+          type: 'button',
+          class: 'btn bench-action-move-btn',
+          text: 'Cancel',
+          onClick: () => {
+            sound.playClick();
+            close();
+          }
+        })
       ])
     ])
   ]);
@@ -7777,9 +8097,10 @@ async function initSession() {
       onFurnitureClick: (entry) => {
         const id = entry?.item?.item_id;
         if (!id) return;
-        if (id === 'bench' || id === 'bench_extra') {
+        if (isBenchItem(id)) {
           if (state.visiting) {
-            const running = (state.visiting.lab?.experiments || []).find((e) => e.bench_inv_id === entry.placement.id);
+            const benchExps = (state.visiting.lab?.experiments || []).filter((e) => e.bench_inv_id === entry.placement.id);
+            const running = benchExps.find((e) => !e.assistedByMe || e.myAssistPhase === 'extension') || benchExps[0];
             if (running) {
               triggerVisitBenchAssist(running);
             } else {
@@ -7798,7 +8119,7 @@ async function initSession() {
               }
             });
           } else {
-            openCupboardDrawer();
+            openSimpleMovePopover(entry);
           }
         } else if (id === 'titrate') {
           if (state.visiting) {
@@ -7816,7 +8137,7 @@ async function initSession() {
               showToast('Tap the bench to assist or use Leave Challenge!');
             }
           } else {
-            openBenchHub(entry.placement.id);
+            openSimpleMovePopover(entry);
           }
         } else if (isWashStationItem(id)) {
           if (state.visiting) {
@@ -7826,17 +8147,15 @@ async function initSession() {
           } else {
             openTapStation(entry);
           }
-        } else if (id === 'stool' || id === 'f01' || id === 'stool_swivel_modern' || id === 'stool_hex_lounge') {
-          if (state.visiting) {
-            const p = entry.root.position;
-            state.playerAvatar?.setSitting(true, [p.x, p.z], entry.root.rotation.y, 0.28);
-            state.playerAvatar?.say('Sitting at the bench!');
-            sound.playPop();
-          } else {
-            startDirectMovePlacement(entry.placement.id, entry.item?.name || 'Bench Stool');
-          }
         } else if (!state.visiting && POWERABLE_ITEM_SET.has(id)) {
           openPowerActionPopover(entry);
+        } else if (!state.visiting && entry?.placement?.id) {
+          openSimpleMovePopover(entry);
+        } else if (id === 'stool' || id === 'f01' || id === 'stool_swivel_modern' || id === 'stool_hex_lounge') {
+          const p = entry.root.position;
+          state.playerAvatar?.setSitting(true, [p.x, p.z], entry.root.rotation.y, 0.28);
+          state.playerAvatar?.say('Sitting at the bench!');
+          sound.playPop();
         } else if (id === 'sofa' || id === 'decor_plush_chair') {
           const p = entry.root.position;
           const rotY = entry.root.rotation.y;
@@ -7898,7 +8217,12 @@ async function initSession() {
           const { candidate } = buildPlacementCandidate(inv, item, x, z, state.placeRotation, state.editDraft.placements, clientX, clientY);
           const valid = validateDraftPlacement(state.editDraft.placements, candidate);
           state.room.setSelectedTile(x, z);
-          state.room.showMoveTargetDot(x, z, valid);
+          if (candidate.layer === 'wall') {
+            state.room.setWallPreview({ ...candidate, span: Math.max(0.7, (item.footprint?.[0] || 1) * 0.85), height: 0.82, valid });
+          } else {
+            state.room.setWallPreview(null);
+            state.room.showMoveTargetDot(x, z, valid);
+          }
           return;
         }
         const inv = state.selectedInvToPlace;
@@ -7909,8 +8233,10 @@ async function initSession() {
         state.room.setSelectedTile(x, z);
         if (candidate.layer === 'wall') {
           state.room.clearPreview();
+          state.room.setWallPreview({ ...candidate, span: Math.max(0.7, (item.footprint?.[0] || 1) * 0.85), height: 0.82, valid });
           return;
         }
+        state.room.setWallPreview(null);
         await state.room.showPreview(
           item,
           inv.variant_id,
@@ -7952,6 +8278,7 @@ async function initSession() {
           state.selectedShellObject = null;
           state.room.setEditMode(false);
           state.room.setSelectedTile(null);
+          state.room.setWallPreview(null);
           updateHud();
           await refreshScene();
           await autoSaveEditDraft(`Moved & saved ${prop?.label || propId}`, snapshotToSave);
@@ -7994,6 +8321,7 @@ async function initSession() {
           state.selectedShellObject = null;
           state.room.setEditMode(false);
           state.room.setSelectedTile(null);
+          state.room.setWallPreview(null);
           updateHud();
           await refreshScene();
           await autoSaveEditDraft(`Moved & saved ${item.name}`, snapshotToSave);
@@ -8075,6 +8403,11 @@ async function initSession() {
               entry.tyaw = p.yaw || 0;
             }
           }
+          state.room.setActors([
+            state.playerAvatar,
+            state.hostAvatar,
+            ...Array.from(remotePeers.values()).map((e) => e.avatar)
+          ]);
         } catch {
           // ignore transient network errors
         }

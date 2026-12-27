@@ -142,6 +142,7 @@ CREATE TABLE bench_experiments(
  ready_at INTEGER NOT NULL,
  collected_at INTEGER,
  assist_count INTEGER NOT NULL DEFAULT 0,
+ slot_idx INTEGER NOT NULL DEFAULT 0,
  base_mol INTEGER NOT NULL,
  base_exp INTEGER NOT NULL
 ) STRICT;
@@ -256,4 +257,28 @@ CREATE TABLE student_animal_skins(
  source TEXT NOT NULL DEFAULT 'starter' CHECK(source IN('starter','shop','gift')),
  PRIMARY KEY(student_id,skin_id)
 ) STRICT;
+CREATE TABLE teacher_board_messages(
+ id INTEGER PRIMARY KEY,
+ class_id TEXT NOT NULL DEFAULT 'default',
+ author_id INTEGER REFERENCES students(id) ON DELETE SET NULL,
+ author_name TEXT NOT NULL,
+ author_role TEXT NOT NULL DEFAULT 'student' CHECK(author_role IN('student','teacher','system')),
+ kind TEXT NOT NULL DEFAULT 'chat' CHECK(kind IN('chat','award','notice')),
+ body TEXT NOT NULL CHECK(length(body) BETWEEN 1 AND 200),
+ pinned INTEGER NOT NULL DEFAULT 0 CHECK(pinned IN(0,1)),
+ created_at INTEGER NOT NULL,
+ deleted_at INTEGER
+) STRICT;
+CREATE INDEX tbm_class_idx ON teacher_board_messages(class_id,deleted_at,pinned DESC,id DESC);
+CREATE TABLE daily_assist_awards(
+ id INTEGER PRIMARY KEY,
+ day TEXT NOT NULL,
+ student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+ assist_count INTEGER NOT NULL DEFAULT 0,
+ visit_count INTEGER NOT NULL DEFAULT 0,
+ claimed_at INTEGER,
+ reward_json TEXT,
+ UNIQUE(day,student_id)
+) STRICT;
+CREATE INDEX daa_day_idx ON daily_assist_awards(day);
 COMMIT;

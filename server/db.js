@@ -1254,4 +1254,45 @@ export function migrate(db) {
     }
     version = 23;
   }
+  if (version < 24) {
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const beCols = new Set(db.prepare('PRAGMA table_info(bench_experiments)').all().map((c) => c.name));
+      if (!beCols.has('slot_idx')) {
+        db.exec('ALTER TABLE bench_experiments ADD COLUMN slot_idx INTEGER NOT NULL DEFAULT 0;');
+      }
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS teacher_board_messages(
+          id INTEGER PRIMARY KEY,
+          class_id TEXT NOT NULL DEFAULT 'default',
+          author_id INTEGER REFERENCES students(id) ON DELETE SET NULL,
+          author_name TEXT NOT NULL,
+          author_role TEXT NOT NULL DEFAULT 'student' CHECK(author_role IN('student','teacher','system')),
+          kind TEXT NOT NULL DEFAULT 'chat' CHECK(kind IN('chat','award','notice')),
+          body TEXT NOT NULL CHECK(length(body) BETWEEN 1 AND 200),
+          pinned INTEGER NOT NULL DEFAULT 0 CHECK(pinned IN(0,1)),
+          created_at INTEGER NOT NULL,
+          deleted_at INTEGER
+        ) STRICT;
+        CREATE INDEX IF NOT EXISTS tbm_class_idx ON teacher_board_messages(class_id,deleted_at,pinned DESC,id DESC);
+        CREATE TABLE IF NOT EXISTS daily_assist_awards(
+          id INTEGER PRIMARY KEY,
+          day TEXT NOT NULL,
+          student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+          assist_count INTEGER NOT NULL DEFAULT 0,
+          visit_count INTEGER NOT NULL DEFAULT 0,
+          claimed_at INTEGER,
+          reward_json TEXT,
+          UNIQUE(day,student_id)
+        ) STRICT;
+        CREATE INDEX IF NOT EXISTS daa_day_idx ON daily_assist_awards(day);
+      `);
+      db.exec('PRAGMA user_version = 24;');
+      db.exec('COMMIT;');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
+    version = 24;
+  }
 }
