@@ -92,7 +92,7 @@ function maybeGrantBonusGift(db, studentId, assistId, now) {
   ];
   const pick = pool[Math.floor(Math.random() * pool.length)];
   if (pick.type === 'coins') {
-    creditStudent(db, studentId, `assist_gift:${assistId}`, pick.amount, 0, now);
+    creditStudent(db, studentId, `assist_gift:${assistId}:${now}`, pick.amount, 0, now);
   } else {
     db.prepare("INSERT INTO inventory(student_id, item_id, variant_id, source, acquired_at) VALUES(?, ?, ?, 'gift', ?)")
       .run(studentId, pick.itemId, `${pick.itemId}_1`, now);
@@ -1467,7 +1467,7 @@ export default async function experimentRoutes(fastify) {
             .run(auth.user.id, dayHostKey, now);
         }
 
-        const balance = creditStudent(db, auth.user.id, `assist:${assistId}`, molGain, expGain, now);
+        const balance = creditStudent(db, auth.user.id, `assist:${assistId}:${visitId}:${now}`, molGain, expGain, now);
         db.prepare('UPDATE bench_experiments SET assist_count = assist_count + 1 WHERE id = ?').run(assist.bench_exp_id);
         db.prepare('UPDATE visit_logs SET challenge_done = 1 WHERE id = ?').run(visitId);
 
@@ -1573,7 +1573,7 @@ export default async function experimentRoutes(fastify) {
 
         let balance;
         if (extMol > 0 || extExp > 0) {
-          balance = creditStudent(db, auth.user.id, `assist_ext:${assistId}`, extMol, extExp, now);
+          balance = creditStudent(db, auth.user.id, `assist_ext:${assistId}:${visitId}:${now}`, extMol, extExp, now);
         }
         const bonusGift = correct ? maybeGrantBonusGift(db, auth.user.id, assistId, now) : null;
         if (bonusGift) {
