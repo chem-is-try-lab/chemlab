@@ -314,31 +314,48 @@ def build_animal_head(spec):
         add_happy_eyes(mats, x=0.118, y=-0.278, z=0.055, r=0.044)
 
     elif sid == "unicorn":
-        # Plush pink/pastel unicorn: sculpted equine muzzle, spiraled glittering horn, rainbow mane tufts & upright ears
-        add_pointed_ears(mats, x=0.185, y=-0.01, z=0.255, r=0.078, h=0.175, tilt=0.22, m_outer="base", m_inner="muzzle")
-        create_sphere("UnicornMuzzle", 1.0, (0, -0.325, -0.055), (0.135, 0.145, 0.105), (0.12, 0, 0), mats["muzzle"], subsurf=2)
+        # Graceful equine Unicorn: narrower cranium, tapered horse nasal bridge & muzzle, side-angled nostrils,
+        # sleek spiraled pearlescent horn, tall horse ears, and lush multi-color rainbow mane
+        cranium_obj = bpy.data.objects.get("Cranium")
+        if cranium_obj:
+            cranium_obj.scale = (0.84, 1.05, 0.96)
+        add_pointed_ears(mats, x=0.165, y=0.01, z=0.275, r=0.066, h=0.20, tilt=0.16, m_outer="base", m_inner="muzzle")
+        # Tapered equine nasal bridge + elongated muzzle (same base colour as plush reference, with visible nostrils & smile)
+        create_sphere("UnicornBridge", 1.0, (0, -0.255, -0.020), (0.095, 0.175, 0.088), (0.28, 0, 0), mats["base"], subsurf=2)
+        create_sphere("UnicornMuzzle", 1.0, (0, -0.390, -0.078), (0.084, 0.105, 0.074), (0.22, 0, 0), mats["base"], subsurf=2)
         for s in (-1, 1):
-            create_sphere(f"UnicornNostril_{s}", 0.018, (s * 0.052, -0.445, -0.028), (0.85, 0.6, 1.0), (0, 0, s * 0.25), mats["accent"], subsurf=1)
-        create_smile_arc("UnicornSmile", width=0.055, thickness=0.007, loc=(0, -0.425, -0.092), mat=mats["smile"])
-        # Spiraled horn angled forward
-        create_cone_smooth("UnicornHorn", 0.058, 0.008, 0.265, (0, -0.195, 0.345), (0.52, 0, 0), (1.0, 1.0, 1.0), mats["accent"], subsurf=2)
-        for r_i in range(4):
-            t_r = r_i / 4.0
-            rad = 0.054 * (1.0 - t_r * 0.68)
-            create_capsule(f"UnicornHornRing_{r_i}", rad, 0.018, (0, -0.145 - t_r * 0.10, 0.265 + t_r * 0.16), (0.52 + math.pi / 2, 0, 0), mat=mats["detail"])
-        # Layered fluffy rainbow mane tufts on crown & neck
-        mane_specs = [
-            (0.0, -0.08, 0.315, 0.085, "accent"),
-            (-0.045, -0.02, 0.335, 0.080, "detail"),
-            (0.045, 0.03, 0.320, 0.078, "muzzle"),
-            (0.0, 0.12, 0.285, 0.088, "accent"),
-            (-0.06, 0.18, 0.220, 0.082, "detail"),
-            (0.06, 0.19, 0.205, 0.080, "base"),
-            (0.0, 0.24, 0.120, 0.085, "detail"),
+            # Delicate side-angled nostrils on muzzle tip
+            create_sphere(f"UnicornNostril_{s}", 0.013, (s * 0.040, -0.478, -0.068), (0.65, 0.75, 1.15), (0.2, 0, s * 0.40), mats["blush"], subsurf=1)
+        create_smile_arc("UnicornSmile", width=0.048, thickness=0.007, loc=(0, -0.468, -0.132), mat=mats["smile"])
+        # Sleek pearlescent spiraled horn
+        m_horn = make_mat("mat_unicorn_horn", tone["accent"], roughness=0.18, specular=0.9)
+        create_cone_smooth("UnicornHorn", 0.040, 0.005, 0.29, (0, -0.165, 0.365), (0.42, 0, 0), (1.0, 1.0, 1.0), m_horn, subsurf=2)
+        for r_i in range(5):
+            t_r = r_i / 5.0
+            rad = 0.036 * (1.0 - t_r * 0.68)
+            create_capsule(f"UnicornHornRing_{r_i}", rad, 0.010, (0, -0.120 - t_r * 0.095, 0.265 + t_r * 0.195), (0.42 + math.pi / 2, 0, 0), mat=mats["detail"])
+        # Lush multi-color rainbow mane locks sweeping from forelock down crest & sides
+        m_violet = make_mat("mat_mane_violet", "#A855F7", roughness=0.52)
+        m_sky = make_mat("mat_mane_sky", "#38BDF8", roughness=0.52)
+        m_lime = make_mat("mat_mane_lime", "#A3E635", roughness=0.52)
+        m_pink = make_mat("mat_mane_pink", "#F472B6", roughness=0.52)
+        mane_locks = [
+            # Forelock tuft
+            (0.0, -0.145, 0.305, 0.068, 0.15, (0.85, 0, 0), m_violet),
+            (-0.045, -0.115, 0.310, 0.062, 0.14, (0.75, 0.35, 0), m_sky),
+            (0.045, -0.115, 0.310, 0.062, 0.14, (0.75, -0.35, 0), m_pink),
+            # Crest & sweeping side mane
+            (0.0, 0.02, 0.315, 0.078, 0.18, (-0.35, 0, 0), m_sky),
+            (-0.095, 0.04, 0.245, 0.075, 0.22, (-0.55, 0.65, 0), m_lime),
+            (0.095, 0.04, 0.245, 0.075, 0.22, (-0.55, -0.65, 0), m_violet),
+            (-0.145, 0.10, 0.135, 0.072, 0.22, (-0.75, 0.85, 0), m_sky),
+            (0.145, 0.10, 0.135, 0.072, 0.22, (-0.75, -0.85, 0), m_lime),
+            (0.0, 0.17, 0.235, 0.082, 0.22, (-0.85, 0, 0), m_pink),
+            (0.0, 0.24, 0.105, 0.078, 0.20, (-1.15, 0, 0), m_violet),
         ]
-        for idx, (mx, my, mz, mr, mk) in enumerate(mane_specs):
-            create_sphere(f"UnicornMane_{idx}", mr, (mx, my, mz), (1.1, 0.9, 1.15), (0.2, 0, 0), mats[mk], subsurf=1)
-        add_happy_eyes(mats, x=0.118, y=-0.275, z=0.048, r=0.038)
+        for idx, (mx, my, mz, mr, mh, mrot, mmat) in enumerate(mane_locks):
+            create_cone_smooth(f"UnicornManeLock_{idx}", mr, 0.014, mh, (mx, my, mz), mrot, (1.0, 0.85, 1.0), mmat, subsurf=1)
+        add_happy_eyes(mats, x=0.114, y=-0.255, z=0.068, r=0.038)
 
     elif sid == "pug":
         # Cute plush Pug: curved forehead wrinkles, flat dark velvety mask, broad snout, floppy ears & golden-rimmed eyes

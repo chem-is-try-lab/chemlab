@@ -40,5 +40,5 @@ test('v37: 4 new animal skins (Unicorn Top Tier Lv.42, Pug Tier 2, Lobster & Squ
   const animalsJs = readFileSync(join(process.cwd(), 'client', 'src', 'animalSkins.js'), 'utf8');
   assert.equal(modelsJs.includes('?v=37'), true);
   assert.equal(mainJs.includes('?v=37'), true);
-  assert.equal(animalsJs.includes('?v=37'), true);
+  assert.equal(animalsJs.includes('?v=38'), true);
 });

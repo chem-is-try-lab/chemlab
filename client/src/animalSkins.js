@@ -12,7 +12,7 @@ function loadAnimalHeadGlb(skinId) {
   if (animalGlbPending.has(skinId)) return animalGlbPending.get(skinId);
   const p = new Promise((resolve) => {
     animalGlbLoader.load(
-      `/assets/models/animals/${skinId}.glb?v=37`,
+      `/assets/models/animals/${skinId}.glb?v=38`,
       (gltf) => {
         const scene = gltf?.scene || null;
         if (scene) animalGlbCache.set(skinId, scene);
@@ -793,7 +793,7 @@ export function renderAnimal3DThumb(skinId, toneIdx = '0', { isTeacher = false }
   const data = getTone(skinId, toneIdx);
   if (!data) return isTeacher ? '/assets/thumbnails/animals/human_male.png' : '/assets/thumbnails/animals/human_female.png';
   const idx = Math.max(0, Math.min(2, Number(toneIdx) || 0));
-  return `/assets/thumbnails/animals/${skinId}_${idx}.png?v=37`;
+  return `/assets/thumbnails/animals/${skinId}_${idx}.png?v=38`;
 }
 
 export function makeAnimalPortraitSvg(skinId, toneIdx = '0') {
