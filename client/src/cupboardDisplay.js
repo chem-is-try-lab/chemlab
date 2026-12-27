@@ -118,7 +118,7 @@ export class CupboardDisplayManager {
 
         const row = idx < 5 ? 0 : 1;
         const col = idx % 5;
-        mini.position.set(slotXs[col], shelfY[row] - box.min.y * sc, -0.02);
+        mini.position.set(slotXs[col], shelfY[row] - box.min.y * sc, 0.02);
 
         if (app.state === 'dirty') {
           mini.traverse((o) => {

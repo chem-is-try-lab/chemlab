@@ -12,7 +12,7 @@ function loadAnimalHeadGlb(skinId) {
   if (animalGlbPending.has(skinId)) return animalGlbPending.get(skinId);
   const p = new Promise((resolve) => {
     animalGlbLoader.load(
-      `/assets/models/animals/${skinId}.glb`,
+      `/assets/models/animals/${skinId}.glb?v=37`,
       (gltf) => {
         const scene = gltf?.scene || null;
         if (scene) animalGlbCache.set(skinId, scene);
@@ -497,14 +497,18 @@ export function buildAnimalTailGroup(skinId, toneIdx = '0') {
   } else if (['rabbit', 'hamster', 'polar_bear', 'giant_panda', 'white_gorilla', 'brown_bear', 'koala', 'deer'].includes(skinId)) {
     // Cute round pom-pom tail
     addMesh(grp, new T.SphereGeometry(0.085, 12, 10), skinId === 'giant_panda' ? mAcc : mMuz, 0, 0.44, -0.22);
-  } else if (['pig'].includes(skinId)) {
+  } else if (['pig', 'pug'].includes(skinId)) {
     addMesh(grp, new T.TorusGeometry(0.048, 0.016, 8, 14, Math.PI * 1.6), mBase, 0, 0.45, -0.22, 0.4, 0.4, 0);
-  } else if (['dinosaur', 'dragon', 'crocodile', 'shark', 'red_snapper', 'sea_otter', 'spotted_seal', 'leopard_gecko'].includes(skinId)) {
-    // Tapered aquatic/reptile tail + fin tip for fish/shark/dragon
+  } else if (['dinosaur', 'dragon', 'crocodile', 'shark', 'red_snapper', 'sea_otter', 'spotted_seal', 'leopard_gecko', 'lobster', 'squid'].includes(skinId)) {
+    // Tapered aquatic/reptile tail + fin tip for fish/shark/dragon/lobster/squid
     addMesh(grp, new T.ConeGeometry(0.095, 0.38, 12), mBase, 0, 0.42, -0.32, -1.2, 0, 0);
-    if (skinId === 'shark' || skinId === 'red_snapper' || skinId === 'dragon') {
+    if (skinId === 'shark' || skinId === 'red_snapper' || skinId === 'dragon' || skinId === 'lobster' || skinId === 'squid') {
       addMesh(grp, new T.BoxGeometry(0.03, 0.18, 0.12), skinId === 'dragon' ? mat(tone.detail, 0.45) : mAcc, 0, 0.46, -0.50, 0.4, 0, 0);
     }
+  } else if (skinId === 'unicorn') {
+    // Flowing pastel unicorn tail
+    addMesh(grp, new T.ConeGeometry(0.08, 0.28, 12), mAcc, 0, 0.44, -0.32, -0.85, 0, 0);
+    addMesh(grp, new T.SphereGeometry(0.065, 10, 10), mat(tone.detail, 0.50), 0, 0.38, -0.38);
   } else if (['flamingo', 'eagle', 'penguin', 'chicken', 'parrot', 'yellow_duck'].includes(skinId)) {
     addMesh(grp, new T.ConeGeometry(0.075, 0.18, 8), skinId === 'chicken' ? mBase : mAcc, 0, 0.43, -0.25, -1.1, 0, 0);
   } else if (skinId === 'frog' || skinId === 'crab') {
@@ -534,9 +538,9 @@ export function buildAnimalHandMesh(skinId, toneIdx = '0', side = 1) {
   } else if (limb === 'bird') {
     addMesh(grp, new T.SphereGeometry(0.068, 12, 10), mBase, 0, -0.01, 0, 0, 0, side * 0.25, 0.65, 1.35, 1.15);
     addMesh(grp, new T.SphereGeometry(0.048, 10, 8), mAcc, side * 0.01, -0.05, -0.02, 0, 0, side * 0.3, 0.55, 1.1, 0.9);
-  } else if (limb === 'aquatic') {
+  } else if (limb === 'aquatic' || limb === 'fin') {
     addMesh(grp, new T.SphereGeometry(0.072, 12, 10), mBase, 0, -0.02, 0.01, 0.2, 0, side * 0.2, 0.55, 1.4, 1.15);
-  } else if (limb === 'crab') {
+  } else if (limb === 'crab' || limb === 'claw') {
     // Unmistakable sculpted 3D crab claw pincers (palm + curved upper/lower pincer blades)
     addMesh(grp, new T.SphereGeometry(0.072, 12, 10), mBase, 0, -0.01, 0.01, 0, 0, 0, 1.05, 0.92, 1.32);
     addMesh(grp, new T.ConeGeometry(0.036, 0.095, 10), mAcc, -side * 0.024, -0.025, 0.095, 1.48, 0, side * 0.34);
@@ -578,9 +582,9 @@ export function buildAnimalFootMesh(skinId, toneIdx = '0', side = 1) {
     for (const ry of [-0.42, 0, 0.42]) {
       addMesh(grp, new T.CapsuleGeometry(0.018, 0.085, 4, 8), footMat, Math.sin(ry) * 0.045, 0.018, 0.055, Math.PI / 2, ry, 0);
     }
-  } else if (limb === 'aquatic') {
+  } else if (limb === 'aquatic' || limb === 'fin') {
     addMesh(grp, new T.SphereGeometry(0.088, 12, 10), mBase, 0, 0.032, 0.045, 0, 0, 0, 1.15, 0.42, 1.55);
-  } else if (limb === 'crab') {
+  } else if (limb === 'crab' || limb === 'claw') {
     // Unmistakable sculpted 3D crab claw pincers (palm + curved upper/lower pincer blades)
     addMesh(grp, new T.SphereGeometry(0.072, 12, 10), mBase, 0, -0.01, 0.01, 0, 0, 0, 1.05, 0.92, 1.32);
     addMesh(grp, new T.ConeGeometry(0.036, 0.095, 10), mAcc, -side * 0.024, -0.025, 0.095, 1.48, 0, side * 0.34);
@@ -608,11 +612,12 @@ let thumbScene = null;
 let thumbCam = null;
 
 const TOP_TIER_AURA_LEVEL = {
-  white_gorilla: 1, // Lv.5
-  tiger: 2,         // Lv.8
-  lion: 3,          // Lv.12
-  dinosaur: 4,      // Lv.15
-  dragon: 5         // Lv.20
+  white_gorilla: 1, // Lv.8
+  tiger: 2,         // Lv.16
+  lion: 3,          // Lv.24
+  dinosaur: 4,      // Lv.32
+  unicorn: 5,       // Lv.42
+  dragon: 6         // Lv.50
 };
 
 function makeAuraMat(hex, opacity = 0.55) {
@@ -788,7 +793,7 @@ export function renderAnimal3DThumb(skinId, toneIdx = '0', { isTeacher = false }
   const data = getTone(skinId, toneIdx);
   if (!data) return isTeacher ? '/assets/thumbnails/animals/human_male.png' : '/assets/thumbnails/animals/human_female.png';
   const idx = Math.max(0, Math.min(2, Number(toneIdx) || 0));
-  return `/assets/thumbnails/animals/${skinId}_${idx}.png`;
+  return `/assets/thumbnails/animals/${skinId}_${idx}.png?v=37`;
 }
 
 export function makeAnimalPortraitSvg(skinId, toneIdx = '0') {

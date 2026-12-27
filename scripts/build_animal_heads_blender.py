@@ -313,6 +313,81 @@ def build_animal_head(spec):
         create_smile_arc("GeckoSmile", width=0.078, thickness=0.0075, loc=(0, -0.405, -0.062), mat=mats["smile"])
         add_happy_eyes(mats, x=0.118, y=-0.278, z=0.055, r=0.044)
 
+    elif sid == "unicorn":
+        # Plush pink/pastel unicorn: sculpted equine muzzle, spiraled glittering horn, rainbow mane tufts & upright ears
+        add_pointed_ears(mats, x=0.185, y=-0.01, z=0.255, r=0.078, h=0.175, tilt=0.22, m_outer="base", m_inner="muzzle")
+        create_sphere("UnicornMuzzle", 1.0, (0, -0.325, -0.055), (0.135, 0.145, 0.105), (0.12, 0, 0), mats["muzzle"], subsurf=2)
+        for s in (-1, 1):
+            create_sphere(f"UnicornNostril_{s}", 0.018, (s * 0.052, -0.445, -0.028), (0.85, 0.6, 1.0), (0, 0, s * 0.25), mats["accent"], subsurf=1)
+        create_smile_arc("UnicornSmile", width=0.055, thickness=0.007, loc=(0, -0.425, -0.092), mat=mats["smile"])
+        # Spiraled horn angled forward
+        create_cone_smooth("UnicornHorn", 0.058, 0.008, 0.265, (0, -0.195, 0.345), (0.52, 0, 0), (1.0, 1.0, 1.0), mats["accent"], subsurf=2)
+        for r_i in range(4):
+            t_r = r_i / 4.0
+            rad = 0.054 * (1.0 - t_r * 0.68)
+            create_capsule(f"UnicornHornRing_{r_i}", rad, 0.018, (0, -0.145 - t_r * 0.10, 0.265 + t_r * 0.16), (0.52 + math.pi / 2, 0, 0), mat=mats["detail"])
+        # Layered fluffy rainbow mane tufts on crown & neck
+        mane_specs = [
+            (0.0, -0.08, 0.315, 0.085, "accent"),
+            (-0.045, -0.02, 0.335, 0.080, "detail"),
+            (0.045, 0.03, 0.320, 0.078, "muzzle"),
+            (0.0, 0.12, 0.285, 0.088, "accent"),
+            (-0.06, 0.18, 0.220, 0.082, "detail"),
+            (0.06, 0.19, 0.205, 0.080, "base"),
+            (0.0, 0.24, 0.120, 0.085, "detail"),
+        ]
+        for idx, (mx, my, mz, mr, mk) in enumerate(mane_specs):
+            create_sphere(f"UnicornMane_{idx}", mr, (mx, my, mz), (1.1, 0.9, 1.15), (0.2, 0, 0), mats[mk], subsurf=1)
+        add_happy_eyes(mats, x=0.118, y=-0.275, z=0.048, r=0.038)
+
+    elif sid == "pug":
+        # Cute plush Pug: curved forehead wrinkles, flat dark velvety mask, broad snout, floppy ears & golden-rimmed eyes
+        for s in (-1, 1):
+            # Floppy dark triangular ears angled outward
+            create_capsule(f"PugEar_{s}", 0.062, 0.175, (s * 0.245, -0.03, 0.145), (0.35, s * 0.92, s * 0.25), (1.0, 0.55, 1.0), mats["muzzle"])
+            # Curved brow wrinkle ridges
+            create_capsule(f"PugWrinkleTop_{s}", 0.014, 0.085, (s * 0.085, -0.245, 0.165), (0.18, math.pi / 2 - s * 0.25, 0), mat=mats["accent"])
+            create_capsule(f"PugWrinkleSide_{s}", 0.012, 0.075, (s * 0.155, -0.225, 0.115), (0.10, math.pi / 2 - s * 0.45, 0), mat=mats["accent"])
+            # Golden iris rim behind large glossy eyes
+            create_sphere(f"PugEyeGold_{s}", 0.052, (s * 0.118, -0.270, 0.045), (1.0, 0.65, 1.0), (0, 0, 0), mats["detail"], subsurf=1)
+        create_capsule("PugBridgeWrinkle", 0.015, 0.095, (0, -0.285, 0.085), (0, math.pi / 2, 0), mat=mats["base"])
+        # Flat dark velvety mask + upturned snout + button nose
+        create_sphere("PugMask", 1.0, (0, -0.272, -0.048), (0.165, 0.095, 0.115), (0.05, 0, 0), mats["muzzle"], subsurf=2)
+        create_sphere("PugChin", 1.0, (0, -0.288, -0.108), (0.085, 0.068, 0.045), (0, 0, 0), mats["muzzle"], subsurf=2)
+        create_sphere("PugNose", 1.0, (0, -0.352, -0.018), (0.046, 0.036, 0.034), (0, 0, 0), mats["nose_dark"], subsurf=2)
+        create_smile_arc("PugSmile", width=0.048, thickness=0.007, loc=(0, -0.355, -0.072), mat=mats["smile"])
+        add_happy_eyes(mats, x=0.118, y=-0.278, z=0.045, r=0.043)
+
+    elif sid == "lobster":
+        # Glossy crimson Lobster: arched carapace, rostrum, black crown segment band, connected sweeping antennae & bright eyes
+        create_sphere("LobsterCarapaceTop", 1.0, (0, -0.04, 0.10), (0.245, 0.295, 0.205), (0.12, 0, 0), mats["base"], subsurf=2)
+        create_cone_smooth("LobsterRostrum", 0.080, 0.014, 0.18, (0, -0.345, -0.025), (1.42, 0, 0), (1.0, 0.72, 1.0), mats["base"], subsurf=2)
+        create_capsule("LobsterSegmentBand", 0.022, 0.25, (0, 0.06, 0.265), (0, math.pi / 2, 0), (1.0, 1.15, 1.0), mats["accent"])
+        for s in (-1, 1):
+            # Continuous sweeping antennae anchored directly into top of forehead/rostrum
+            create_cone_smooth(f"LobsterAntMain_{s}", 0.022, 0.006, 0.28, (s * 0.14, -0.18, 0.30), (0.35, s * 0.55, 0), (1.0, 1.0, 1.0), mats["base"], subsurf=2)
+            # Short inner antennules
+            create_cone_smooth(f"LobsterInnerAnt_{s}", 0.011, 0.003, 0.11, (s * 0.032, -0.37, 0.015), (1.15, 0, -s * 0.18), (1.0, 1.0, 1.0), mats["muzzle"], subsurf=1)
+            # Carapace bumps
+            for b_i, (bx, by, bz) in enumerate([(0.09, -0.18, 0.18), (0.14, -0.06, 0.21), (0.07, -0.25, 0.10)]):
+                create_sphere(f"LobsterBump_{s}_{b_i}", 0.016, (s * bx, by, bz), (1, 1, 0.7), (0, 0, 0), mats["muzzle"], subsurf=1)
+        add_happy_eyes(mats, x=0.105, y=-0.285, z=0.055, r=0.036)
+        create_smile_arc("LobsterSmile", width=0.055, thickness=0.007, loc=(0, -0.365, -0.065), mat=mats["smile"])
+
+    elif sid == "squid":
+        # Cute plush Squid: tapered conical mantle hood, attached triangular top fins, bright white-ringed eyes & tentacle crown
+        create_cone_smooth("SquidMantle", 0.245, 0.035, 0.42, (0, 0.02, 0.30), (-0.12, 0, 0), (0.95, 0.88, 1.0), mats["base"], subsurf=2)
+        for s in (-1, 1):
+            # Attached triangular mantle fins at top
+            create_cone_smooth(f"SquidFin_{s}", 0.095, 0.012, 0.18, (s * 0.115, 0.04, 0.345), (0, -s * 1.10, 0), (0.45, 0.85, 1.0), mats["accent"], subsurf=1)
+            # Large white-ringed eyes (behind happy eyes!)
+            create_sphere(f"SquidSclera_{s}", 0.054, (s * 0.112, -0.255, 0.052), (1.0, 0.55, 1.0), (0, 0, 0), mats["detail"], subsurf=1)
+            # Short outer tentacles + longer feeding tentacles framing chin
+            create_capsule(f"SquidTentOuter_{s}", 0.034, 0.14, (s * 0.14, -0.24, -0.21), (0.25, 0, s * 0.18), mat=mats["base"])
+            create_capsule(f"SquidTentLong_{s}", 0.028, 0.20, (s * 0.065, -0.26, -0.26), (0.32, 0, s * 0.06), mat=mats["muzzle"])
+        add_happy_eyes(mats, x=0.112, y=-0.285, z=0.052, r=0.036)
+        create_smile_arc("SquidSmile", width=0.055, thickness=0.007, loc=(0, -0.305, -0.068), mat=mats["smile"])
+
     elif sid == "tiger":
         # Plush sculpted feline muzzle + puffy smiling cheek ruffs + curved tiger stripes (happy, NO angry brows!)
         add_pointed_ears(mats, x=0.20, y=0.0, z=0.255, r=0.095, h=0.19, tilt=0.25, m_outer="base", m_inner="detail")

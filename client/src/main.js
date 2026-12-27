@@ -412,7 +412,7 @@ function getItemThumbUrl(item, variantId) {
   if (!item.glbUrl) {
     return makeProceduralItemThumbSvg(item, vid);
   }
-  return `/assets/thumbnails/${encodeURIComponent(item.item_id)}_${encodeURIComponent(vid)}.png`;
+  return `/assets/thumbnails/${encodeURIComponent(item.item_id)}_${encodeURIComponent(vid)}.png?v=37`;
 }
 
 const ENTRANCE_OBB = getPlacementObb({ x: 9, z: 9, w: 1, d: 1, rotation: 0 });

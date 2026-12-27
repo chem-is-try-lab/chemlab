@@ -48,7 +48,7 @@ function styleCupboardShowcase(obj, variantId = 'cupboard_1') {
     const glassMat = new T.MeshPhysicalMaterial({
       color: tint,
       transparent: true,
-      opacity: 0.20,
+      opacity: 0.10,
       roughness: 0.08,
       metalness: 0.05,
       depthWrite: false

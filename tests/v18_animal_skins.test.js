@@ -23,11 +23,11 @@ function cookieHeader(res) {
 }
 
 test('v24 animal skins: 42 skins with 3 tones, starter 2 random, daily 2 random shop, level-gated top tier (Dragon Lv.20) & Teacher all-skins access', async () => {
-  assert.equal(ANIMAL_SKINS.length, 42);
-  assert.equal(STANDARD_ANIMAL_SKINS.length, 37);
-  assert.equal(TIER1_ANIMAL_SKINS.length, 21);
-  assert.equal(TIER2_ANIMAL_SKINS.length, 16);
-  assert.equal(TOP_TIER_ANIMAL_SKINS.length, 5);
+  assert.equal(ANIMAL_SKINS.length, 46);
+  assert.equal(STANDARD_ANIMAL_SKINS.length, 40);
+  assert.equal(TIER1_ANIMAL_SKINS.length, 23);
+  assert.equal(TIER2_ANIMAL_SKINS.length, 17);
+  assert.equal(TOP_TIER_ANIMAL_SKINS.length, 6);
   for (const s of TIER1_ANIMAL_SKINS) assert.equal(s.price, 35);
   for (const s of TIER2_ANIMAL_SKINS) assert.equal(s.price, 75);
   const starterPick = pickStarterAnimalIds(2);
@@ -140,7 +140,7 @@ test('v24 animal skins: 42 skins with 3 tones, starter 2 random, daily 2 random 
     const tCsrf = tLogin.json().csrf;
     const tHdrs = () => ({ cookie: tCookie, 'x-csrf-token': tCsrf, 'idempotency-key': randomUUID() });
     const tBoot = (await app.inject({ method: 'GET', url: '/api/v1/bootstrap', headers: { cookie: tCookie } })).json();
-    assert.equal(tBoot.me.ownedAnimalSkins.length, 42);
+    assert.equal(tBoot.me.ownedAnimalSkins.length, 46);
     assert.deepEqual(tBoot.me.shopAnimalSkins.daily, []);
 
     const tBuy = await app.inject({

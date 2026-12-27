@@ -203,14 +203,15 @@ export async function model({ item_id, glbUrl, footprint = [1, 1], actor = false
   let root;
   const effectiveGlbUrl = variantMaterialOverrides?.glbUrl || glbUrl;
   if (effectiveGlbUrl) {
+    const versionedUrl = effectiveGlbUrl.includes('?') ? effectiveGlbUrl : `${effectiveGlbUrl}?v=37`;
     try {
-      if (!cache.has(effectiveGlbUrl)) cache.set(effectiveGlbUrl, loader.loadAsync(effectiveGlbUrl));
-      const asset = await cache.get(effectiveGlbUrl);
+      if (!cache.has(versionedUrl)) cache.set(versionedUrl, loader.loadAsync(versionedUrl));
+      const asset = await cache.get(versionedUrl);
       root = clone(asset.scene);
       root.animations = asset.animations;
     } catch (err) {
-      cache.delete(effectiveGlbUrl);
-      console.warn('Asset fallback', effectiveGlbUrl, err.message);
+      cache.delete(versionedUrl);
+      console.warn('Asset fallback', versionedUrl, err.message);
     }
   }
   return style(root || fallback(actor, footprint, item_id), variantMaterialOverrides);
