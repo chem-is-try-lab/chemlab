@@ -4037,17 +4037,31 @@ body.visiting-mode .hud-bottom {
   background: linear-gradient(180deg, #fffbeb 0%, #fffdf7 100%);
   box-shadow: 0 4px 16px rgba(245, 158, 11, 0.22);
 }
+/* ===== v38: Precious Skin Bronze / Silver / Gold Metallic Cards ===== */
+.card.top-tier-bronze,
+.appearance-icon-btn.top-tier-bronze {
+  border-color: #b45309;
+  background: linear-gradient(155deg, #fff7ed 0%, #f3cba0 52%, #e09f67 100%);
+  box-shadow: 0 4px 14px rgba(180, 83, 9, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+.card.top-tier-silver,
+.appearance-icon-btn.top-tier-silver {
+  border-color: #64748b;
+  background: linear-gradient(155deg, #ffffff 0%, #e2e8f0 50%, #cbd5e1 100%);
+  box-shadow: 0 4px 14px rgba(100, 116, 139, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+.card.top-tier-gold,
+.appearance-icon-btn.top-tier-gold {
+  border-color: #d97706;
+  background: linear-gradient(155deg, #fefce8 0%, #fde68a 52%, #f59e0b 100%);
+  box-shadow: 0 4px 18px rgba(217, 119, 6, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
 /* ===== v27: Tier 2 Silver Metallic Card ===== */
 .card.tier2-silver-skin,
 .appearance-icon-btn.tier2-silver-skin {
   border-color: #94a3b8;
   background: linear-gradient(160deg, #f8fafc 0%, #e2e8f0 52%, #f1f5f9 100%);
   box-shadow: 0 4px 14px rgba(100, 116, 139, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-}
-.card.top-tier-skin.selected,
-.appearance-icon-btn.top-tier-skin {
-  border-color: #d97706;
-  background: linear-gradient(180deg, #fef3c7 0%, #fffbeb 100%);
 }
 
 /* ===== v25: Sticky Bottom Save Look / Apply Changes Footer ===== */

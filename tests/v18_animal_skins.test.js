@@ -68,7 +68,7 @@ test('v24 animal skins: 42 skins with 3 tones, starter 2 random, daily 2 random 
     const boot = (await app.inject({ method: 'GET', url: '/api/v1/bootstrap', headers: { cookie } })).json();
     assert.equal(boot.me.ownedAnimalSkins.length, 2);
     assert.equal(boot.me.shopAnimalSkins.daily.length, 2);
-    assert.deepEqual(boot.me.shopAnimalSkins.topTier, ['white_gorilla', 'tiger', 'lion', 'dinosaur', 'dragon']);
+    assert.deepEqual(boot.me.shopAnimalSkins.topTier, ['white_gorilla', 'tiger', 'lion', 'dinosaur', 'unicorn', 'dragon']);
 
     // Equipping unowned top-tier skin fails with 403 ANIMAL_SKIN_NOT_OWNED
     const badEquip = await app.inject({

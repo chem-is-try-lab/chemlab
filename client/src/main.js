@@ -2997,7 +2997,7 @@ function renderWardrobeEditor({ body, render, onStageReady, onControllerReady, s
           if (!spec) return null;
           const tIdx = curAnimalSkin === sid ? curAnimalTone : '0';
           return el('button', {
-            class: `appearance-icon-btn ${curAnimalSkin === sid ? 'active' : ''} ${spec.tier === 'top' ? 'top-tier-skin' : spec.rarity === 'tier2' ? 'tier2-silver-skin' : ''}`,
+            class: `appearance-icon-btn ${curAnimalSkin === sid ? 'active' : ''} ${spec.tier === 'top' ? `top-tier-skin top-tier-${spec.preciousMetal || 'gold'}` : spec.rarity === 'tier2' ? 'tier2-silver-skin' : ''}`,
             style: 'flex-direction:column;gap:4px;padding:6px;height:auto;',
             onClick: () => updateDraft({ animalSkin: sid, animalTone: curAnimalSkin === sid ? curAnimalTone : '0' })
           }, [
@@ -3521,7 +3521,7 @@ function openShopDrawer(initialTab = 'apparatus') {
         if (subTab === 'animal_skins') {
           const ownedSet = new Set(me.ownedAnimalSkins || []);
           const dailyIds = me.shopAnimalSkins?.daily || [];
-          const topIds = me.shopAnimalSkins?.topTier || ['white_gorilla', 'tiger', 'lion', 'dinosaur', 'dragon'];
+          const topIds = me.shopAnimalSkins?.topTier || TOP_TIER_ANIMAL_SKINS.map((s) => s.id);
           const allSkinIds = [...dailyIds, ...topIds];
           let previewSkinId = allSkinIds[0] || 'white_gorilla';
           let previewToneIdx = '0';
@@ -3566,7 +3566,7 @@ function openShopDrawer(initialTab = 'apparatus') {
               const locked = me.level < spec.min_level;
               const cantAfford = me.tokens < spec.price;
               const thumbImg = el('img', { class: 'item-thumb', src: renderAnimal3DThumb(sid, '0'), alt: spec.name });
-              const tierCls = spec.tier === 'top' ? 'top-tier-skin' : spec.rarity === 'tier2' ? 'tier2-silver-skin' : '';
+              const tierCls = spec.tier === 'top' ? `top-tier-skin top-tier-${spec.preciousMetal || 'gold'}` : spec.rarity === 'tier2' ? 'tier2-silver-skin' : '';
               sGrid.appendChild(
                 el('div', {
                   class: `card ${isOwned ? 'selected' : ''} ${tierCls}`,

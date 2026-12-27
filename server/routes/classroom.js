@@ -14,7 +14,7 @@ import {
 import { hashPassword, normalizeDisplayName, sha256Hex } from '../services/auth.js';
 import { provisionClassroom } from '../scripts/provision.js';
 import { examCountdown, hkDay, hkPrevDay } from '../services/clock.js';
-import { ANIMAL_SKINS, getPermanentShopAnimalIds, pickStarterAnimalIds } from '../../config/animalSkins.js';
+import { ANIMAL_SKINS, TOP_TIER_ANIMAL_SKINS, getPermanentShopAnimalIds, pickStarterAnimalIds } from '../../config/animalSkins.js';
 import { ApiError } from '../services/transactions.js';
 import {
   BASIC_PRACTICE_RULES,
@@ -285,7 +285,7 @@ export default async function classroomRoutes(fastify) {
       ownedAnimalSkins = ownedSkinsRows.map((r) => r.skin_id);
       const starterSet = new Set(ownedSkinsRows.filter((r) => r.source === 'starter').map((r) => r.skin_id));
       dailyShopAnimals = getPermanentShopAnimalIds(auth.user.id, starterSet);
-      topTierShopAnimals = ['white_gorilla', 'tiger', 'lion', 'dinosaur', 'dragon'];
+      topTierShopAnimals = TOP_TIER_ANIMAL_SKINS.map((s) => s.id);
     }
 
     return {
