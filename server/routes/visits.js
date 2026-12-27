@@ -1136,10 +1136,12 @@ export default async function visitRoutes(fastify) {
     const classId = auth.user.class_id || 'default';
     const rows = fastify.db
       .prepare(
-        `SELECT id, author_id, author_name, author_role, kind, body, pinned, created_at
-         FROM teacher_board_messages
-         WHERE class_id = ? AND deleted_at IS NULL
-         ORDER BY pinned DESC, id DESC
+        `SELECT m.id, m.author_id, m.author_name, m.author_role, m.kind, m.body, m.pinned, m.created_at,
+                json_extract(s.avatar, '$.nameColor') AS author_name_color
+         FROM teacher_board_messages m
+         LEFT JOIN students s ON s.id = m.author_id
+         WHERE m.class_id = ? AND m.deleted_at IS NULL
+         ORDER BY m.pinned DESC, m.id DESC
          LIMIT 50`
       )
       .all(classId);

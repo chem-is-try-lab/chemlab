@@ -363,8 +363,8 @@ export default async function labRoutes(fastify) {
 
   fastify.post('/me/room-upgrade', async (req, reply) => {
     const auth = authenticate(fastify.db, req);
-    assertAllowedFields(req.body, ['type', 'value', 'benchVariantId', 'cupboardVariantId']);
-    const { type, value, benchVariantId, cupboardVariantId } = req.body;
+    assertAllowedFields(req.body, ['type', 'value', 'benchVariantId', 'cupboardVariantId', 'stoolVariantId']);
+    const { type, value, benchVariantId, cupboardVariantId, stoolVariantId } = req.body;
     if (typeof type !== 'string' || typeof value !== 'string') {
       throw new ApiError(400, 'INVALID_UPGRADE');
     }
@@ -501,7 +501,16 @@ export default async function labRoutes(fastify) {
               }
             }
           };
-          applyStarterVariant('bench', benchVariantId || st.defaultBenchVariant);
+          const chosenBenchVar = benchVariantId || st.defaultBenchVariant;
+          const benchToStool = {
+            bench_1: 'stool_1',
+            bench_2: 'stool_2',
+            bench_3: 'stool_3',
+            bench_4: 'stool_4',
+            bench_5: 'stool_4'
+          };
+          applyStarterVariant('bench', chosenBenchVar);
+          applyStarterVariant('stool', stoolVariantId || benchToStool[chosenBenchVar] || 'stool_1');
           applyStarterVariant('cupboard', cupboardVariantId || st.defaultCupboardVariant);
           if (st.defaultTapVariant) applyStarterVariant('tap', st.defaultTapVariant);
 

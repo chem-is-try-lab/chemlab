@@ -87,7 +87,7 @@ export function generateSessionTokens() {
 
 const SEGMENTER = new Intl.Segmenter('zh-Hant', { granularity: 'grapheme' });
 const CONTROL_CHAR_RE = /[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/;
-const ALLOWED_NICK_RE = /^[\p{L}\p{N}_ ]+$/u;
+const ALLOWED_NICK_RE = /^[\p{L}\p{N}\p{Extended_Pictographic}\uFE0F\u200D\u{1F3FB}-\u{1F3FF}_ ]+$/u;
 const FORBIDDEN_TERMS = [
   'teacher', 'admin', 'administrator', 'root', 'system', 'moderator',
   '老師', '教師', '管理員', '系統', '官方',
@@ -110,10 +110,7 @@ export function normalizeDisplayName(raw, { allowTeacher = false } = {}) {
   if (graphemes.length < 1 || graphemes.length > 12) {
     throw new ApiError(422, 'INVALID_DISPLAY_NAME');
   }
-  if (Buffer.byteLength(normalized, 'utf8') > 24 && normalized.length > 24) {
-    throw new ApiError(422, 'INVALID_DISPLAY_NAME');
-  }
-  if (normalized.length > 24) {
+  if (Buffer.byteLength(normalized, 'utf8') > 64 || normalized.length > 48) {
     throw new ApiError(422, 'INVALID_DISPLAY_NAME');
   }
   if (!ALLOWED_NICK_RE.test(normalized)) {

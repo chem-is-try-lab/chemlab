@@ -566,6 +566,11 @@ export function validateLabPlacements(db, studentId, { theme_id, placements, she
 /**
  * Validate avatar equipment slot -> inventoryId mapping plus Day-1 hair style/color options.
  */
+const VALID_NAME_COLORS = new Set([
+  '#1F2937', '#0F766E', '#1D4ED8', '#7C3AED', '#BE123C',
+  '#C2410C', '#B45309', '#15803D', '#0E7490', '#DB2777'
+]);
+
 export function validateAvatarSlots(db, studentId, avatar) {
   if (!avatar || typeof avatar !== 'object' || Array.isArray(avatar)) {
     throw new ApiError(400, 'INVALID_AVATAR');
@@ -580,6 +585,12 @@ export function validateAvatarSlots(db, studentId, avatar) {
   const stuRole = db.prepare('SELECT role FROM students WHERE id = ?').get(studentId)?.role || 'student';
   const cleaned = {};
   for (const [slot, val] of Object.entries(avatar)) {
+    if (slot === 'nameColor') {
+      if (val === null || val === '') continue;
+      if (!VALID_NAME_COLORS.has(val)) throw new ApiError(422, 'INVALID_AVATAR');
+      cleaned.nameColor = val;
+      continue;
+    }
     if (slot === 'gender') {
       if (val === null) continue;
       if (!VALID_GENDERS.has(val)) throw new ApiError(422, 'INVALID_AVATAR');

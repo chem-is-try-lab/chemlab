@@ -296,15 +296,22 @@ def build_animal_head(spec):
         add_happy_eyes(mats, x=0.108, y=-0.278, z=0.055, r=0.038)
 
     elif sid == "leopard_gecko":
-        # Rounded cute gecko snout + dark leopard spots on crown/cheeks + big bright gecko eyes
-        create_sphere("GeckoSnout", 1.0, (0, -0.285, -0.052), (0.145, 0.115, 0.072), (0.04, 0, 0), mats["muzzle"], subsurf=2)
+        # Detailed Leopard Gecko: tapered snout, brow ridges, pale jawline, 16+ organic leopard spots & bright eyes
+        create_sphere("GeckoSnoutUpper", 1.0, (0, -0.295, -0.032), (0.155, 0.140, 0.068), (0.06, 0, 0), mats["base"], subsurf=2)
+        create_sphere("GeckoJawLower", 1.0, (0, -0.285, -0.078), (0.150, 0.125, 0.048), (-0.04, 0, 0), mats["muzzle"], subsurf=2)
         for s in (-1, 1):
-            create_sphere(f"GeckoNostril_{s}", 0.013, (s * 0.042, -0.388, -0.020), (1, 1, 0.8), (0, 0, 0), mats["accent"], subsurf=1)
-            create_sphere(f"GeckoSpot1_{s}", 0.026, (s * 0.145, -0.225, 0.145), (1.0, 0.45, 1.0), (0, 0, 0), mats["accent"], subsurf=1)
-            create_sphere(f"GeckoSpot2_{s}", 0.022, (s * 0.215, -0.175, 0.045), (0.45, 1.0, 1.0), (0, 0, 0), mats["accent"], subsurf=1)
-            create_sphere(f"GeckoSpot3_{s}", 0.020, (s * 0.085, -0.185, 0.235), (1.0, 0.45, 1.0), (0, 0, 0), mats["accent"], subsurf=1)
-        create_smile_arc("GeckoSmile", width=0.072, thickness=0.0075, loc=(0, -0.388, -0.075), mat=mats["smile"])
-        add_happy_eyes(mats, x=0.118, y=-0.275, z=0.058, r=0.042)
+            create_sphere(f"GeckoBrow_{s}", 1.0, (s * 0.125, -0.255, 0.115), (0.065, 0.048, 0.030), (0.15, 0, -s * 0.22), mats["base"], subsurf=1)
+            create_sphere(f"GeckoEar_{s}", 0.018, (s * 0.285, -0.02, -0.02), (0.45, 0.9, 0.9), (0, 0, 0), mats["accent"], subsurf=1)
+            create_sphere(f"GeckoNostril_{s}", 0.013, (s * 0.045, -0.415, -0.015), (1, 1, 0.8), (0, 0, 0), mats["accent"], subsurf=1)
+            spots = [
+                (0.055, -0.215, 0.215, 0.022), (0.130, -0.195, 0.185, 0.026), (0.092, -0.255, 0.155, 0.018),
+                (0.185, -0.185, 0.125, 0.025), (0.235, -0.145, 0.045, 0.024), (0.205, -0.205, -0.015, 0.019),
+                (0.045, -0.115, 0.275, 0.024), (0.145, -0.105, 0.235, 0.022), (0.210, -0.065, 0.155, 0.020)
+            ]
+            for idx, (sx, sy, sz, sr) in enumerate(spots):
+                create_sphere(f"GeckoSpot_{s}_{idx}", sr, (s * sx, sy, sz), (1.0, 0.55, 1.0), (0, 0, 0), mats["accent"], subsurf=1)
+        create_smile_arc("GeckoSmile", width=0.078, thickness=0.0075, loc=(0, -0.405, -0.062), mat=mats["smile"])
+        add_happy_eyes(mats, x=0.118, y=-0.278, z=0.055, r=0.044)
 
     elif sid == "tiger":
         # Plush sculpted feline muzzle + puffy smiling cheek ruffs + curved tiger stripes (happy, NO angry brows!)

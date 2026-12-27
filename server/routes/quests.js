@@ -141,6 +141,8 @@ export default async function questRoutes(fastify) {
           .prepare('SELECT checked_at, streak FROM daily_logs WHERE student_id = ? AND day = ?')
           .get(auth.user.id, yesterday);
         const streakCount = prev && prev.checked_at !== null ? prev.streak + 1 : 1;
+        const cycleDay = ((streakCount - 1) % 5) + 1;
+        const isGoldenDay = streakCount % 5 === 0;
         const entry = STREAK_TABLE[(streakCount - 1) % STREAK_TABLE.length];
         const [token, exp, gift] = entry;
 
@@ -157,6 +159,11 @@ export default async function questRoutes(fastify) {
             .run(auth.user.id, gift, `${gift}_1`, now);
         }
         const materialsGranted = { ...(DAILY_GIFT_MATERIALS[(streakCount - 1) % DAILY_GIFT_MATERIALS.length] || {}) };
+        if (isGoldenDay) {
+          for (const k of Object.keys(materialsGranted)) {
+            materialsGranted[k] *= 2;
+          }
+        }
         const upMat = db.prepare(
           `INSERT INTO student_materials(student_id, material_id, qty) VALUES(?, ?, ?)
            ON CONFLICT(student_id, material_id) DO UPDATE SET qty = qty + excluded.qty`
@@ -165,9 +172,9 @@ export default async function questRoutes(fastify) {
           upMat.run(auth.user.id, matId, qty);
         }
 
-        // Daily Gift Box roll: 10% Special Limited-Edition collectible, 90% basic item / +5 EXP / +5 coins / reagents
+        // Daily Gift Box roll: Day 5 consecutive login ALWAYS awards a Golden Gift Box!
         const roll = typeof fastify.giftRollFn === 'function' ? fastify.giftRollFn() : randomInt(0, 100);
-        const isLimited = roll < (DAILY_GIFT_BOX_POOL.limitedChancePct ?? 10);
+        const isLimited = isGoldenDay || roll < (DAILY_GIFT_BOX_POOL.limitedChancePct ?? 10);
         let giftBox;
         if (isLimited) {
           const ownedSet = new Set(
@@ -176,20 +183,34 @@ export default async function questRoutes(fastify) {
               .map((r) => r.item_id)
           );
           const unowned = DAILY_GIFT_BOX_POOL.limited.filter((p) => !ownedSet.has(p.itemId));
-          const pool = unowned.length > 0 ? unowned : DAILY_GIFT_BOX_POOL.limited;
-          const pick = pool[randomInt(0, pool.length)];
-          const ins = db.prepare(
-            "INSERT INTO inventory(student_id, item_id, variant_id, source, acquired_at) VALUES(?, ?, ?, 'gift', ?)"
-          ).run(auth.user.id, pick.itemId, pick.variantId, now);
-          giftBox = {
-            rarity: 'limited',
-            kind: 'item',
-            itemId: pick.itemId,
-            variantId: pick.variantId,
-            inventoryId: Number(ins.lastInsertRowid),
-            title: pick.title,
-            subtitle: pick.subtitle
-          };
+          if (isGoldenDay && unowned.length === 0) {
+            balance = creditStudent(db, auth.user.id, `giftbox_gold:${today}`, 40, 35, now);
+            giftBox = {
+              rarity: 'golden',
+              isGolden: true,
+              kind: 'coins',
+              amount: 40,
+              bonusExp: 35,
+              title: 'Day 5 Golden Star Gift Box',
+              subtitle: '+40 CHEM Coins & +35 EXP Streak Bonus'
+            };
+          } else {
+            const pool = unowned.length > 0 ? unowned : DAILY_GIFT_BOX_POOL.limited;
+            const pick = pool[randomInt(0, pool.length)];
+            const ins = db.prepare(
+              "INSERT INTO inventory(student_id, item_id, variant_id, source, acquired_at) VALUES(?, ?, ?, 'gift', ?)"
+            ).run(auth.user.id, pick.itemId, pick.variantId, now);
+            giftBox = {
+              rarity: isGoldenDay ? 'golden' : 'limited',
+              isGolden: isGoldenDay,
+              kind: 'item',
+              itemId: pick.itemId,
+              variantId: pick.variantId,
+              inventoryId: Number(ins.lastInsertRowid),
+              title: isGoldenDay ? `Day 5 Golden Gift: ${pick.title}` : pick.title,
+              subtitle: pick.subtitle
+            };
+          }
         } else {
           const pick = DAILY_GIFT_BOX_POOL.basic[randomInt(0, DAILY_GIFT_BOX_POOL.basic.length)];
           if (pick.kind === 'item') {
@@ -247,6 +268,8 @@ export default async function questRoutes(fastify) {
           status: 201,
           body: {
             streak: streakCount,
+            cycleDay,
+            isGoldenDay,
             token,
             exp,
             ...(gift ? { gift } : {}),

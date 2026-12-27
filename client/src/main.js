@@ -1045,8 +1045,9 @@ function syncTeacherChatSidebar() {
   }
 
   let sidebar = document.querySelector('.teacher-chat-sidebar');
+  if (sidebar) sidebar.classList.toggle('above-dock', !state.visiting);
   if (!sidebar) {
-    sidebar = el('aside', { class: `teacher-chat-sidebar ${teacherBoardCollapsed ? 'collapsed' : ''}`, 'aria-label': 'Teacher Lab Public Board' });
+    sidebar = el('aside', { class: `teacher-chat-sidebar ${teacherBoardCollapsed ? 'collapsed' : ''} ${!state.visiting ? 'above-dock' : ''}`, 'aria-label': 'Teacher Lab Public Board' });
     const head = el('div', { class: 'teacher-chat-head' }, [
       el('strong', { text: 'Class Noticeboard & Chat' }),
       el('button', {
@@ -1119,7 +1120,10 @@ function syncTeacherChatSidebar() {
           list.appendChild(
             el('div', { class: `teacher-chat-msg ${isAward ? 'award' : isTeacherMsg ? 'teacher' : ''}` }, [
               el('div', { class: 'teacher-chat-msg-head' }, [
-                el('strong', { text: isAward ? 'Daily Award' : m.author_name }),
+                el('strong', {
+                  text: isAward ? 'Daily Award' : m.author_name,
+                  style: !isAward && m.author_name_color ? `color:${m.author_name_color};` : ''
+                }),
                 el('span', { class: 'muted', style: 'font-size:10px;', text: fmtRelativeAgo(m.created_at) }),
                 canDel
                   ? el('button', {
@@ -1489,7 +1493,7 @@ function updateHud() {
     const anyExp = (v.lab?.experiments || [])[0] || null;
     const visitRefillCost = Math.max(1, Math.min(3, Math.ceil((state.boot.me.assistEnergyNextSec || 1800) / 600)));
     topStack.appendChild(
-      el('div', { class: 'visit-banner visit-hud-bar' }, [
+      el('div', { class: 'visit-banner visit-hud-bar', 'data-tour': 'visit-top-bar' }, [
         el('div', { class: 'visit-banner-scroll' }, [
           el('span', {
             class: 'mobile-hide',
@@ -2117,26 +2121,104 @@ function getTourActions() {
       }
     },
     openVisit: () => openVisitsDrawer('peers'),
+    enterTeacherLabForTour: async () => {
+      const tid = state.boot?.teacherId;
+      if (!tid) return;
+      if (!state.visiting || state.visiting.host?.id !== tid) {
+        await enterVisit(tid);
+      }
+    },
+    openTeacherAssistForTour: async () => {
+      const tid = state.boot?.teacherId;
+      if (tid && (!state.visiting || state.visiting.host?.id !== tid)) {
+        await enterVisit(tid);
+      }
+      const exps = state.visiting?.lab?.experiments || [];
+      const target = exps.find((e) => !e.assistedByMe) || exps[0];
+      if (target) {
+        await triggerVisitBenchAssist(target);
+      }
+    },
+    exitTourVisitIfNeeded: async () => {
+      if (state.visiting) {
+        state.visiting = null;
+        state.needsRespawn = true;
+        updateHud();
+        await refreshScene({ respawn: true });
+      }
+    },
     openQuests: () => openQuestsDrawer('quests')
   };
+}
+
+const NAME_COLOR_CHOICES = [
+  ['#1F2937', 'Charcoal'],
+  ['#0F766E', 'Teal'],
+  ['#1D4ED8', 'Cobalt'],
+  ['#7C3AED', 'Violet'],
+  ['#BE123C', 'Crimson'],
+  ['#C2410C', 'Rust'],
+  ['#B45309', 'Amber'],
+  ['#15803D', 'Emerald'],
+  ['#0E7490', 'Cyan'],
+  ['#DB2777', 'Rose']
+];
+
+function buildNameColorPicker(initialColor, onChange) {
+  let active = initialColor || '#1F2937';
+  const row = el('div', { class: 'name-color-row' });
+  const renderSwatches = () => {
+    row.innerHTML = '';
+    for (const [hex, label] of NAME_COLOR_CHOICES) {
+      row.appendChild(
+        el('button', {
+          type: 'button',
+          class: `name-color-swatch ${active === hex ? 'active' : ''}`,
+          style: `background:${hex};`,
+          title: label,
+          onClick: () => {
+            active = hex;
+            renderSwatches();
+            onChange?.(hex);
+          }
+        })
+      );
+    }
+  };
+  renderSwatches();
+  return row;
 }
 
 function openAccountDrawer() {
   const me = state.boot.me;
   drawer.open('account', 'Account & Profile', (body) => {
-    const nickIn = el('input', { class: 'input', value: me.display_name, maxlength: '24' });
+    let selectedNameColor = me.avatar?.nameColor || '#1F2937';
+    const nickIn = el('input', {
+      class: 'input',
+      value: me.display_name,
+      maxlength: '48',
+      placeholder: 'e.g. Chemist 🧪✨ (1–12 chars)',
+      style: `color:${selectedNameColor};font-weight:700;`
+    });
+    const colorPicker = buildNameColorPicker(selectedNameColor, (hex) => {
+      selectedNameColor = hex;
+      nickIn.style.color = hex;
+    });
     body.appendChild(
       el('div', { class: 'card' }, [
         el('strong', { text: `Account: ${me.username} (${me.role === 'teacher' ? 'Teacher' : 'Student'})` }),
         el('p', { class: 'muted', text: state.boot.milestone }),
-        el('label', { text: 'Display Name (1–12 characters)' }),
+        el('label', { text: 'Display Name (1–12 chars · emojis supported)' }),
         nickIn,
+        el('label', { text: 'Name Font Colour' }),
+        colorPicker,
         el('button', {
           class: 'btn primary',
-          text: 'Update Name',
+          text: 'Update Name & Colour',
           onClick: async () => {
             try {
-              await api.updateNickname(nickIn.value);
+              await api.updateProfile({ display_name: nickIn.value, nameColor: selectedNameColor });
+              if (state.boot.me.avatar) state.boot.me.avatar.nameColor = selectedNameColor;
               await refreshUserData();
               showToast('Display name updated');
             } catch (err) {
@@ -4353,26 +4435,35 @@ function openOnboardingWizard(startStep = 0) {
       );
 
       if (step === 0) {
+        let draftNameColor = me.avatar?.nameColor || '#1F2937';
         const nameIn = el('input', {
           class: 'input',
           value: draftName,
-          maxlength: '24',
-          placeholder: 'Enter your character name (1–12 chars)'
+          maxlength: '48',
+          placeholder: 'e.g. Chemist 🧪✨ (1–12 chars)',
+          style: `color:${draftNameColor};font-weight:700;`
+        });
+        const colorPicker = buildNameColorPicker(draftNameColor, (hex) => {
+          draftNameColor = hex;
+          nameIn.style.color = hex;
         });
         body.appendChild(
           el('div', { class: 'card', style: 'gap:10px;' }, [
-            el('strong', { text: 'Step 1 · Choose Your Character Name' }),
-            el('p', { class: 'muted', text: isTeacher ? 'Set your Teacher display name shown to students.' : 'Pick a nickname shown above your character and in classmates’ labs.' }),
+            el('strong', { text: 'Step 1 · Choose Your Character Name & Colour' }),
+            el('p', { class: 'muted', text: isTeacher ? 'Set your Teacher display name & colour shown to students.' : 'Pick a nickname (emojis supported!) and font colour shown above your character.' }),
             nameIn,
+            el('label', { text: 'Name Font Colour' }),
+            colorPicker,
             el('div', { class: 'row', style: 'justify-content:flex-end;' }, [
               el('button', {
                 class: 'btn primary',
                 text: 'Next: Appearance',
                 onClick: async () => {
                   try {
-                    const res = await api.updateProfile({ display_name: nameIn.value, onboarding_step: 1 });
+                    const res = await api.updateProfile({ display_name: nameIn.value, nameColor: draftNameColor, onboarding_step: 1 });
                     draftName = res.display_name;
                     state.boot.me.display_name = res.display_name;
+                    if (state.boot.me.avatar) state.boot.me.avatar.nameColor = draftNameColor;
                     state.boot.me.onboarding_step = 1;
                     step = 1;
                     updateHud();
@@ -4508,9 +4599,12 @@ function openOnboardingWizard(startStep = 0) {
       let selectedId = state.lab?.shell_style?.starterStyle || starterList[0].id;
       if (!starterList.some((s) => s.id === selectedId)) selectedId = starterList[0].id;
       let selectedBenchVar = state.lab?.placements?.find((p) => p.item_id === 'bench')?.variant_id || 'bench_1';
+      let selectedStoolVar = state.lab?.placements?.find((p) => p.item_id === 'stool')?.variant_id || 'stool_1';
       let selectedCupVar = state.lab?.placements?.find((p) => p.item_id === 'cupboard')?.variant_id || 'cupboard_1';
       const benchItem = state.catalogById.get('bench');
+      const stoolItem = state.catalogById.get('stool');
       const cupItem = state.catalogById.get('cupboard');
+      const benchToStool = { bench_1: 'stool_1', bench_2: 'stool_2', bench_3: 'stool_3', bench_4: 'stool_4', bench_5: 'stool_4' };
 
       const step2Wrap = el('div', { class: 'finish-editor' });
       body.appendChild(step2Wrap);
@@ -4539,9 +4633,25 @@ function openOnboardingWizard(startStep = 0) {
           step2Wrap.appendChild(el('div', { class: 'starter-var-grid' }, benchItem.variants.map((v) =>
             el('button', {
               class: `starter-var-card ${selectedBenchVar === v.variant_id ? 'active' : ''}`,
-              onClick: () => { selectedBenchVar = v.variant_id; renderStep2(); }
+              onClick: () => {
+                selectedBenchVar = v.variant_id;
+                selectedStoolVar = benchToStool[v.variant_id] || 'stool_1';
+                renderStep2();
+              }
             }, [
               el('img', { class: 'starter-var-img', src: getItemThumbUrl(benchItem, v.variant_id), alt: v.name }),
+              el('span', { class: 'starter-var-name', text: v.name })
+            ])
+          )));
+        }
+        if (stoolItem?.variants?.length) {
+          step2Wrap.appendChild(el('strong', { text: 'Starter Lab Stool Style' }));
+          step2Wrap.appendChild(el('div', { class: 'starter-var-grid' }, stoolItem.variants.map((v) =>
+            el('button', {
+              class: `starter-var-card ${selectedStoolVar === v.variant_id ? 'active' : ''}`,
+              onClick: () => { selectedStoolVar = v.variant_id; renderStep2(); }
+            }, [
+              el('img', { class: 'starter-var-img', src: getItemThumbUrl(stoolItem, v.variant_id), alt: v.name }),
               el('span', { class: 'starter-var-name', text: v.name })
             ])
           )));
@@ -4579,6 +4689,7 @@ function openOnboardingWizard(startStep = 0) {
                     type: 'style_package',
                     value: selectedId,
                     benchVariantId: selectedBenchVar,
+                    stoolVariantId: selectedStoolVar,
                     cupboardVariantId: selectedCupVar
                   });
                   state.lab.revision = res.revision;
@@ -4671,14 +4782,31 @@ function openOnboardingWizard(startStep = 0) {
           ))
         );
 
-        step3Wrap.appendChild(el('strong', { text: 'Area Rug Colour' }));
+        step3Wrap.appendChild(el('strong', { text: 'Area Rug Style & Colour' }));
+        step3Wrap.appendChild(
+          el('div', { class: 'style-chip-grid' }, RUG_DESIGN_CHOICES.map(([id, label]) =>
+            el('button', {
+              class: `style-chip ${rugFin.design === id ? 'active' : ''}`,
+              text: label,
+              onClick: () => {
+                draftShell = { ...draftShell, rugStyle: id, rugColor: id === 'none' ? null : rugFin.colorId };
+                syncRoomPv();
+                renderStep3();
+              }
+            })
+          ))
+        );
         step3Wrap.appendChild(
           el('div', { class: 'color-dot-grid' }, RUG_COLOR_CHOICES.map(([id, label, hex]) =>
             el('button', {
-              class: `color-dot-btn ${rugFin.colorId === id ? 'active' : ''}`,
+              class: `color-dot-btn ${rugFin.design !== 'none' && rugFin.colorId === id ? 'active' : ''}`,
               style: `background:${hex};`,
               title: label,
-              onClick: () => { draftShell = { ...draftShell, rugColor: id }; syncRoomPv(); renderStep3(); }
+              onClick: () => {
+                draftShell = { ...draftShell, rugStyle: rugFin.design === 'none' ? 'sage_oval' : rugFin.design, rugColor: id };
+                syncRoomPv();
+                renderStep3();
+              }
             })
           ))
         );
@@ -4777,13 +4905,17 @@ function openLeaveNoteModal(visit) {
 function openStarterStyleModal({ firstTime = false, onApplied = null } = {}) {
   const curId = (state.editMode ? state.editDraft?.shell_style?.starterStyle : state.lab?.shell_style?.starterStyle) || 'classic';
   const curBenchVar = state.lab?.placements?.find((p) => p.item_id === 'bench')?.variant_id || 'bench_1';
+  const curStoolVar = state.lab?.placements?.find((p) => p.item_id === 'stool')?.variant_id || 'stool_1';
   const curCupVar = state.lab?.placements?.find((p) => p.item_id === 'cupboard')?.variant_id || 'cupboard_1';
   let selectedId = curId;
   let selectedBenchVar = curBenchVar;
+  let selectedStoolVar = curStoolVar;
   let selectedCupVar = curCupVar;
+  const benchToStool = { bench_1: 'stool_1', bench_2: 'stool_2', bench_3: 'stool_3', bench_4: 'stool_4', bench_5: 'stool_4' };
 
   const alreadyChosen = Boolean(state.lab?.shell_style?.styleChosen);
   const benchItem = state.catalogById.get('bench');
+  const stoolItem = state.catalogById.get('stool');
   const cupItem = state.catalogById.get('cupboard');
 
   const applyChoice = async (styleObj) => {
@@ -4793,6 +4925,7 @@ function openStarterStyleModal({ firstTime = false, onApplied = null } = {}) {
         type: 'style_package',
         value: styleObj.id,
         benchVariantId: selectedBenchVar,
+        stoolVariantId: selectedStoolVar,
         cupboardVariantId: selectedCupVar
       });
       state.lab.revision = res.revision;
@@ -4888,9 +5021,26 @@ function openStarterStyleModal({ firstTime = false, onApplied = null } = {}) {
           body.appendChild(el('div', { class: 'starter-var-grid' }, benchItem.variants.map((v) =>
             el('button', {
               class: `starter-var-card ${selectedBenchVar === v.variant_id ? 'active' : ''}`,
-              onClick: () => { selectedBenchVar = v.variant_id; renderModal(); }
+              onClick: () => {
+                selectedBenchVar = v.variant_id;
+                selectedStoolVar = benchToStool[v.variant_id] || 'stool_1';
+                renderModal();
+              }
             }, [
               el('img', { class: 'starter-var-img', src: getItemThumbUrl(benchItem, v.variant_id), alt: v.name }),
+              el('span', { class: 'starter-var-name', text: v.name })
+            ])
+          )));
+        }
+
+        if (stoolItem?.variants?.length > 1) {
+          body.appendChild(el('strong', { style: 'margin-top:6px;', text: 'Step 2b · Matching Lab Stool Style' }));
+          body.appendChild(el('div', { class: 'starter-var-grid' }, stoolItem.variants.map((v) =>
+            el('button', {
+              class: `starter-var-card ${selectedStoolVar === v.variant_id ? 'active' : ''}`,
+              onClick: () => { selectedStoolVar = v.variant_id; renderModal(); }
+            }, [
+              el('img', { class: 'starter-var-img', src: getItemThumbUrl(stoolItem, v.variant_id), alt: v.name }),
               el('span', { class: 'starter-var-name', text: v.name })
             ])
           )));
@@ -6625,19 +6775,25 @@ async function openVisitsDrawer(initialTab = 'peers') {
         const teacher = byId.get(state.boot.teacherId);
         if (teacher && teacher.id !== state.boot.me.id) {
           body.appendChild(
-            el('div', { class: 'card', style: 'background:#fdecd8;padding:8px 12px;' }, [
-              el('div', { class: 'row', style: 'justify-content:space-between;align-items:center;gap:8px;' }, [
-                el('div', { class: 'visit-member-row' }, [
+            el('div', { class: 'visit-teacher-hero-card', 'data-tour': 'visit-teacher-card' }, [
+              el('div', { class: 'row', style: 'justify-content:space-between;align-items:center;gap:10px;' }, [
+                el('div', { class: 'visit-member-row', style: 'min-width:0;' }, [
                   memberAvatarThumb(teacher),
                   el('div', { style: 'min-width:0;' }, [
-                    el('strong', { class: 'icon-label', style: 'font-size:13.5px;' }, [svgIcon('grad', 15), ` ${teacher.display_name}`]),
-                    el('div', { class: 'muted', style: 'font-size:11.5px;', text: 'Assist 1/day · Challenge every 2h' })
+                    el('div', { class: 'row', style: 'gap:6px;align-items:center;flex-wrap:wrap;' }, [
+                      el('span', { class: 'visit-faculty-pill' }, [svgIcon('grad', 11), ' Faculty Lab']),
+                      el('strong', {
+                        style: `font-size:14.5px;${teacher.avatar?.nameColor ? `color:${teacher.avatar.nameColor};` : ''}`,
+                        text: teacher.display_name
+                      })
+                    ]),
+                    el('div', { class: 'muted', style: 'font-size:11.5px;margin-top:2px;', text: 'Assist 1/day · Challenge every 2h' })
                   ])
                 ]),
                 el('button', {
                   class: 'btn amber',
-                  style: 'min-height:34px;padding:4px 12px;font-size:12.5px;flex-shrink:0;',
-                  text: 'Visit',
+                  style: 'min-height:36px;padding:6px 14px;font-size:12.5px;font-weight:800;flex-shrink:0;',
+                  text: 'Visit Teacher',
                   onClick: () => enterVisit(teacher.id)
                 })
               ])
@@ -6669,7 +6825,10 @@ async function openVisitsDrawer(initialTab = 'peers') {
               el('div', { class: 'visit-member-row' }, [
                 memberAvatarThumb(p),
                 el('div', { class: 'visit-member-info' }, [
-                  el('strong', { text: p.display_name }),
+                  el('strong', {
+                    text: p.display_name,
+                    style: p.avatar?.nameColor ? `color:${p.avatar.nameColor};` : ''
+                  }),
                   el('span', {
                     class: hasUnassisted ? 'badge visit-badge-needs-assist' : allAssisted ? 'badge green' : 'muted',
                     text: hasUnassisted
@@ -7047,8 +7206,7 @@ function openDailyGiftModal() {
   if (!me || me.checkedInToday) return;
   if (document.querySelector('.daily-gift-overlay')) return;
 
-  const streak = Math.max(0, Number(me.streakCount || 0));
-  const todaySlot = (streak % 7) + 1;
+  const todaySlot = Math.max(1, Math.min(5, Number(me.checkinCycleDay || ((Math.max(0, Number(me.streakCount || 0)) % 5) + 1))));
   const close = () => overlay.remove();
   let claiming = false;
 
@@ -7079,16 +7237,17 @@ function openDailyGiftModal() {
     onClick: handleClaim
   }, [makeDailyGiftBoxSvg()]);
 
-  const streakStrip = el('div', { class: 'daily-gift-streak-row' }, Array.from({ length: 7 }, (_, i) => {
+  const streakStrip = el('div', { class: 'daily-gift-streak-row' }, Array.from({ length: 5 }, (_, i) => {
     const dayNum = i + 1;
     const isPast = dayNum < todaySlot;
     const isToday = dayNum === todaySlot;
-    const isDay7 = dayNum === 7;
+    const isDay5 = dayNum === 5;
     return el('div', {
-      class: `daily-gift-day ${isPast ? 'done' : ''} ${isToday ? 'today' : ''} ${isDay7 ? 'bonus' : ''}`
+      class: `daily-gift-day ${isPast ? 'done' : ''} ${isToday ? 'today' : ''} ${isDay5 ? 'bonus' : ''}`,
+      title: isDay5 ? 'Day 5 Golden Gift Box!' : `Day ${dayNum}`
     }, [
-      el('span', { class: 'daily-gift-day-num', text: `D${dayNum}` }),
-      isPast ? svgIcon('check', 14) : svgIcon(isDay7 ? 'sparkles' : 'gift', 14)
+      el('span', { class: 'daily-gift-day-num', text: isDay5 ? 'D5 ★' : `D${dayNum}` }),
+      isPast ? svgIcon('check', 14) : svgIcon(isDay5 ? 'sparkles' : 'gift', 14)
     ]);
   }));
 
@@ -7115,7 +7274,7 @@ function openDailyGiftModal() {
       }, [svgIcon('x', 16)]),
       el('div', { class: 'daily-gift-kicker' }, [
         svgIcon('sparkles', 14),
-        el('span', { text: `Day ${todaySlot} · Daily Gift` })
+        el('span', { text: todaySlot === 5 ? 'Day 5 · Golden Streak Gift!' : `Day ${todaySlot} of 5 · Daily Gift` })
       ]),
       heroBtn,
       el('div', { class: 'daily-gift-chips' }, [

@@ -114,7 +114,7 @@ test('v29 client code deduplicates host presence, stacks visit banner, renders v
   assert.match(mainJs, /rawPeers\.filter\(\(p\)\s*=>\s*p\.id\s*!==\s*myId\s*&&\s*p\.id\s*!==\s*visitHostId\)/);
   assert.match(mainJs, /state\.hostLiveTarget/);
   assert.match(mainJs, /visit-member-thumb/);
-  assert.match(tourJs, /\[data-tour="visit-energy-bar"\]/);
+  assert.match(tourJs, /\[data-tour="visit-teacher-card"\]/);
   assert.match(tourJs, /selector:\s*'\.drawer-body'/);
   assert.match(soundJs, /_voice\(/);
   assert.match(soundJs, /_noiseTick\(/);

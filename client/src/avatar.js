@@ -627,6 +627,7 @@ export class LabAvatar {
 
   async load(displayName, avatarVariantMap = {}, catalogById) {
     this.nameEl.textContent = displayName || '';
+    this.nameEl.style.color = avatarVariantMap?.nameColor || '';
     if (this.root) {
       this.group.remove(this.root);
       disposeObjectMaterials(this.root);

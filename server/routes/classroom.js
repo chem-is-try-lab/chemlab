@@ -13,7 +13,7 @@ import {
 } from '../http.js';
 import { hashPassword, normalizeDisplayName, sha256Hex } from '../services/auth.js';
 import { provisionClassroom } from '../scripts/provision.js';
-import { examCountdown, hkDay } from '../services/clock.js';
+import { examCountdown, hkDay, hkPrevDay } from '../services/clock.js';
 import { ANIMAL_SKINS, getPermanentShopAnimalIds, pickStarterAnimalIds } from '../../config/animalSkins.js';
 import { ApiError } from '../services/transactions.js';
 import {
@@ -89,11 +89,15 @@ export function samplePeers(db, studentId) {
 export default async function classroomRoutes(fastify) {
   fastify.patch('/me', async (req) => {
     const auth = authenticate(fastify.db, req);
-    assertAllowedFields(req.body, ['display_name', 'onboarding_step']);
+    assertAllowedFields(req.body, ['display_name', 'onboarding_step', 'nameColor']);
     const updates = [];
     const params = [];
     let cleanName = auth.user.display_name;
     let nextStep = auth.user.onboarding_step ?? 0;
+    const VALID_NAME_COLORS = new Set([
+      '#1F2937', '#0F766E', '#1D4ED8', '#7C3AED', '#BE123C',
+      '#C2410C', '#B45309', '#15803D', '#0E7490', '#DB2777'
+    ]);
 
     if (req.body.display_name !== undefined) {
       cleanName = normalizeDisplayName(req.body.display_name, {
@@ -101,6 +105,17 @@ export default async function classroomRoutes(fastify) {
       });
       updates.push('display_name = ?');
       params.push(cleanName);
+    }
+    if (req.body.nameColor !== undefined) {
+      const col = req.body.nameColor;
+      if (col !== null && col !== '' && !VALID_NAME_COLORS.has(col)) {
+        throw new ApiError(422, 'INVALID_AVATAR');
+      }
+      const nextAv = { ...(auth.user.avatar || {}) };
+      if (col) nextAv.nameColor = col;
+      else delete nextAv.nameColor;
+      updates.push('avatar = ?');
+      params.push(JSON.stringify(nextAv));
     }
     if (req.body.onboarding_step !== undefined) {
       const step = req.body.onboarding_step;
@@ -169,6 +184,17 @@ export default async function classroomRoutes(fastify) {
     const dailyRow = fastify.db
       .prepare('SELECT checked_at, streak, sim_count, last_sim, visit_count, basic_count, classmate_visits, teacher_visited FROM daily_logs WHERE student_id = ? AND day = ?')
       .get(auth.user.id, today);
+    const yesterdayRow = !dailyRow?.checked_at
+      ? fastify.db
+          .prepare('SELECT checked_at, streak FROM daily_logs WHERE student_id = ? AND day = ?')
+          .get(auth.user.id, hkPrevDay(today))
+      : null;
+    const effectiveStreak = dailyRow?.checked_at
+      ? (dailyRow.streak || 1)
+      : (yesterdayRow?.checked_at ? (yesterdayRow.streak || 0) : 0);
+    const checkinCycleDay = dailyRow?.checked_at
+      ? (((effectiveStreak - 1) % 5) + 1)
+      : ((effectiveStreak % 5) + 1);
 
     ensureDailyAssistAward(fastify.db, now);
     const activeExpStmt = fastify.db.prepare(
@@ -280,6 +306,8 @@ export default async function classroomRoutes(fastify) {
         avatar_rev: auth.user.avatar_rev,
         checkedInToday: Boolean(dailyRow?.checked_at),
         streakCount: dailyRow?.streak ?? 0,
+        checkinStreak: effectiveStreak,
+        checkinCycleDay,
         simCountToday: dailyRow?.sim_count ?? 0,
         lastSimAt: dailyRow?.last_sim ?? null,
         visitCountToday: dailyRow?.visit_count ?? 0,

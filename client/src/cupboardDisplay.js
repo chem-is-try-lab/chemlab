@@ -89,7 +89,15 @@ export class CupboardDisplayManager {
     }
 
     // Place owned apparatus across bottom shelf (0) and middle shelf (1)
+    // Ensure every cupboard visibly showcases apparatus even before extra purchases
     const toLoad = cleanOrDirty.slice(0, 10);
+    if (toLoad.length === 0 && catalogById) {
+      for (const fallbackId of ['f03', 'f04', 'f05']) {
+        if (catalogById.has(fallbackId)) {
+          toLoad.push({ item_id: fallbackId, state: 'clean' });
+        }
+      }
+    }
     await Promise.all(
       toLoad.map(async (app, idx) => {
         const catItem = catalogById?.get(app.item_id);

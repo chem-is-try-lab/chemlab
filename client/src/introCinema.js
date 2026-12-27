@@ -532,7 +532,7 @@ function buildLabStage(container) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.04;
+  renderer.toneMappingExposure = 0.88;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
 
@@ -541,7 +541,7 @@ function buildLabStage(container) {
   pmrem = new T.PMREMGenerator(renderer);
   envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
   scene.environment = envRT.texture;
-  scene.environmentIntensity = 0.50;
+  scene.environmentIntensity = 0.28;
 
   camera = new T.PerspectiveCamera(44, 1, 0.1, 45);
   camera.position.set(-1.35, 1.96, 5.75);
@@ -554,11 +554,11 @@ function buildLabStage(container) {
   composer.addPass(bloomPass);
   composer.addPass(new OutputPass());
 
-  // Golden Morning Lighting Rig (rich contrast, zero washout)
-  const hemi = new T.HemisphereLight('#D8EEFF', '#E8C49A', 0.78);
+  // Crisp Daylight Lighting Rig (solid contrast, zero washout)
+  const hemi = new T.HemisphereLight('#D8EEFF', '#E8C49A', 0.50);
   scene.add(hemi);
 
-  const sun = new T.DirectionalLight('#FFEDC9', 2.05);
+  const sun = new T.DirectionalLight('#FFEDC9', 1.22);
   sun.position.set(-3.6, 4.5, 2.6);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -572,11 +572,11 @@ function buildLabStage(container) {
   sun.shadow.normalBias = 0.02;
   scene.add(sun);
 
-  const lampPt = new T.PointLight('#FFD89B', 1.15, 5.5);
+  const lampPt = new T.PointLight('#FFD89B', 0.42, 5.5);
   lampPt.position.set(1.6, 1.85, -1.2);
   scene.add(lampPt);
 
-  const flaskPt = new T.PointLight('#34D399', 0.35, 2.2);
+  const flaskPt = new T.PointLight('#34D399', 0.10, 2.2);
   flaskPt.position.set(0.0, 0.88, 0.22);
   scene.add(flaskPt);
 

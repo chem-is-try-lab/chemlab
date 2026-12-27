@@ -26,6 +26,46 @@ const THEMES = {
   t3_1: { wall: '#46547C', floor: '#9E7664', trim: '#9E8DC2', plinth: '#352C4A', wood: '#8373A8' }
 };
 
+function styleCupboardShowcase(obj, variantId = 'cupboard_1') {
+  if (!obj) return;
+  obj.traverse((o) => {
+    if (!o.isMesh) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of mats) {
+      if (!m) continue;
+      if (m.name === 'mat_glass' || /glass|pane|window/i.test(o.name) || (/door/i.test(o.name) && o.position.y > 0.65)) {
+        m.transparent = true;
+        m.opacity = 0.22;
+        m.depthWrite = false;
+        m.roughness = 0.08;
+        m.needsUpdate = true;
+      }
+    }
+  });
+  if (variantId === 'cupboard_2' || variantId === 'cupboard_3' || variantId === 'cupboard_5') {
+    const tint = variantId === 'cupboard_3' ? '#38bdf8' : variantId === 'cupboard_2' ? '#e2e8f0' : '#f8fafc';
+    const frameColor = variantId === 'cupboard_3' ? '#334155' : variantId === 'cupboard_2' ? '#475569' : '#78350f';
+    const glassMat = new T.MeshPhysicalMaterial({
+      color: tint,
+      transparent: true,
+      opacity: 0.20,
+      roughness: 0.08,
+      metalness: 0.05,
+      depthWrite: false
+    });
+    const frameMat = new T.MeshStandardMaterial({ color: frameColor, roughness: 0.42, metalness: 0.35 });
+    for (const side of [-1, 1]) {
+      const pane = new T.Mesh(new T.BoxGeometry(0.74, 1.06, 0.015), glassMat);
+      pane.position.set(side * 0.40, 1.24, 0.265);
+      const handle = new T.Mesh(new T.BoxGeometry(0.025, 0.14, 0.03), frameMat);
+      handle.position.set(side * 0.08, 1.22, 0.28);
+      const mullion = new T.Mesh(new T.BoxGeometry(0.76, 0.026, 0.022), frameMat);
+      mullion.position.set(side * 0.40, 1.24, 0.268);
+      obj.add(pane, handle, mullion);
+    }
+  }
+}
+
 const STUDIO_GRADIENTS = {
   morning: ['#263040', '#1E2634', '#161C27'],
   dusk: ['#263040', '#1E2634', '#161C27'],
@@ -3019,6 +3059,9 @@ export class LabRoom {
         }
         const obj = buildModernBenchOrStool(p.item_id, baseOverrides) || (await model(item, baseOverrides));
         setGlassQuality(obj, this.qualityMode === 'high');
+        if (p.item_id === 'cupboard') {
+          styleCupboardShowcase(obj, p.variant_id);
+        }
         attachWallItemArt(obj, p.item_id, p.variant_id, baseOverrides);
 
         if (p.layer === 'wall') {

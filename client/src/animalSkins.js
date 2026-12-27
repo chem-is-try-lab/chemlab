@@ -432,13 +432,24 @@ function buildProceduralAnimalHead(skinId, tone) {
     }
     addCuteEyes(grp, { y: 0.045, z: 0.295 });
   } else if (skinId === 'leopard_gecko') {
-    addMesh(grp, new T.SphereGeometry(0.14, 14, 10), mMuz, 0, -0.06, 0.23, 0, 0, 0, 1.25, 0.72, 0.85);
+    // Sleek tapered gecko head, subtle brow ridges, pale jawline, clustered leopard spots & bright eyes
+    addMesh(grp, new T.SphereGeometry(0.16, 16, 12), mMuz, 0, -0.075, 0.21, 0.04, 0, 0, 1.32, 0.65, 0.95);
+    addMesh(grp, new T.SphereGeometry(0.24, 14, 10), mMuz, 0, -0.145, 0.03, 0, 0, 0, 1.15, 0.55, 0.98);
     for (const s of [-1, 1]) {
-      addMesh(grp, new T.SphereGeometry(0.024, 8, 8), mAcc, s * 0.14, 0.14, 0.23, 0, 0, 0, 1, 1, 0.45);
-      addMesh(grp, new T.SphereGeometry(0.020, 8, 8), mAcc, s * 0.21, 0.03, 0.19, 0, 0, 0, 1, 1, 0.45);
-      addMesh(grp, new T.SphereGeometry(0.018, 8, 8), mAcc, s * 0.08, 0.21, 0.19, 0, 0, 0, 1, 1, 0.45);
+      // Subtle brow ridge + ear indentation
+      addMesh(grp, new T.SphereGeometry(0.055, 10, 8), mBase, s * 0.12, 0.115, 0.24, 0, 0, -s * 0.2, 1.3, 0.55, 0.8);
+      addMesh(grp, new T.SphereGeometry(0.022, 8, 8), mAcc, s * 0.285, -0.03, 0.02, 0, 0, 0, 0.45, 0.9, 0.9);
+      // Clustered organic leopard spots across crown, forehead, temples & cheeks
+      const spots = [
+        [0.06, 0.24, 0.16, 0.022], [0.13, 0.20, 0.17, 0.026], [0.09, 0.14, 0.23, 0.019],
+        [0.18, 0.12, 0.19, 0.025], [0.23, 0.04, 0.15, 0.024], [0.19, -0.03, 0.21, 0.018],
+        [0.04, 0.27, 0.06, 0.024], [0.15, 0.22, 0.05, 0.022]
+      ];
+      for (const [sx, sy, sz, sr] of spots) {
+        addMesh(grp, new T.SphereGeometry(sr, 8, 8), mAcc, s * sx, sy, sz, 0, 0, 0, 1.0, 0.6, 1.0);
+      }
     }
-    addCuteEyes(grp, { x: 0.115, y: 0.048, z: 0.285 });
+    addCuteEyes(grp, { x: 0.12, y: 0.048, z: 0.278 });
   } else if (skinId === 'spotted_seal') {
     addSnout(grp, tone.muzzle, '#1F2937', { y: -0.06, z: 0.268, rx: 0.125, ry: 0.085, rz: 0.08 });
     for (const s of [-1, 1]) {
@@ -526,10 +537,11 @@ export function buildAnimalHandMesh(skinId, toneIdx = '0', side = 1) {
   } else if (limb === 'aquatic') {
     addMesh(grp, new T.SphereGeometry(0.072, 12, 10), mBase, 0, -0.02, 0.01, 0.2, 0, side * 0.2, 0.55, 1.4, 1.15);
   } else if (limb === 'crab') {
-    // Rounded 3D crab claw pincers
-    addMesh(grp, new T.SphereGeometry(0.068, 12, 10), mBase, 0, -0.01, 0.01, 0, 0, 0, 1.0, 1.0, 1.25);
-    addMesh(grp, new T.ConeGeometry(0.032, 0.075, 8), mAcc, -0.025, -0.04, 0.075, 1.35, 0, 0.25);
-    addMesh(grp, new T.ConeGeometry(0.026, 0.065, 8), mAcc, 0.025, -0.04, 0.075, 1.35, 0, -0.25);
+    // Unmistakable sculpted 3D crab claw pincers (palm + curved upper/lower pincer blades)
+    addMesh(grp, new T.SphereGeometry(0.072, 12, 10), mBase, 0, -0.01, 0.01, 0, 0, 0, 1.05, 0.92, 1.32);
+    addMesh(grp, new T.ConeGeometry(0.036, 0.095, 10), mAcc, -side * 0.024, -0.025, 0.095, 1.48, 0, side * 0.34);
+    addMesh(grp, new T.ConeGeometry(0.028, 0.082, 10), mAcc, side * 0.028, -0.035, 0.090, 1.42, 0, -side * 0.32);
+    addMesh(grp, new T.SphereGeometry(0.024, 8, 8), mMuz, 0, -0.01, 0.065);
   } else if (limb === 'frog') {
     addMesh(grp, new T.SphereGeometry(0.055, 10, 8), mBase, 0, 0, 0, 0, 0, 0, 1.1, 0.85, 1.1);
     for (const dx of [-0.035, 0, 0.035]) {
@@ -569,10 +581,11 @@ export function buildAnimalFootMesh(skinId, toneIdx = '0', side = 1) {
   } else if (limb === 'aquatic') {
     addMesh(grp, new T.SphereGeometry(0.088, 12, 10), mBase, 0, 0.032, 0.045, 0, 0, 0, 1.15, 0.42, 1.55);
   } else if (limb === 'crab') {
-    // Rounded 3D crab claw pincers
-    addMesh(grp, new T.SphereGeometry(0.068, 12, 10), mBase, 0, -0.01, 0.01, 0, 0, 0, 1.0, 1.0, 1.25);
-    addMesh(grp, new T.ConeGeometry(0.032, 0.075, 8), mAcc, -0.025, -0.04, 0.075, 1.35, 0, 0.25);
-    addMesh(grp, new T.ConeGeometry(0.026, 0.065, 8), mAcc, 0.025, -0.04, 0.075, 1.35, 0, -0.25);
+    // Unmistakable sculpted 3D crab claw pincers (palm + curved upper/lower pincer blades)
+    addMesh(grp, new T.SphereGeometry(0.072, 12, 10), mBase, 0, -0.01, 0.01, 0, 0, 0, 1.05, 0.92, 1.32);
+    addMesh(grp, new T.ConeGeometry(0.036, 0.095, 10), mAcc, -side * 0.024, -0.025, 0.095, 1.48, 0, side * 0.34);
+    addMesh(grp, new T.ConeGeometry(0.028, 0.082, 10), mAcc, side * 0.028, -0.035, 0.090, 1.42, 0, -side * 0.32);
+    addMesh(grp, new T.SphereGeometry(0.024, 8, 8), mMuz, 0, -0.01, 0.065);
   } else if (limb === 'frog') {
     addMesh(grp, new T.SphereGeometry(0.082, 12, 10), mBase, 0, 0.03, 0.035, 0, 0, 0, 1.18, 0.42, 1.38);
     for (const dx of [-0.048, 0, 0.048]) {

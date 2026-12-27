@@ -253,32 +253,70 @@ function buildTourSteps(role, actions = {}) {
       enter: () => actions.closeDrawer?.()
     },
     {
-      selector: '[data-tour="visit-energy-bar"]',
+      selector: '[data-tour="visit-teacher-card"]',
       fallbackSelector: '.drawer-body',
-      subLabel: 'Step 11 · Teacher & Classmates',
-      title: 'Visit, Assist & Challenge',
-      pills: ['Teacher: 1/day + 2h Challenge', 'Beaker / Conical / Volumetric'],
+      subLabel: 'Step 11 · Visit Drawer',
+      title: 'Enter Teacher’s Lab',
+      pills: ['Faculty Lab', 'Assist 1/day + 2h Challenge'],
       bullets: [
-        'Visit Teacher to assist the demo bench (1/day) & take Teacher Challenges (every 2h). Visit classmates to assist setups (+20% Coins/EXP) by choosing Beaker (Basic), Conical (Moderate) or Volumetric (Advanced), or leave a Challenge!'
+        'Tap Visit Teacher at the top of the Visit drawer to tour the Teacher’s demonstration lab.'
       ],
       cardDock: 'bottom',
       enter: () => actions.openVisit?.()
     },
     {
+      selector: '[data-tour="visit-top-bar"]',
+      fallbackSelector: '.visit-banner',
+      subLabel: 'Step 12 · Inside Teacher’s Lab',
+      title: 'Visit Action Bar',
+      pills: ['Assist · Cheer · Note', 'Challenge · Home'],
+      bullets: [
+        'Use the top bar to Assist setups, Cheer the host, leave a Lab Note, take a Challenge, or return Home.'
+      ],
+      cardDock: 'bottom',
+      enter: () => actions.enterTeacherLabForTour?.()
+    },
+    {
+      selector: '.bench-float-badge.visit-assist-ready',
+      fallbackSelector: '.visit-action-pointer',
+      subLabel: 'Step 13 · Assist Setup',
+      title: 'Tap the Bench Setup Badge',
+      pills: ['+20% Coins & EXP', '1 Assist / Day'],
+      bullets: [
+        'Look for the glowing Assist Setup badge above the bench (or pointer above the host) and tap it to help!'
+      ],
+      cardDock: 'bottom'
+    },
+    {
+      selector: '.drawer-body',
+      fallbackSelector: '.drawer',
+      subLabel: 'Step 14 · Live Assist Lab',
+      title: 'Answer Assist Question',
+      pills: ['HKDSE Question', 'Instant Reward'],
+      bullets: [
+        'Pick A–D to solve the Teacher’s lab question and earn bonus EXP & CHEM Coins.'
+      ],
+      cardDock: 'bottom',
+      enter: () => actions.openTeacherAssistForTour?.()
+    },
+    {
       selector: '[data-tour="dock-quests"]',
       interactive: true,
-      subLabel: 'Step 12 · Try Tapping',
+      subLabel: 'Step 15 · Try Tapping',
       title: 'Tap Quests Below',
-      pills: ['Daily Gift Box', 'Daily Missions'],
+      pills: ['5-Day Golden Gift', 'Daily Missions'],
       bullets: [
-        'Tap Quests to open your Daily Gift Box & claim rewards.'
+        'Tap Quests to open your Daily Gift Box & claim rewards (Day 5 unlocks a Golden Gift!).'
       ],
-      enter: () => actions.closeDrawer?.()
+      enter: async () => {
+        await actions.exitTourVisitIfNeeded?.();
+        actions.closeDrawer?.();
+      }
     },
     {
       selector: '[data-tour="hud-settings"]',
       fallbackSelector: '.drawer',
-      subLabel: 'Step 13 · Ready!',
+      subLabel: 'Step 16 · Ready!',
       title: 'You’re All Set',
       pills: ['Replay in Settings', 'Have Fun!'],
       bullets: [
@@ -326,6 +364,7 @@ export function startGameTour({ username, role = 'student', force = false, actio
     window.removeEventListener('resize', positionStep);
     overlay.remove();
     actions.closeDrawer?.();
+    actions.exitTourVisitIfNeeded?.();
     markTourCompleted(username);
     onFinish?.();
   };
