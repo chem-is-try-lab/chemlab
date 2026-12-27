@@ -47,7 +47,7 @@ test('v24 animal skins: 42 skins with 3 tones, starter 2 random, daily 2 random 
   let nowSec = 1_800_000_000;
   try {
     const app = await buildApp({ dbPath, now: () => nowSec });
-    assert.equal(app.db.prepare('PRAGMA user_version').get().user_version, 22);
+    assert.equal(app.db.prepare('PRAGMA user_version').get().user_version, 25);
 
     const h = await hashPassword('pass1234');
     app.db.prepare(

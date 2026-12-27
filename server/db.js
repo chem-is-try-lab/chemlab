@@ -31,7 +31,7 @@ export function openDatabase(dbPath) {
   if (!hasStudents) {
     db.exec(readFileSync(SCHEMA_PATH, 'utf8'));
     seed(db);
-    db.exec('PRAGMA user_version = 22;');
+    db.exec('PRAGMA user_version = 25;');
   } else {
     migrate(db);
     syncCatalog(db);
@@ -1294,5 +1294,105 @@ export function migrate(db) {
       throw err;
     }
     version = 24;
+  }
+  if (version < 25) {
+    const stuDef = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='students'").get()?.sql || '';
+    const catDef = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='catalog_items'").get()?.sql || '';
+    const needsStuRebuild = stuDef.includes('BETWEEN 1 AND 20') || !stuDef.includes('BETWEEN 1 AND 50');
+    const needsCatRebuild = catDef.includes('BETWEEN 1 AND 20') || !catDef.includes('BETWEEN 1 AND 50');
+    if (needsStuRebuild || needsCatRebuild) {
+      db.exec('PRAGMA foreign_keys = OFF;');
+      try {
+        db.exec('BEGIN IMMEDIATE');
+        try {
+          db.exec(`
+            DROP TRIGGER IF EXISTS grant_check;
+            DROP TRIGGER IF EXISTS free_count;
+          `);
+          if (needsStuRebuild) {
+            const stuCols = new Set(db.prepare('PRAGMA table_info(students)').all().map((c) => c.name));
+            const colOrDefault = (name, defSql) => (stuCols.has(name) ? name : `${defSql} AS ${name}`);
+            db.exec(`
+              CREATE TABLE students_v25(
+                id INTEGER PRIMARY KEY, username TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL,
+                must_change INTEGER NOT NULL DEFAULT 1 CHECK(must_change IN(0,1)),
+                onboarding_step INTEGER NOT NULL DEFAULT 0 CHECK(onboarding_step BETWEEN 0 AND 3),
+                class_id TEXT NOT NULL DEFAULT 'default',
+                display_name TEXT NOT NULL CHECK(length(display_name) BETWEEN 1 AND 24),
+                role TEXT NOT NULL DEFAULT 'student' CHECK(role IN('student','teacher')),
+                free_items_claimed INTEGER NOT NULL DEFAULT 0 CHECK(free_items_claimed BETWEEN 0 AND 2),
+                level INTEGER NOT NULL DEFAULT 1 CHECK(level BETWEEN 1 AND 50),
+                exp INTEGER NOT NULL DEFAULT 0 CHECK(exp>=0), tokens INTEGER NOT NULL DEFAULT 0 CHECK(tokens>=0),
+                avatar TEXT NOT NULL DEFAULT '{}' CHECK(json_type(avatar)='object'), avatar_rev INTEGER NOT NULL DEFAULT 0,
+                assist_energy INTEGER NOT NULL DEFAULT 4 CHECK(assist_energy >= 0),
+                assist_energy_updated_at INTEGER NOT NULL DEFAULT 0,
+                teacher_challenge_at INTEGER NOT NULL DEFAULT 0,
+                double_reward_charges INTEGER NOT NULL DEFAULT 0 CHECK(double_reward_charges >= 0),
+                notifications_seen_at INTEGER NOT NULL DEFAULT 0
+              ) STRICT;
+              INSERT INTO students_v25(
+                id, username, password_hash, must_change, onboarding_step, class_id, display_name, role,
+                free_items_claimed, level, exp, tokens, avatar, avatar_rev,
+                assist_energy, assist_energy_updated_at, teacher_challenge_at, double_reward_charges, notifications_seen_at
+              )
+              SELECT
+                id, username, password_hash, must_change,
+                ${colOrDefault('onboarding_step', '0')},
+                ${colOrDefault('class_id', "'default'")},
+                display_name, role,
+                MIN(2, free_items_claimed),
+                level, exp, tokens, avatar, avatar_rev,
+                ${colOrDefault('assist_energy', '3')},
+                ${colOrDefault('assist_energy_updated_at', '0')},
+                ${colOrDefault('teacher_challenge_at', '0')},
+                ${colOrDefault('double_reward_charges', '0')},
+                ${colOrDefault('notifications_seen_at', '0')}
+              FROM students;
+              DROP TABLE students;
+              ALTER TABLE students_v25 RENAME TO students;
+              CREATE UNIQUE INDEX IF NOT EXISTS teacher_only ON students(role) WHERE role='teacher';
+            `);
+          }
+          if (needsCatRebuild) {
+            db.exec(`
+              CREATE TABLE catalog_items_v25(
+                item_id TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN('starter','furniture','wear','theme','skill')),
+                min_level INTEGER NOT NULL CHECK(min_level BETWEEN 1 AND 50), price INTEGER NOT NULL CHECK(price>=0),
+                is_free INTEGER NOT NULL CHECK(is_free IN(0,1)), w INTEGER NOT NULL CHECK(w BETWEEN 1 AND 8),
+                d INTEGER NOT NULL CHECK(d BETWEEN 1 AND 8), height_tier TEXT NOT NULL CHECK(height_tier IN('L','M','H')),
+                slot TEXT, glb_url TEXT, CHECK((kind='starter' AND price=0 AND is_free=0) OR (kind!='starter' AND price>0))
+              ) STRICT;
+              INSERT INTO catalog_items_v25(item_id, name, kind, min_level, price, is_free, w, d, height_tier, slot, glb_url)
+              SELECT item_id, name, kind, min_level, price, is_free, w, d, height_tier, slot, glb_url FROM catalog_items;
+              DROP TABLE catalog_items;
+              ALTER TABLE catalog_items_v25 RENAME TO catalog_items;
+            `);
+          }
+          db.exec(`
+            CREATE TRIGGER IF NOT EXISTS grant_check BEFORE INSERT ON inventory BEGIN
+              SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM catalog_items c WHERE c.item_id=NEW.item_id AND
+              ((NEW.source='free' AND c.is_free=1) OR (NEW.source='seed' AND c.kind='starter') OR
+              (NEW.source='buy' AND c.price>0) OR (NEW.source='gift' AND c.kind IN ('skill','furniture','wear'))))
+              THEN RAISE(ABORT,'SOURCE') END;
+              SELECT CASE WHEN NEW.source='free' AND (SELECT free_items_claimed FROM students WHERE id=NEW.student_id)>=2
+              THEN RAISE(ABORT,'FREE_LIMIT') END;
+            END;
+            CREATE TRIGGER IF NOT EXISTS free_count AFTER INSERT ON inventory WHEN NEW.source='free' BEGIN
+              UPDATE students SET free_items_claimed=free_items_claimed+1 WHERE id=NEW.student_id;
+            END;
+          `);
+          db.exec('PRAGMA user_version = 25;');
+          db.exec('COMMIT;');
+        } catch (err) {
+          db.exec('ROLLBACK');
+          throw err;
+        }
+      } finally {
+        db.exec('PRAGMA foreign_keys = ON;');
+      }
+    } else {
+      db.exec('PRAGMA user_version = 25;');
+    }
+    version = 25;
   }
 }
