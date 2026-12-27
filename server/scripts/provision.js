@@ -67,7 +67,7 @@ export async function provisionClassroom(db, { now = Math.floor(Date.now() / 100
 
   const insertStudent = db.prepare(
     `INSERT INTO students(username, password_hash, must_change, onboarding_step, class_id, display_name, role, free_items_claimed, level, exp, tokens, avatar, avatar_rev)
-     VALUES(?, ?, 1, 0, 'default', ?, ?, 0, 1, 0, 0, ?, 0)`
+     VALUES(?, ?, 1, 0, 'default', ?, ?, 0, ?, 0, 0, ?, 0)`
   );
   const insertSeedBench = db.prepare(
     "INSERT INTO inventory(student_id, item_id, variant_id, source, acquired_at) VALUES(?, 'bench', 'bench_1', 'seed', ?)"
@@ -97,7 +97,7 @@ export async function provisionClassroom(db, { now = Math.floor(Date.now() / 100
   db.exec('BEGIN IMMEDIATE');
   try {
     for (const acc of hashed) {
-      const stuRes = insertStudent.run(acc.username, acc.hash, acc.displayName, acc.role, acc.avatar || '{}');
+      const stuRes = insertStudent.run(acc.username, acc.hash, acc.displayName, acc.role, acc.role === 'teacher' ? 50 : 1, acc.avatar || '{}');
       const studentId = Number(stuRes.lastInsertRowid);
       if (acc.role !== 'teacher') {
         for (const skinId of pickStarterAnimalIds(2)) {
@@ -156,7 +156,7 @@ export async function provisionClassroom(db, { now = Math.floor(Date.now() / 100
         db.prepare(
           'INSERT INTO lab_layouts(student_id, revision, theme_id, placements, shell_style, updated_at) VALUES(?, 0, NULL, ?, ?, ?)'
         ).run(studentId, JSON.stringify(teacherPlacements), JSON.stringify(teacherShell), now);
-        db.prepare('UPDATE students SET level = 5 WHERE id = ?').run(studentId);
+        db.prepare('UPDATE students SET level = 50 WHERE id = ?').run(studentId);
       } else {
         const invRes = insertSeedBench.run(studentId, now);
         const invId = Number(invRes.lastInsertRowid);

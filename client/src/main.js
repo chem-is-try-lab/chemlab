@@ -708,8 +708,9 @@ async function refreshScene({ respawn = false } = {}) {
     if (!state.hostAvatar) {
       state.hostAvatar = new LabAvatar(state.room, { mode: 'npc', isHost: true });
     }
+    const hostLevel = state.visiting.host.level ?? (state.visiting.host.role === 'teacher' ? 50 : 1);
     await state.hostAvatar.load(
-      state.visiting.host.display_name,
+      `${state.visiting.host.display_name} · Lv.${hostLevel}`,
       state.visiting.host.avatar,
       state.catalogById
     );
@@ -1509,14 +1510,21 @@ function updateHud() {
     const assistExp = v.lab?.experiments?.find(e => e.myAssistPhase === 'extension') || (v.lab?.experiments || []).find((e) => !e.assistedByMe) || null;
     const anyExp = (v.lab?.experiments || [])[0] || null;
     const visitRefillCost = Math.max(1, Math.min(3, Math.ceil((state.boot.me.assistEnergyNextSec || 1800) / 600)));
+    const hostLevel = v.host.level ?? (isTeacher ? 50 : 1);
     topStack.appendChild(
       el('div', { class: 'visit-banner visit-hud-bar', 'data-tour': 'visit-top-bar' }, [
         el('div', { class: 'visit-banner-scroll' }, [
-          el('span', {
-            class: 'mobile-hide',
-            style: 'font-weight:700;flex-shrink:0;',
-            text: `Visiting ${v.host.display_name}`
-          }),
+          el('span', { class: 'visit-host-chip' }, [
+            el('span', {
+              class: 'visit-host-chip-name',
+              style: v.host.avatar?.nameColor ? `color:${v.host.avatar.nameColor};` : '',
+              text: v.host.display_name
+            }),
+            el('span', {
+              class: `visit-lv-pill ${isTeacher ? 'teacher' : ''}`,
+              text: `Lv.${hostLevel}`
+            })
+          ]),
           !isTeacher && (state.boot.me.assistEnergy ?? 4) < (state.boot.me.assistEnergyMax ?? 4)
             ? el('button', {
                 class: 'btn',
@@ -6804,6 +6812,10 @@ async function openVisitsDrawer(initialTab = 'peers') {
                       el('strong', {
                         style: `font-size:14.5px;${teacher.avatar?.nameColor ? `color:${teacher.avatar.nameColor};` : ''}`,
                         text: teacher.display_name
+                      }),
+                      el('span', {
+                        class: 'visit-lv-pill teacher',
+                        text: `Lv.${teacher.level ?? 50}`
                       })
                     ]),
                     el('div', { class: 'muted', style: 'font-size:11.5px;margin-top:2px;', text: 'Assist 1/day · Challenge every 2h' })
@@ -6844,10 +6856,17 @@ async function openVisitsDrawer(initialTab = 'peers') {
               el('div', { class: 'visit-member-row' }, [
                 memberAvatarThumb(p),
                 el('div', { class: 'visit-member-info' }, [
-                  el('strong', {
-                    text: p.display_name,
-                    style: p.avatar?.nameColor ? `color:${p.avatar.nameColor};` : ''
-                  }),
+                  el('div', { class: 'visit-member-name-row' }, [
+                    el('strong', {
+                      class: 'visit-member-name',
+                      text: p.display_name,
+                      style: p.avatar?.nameColor ? `color:${p.avatar.nameColor};` : ''
+                    }),
+                    el('span', {
+                      class: 'visit-lv-pill',
+                      text: `Lv.${p.level ?? 1}`
+                    })
+                  ]),
                   el('span', {
                     class: hasUnassisted ? 'badge visit-badge-needs-assist' : allAssisted ? 'badge green' : 'muted',
                     text: hasUnassisted

@@ -131,7 +131,7 @@ export default async function visitRoutes(fastify) {
       { studentId: auth.user.id, key, method: req.method, path: req.url, body: req.body },
       (db) => {
         const host = db
-          .prepare('SELECT id, username, display_name, role, avatar FROM students WHERE id = ?')
+          .prepare('SELECT id, username, display_name, role, level, avatar FROM students WHERE id = ?')
           .get(hostId);
         if (!host) throw new ApiError(404, 'HOST_NOT_FOUND');
 
@@ -183,6 +183,7 @@ export default async function visitRoutes(fastify) {
             host: {
               id: host.id,
               role: host.role,
+              level: host.role === 'teacher' ? Math.max(50, Number(host.level) || 50) : Math.max(1, Number(host.level) || 1),
               display_name: publicDisplayName(host.username, host.display_name, dupes),
               avatar: resolvePublicAvatar(db, host.id, JSON.parse(host.avatar))
             },

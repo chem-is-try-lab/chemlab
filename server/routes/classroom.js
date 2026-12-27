@@ -214,7 +214,7 @@ export default async function classroomRoutes(fastify) {
     );
     const dupes = getDuplicateDisplayNames(fastify.db);
     const allMembers = fastify.db
-      .prepare('SELECT id, username, display_name, role, avatar FROM students ORDER BY id ASC')
+      .prepare('SELECT id, username, display_name, role, level, avatar FROM students ORDER BY id ASC')
       .all()
       .map((r) => {
         const activeExpCount = activeExpStmt.get(r.id).n;
@@ -225,6 +225,7 @@ export default async function classroomRoutes(fastify) {
           id: r.id,
           display_name: publicDisplayName(r.username, r.display_name, dupes),
           role: r.role,
+          level: r.role === 'teacher' ? Math.max(50, Number(r.level) || 50) : Math.max(1, Number(r.level) || 1),
           avatar: resolvePublicAvatar(fastify.db, r.id, JSON.parse(r.avatar)),
           activeExpCount,
           assistedCount,

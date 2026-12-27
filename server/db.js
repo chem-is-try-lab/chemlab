@@ -1395,4 +1395,9 @@ export function migrate(db) {
     }
     version = 25;
   }
+  if (version < 26) {
+    db.exec("UPDATE students SET level = 50 WHERE role = 'teacher' AND level < 50;");
+    db.exec('PRAGMA user_version = 26;');
+    version = 26;
+  }
 }

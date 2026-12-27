@@ -146,7 +146,7 @@ test('v36 non-destructive migration upgrades legacy user_version=24 DB (BETWEEN 
 
       const fkViolations = db.prepare('PRAGMA foreign_key_check').all();
       assert.deepEqual(fkViolations, []);
-      assert.equal(db.prepare('PRAGMA user_version').get().user_version, 25);
+      assert.ok(db.prepare('PRAGMA user_version').get().user_version >= 25);
     } finally {
       db.close();
     }
