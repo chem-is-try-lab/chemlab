@@ -29,7 +29,9 @@ test('v34 upgrades: emoji display_name + nameColor, starter stool matching, 5-da
   assert.ok(css.includes('.teacher-chat-sidebar.above-dock'));
   assert.ok(tourJs.includes('enterTeacherLabForTour'));
   assert.ok(tourJs.includes('openTeacherAssistForTour'));
-  assert.ok(cinemaJs.includes('renderer.toneMappingExposure = 0.88'));
+  assert.ok(cinemaJs.includes('renderer.toneMappingExposure = 0.96'));
+  assert.ok(cinemaJs.includes('loadHost([1.18, 0, -1.18]'));
+  assert.ok(cinemaJs.includes('terrarium.position.set(2.18, 0, -0.78)'));
   assert.ok(skinsJs.includes('crab claw pincers'));
   assert.ok(roomJs.includes('styleCupboardShowcase'));
   for (const t of [0, 1, 2]) {
@@ -89,6 +91,9 @@ test('v34 upgrades: emoji display_name + nameColor, starter stool matching, 5-da
     const boot = (await app.inject({ method: 'GET', url: '/api/v1/bootstrap', headers: { cookie } })).json();
     assert.equal(boot.me.display_name, 'Chemist 🧪✨');
     assert.equal(boot.me.avatar.nameColor, '#7C3AED');
+    const cls = (await app.inject({ method: 'GET', url: '/api/v1/class', headers: { cookie } })).json();
+    const s1Pub = cls.members.find((m) => m.id === s1Id);
+    assert.equal(s1Pub.avatar.nameColor, '#7C3AED');
 
     // 2b. style_package updates stool variant
     const pkgRes = await app.inject({

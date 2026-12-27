@@ -532,7 +532,8 @@ function buildLabStage(container) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.88;
+  renderer.toneMappingExposure = 0.96;
+  glCanvas.style.filter = 'contrast(1.06) saturate(1.16)';
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
 
@@ -555,10 +556,10 @@ function buildLabStage(container) {
   composer.addPass(new OutputPass());
 
   // Crisp Daylight Lighting Rig (solid contrast, zero washout)
-  const hemi = new T.HemisphereLight('#D8EEFF', '#E8C49A', 0.50);
+  const hemi = new T.HemisphereLight('#D8EEFF', '#E8C49A', 0.56);
   scene.add(hemi);
 
-  const sun = new T.DirectionalLight('#FFEDC9', 1.22);
+  const sun = new T.DirectionalLight('#FFF1D0', 1.45);
   sun.position.set(-3.6, 4.5, 2.6);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -777,7 +778,7 @@ function buildLabStage(container) {
     loadHost([-1.32, 0, -1.30], 0.90, 0.32, 'HairStyle_pigtails', 'CoatStyle_cardigan', '#6E3A24', '#F43F5E'),
     loadHost([-0.48, 0, -1.56], 0.90, 0.12, 'HairStyle_ponytail', 'CoatStyle_blazer', '#1E293B', '#0EA5E9'),
     loadHost([0.62, 0, -1.52], 0.90, -0.16, 'HairStyle_bun', 'CoatStyle_classic', '#B87333', '#8B5CF6'),
-    loadHost([1.32, 0, -1.26], 0.90, -0.34, 'HairStyle_bob', 'CoatStyle_ribbon', '#3B2820', '#F59E0B')
+    loadHost([1.18, 0, -1.18], 0.90, -0.34, 'HairStyle_bob', 'CoatStyle_ribbon', '#3B2820', '#F59E0B')
   ]).then(([bench, crystal, beakers, burette, cupboard, dna, terrarium, archLamp, library, protag, c1, c2, c3, c4]) => {
     if (destroyed) return;
     if (protag?.handR) {
@@ -826,18 +827,18 @@ function buildLabStage(container) {
       scene.add(cupboard);
     }
     if (dna) {
-      dna.position.set(1.68, 0, -1.62);
+      dna.position.set(2.25, 0, -1.72);
       dna.rotation.y = -0.35;
       upgradeGlb(dna, { liquidHex: '#38BDF8', primaryHex: '#1E293B', accentHex: '#2DD4BF' });
       scene.add(dna);
     }
     if (terrarium) {
-      terrarium.position.set(1.30, 0, -1.18);
+      terrarium.position.set(2.18, 0, -0.78);
       upgradeGlb(terrarium, { liquidHex: '#34D399', primaryHex: '#7D4E2A', accentHex: '#34D399' });
       scene.add(terrarium);
     }
     if (archLamp) {
-      archLamp.position.set(1.88, 0, -1.05);
+      archLamp.position.set(2.55, 0, -1.12);
       archLamp.rotation.y = -0.7;
       upgradeGlb(archLamp, { liquidHex: '#FDE68A', primaryHex: '#C99A42', accentHex: '#FFF3C4' });
       scene.add(archLamp);

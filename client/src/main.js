@@ -604,7 +604,7 @@ function buildPlacementCandidate(inv, item, x, z, rotation, draftPlacements, cli
 const AVATAR_STRING_KEYS = new Set([
   'gender', 'skinColor', 'hairStyle', 'hairColor', 'coatStyle', 'coatColor',
   'eyeStyle', 'browStyle', 'earStyle', 'mouthStyle', 'noseStyle',
-  'animalSkin', 'animalTone'
+  'animalSkin', 'animalTone', 'nameColor'
 ]);
 
 function avatarIdsToVariantMap(avatarIdsObj) {
@@ -678,6 +678,9 @@ async function refreshScene({ respawn = false } = {}) {
   const dims = getRoomDimensions(shellStyle || {});
   const bootMe = state.boot.me;
   const myWearables = avatarIdsToVariantMap(state.lab.avatar);
+  if (!myWearables.nameColor && bootMe?.avatar?.nameColor) {
+    myWearables.nameColor = bootMe.avatar.nameColor;
+  }
   await state.playerAvatar.load(bootMe.display_name, myWearables, state.catalogById);
   if (respawn || state.needsRespawn) {
     state.playerAvatar.updatePlacements(placements, dims.gridW, dims.gridD);
@@ -2220,6 +2223,7 @@ function openAccountDrawer() {
               await api.updateProfile({ display_name: nickIn.value, nameColor: selectedNameColor });
               if (state.boot.me.avatar) state.boot.me.avatar.nameColor = selectedNameColor;
               await refreshUserData();
+              await refreshScene();
               showToast('Display name updated');
             } catch (err) {
               showToast(err.message);
