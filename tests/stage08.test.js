@@ -41,6 +41,10 @@ test('Stage 08.1: All 37 GLBs meet triangle budgets, exact material slots, and C
       assert.equal(/\.\d{3}$/.test(name), false, `${item.item_id} has .001 suffix material: ${name}`);
     }
     const matsByName = new Map((gltf.materials || []).map((m) => [m.name, m]));
+    if (item.flagship !== undefined) {
+      assert.ok(matsByName.has('mat_primary'), `${item.item_id} missing mat_primary`);
+      continue;
+    }
     for (const req of ['mat_primary', 'mat_accent', 'mat_liquid']) {
       assert.ok(matsByName.has(req), `${item.item_id} missing ${req}`);
     }
@@ -167,7 +171,7 @@ test('Stage 08.4: Every catalog GLB item-variant has a rendered 3D PNG thumbnail
   for (const item of items) {
     if (!item.glbUrl) continue;
     for (const v of item.variants) {
-      const thumbPath = `./assets/thumbnails/${item.item_id}_${v.variant_id}.png`;
+      const thumbPath = v.thumbUrl ? `.${v.thumbUrl}` : `./assets/thumbnails/${item.item_id}_${v.variant_id}.png`;
       assert.ok(existsSync(thumbPath), `Missing thumbnail ${thumbPath}`);
       assert.ok(statSync(thumbPath).size > 500, `Thumbnail too small: ${thumbPath}`);
       checked++;

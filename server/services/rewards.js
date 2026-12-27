@@ -12,14 +12,14 @@ export const APPARATUS_TO_DIFFICULTY = {
 export const DIFFICULTY_MULTIPLIER = {
   Basic: 1.0,
   Moderate: 1.5,
-  Advanced: 2.0
+  Advanced: 2.167
 };
 
 export const STANDARD_BASE = {
-  exp: 20,
-  tokens: 10,
-  extExp: 8,
-  extTokens: 4
+  exp: 30,
+  tokens: 12,
+  extExp: 15,
+  extTokens: 6
 };
 
 export function normalizeApparatus(apparatus) {

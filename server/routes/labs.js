@@ -18,6 +18,7 @@ import {
   getRoomDimensions
 } from '../../config/gameConfig.js';
 import { STARTER_LABS_BY_ID } from '../../config/starterLabs.js';
+import { FLAGSHIP_ITEM_SET } from '../catalog.js';
 import { getPlacementObb, obbBounds, obbIntersects } from '../../client/src/pathing.js';
 
 const APPARATUS_SET = new Set(APPARATUS_IDS);
@@ -55,6 +56,7 @@ export default async function labRoutes(fastify) {
         slot: i.slot,
         glbUrl: i.glb_url,
         limitedOnly: LIMITED_GIFT_ITEM_SET.has(i.item_id),
+        flagship: FLAGSHIP_ITEM_SET.has(i.item_id),
         variants: byItem.get(i.item_id) || []
       }))
     };

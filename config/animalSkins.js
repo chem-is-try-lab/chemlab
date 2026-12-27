@@ -4,8 +4,8 @@ export const ANIMAL_SKINS = [
     id: 'white_gorilla',
     name: 'White Gorilla',
     tier: 'top',
-    min_level: 5,
-    price: 55,
+    min_level: 10,
+    price: 180,
     category: 'primate',
     limbType: 'paw',
     tones: [
@@ -18,8 +18,8 @@ export const ANIMAL_SKINS = [
     id: 'tiger',
     name: 'Tiger',
     tier: 'top',
-    min_level: 8,
-    price: 75,
+    min_level: 20,
+    price: 350,
     category: 'feline',
     limbType: 'paw',
     tones: [
@@ -32,8 +32,8 @@ export const ANIMAL_SKINS = [
     id: 'lion',
     name: 'Lion',
     tier: 'top',
-    min_level: 12,
-    price: 110,
+    min_level: 30,
+    price: 600,
     category: 'feline',
     limbType: 'paw',
     tones: [
@@ -46,8 +46,8 @@ export const ANIMAL_SKINS = [
     id: 'dinosaur',
     name: 'Dinosaur',
     tier: 'top',
-    min_level: 15,
-    price: 150,
+    min_level: 40,
+    price: 1000,
     category: 'reptile',
     limbType: 'reptile',
     tones: [
@@ -60,8 +60,8 @@ export const ANIMAL_SKINS = [
     id: 'dragon',
     name: 'Dragon',
     tier: 'top',
-    min_level: 20,
-    price: 220,
+    min_level: 50,
+    price: 1800,
     category: 'reptile',
     limbType: 'reptile',
     tones: [
@@ -582,7 +582,7 @@ for (const skin of ANIMAL_SKINS) {
   if (skin.tier === 'standard') {
     const isT2 = TIER2_SKIN_IDS.has(skin.id);
     skin.rarity = isT2 ? 'tier2' : 'tier1';
-    skin.price = isT2 ? 50 : 30;
+    skin.price = isT2 ? 75 : 35;
   }
 }
 

@@ -148,10 +148,10 @@ test('v16 assist stamina, coin refill, skill cards, washing auto-queue + speedup
     assert.equal(refill.json().energy, 3);
     assert.equal(refill.json().cost, 2);
 
-    // Regen +1 after 1800s
+    // Regen +1 after 1800s (capped at Lv.2 max = 3)
     nowSec += 1800;
     const boot = (await app.inject({ method: 'GET', url: '/api/v1/bootstrap', headers: { cookie: s1.cookie } })).json();
-    assert.equal(boot.me.assistEnergy, 4);
+    assert.equal(boot.me.assistEnergy, 3);
 
     // Skill cards: skill_assist_energy & skill_double_reward
     app.db.prepare("INSERT INTO inventory(student_id, item_id, variant_id, acquired_at, source) VALUES(?, 'skill_assist_energy', 'skill_assist_energy_1', ?, 'buy')").run(s1Id, nowSec);
@@ -165,7 +165,7 @@ test('v16 assist stamina, coin refill, skill cards, washing auto-queue + speedup
       payload: { itemId: 'skill_assist_energy' }
     });
     assert.equal(useEn.statusCode, 200);
-    assert.equal(useEn.json().assistEnergy, 6);
+    assert.equal(useEn.json().assistEnergy, 5);
 
     const useDbl = await app.inject({
       method: 'POST',

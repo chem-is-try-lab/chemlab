@@ -39,31 +39,28 @@ async function loginAs(app, username, password) {
   };
 }
 
-test('v29 tiered EXP level curve matches exact 150/180/220/300/350/400/500 steps', () => {
-  assert.equal(levels.length, 20);
+test('v29 tiered EXP level curve matches exact Lv.50 60-day steps', () => {
+  assert.equal(levels.length, 50);
   const expectedDeltas = [
-    150, 150,           // Lv 1-3
-    180, 180,           // Lv 3-5
-    220, 220, 220,      // Lv 5-8
-    300, 300,           // Lv 8-10
-    350, 350, 350,      // Lv 10-13
-    400, 400,           // Lv 13-15
-    500, 500, 500, 500, 500 // Lv 15-20
+    ...Array(7).fill(270),
+    ...Array(7).fill(360),
+    ...Array(10).fill(760),
+    ...Array(10).fill(1100),
+    ...Array(7).fill(1750),
+    ...Array(8).fill(2250)
   ];
   for (let i = 1; i < levels.length; i += 1) {
     assert.equal(levels[i] - levels[i - 1], expectedDeltas[i - 1], `Lv.${i} -> Lv.${i + 1} delta`);
   }
   assert.equal(computeLevel(0), 1);
-  assert.equal(computeLevel(149), 1);
-  assert.equal(computeLevel(150), 2);
-  assert.equal(computeLevel(300), 3);
-  assert.equal(computeLevel(480), 4);
-  assert.equal(computeLevel(660), 5);
-  assert.equal(computeLevel(1320), 8);
-  assert.equal(computeLevel(1920), 10);
-  assert.equal(computeLevel(2970), 13);
-  assert.equal(computeLevel(3770), 15);
-  assert.equal(computeLevel(6270), 20);
+  assert.equal(computeLevel(269), 1);
+  assert.equal(computeLevel(270), 2);
+  assert.equal(computeLevel(1890), 8);
+  assert.equal(computeLevel(4410), 15);
+  assert.equal(computeLevel(12010), 25);
+  assert.equal(computeLevel(23010), 35);
+  assert.equal(computeLevel(35260), 42);
+  assert.equal(computeLevel(53260), 50);
 });
 
 test('v29 energy refill is 1 coin per 10 min left and bootstrap members include avatar thumbnails', async () => {

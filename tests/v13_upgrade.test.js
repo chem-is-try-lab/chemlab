@@ -187,7 +187,7 @@ test('v13 Comprehensive Upgrade: Auth, Onboarding, Teacher Lock, 8 Styles, Finis
     assert.equal(selfPrac.exp * 2, stdBasic.exp);
     assert.equal(selfPrac.tokens * 2, stdBasic.tokens);
     assert.equal(cheerRew.exp * 5, stdBasic.exp);
-    assert.equal(cheerRew.tokens * 5, stdBasic.tokens);
+    assert.equal(cheerRew.tokens, Math.max(1, Math.round(stdBasic.tokens / 5)));
 
     // Self practice endpoint gives 10 XP, 5 Coins
     const bpStart = (await app.inject({ method: 'POST', url: '/api/v1/practice/basic', headers: s2.headers(), payload: {} })).json();
@@ -200,8 +200,8 @@ test('v13 Comprehensive Upgrade: Auth, Onboarding, Teacher Lock, 8 Styles, Finis
       headers: s2.headers(),
       payload: { choice: bpAnswer }
     })).json();
-    assert.equal(bpAns.exp, 10);
-    assert.equal(bpAns.mol, 5);
+    assert.equal(bpAns.exp, 15);
+    assert.equal(bpAns.mol, 6);
 
     // 7. Apparatus Difficulty Mapping (Volumetric Flask = Advanced) + 2 Hints + History + Teacher Filter
     const tVisit = (await app.inject({
@@ -246,7 +246,7 @@ test('v13 Comprehensive Upgrade: Auth, Onboarding, Teacher Lock, 8 Styles, Finis
       payload: { rev: w2.rev, choice: rec.answer }
     })).json();
     assert.equal(ok3.correct, true);
-    assert.equal(ok3.exp, 18); // 40 (Advanced) * 0.35 (3rd trial) * 1.25 (Teacher) = 18 XP
+    assert.equal(ok3.exp, 28); // 65 (Advanced) * 0.35 (3rd trial) * 1.25 (Teacher) = 28 XP
     assert.ok(ok3.exp > computeAssistReward({ difficulty: 'Basic', trial: 3 }).exp);
 
     // Personal history grouped by topic with worked solution
@@ -268,7 +268,7 @@ test('v13 Comprehensive Upgrade: Auth, Onboarding, Teacher Lock, 8 Styles, Finis
     // 8. Visit Cheer (1/5 Standard = 4 XP, 2 Coins) + Guestbook Note (class_id, 120 chars, profanity, 5-min cooldown, delete)
     const v2 = (await app.inject({ method: 'POST', url: '/api/v1/visits', headers: s2.headers(), payload: { hostId: s1Id } })).json();
     const cheerRes = (await app.inject({ method: 'POST', url: `/api/v1/visits/${v2.id}/greet`, headers: s2.headers(), payload: {} })).json();
-    assert.equal(cheerRes.exp, 4);
+    assert.equal(cheerRes.exp, 6);
     assert.equal(cheerRes.mol, 2);
 
     // Profanity rejected

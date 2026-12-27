@@ -10294,5 +10294,3623 @@
         }
       }
     ]
+  },
+  {
+    "item_id": "bench_oak_double",
+    "name": "Nordic Oak Double Bench",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 2,
+    "price": 85,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/bench_oak_double.glb",
+    "variants": [
+      {
+        "variant_id": "bench_oak_double_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/bench_oak_double_bench_oak_double_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "bench_oak_double_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/bench_oak_double_bench_oak_double_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "bench_oak_double_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/bench_oak_double_bench_oak_double_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "bench_oak_double_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/bench_oak_double_bench_oak_double_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "bench_steel_island",
+    "name": "Industrial Steel Prep Island",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 4,
+    "price": 65,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/bench_steel_island.glb",
+    "variants": [
+      {
+        "variant_id": "bench_steel_island_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/bench_steel_island_bench_steel_island_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "bench_steel_island_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/bench_steel_island_bench_steel_island_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "bench_steel_island_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/bench_steel_island_bench_steel_island_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "bench_steel_island_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/bench_steel_island_bench_steel_island_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "stool_macaron_mint",
+    "name": "Pastel Mint Macaron Stool",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 1,
+    "price": 35,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/stool_macaron_mint.glb",
+    "variants": [
+      {
+        "variant_id": "stool_macaron_mint_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/stool_macaron_mint_stool_macaron_mint_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "stool_macaron_mint_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/stool_macaron_mint_stool_macaron_mint_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "stool_macaron_mint_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/stool_macaron_mint_stool_macaron_mint_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "stool_macaron_mint_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/stool_macaron_mint_stool_macaron_mint_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "stool_ergo_tall",
+    "name": "Ergonomic Lab High Stool",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 6,
+    "price": 70,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/stool_ergo_tall.glb",
+    "variants": [
+      {
+        "variant_id": "stool_ergo_tall_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/stool_ergo_tall_stool_ergo_tall_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "stool_ergo_tall_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/stool_ergo_tall_stool_ergo_tall_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "stool_ergo_tall_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/stool_ergo_tall_stool_ergo_tall_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "stool_ergo_tall_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/stool_ergo_tall_stool_ergo_tall_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "stool_velvet_bar",
+    "name": "Crimson Velvet Bar Stool",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 12,
+    "price": 95,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/stool_velvet_bar.glb",
+    "variants": [
+      {
+        "variant_id": "stool_velvet_bar_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/stool_velvet_bar_stool_velvet_bar_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "stool_velvet_bar_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/stool_velvet_bar_stool_velvet_bar_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "stool_velvet_bar_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/stool_velvet_bar_stool_velvet_bar_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "stool_velvet_bar_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/stool_velvet_bar_stool_velvet_bar_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "tap_copper_single",
+    "name": "Vintage Copper Single Tap",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 5,
+    "price": 90,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/tap_copper_single.glb",
+    "variants": [
+      {
+        "variant_id": "tap_copper_single_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/tap_copper_single_tap_copper_single_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "tap_copper_single_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/tap_copper_single_tap_copper_single_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "tap_copper_single_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/tap_copper_single_tap_copper_single_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "tap_copper_single_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/tap_copper_single_tap_copper_single_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "tap_matte_black",
+    "name": "Minimal Matte-Black Sensor Tap",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 12,
+    "price": 145,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/tap_matte_black.glb",
+    "variants": [
+      {
+        "variant_id": "tap_matte_black_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/tap_matte_black_tap_matte_black_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "tap_matte_black_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/tap_matte_black_tap_matte_black_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "tap_matte_black_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/tap_matte_black_tap_matte_black_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "tap_matte_black_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/tap_matte_black_tap_matte_black_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "tap_marble_twin",
+    "name": "Marble Twin-Basin Sink",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 18,
+    "price": 220,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/tap_marble_twin.glb",
+    "variants": [
+      {
+        "variant_id": "tap_marble_twin_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/tap_marble_twin_tap_marble_twin_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "tap_marble_twin_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/tap_marble_twin_tap_marble_twin_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "tap_marble_twin_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/tap_marble_twin_tap_marble_twin_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "tap_marble_twin_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/tap_marble_twin_tap_marble_twin_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "bench_quantum_holo",
+    "name": "Quantum Hologram Lab Bench",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 20,
+    "price": 950,
+    "is_free": false,
+    "flagship": true,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/bench_quantum_holo.glb",
+    "variants": [
+      {
+        "variant_id": "bench_quantum_holo_1",
+        "name": "Signature Edition",
+        "thumbUrl": "/assets/thumbnails/bench_quantum_holo_bench_quantum_holo_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "bench_quantum_holo_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/bench_quantum_holo_bench_quantum_holo_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "bench_quantum_holo_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/bench_quantum_holo_bench_quantum_holo_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "bench_quantum_holo_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/bench_quantum_holo_bench_quantum_holo_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "bench_royal_marble",
+    "name": "Royal Marble & Gold Executive Island",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 35,
+    "price": 1900,
+    "is_free": false,
+    "flagship": true,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/bench_royal_marble.glb",
+    "variants": [
+      {
+        "variant_id": "bench_royal_marble_1",
+        "name": "Signature Edition",
+        "thumbUrl": "/assets/thumbnails/bench_royal_marble_bench_royal_marble_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "bench_royal_marble_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/bench_royal_marble_bench_royal_marble_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "bench_royal_marble_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/bench_royal_marble_bench_royal_marble_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "bench_royal_marble_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/bench_royal_marble_bench_royal_marble_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "tap_astral_fountain",
+    "name": "Astral Crystal Twin-Fountain Sink",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 48,
+    "price": 3200,
+    "is_free": false,
+    "flagship": true,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/tap_astral_fountain.glb",
+    "variants": [
+      {
+        "variant_id": "tap_astral_fountain_1",
+        "name": "Signature Edition",
+        "thumbUrl": "/assets/thumbnails/tap_astral_fountain_tap_astral_fountain_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "tap_astral_fountain_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/tap_astral_fountain_tap_astral_fountain_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "tap_astral_fountain_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/tap_astral_fountain_tap_astral_fountain_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "tap_astral_fountain_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/tap_astral_fountain_tap_astral_fountain_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_steel_trolley",
+    "name": "2-Tier Steel Lab Trolley",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 2,
+    "price": 55,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/furn_steel_trolley.glb",
+    "variants": [
+      {
+        "variant_id": "furn_steel_trolley_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_steel_trolley_furn_steel_trolley_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_steel_trolley_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_steel_trolley_furn_steel_trolley_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_steel_trolley_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/furn_steel_trolley_furn_steel_trolley_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_steel_trolley_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/furn_steel_trolley_furn_steel_trolley_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_corner_vitrine",
+    "name": "Glass Reagent Corner Vitrine",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 6,
+    "price": 110,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "H",
+    "glbUrl": "/assets/models/furn_corner_vitrine.glb",
+    "variants": [
+      {
+        "variant_id": "furn_corner_vitrine_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_corner_vitrine_furn_corner_vitrine_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_corner_vitrine_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_corner_vitrine_furn_corner_vitrine_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_corner_vitrine_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/furn_corner_vitrine_furn_corner_vitrine_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_corner_vitrine_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/furn_corner_vitrine_furn_corner_vitrine_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_reading_table",
+    "name": "Solid Oak Study Table",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 4,
+    "price": 95,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/furn_reading_table.glb",
+    "variants": [
+      {
+        "variant_id": "furn_reading_table_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_reading_table_furn_reading_table_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_reading_table_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_reading_table_furn_reading_table_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_reading_table_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/furn_reading_table_furn_reading_table_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_reading_table_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/furn_reading_table_furn_reading_table_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_storage_locker",
+    "name": "Industrial Steel Storage Locker",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 8,
+    "price": 120,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "H",
+    "glbUrl": "/assets/models/furn_storage_locker.glb",
+    "variants": [
+      {
+        "variant_id": "furn_storage_locker_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_storage_locker_furn_storage_locker_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_storage_locker_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_storage_locker_furn_storage_locker_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_storage_locker_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/furn_storage_locker_furn_storage_locker_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_storage_locker_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/furn_storage_locker_furn_storage_locker_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_beanbag_lounge",
+    "name": "Blush Lounge Beanbag",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 1,
+    "price": 45,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/furn_beanbag_lounge.glb",
+    "variants": [
+      {
+        "variant_id": "furn_beanbag_lounge_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_beanbag_lounge_furn_beanbag_lounge_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_beanbag_lounge_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_beanbag_lounge_furn_beanbag_lounge_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_beanbag_lounge_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/furn_beanbag_lounge_furn_beanbag_lounge_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_beanbag_lounge_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/furn_beanbag_lounge_furn_beanbag_lounge_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_cloud_lamp",
+    "name": "Floating Cloud Floor Lamp",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 3,
+    "price": 65,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/furn_cloud_lamp.glb",
+    "variants": [
+      {
+        "variant_id": "furn_cloud_lamp_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_cloud_lamp_furn_cloud_lamp_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_cloud_lamp_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_cloud_lamp_furn_cloud_lamp_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_cloud_lamp_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/furn_cloud_lamp_furn_cloud_lamp_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_cloud_lamp_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/furn_cloud_lamp_furn_cloud_lamp_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_banker_lamp",
+    "name": "Emerald Banker Desk Lamp",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 5,
+    "price": 40,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/furn_banker_lamp.glb",
+    "variants": [
+      {
+        "variant_id": "furn_banker_lamp_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_banker_lamp_furn_banker_lamp_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_banker_lamp_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_banker_lamp_furn_banker_lamp_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_banker_lamp_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/furn_banker_lamp_furn_banker_lamp_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_banker_lamp_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/furn_banker_lamp_furn_banker_lamp_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_orrery_lamp",
+    "name": "Solar Orrery Table Lamp",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 14,
+    "price": 135,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/furn_orrery_lamp.glb",
+    "variants": [
+      {
+        "variant_id": "furn_orrery_lamp_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_orrery_lamp_furn_orrery_lamp_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_orrery_lamp_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_orrery_lamp_furn_orrery_lamp_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_orrery_lamp_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/furn_orrery_lamp_furn_orrery_lamp_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_orrery_lamp_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/furn_orrery_lamp_furn_orrery_lamp_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_terrarium_jar",
+    "name": "Succulent Glass Terrarium",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 1,
+    "price": 22,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/furn_terrarium_jar.glb",
+    "variants": [
+      {
+        "variant_id": "furn_terrarium_jar_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_terrarium_jar_furn_terrarium_jar_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_terrarium_jar_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_terrarium_jar_furn_terrarium_jar_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_terrarium_jar_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/furn_terrarium_jar_furn_terrarium_jar_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_terrarium_jar_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/furn_terrarium_jar_furn_terrarium_jar_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_sakura_bonsai",
+    "name": "Sakura Blossom Bonsai",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 7,
+    "price": 58,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/furn_sakura_bonsai.glb",
+    "variants": [
+      {
+        "variant_id": "furn_sakura_bonsai_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_sakura_bonsai_furn_sakura_bonsai_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_sakura_bonsai_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_sakura_bonsai_furn_sakura_bonsai_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_sakura_bonsai_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/furn_sakura_bonsai_furn_sakura_bonsai_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_sakura_bonsai_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/furn_sakura_bonsai_furn_sakura_bonsai_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_monstera_pot",
+    "name": "Ceramic Monstera Planter",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 3,
+    "price": 38,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/furn_monstera_pot.glb",
+    "variants": [
+      {
+        "variant_id": "furn_monstera_pot_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_monstera_pot_furn_monstera_pot_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_monstera_pot_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_monstera_pot_furn_monstera_pot_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_monstera_pot_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/furn_monstera_pot_furn_monstera_pot_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_monstera_pot_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/furn_monstera_pot_furn_monstera_pot_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_fiddle_fig",
+    "name": "Tall Fiddle-Leaf Fig",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 9,
+    "price": 75,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/furn_fiddle_fig.glb",
+    "variants": [
+      {
+        "variant_id": "furn_fiddle_fig_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_fiddle_fig_furn_fiddle_fig_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_fiddle_fig_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_fiddle_fig_furn_fiddle_fig_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_fiddle_fig_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/furn_fiddle_fig_furn_fiddle_fig_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_fiddle_fig_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/furn_fiddle_fig_furn_fiddle_fig_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_mushroom_nightlight",
+    "name": "Glowing Mushroom Nightlight",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 2,
+    "price": 28,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/furn_mushroom_nightlight.glb",
+    "variants": [
+      {
+        "variant_id": "furn_mushroom_nightlight_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_mushroom_nightlight_furn_mushroom_nightlight_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_mushroom_nightlight_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_mushroom_nightlight_furn_mushroom_nightlight_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_mushroom_nightlight_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/furn_mushroom_nightlight_furn_mushroom_nightlight_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_mushroom_nightlight_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/furn_mushroom_nightlight_furn_mushroom_nightlight_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_notebook_shelf",
+    "name": "Lab Notebook Bookcase",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 10,
+    "price": 140,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "H",
+    "glbUrl": "/assets/models/furn_notebook_shelf.glb",
+    "variants": [
+      {
+        "variant_id": "furn_notebook_shelf_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_notebook_shelf_furn_notebook_shelf_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_notebook_shelf_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_notebook_shelf_furn_notebook_shelf_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_notebook_shelf_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/furn_notebook_shelf_furn_notebook_shelf_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_notebook_shelf_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/furn_notebook_shelf_furn_notebook_shelf_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_vinyl_console",
+    "name": "Retro Vinyl Audio Console",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 16,
+    "price": 185,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/furn_vinyl_console.glb",
+    "variants": [
+      {
+        "variant_id": "furn_vinyl_console_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_vinyl_console_furn_vinyl_console_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_vinyl_console_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_vinyl_console_furn_vinyl_console_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_vinyl_console_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/furn_vinyl_console_furn_vinyl_console_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_vinyl_console_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/furn_vinyl_console_furn_vinyl_console_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_coral_aquarium",
+    "name": "Bioluminescent Coral Reef Aquarium",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 20,
+    "price": 900,
+    "is_free": false,
+    "flagship": true,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/furn_coral_aquarium.glb",
+    "variants": [
+      {
+        "variant_id": "furn_coral_aquarium_1",
+        "name": "Signature Edition",
+        "thumbUrl": "/assets/thumbnails/furn_coral_aquarium_furn_coral_aquarium_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_coral_aquarium_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_coral_aquarium_furn_coral_aquarium_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_coral_aquarium_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/furn_coral_aquarium_furn_coral_aquarium_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_coral_aquarium_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/furn_coral_aquarium_furn_coral_aquarium_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_maglev_globe",
+    "name": "Floating Magnetic Levitation Globe",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 35,
+    "price": 1750,
+    "is_free": false,
+    "flagship": true,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/furn_maglev_globe.glb",
+    "variants": [
+      {
+        "variant_id": "furn_maglev_globe_1",
+        "name": "Signature Edition",
+        "thumbUrl": "/assets/thumbnails/furn_maglev_globe_furn_maglev_globe_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_maglev_globe_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_maglev_globe_furn_maglev_globe_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_maglev_globe_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/furn_maglev_globe_furn_maglev_globe_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_maglev_globe_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/furn_maglev_globe_furn_maglev_globe_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_crystal_stage",
+    "name": "Grand Chandelier Crystal Stage",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 48,
+    "price": 3200,
+    "is_free": false,
+    "flagship": true,
+    "footprint": [
+      2,
+      2
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/furn_crystal_stage.glb",
+    "variants": [
+      {
+        "variant_id": "furn_crystal_stage_1",
+        "name": "Signature Edition",
+        "thumbUrl": "/assets/thumbnails/furn_crystal_stage_furn_crystal_stage_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_crystal_stage_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_crystal_stage_furn_crystal_stage_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_crystal_stage_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/furn_crystal_stage_furn_crystal_stage_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_crystal_stage_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/furn_crystal_stage_furn_crystal_stage_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_safety_wood_sign",
+    "name": "Carved Wood Safety Rules Sign",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 1,
+    "price": 24,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/wall_safety_wood_sign.glb",
+    "variants": [
+      {
+        "variant_id": "wall_safety_wood_sign_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wall_safety_wood_sign_wall_safety_wood_sign_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wall_safety_wood_sign_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wall_safety_wood_sign_wall_safety_wood_sign_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_safety_wood_sign_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/wall_safety_wood_sign_wall_safety_wood_sign_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_safety_wood_sign_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/wall_safety_wood_sign_wall_safety_wood_sign_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_organic_chart",
+    "name": "Organic Functional Groups Chart",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 3,
+    "price": 32,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/wall_organic_chart.glb",
+    "variants": [
+      {
+        "variant_id": "wall_organic_chart_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wall_organic_chart_wall_organic_chart_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wall_organic_chart_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wall_organic_chart_wall_organic_chart_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_organic_chart_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/wall_organic_chart_wall_organic_chart_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_organic_chart_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/wall_organic_chart_wall_organic_chart_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_orbital_relief",
+    "name": "3D Molecular Orbital Relief",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 8,
+    "price": 85,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/wall_orbital_relief.glb",
+    "variants": [
+      {
+        "variant_id": "wall_orbital_relief_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wall_orbital_relief_wall_orbital_relief_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wall_orbital_relief_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wall_orbital_relief_wall_orbital_relief_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_orbital_relief_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/wall_orbital_relief_wall_orbital_relief_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_orbital_relief_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/wall_orbital_relief_wall_orbital_relief_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_nebula_periodic",
+    "name": "Nebula Wide Periodic Poster",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 5,
+    "price": 48,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/wall_nebula_periodic.glb",
+    "variants": [
+      {
+        "variant_id": "wall_nebula_periodic_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wall_nebula_periodic_wall_nebula_periodic_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wall_nebula_periodic_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wall_nebula_periodic_wall_nebula_periodic_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_nebula_periodic_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/wall_nebula_periodic_wall_nebula_periodic_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_nebula_periodic_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/wall_nebula_periodic_wall_nebula_periodic_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_gear_clock",
+    "name": "Vintage Brass Gear Clock",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 6,
+    "price": 65,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/wall_gear_clock.glb",
+    "variants": [
+      {
+        "variant_id": "wall_gear_clock_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wall_gear_clock_wall_gear_clock_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wall_gear_clock_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wall_gear_clock_wall_gear_clock_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_gear_clock_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/wall_gear_clock_wall_gear_clock_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_gear_clock_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/wall_gear_clock_wall_gear_clock_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_nordic_clock",
+    "name": "Minimal Nordic Silent Clock",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 2,
+    "price": 38,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/wall_nordic_clock.glb",
+    "variants": [
+      {
+        "variant_id": "wall_nordic_clock_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wall_nordic_clock_wall_nordic_clock_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wall_nordic_clock_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wall_nordic_clock_wall_nordic_clock_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_nordic_clock_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/wall_nordic_clock_wall_nordic_clock_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_nordic_clock_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/wall_nordic_clock_wall_nordic_clock_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_neon_flask_sconce",
+    "name": "Neon Flask Wall Sconce",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 10,
+    "price": 95,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/wall_neon_flask_sconce.glb",
+    "variants": [
+      {
+        "variant_id": "wall_neon_flask_sconce_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wall_neon_flask_sconce_wall_neon_flask_sconce_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wall_neon_flask_sconce_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wall_neon_flask_sconce_wall_neon_flask_sconce_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_neon_flask_sconce_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/wall_neon_flask_sconce_wall_neon_flask_sconce_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_neon_flask_sconce_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/wall_neon_flask_sconce_wall_neon_flask_sconce_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_brass_twin_sconce",
+    "name": "Warm Brass Twin Wall Sconce",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 7,
+    "price": 78,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/wall_brass_twin_sconce.glb",
+    "variants": [
+      {
+        "variant_id": "wall_brass_twin_sconce_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wall_brass_twin_sconce_wall_brass_twin_sconce_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wall_brass_twin_sconce_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wall_brass_twin_sconce_wall_brass_twin_sconce_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_brass_twin_sconce_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/wall_brass_twin_sconce_wall_brass_twin_sconce_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_brass_twin_sconce_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/wall_brass_twin_sconce_wall_brass_twin_sconce_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_cork_planner",
+    "name": "Cork Experiment Planner Board",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 1,
+    "price": 20,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/wall_cork_planner.glb",
+    "variants": [
+      {
+        "variant_id": "wall_cork_planner_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wall_cork_planner_wall_cork_planner_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wall_cork_planner_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wall_cork_planner_wall_cork_planner_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_cork_planner_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/wall_cork_planner_wall_cork_planner_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_cork_planner_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/wall_cork_planner_wall_cork_planner_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_honor_pennant",
+    "name": "Emerald Lab Honor Pennant",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 4,
+    "price": 36,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/wall_honor_pennant.glb",
+    "variants": [
+      {
+        "variant_id": "wall_honor_pennant_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wall_honor_pennant_wall_honor_pennant_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wall_honor_pennant_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wall_honor_pennant_wall_honor_pennant_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_honor_pennant_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/wall_honor_pennant_wall_honor_pennant_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_honor_pennant_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/wall_honor_pennant_wall_honor_pennant_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_hex_cubbies",
+    "name": "Hexagonal Honeycomb Wall Cubbies",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 11,
+    "price": 115,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/wall_hex_cubbies.glb",
+    "variants": [
+      {
+        "variant_id": "wall_hex_cubbies_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wall_hex_cubbies_wall_hex_cubbies_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wall_hex_cubbies_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wall_hex_cubbies_wall_hex_cubbies_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_hex_cubbies_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/wall_hex_cubbies_wall_hex_cubbies_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_hex_cubbies_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/wall_hex_cubbies_wall_hex_cubbies_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_chemist_portrait",
+    "name": "Classic Chemist Framed Portrait",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 9,
+    "price": 72,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/wall_chemist_portrait.glb",
+    "variants": [
+      {
+        "variant_id": "wall_chemist_portrait_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wall_chemist_portrait_wall_chemist_portrait_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wall_chemist_portrait_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wall_chemist_portrait_wall_chemist_portrait_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_chemist_portrait_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/wall_chemist_portrait_wall_chemist_portrait_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_chemist_portrait_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/wall_chemist_portrait_wall_chemist_portrait_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_testtube_vases",
+    "name": "Hanging Test-Tube Vase Rack",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 4,
+    "price": 42,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/wall_testtube_vases.glb",
+    "variants": [
+      {
+        "variant_id": "wall_testtube_vases_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wall_testtube_vases_wall_testtube_vases_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wall_testtube_vases_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wall_testtube_vases_wall_testtube_vases_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_testtube_vases_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/wall_testtube_vases_wall_testtube_vases_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_testtube_vases_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/wall_testtube_vases_wall_testtube_vases_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_smart_4k_display",
+    "name": "Ultra-Wide 4K Smart Lab Display",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 20,
+    "price": 950,
+    "is_free": false,
+    "flagship": true,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/wall_smart_4k_display.glb",
+    "variants": [
+      {
+        "variant_id": "wall_smart_4k_display_1",
+        "name": "Signature Edition",
+        "thumbUrl": "/assets/thumbnails/wall_smart_4k_display_wall_smart_4k_display_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wall_smart_4k_display_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wall_smart_4k_display_wall_smart_4k_display_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_smart_4k_display_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/wall_smart_4k_display_wall_smart_4k_display_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_smart_4k_display_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/wall_smart_4k_display_wall_smart_4k_display_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_gold_periodic",
+    "name": "24K Gold Relief Periodic Table",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 35,
+    "price": 1850,
+    "is_free": false,
+    "flagship": true,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/wall_gold_periodic.glb",
+    "variants": [
+      {
+        "variant_id": "wall_gold_periodic_1",
+        "name": "Signature Edition",
+        "thumbUrl": "/assets/thumbnails/wall_gold_periodic_wall_gold_periodic_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wall_gold_periodic_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wall_gold_periodic_wall_gold_periodic_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_gold_periodic_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/wall_gold_periodic_wall_gold_periodic_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_gold_periodic_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/wall_gold_periodic_wall_gold_periodic_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_holo_galaxy_mural",
+    "name": "Holographic Galaxy Molecule Mural",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 48,
+    "price": 3400,
+    "is_free": false,
+    "flagship": true,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/wall_holo_galaxy_mural.glb",
+    "variants": [
+      {
+        "variant_id": "wall_holo_galaxy_mural_1",
+        "name": "Signature Edition",
+        "thumbUrl": "/assets/thumbnails/wall_holo_galaxy_mural_wall_holo_galaxy_mural_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wall_holo_galaxy_mural_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wall_holo_galaxy_mural_wall_holo_galaxy_mural_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_holo_galaxy_mural_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/wall_holo_galaxy_mural_wall_holo_galaxy_mural_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_holo_galaxy_mural_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/wall_holo_galaxy_mural_wall_holo_galaxy_mural_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "inst_bino_microscope",
+    "name": "Binocular Research Microscope",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 5,
+    "price": 115,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/inst_bino_microscope.glb",
+    "variants": [
+      {
+        "variant_id": "inst_bino_microscope_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/inst_bino_microscope_inst_bino_microscope_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "inst_bino_microscope_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/inst_bino_microscope_inst_bino_microscope_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "inst_bino_microscope_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/inst_bino_microscope_inst_bino_microscope_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "inst_bino_microscope_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/inst_bino_microscope_inst_bino_microscope_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "inst_water_bath",
+    "name": "Digital Thermostatic Water Bath",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 8,
+    "price": 130,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/inst_water_bath.glb",
+    "variants": [
+      {
+        "variant_id": "inst_water_bath_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/inst_water_bath_inst_water_bath_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "inst_water_bath_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/inst_water_bath_inst_water_bath_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "inst_water_bath_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/inst_water_bath_inst_water_bath_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "inst_water_bath_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/inst_water_bath_inst_water_bath_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "inst_mini_centrifuge",
+    "name": "High-Speed Mini Centrifuge",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 10,
+    "price": 155,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/inst_mini_centrifuge.glb",
+    "variants": [
+      {
+        "variant_id": "inst_mini_centrifuge_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/inst_mini_centrifuge_inst_mini_centrifuge_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "inst_mini_centrifuge_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/inst_mini_centrifuge_inst_mini_centrifuge_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "inst_mini_centrifuge_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/inst_mini_centrifuge_inst_mini_centrifuge_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "inst_mini_centrifuge_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/inst_mini_centrifuge_inst_mini_centrifuge_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "inst_ph_meter",
+    "name": "Precision Digital pH Meter",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 3,
+    "price": 65,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/inst_ph_meter.glb",
+    "variants": [
+      {
+        "variant_id": "inst_ph_meter_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/inst_ph_meter_inst_ph_meter_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "inst_ph_meter_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/inst_ph_meter_inst_ph_meter_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "inst_ph_meter_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/inst_ph_meter_inst_ph_meter_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "inst_ph_meter_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/inst_ph_meter_inst_ph_meter_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "inst_spiral_condenser",
+    "name": "Iridescent Spiral Condenser Set",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 12,
+    "price": 175,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/inst_spiral_condenser.glb",
+    "variants": [
+      {
+        "variant_id": "inst_spiral_condenser_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/inst_spiral_condenser_inst_spiral_condenser_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "inst_spiral_condenser_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/inst_spiral_condenser_inst_spiral_condenser_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "inst_spiral_condenser_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/inst_spiral_condenser_inst_spiral_condenser_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "inst_spiral_condenser_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/inst_spiral_condenser_inst_spiral_condenser_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "inst_diamond_flasks",
+    "name": "Diamond-Cut Conical Flask Set",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 6,
+    "price": 90,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/inst_diamond_flasks.glb",
+    "variants": [
+      {
+        "variant_id": "inst_diamond_flasks_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/inst_diamond_flasks_inst_diamond_flasks_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "inst_diamond_flasks_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/inst_diamond_flasks_inst_diamond_flasks_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "inst_diamond_flasks_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/inst_diamond_flasks_inst_diamond_flasks_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "inst_diamond_flasks_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/inst_diamond_flasks_inst_diamond_flasks_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "inst_brass_balance",
+    "name": "Antique Brass Precision Balance",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 4,
+    "price": 80,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/inst_brass_balance.glb",
+    "variants": [
+      {
+        "variant_id": "inst_brass_balance_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/inst_brass_balance_inst_brass_balance_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "inst_brass_balance_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/inst_brass_balance_inst_brass_balance_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "inst_brass_balance_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/inst_brass_balance_inst_brass_balance_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "inst_brass_balance_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/inst_brass_balance_inst_brass_balance_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "inst_raman_laser",
+    "name": "Laser Raman Spectrometer Pro",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 20,
+    "price": 1000,
+    "is_free": false,
+    "flagship": true,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/inst_raman_laser.glb",
+    "variants": [
+      {
+        "variant_id": "inst_raman_laser_1",
+        "name": "Signature Edition",
+        "thumbUrl": "/assets/thumbnails/inst_raman_laser_inst_raman_laser_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "inst_raman_laser_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/inst_raman_laser_inst_raman_laser_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "inst_raman_laser_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/inst_raman_laser_inst_raman_laser_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "inst_raman_laser_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/inst_raman_laser_inst_raman_laser_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "inst_gold_alchemist_tower",
+    "name": "Golden Alchemist Distillation Tower",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 35,
+    "price": 2000,
+    "is_free": false,
+    "flagship": true,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/inst_gold_alchemist_tower.glb",
+    "variants": [
+      {
+        "variant_id": "inst_gold_alchemist_tower_1",
+        "name": "Signature Edition",
+        "thumbUrl": "/assets/thumbnails/inst_gold_alchemist_tower_inst_gold_alchemist_tower_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "inst_gold_alchemist_tower_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/inst_gold_alchemist_tower_inst_gold_alchemist_tower_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "inst_gold_alchemist_tower_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/inst_gold_alchemist_tower_inst_gold_alchemist_tower_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "inst_gold_alchemist_tower_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/inst_gold_alchemist_tower_inst_gold_alchemist_tower_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "inst_cryo_plasma_core",
+    "name": "Cryo-Plasma Molecular Synthesizer",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 48,
+    "price": 3500,
+    "is_free": false,
+    "flagship": true,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/inst_cryo_plasma_core.glb",
+    "variants": [
+      {
+        "variant_id": "inst_cryo_plasma_core_1",
+        "name": "Signature Edition",
+        "thumbUrl": "/assets/thumbnails/inst_cryo_plasma_core_inst_cryo_plasma_core_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "inst_cryo_plasma_core_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/inst_cryo_plasma_core_inst_cryo_plasma_core_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "inst_cryo_plasma_core_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/inst_cryo_plasma_core_inst_cryo_plasma_core_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "inst_cryo_plasma_core_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/inst_cryo_plasma_core_inst_cryo_plasma_core_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wear_gold_round_glasses",
+    "name": "Gold-Rim Scholar Glasses",
+    "kind": "wear",
+    "slot": "glasses",
+    "min_level": 1,
+    "price": 25,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/wear_gold_round_glasses.glb",
+    "variants": [
+      {
+        "variant_id": "wear_gold_round_glasses_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wear_gold_round_glasses_wear_gold_round_glasses_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wear_gold_round_glasses_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wear_gold_round_glasses_wear_gold_round_glasses_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_gold_round_glasses_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/wear_gold_round_glasses_wear_gold_round_glasses_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_gold_round_glasses_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/wear_gold_round_glasses_wear_gold_round_glasses_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wear_cateye_glasses",
+    "name": "Crimson Cat-Eye Glasses",
+    "kind": "wear",
+    "slot": "glasses",
+    "min_level": 4,
+    "price": 45,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/wear_cateye_glasses.glb",
+    "variants": [
+      {
+        "variant_id": "wear_cateye_glasses_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wear_cateye_glasses_wear_cateye_glasses_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wear_cateye_glasses_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wear_cateye_glasses_wear_cateye_glasses_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_cateye_glasses_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/wear_cateye_glasses_wear_cateye_glasses_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_cateye_glasses_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/wear_cateye_glasses_wear_cateye_glasses_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wear_tinted_goggles",
+    "name": "Azure Tinted Lab Goggles",
+    "kind": "wear",
+    "slot": "goggles",
+    "min_level": 3,
+    "price": 38,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/wear_tinted_goggles.glb",
+    "variants": [
+      {
+        "variant_id": "wear_tinted_goggles_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wear_tinted_goggles_wear_tinted_goggles_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wear_tinted_goggles_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wear_tinted_goggles_wear_tinted_goggles_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_tinted_goggles_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/wear_tinted_goggles_wear_tinted_goggles_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_tinted_goggles_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/wear_tinted_goggles_wear_tinted_goggles_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wear_lab_lanyard",
+    "name": "Researcher ID Lanyard",
+    "kind": "wear",
+    "slot": "pin",
+    "min_level": 1,
+    "price": 22,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/wear_lab_lanyard.glb",
+    "variants": [
+      {
+        "variant_id": "wear_lab_lanyard_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wear_lab_lanyard_wear_lab_lanyard_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wear_lab_lanyard_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wear_lab_lanyard_wear_lab_lanyard_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_lab_lanyard_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/wear_lab_lanyard_wear_lab_lanyard_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_lab_lanyard_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/wear_lab_lanyard_wear_lab_lanyard_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wear_plaid_bowtie",
+    "name": "Tartan Academy Bowtie",
+    "kind": "wear",
+    "slot": "pin",
+    "min_level": 5,
+    "price": 48,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/wear_plaid_bowtie.glb",
+    "variants": [
+      {
+        "variant_id": "wear_plaid_bowtie_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wear_plaid_bowtie_wear_plaid_bowtie_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wear_plaid_bowtie_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wear_plaid_bowtie_wear_plaid_bowtie_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_plaid_bowtie_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/wear_plaid_bowtie_wear_plaid_bowtie_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_plaid_bowtie_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/wear_plaid_bowtie_wear_plaid_bowtie_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wear_atom_brooch",
+    "name": "Golden Atom Lapel Brooch",
+    "kind": "wear",
+    "slot": "pin",
+    "min_level": 8,
+    "price": 65,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/wear_atom_brooch.glb",
+    "variants": [
+      {
+        "variant_id": "wear_atom_brooch_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wear_atom_brooch_wear_atom_brooch_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wear_atom_brooch_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wear_atom_brooch_wear_atom_brooch_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_atom_brooch_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/wear_atom_brooch_wear_atom_brooch_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_atom_brooch_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/wear_atom_brooch_wear_atom_brooch_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wear_knit_beret",
+    "name": "Violet Knit Chemist Beret",
+    "kind": "wear",
+    "slot": "hat",
+    "min_level": 6,
+    "price": 55,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/wear_knit_beret.glb",
+    "variants": [
+      {
+        "variant_id": "wear_knit_beret_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wear_knit_beret_wear_knit_beret_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wear_knit_beret_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wear_knit_beret_wear_knit_beret_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_knit_beret_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/wear_knit_beret_wear_knit_beret_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_knit_beret_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/wear_knit_beret_wear_knit_beret_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wear_tech_headphones",
+    "name": "Neon Studio Headphones",
+    "kind": "wear",
+    "slot": "hat",
+    "min_level": 12,
+    "price": 110,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/wear_tech_headphones.glb",
+    "variants": [
+      {
+        "variant_id": "wear_tech_headphones_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wear_tech_headphones_wear_tech_headphones_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wear_tech_headphones_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wear_tech_headphones_wear_tech_headphones_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_tech_headphones_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/wear_tech_headphones_wear_tech_headphones_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_tech_headphones_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/wear_tech_headphones_wear_tech_headphones_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wear_flask_hairpin",
+    "name": "Emerald Flask Hairpin",
+    "kind": "wear",
+    "slot": "hat",
+    "min_level": 2,
+    "price": 32,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/wear_flask_hairpin.glb",
+    "variants": [
+      {
+        "variant_id": "wear_flask_hairpin_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wear_flask_hairpin_wear_flask_hairpin_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wear_flask_hairpin_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wear_flask_hairpin_wear_flask_hairpin_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_flask_hairpin_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/wear_flask_hairpin_wear_flask_hairpin_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_flask_hairpin_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/wear_flask_hairpin_wear_flask_hairpin_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wear_cyber_visor",
+    "name": "Cyber Visor Holo-Goggles",
+    "kind": "wear",
+    "slot": "goggles",
+    "min_level": 20,
+    "price": 800,
+    "is_free": false,
+    "flagship": true,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/wear_cyber_visor.glb",
+    "variants": [
+      {
+        "variant_id": "wear_cyber_visor_1",
+        "name": "Signature Edition",
+        "thumbUrl": "/assets/thumbnails/wear_cyber_visor_wear_cyber_visor_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wear_cyber_visor_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wear_cyber_visor_wear_cyber_visor_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_cyber_visor_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/wear_cyber_visor_wear_cyber_visor_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_cyber_visor_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/wear_cyber_visor_wear_cyber_visor_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wear_nobel_crown",
+    "name": "Nobel Laureate Golden Crown",
+    "kind": "wear",
+    "slot": "hat",
+    "min_level": 35,
+    "price": 1650,
+    "is_free": false,
+    "flagship": true,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/wear_nobel_crown.glb",
+    "variants": [
+      {
+        "variant_id": "wear_nobel_crown_1",
+        "name": "Signature Edition",
+        "thumbUrl": "/assets/thumbnails/wear_nobel_crown_wear_nobel_crown_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wear_nobel_crown_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wear_nobel_crown_wear_nobel_crown_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_nobel_crown_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/wear_nobel_crown_wear_nobel_crown_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_nobel_crown_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/wear_nobel_crown_wear_nobel_crown_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wear_celestial_halo",
+    "name": "Celestial Plasma Halo",
+    "kind": "wear",
+    "slot": "hat",
+    "min_level": 48,
+    "price": 3000,
+    "is_free": false,
+    "flagship": true,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/wear_celestial_halo.glb",
+    "variants": [
+      {
+        "variant_id": "wear_celestial_halo_1",
+        "name": "Signature Edition",
+        "thumbUrl": "/assets/thumbnails/wear_celestial_halo_wear_celestial_halo_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wear_celestial_halo_2",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wear_celestial_halo_wear_celestial_halo_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#0F766E"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_celestial_halo_3",
+        "name": "Cobalt Edition",
+        "thumbUrl": "/assets/thumbnails/wear_celestial_halo_wear_celestial_halo_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_celestial_halo_4",
+        "name": "Amber Gold Edition",
+        "thumbUrl": "/assets/thumbnails/wear_celestial_halo_wear_celestial_halo_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#D97706"
+          }
+        }
+      }
+    ]
   }
 ]

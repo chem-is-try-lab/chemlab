@@ -1,23 +1,40 @@
-export const MAX_LEVEL=20;
+export const MAX_LEVEL=50;
 export const levels=[
- 0,150,300,480,660,880,1100,1320,1620,1920,
- 2270,2620,2970,3370,3770,4270,4770,5270,5770,6270
+ 0,270,540,810,1080,1350,1620,1890,
+ 2250,2610,2970,3330,3690,4050,4410,
+ 5170,5930,6690,7450,8210,8970,9730,10490,11250,12010,
+ 13110,14210,15310,16410,17510,18610,19710,20810,21910,23010,
+ 24760,26510,28260,30010,31760,33510,35260,
+ 37510,39760,42010,44260,46510,48760,51010,53260
 ];
 export const EXPERIMENT_DURATION_SEC=12*3600; // 43200s (12 hours)
 
+export const getMaxEnergyForLevel=level=>{
+ if(level>=45)return 10;
+ if(level>=38)return 9;
+ if(level>=30)return 8;
+ if(level>=22)return 7;
+ if(level>=15)return 6;
+ if(level>=10)return 5;
+ if(level>=5)return 4;
+ return 3;
+};
+
 export const getMaxBenchesForLevel=level=>{
- if(level>=20)return 5;
- if(level>=10)return 4;
- if(level>=5)return 3;
- if(level>=2)return 2;
+ if(level>=44)return 6;
+ if(level>=32)return 5;
+ if(level>=20)return 4;
+ if(level>=10)return 3;
+ if(level>=3)return 2;
  return 1;
 };
 
 export const EXTRA_BENCH_TIERS=[
- {slot:2,min_level:2,price:25},
- {slot:3,min_level:5,price:60},
- {slot:4,min_level:10,price:120},
- {slot:5,min_level:20,price:240}
+ {slot:2,min_level:3,price:30},
+ {slot:3,min_level:10,price:80},
+ {slot:4,min_level:20,price:180},
+ {slot:5,min_level:32,price:350},
+ {slot:6,min_level:44,price:600}
 ];
 
 export const TAP_WASH_SPECS={
@@ -25,7 +42,8 @@ export const TAP_WASH_SPECS={
  tap_brass:{hours:5,durationSec:5*3600,slots:3,label:'Swan-Neck Brass Lab Tap'},
  tap_sensor:{hours:4,durationSec:4*3600,slots:4,label:'Cleanroom Sensor Wash Tap'},
  tap_copper:{hours:3,durationSec:3*3600,slots:5,label:'Apothecary Copper Tap'},
- tap_crystal:{hours:2,durationSec:2*3600,slots:6,label:'Deionised Twin-Spout Tap'}
+ tap_crystal:{hours:2,durationSec:2*3600,slots:6,label:'Deionised Twin-Spout Tap'},
+ tap_astral_fountain:{hours:1.5,durationSec:5400,slots:8,label:'Astral Crystal Twin-Fountain Sink'}
 };
 
 export const APPARATUS_IDS=[
@@ -55,17 +73,17 @@ export const NON_WASHABLE_APPARATUS_IDS=['f06','f07','hood'];
 const NON_WASHABLE_SET=new Set(NON_WASHABLE_APPARATUS_IDS);
 export const isWashableApparatus=itemId=>!NON_WASHABLE_SET.has(itemId);
 
-export const GREET_REWARD={classmateExp:4,classmateTokens:2,teacherExp:4,teacherTokens:2,dailyCap:5};
+export const GREET_REWARD={classmateExp:6,classmateTokens:3,teacherExp:6,teacherTokens:3,dailyCap:5};
 export const CHALLENGE_REWARD={
- baseCoins:8,
- baseExp:14,
+ baseCoins:10,
+ baseExp:22,
  rewardByTrial:trial=>{
   const scale=trial<=1?1.0:trial===2?0.6:trial===3?0.35:0.15;
-  return [Math.max(1,Math.round(8*scale)),Math.max(2,Math.round(14*scale))];
+  return [Math.max(1,Math.round(10*scale)),Math.max(2,Math.round(22*scale))];
  },
  extensionBonus:(hits,total)=>{
   if(total<=0||hits<=0)return 0;
-  return Math.max(1,Math.round((hits/total)*4));
+  return Math.max(1,Math.round((hits/total)*6));
  }
 };
 
@@ -80,21 +98,21 @@ export const DAILY_GIFT_MATERIALS=[
 ];
 
 export const EXPERIMENTS=[
- {id:'flame_test',name:'Flame Test',tier:'simple',min_level:1,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['f06'],materials:{mat_salt_mix:1},rewardMol:12,rewardExp:25,equation:'Na⁺ yellow · Cu²⁺ blue-green · K⁺ lilac · Li⁺ crimson',summary:'Dip wire loop into metal salt solutions and observe characteristic emission flames.'},
- {id:'filtration',name:'Gravity Filtration',tier:'simple',min_level:1,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['f02','filter_set'],materials:{mat_distilled:1,mat_salt_mix:1},rewardMol:14,rewardExp:28,equation:'Insoluble residue(s) | Filtrate(aq) → clear liquid',summary:'Separate insoluble precipitate from aqueous salt solution through pleated filter paper.'},
- {id:'ph_indicator',name:'pH & Universal Indicator',tier:'simple',min_level:1,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['f03','f12'],materials:{mat_indicator:1,mat_distilled:1},rewardMol:16,rewardExp:32,equation:'pH 1–3 red · pH 7 emerald · pH 11–14 violet',summary:'Compare a 6-tube rainbow pH spectrum using universal indicator dropper bottles.'},
- {id:'crystallization',name:'Salt Crystallization',tier:'simple',min_level:2,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['f06','f04'],materials:{mat_salt_mix:1,mat_distilled:1},rewardMol:22,rewardExp:44,equation:'CuSO₄(aq) → CuSO₄·5H₂O(s) blue crystals',summary:'Gently evaporate saturated copper(II) salt solution to grow blue geometric crystals.'},
- {id:'gas_evolution',name:'Gas Evolution Test (H₂ / CO₂)',tier:'simple',min_level:3,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['f03','f02'],materials:{mat_acid_base:1,mat_carbonate:1},rewardMol:28,rewardExp:55,equation:'CaCO₃(s) + 2HCl(aq) → CaCl₂(aq) + H₂O(l) + CO₂(g)↑',summary:'Evolve colourless gas bubbles into limewater to confirm carbonate or active metal reaction.'},
- {id:'neutralization',name:'Acid-Base Neutralization',tier:'moderate',min_level:4,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['lamp','f02'],materials:{mat_acid_base:1,mat_indicator:1},rewardMol:38,rewardExp:74,equation:'H⁺(aq) + OH⁻(aq) → H₂O(l)   ΔH < 0',summary:'Balance strong acid and alkali stoichiometrically until indicator reaches neutral emerald.'},
- {id:'precipitation',name:'Precipitation Analysis',tier:'moderate',min_level:5,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['f03','beakers'],materials:{mat_precipitate:1,mat_salt_mix:1},rewardMol:46,rewardExp:88,equation:'Ag⁺(aq) + I⁻(aq) → AgI(s)↓  |  Ba²⁺ + SO₄²⁻ → BaSO₄(s)↓',summary:'Identify halide and sulphate ions by observing dense white and pale-yellow precipitates.'},
- {id:'titration',name:'Acid-Base Titration',tier:'moderate',min_level:6,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['titrate','lamp','beakers'],materials:{mat_acid_base:2,mat_indicator:1},rewardMol:58,rewardExp:110,equation:'HCl(aq) + NaOH(aq) → NaCl(aq) + H₂O(l)',summary:'Perform volumetric titration with burette delivery to a persistent pale-pink endpoint.'},
- {id:'distillation',name:'Fractional Distillation',tier:'moderate',min_level:8,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['prism','f06','lamp'],materials:{mat_organic:2,mat_distilled:1},rewardMol:78,rewardExp:145,equation:'Mixture(l) ⇄ Vapour(g) → Pure distillate(l)',summary:'Separate volatile ethanol fraction using a water-cooled Liebig condenser rig.'},
- {id:'electrolysis',name:'Electrolysis of Solutions',tier:'moderate',min_level:9,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['electro_cell','f02','f03'],materials:{mat_salt_mix:2,mat_acid_base:1},rewardMol:92,rewardExp:170,equation:'2H₂O(l) → 2H₂(g)↑ (cathode) + O₂(g)↑ (anode)',summary:'Drive redox half-reactions at twin graphite electrodes and collect evolved gases.'},
- {id:'redox_titration',name:'Redox Titration (KMnO₄)',tier:'advanced',min_level:11,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['titrate','beakers','hood'],materials:{mat_oxidizer:2,mat_acid_base:1},rewardMol:118,rewardExp:215,equation:'MnO₄⁻ + 8H⁺ + 5Fe²⁺ → Mn²⁺ + 5Fe³⁺ + 4H₂O',summary:'Self-indicating permanganate titration flashing deep violet to pale green at endpoint.'},
- {id:'clock_reaction',name:'Iodine Clock Reaction',tier:'advanced',min_level:13,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['f07','lamp','f02','beakers'],materials:{mat_oxidizer:2,mat_carbonate:1,mat_distilled:1},rewardMol:140,rewardExp:255,equation:'IO₃⁻ + 3HSO₃⁻ → I⁻ + 3SO₄²⁻ + 3H⁺  →  blue-black starch',summary:'Precisely timed paired flasks snapping suddenly from colourless to deep starch-indigo.'},
- {id:'esterification',name:'Esterification under Reflux',tier:'advanced',min_level:15,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['reflux_rig','lamp','hood'],materials:{mat_organic:2,mat_catalyst:1,mat_distilled:1},rewardMol:172,rewardExp:310,equation:'CH₃COOH + C₂H₅OH ⇌ CH₃COOC₂H₅ + H₂O',summary:'Heat ethanoic acid and ethanol under vertical reflux with conc. H₂SO₄ catalyst.'},
- {id:'saponification',name:'Saponification (Soap Synthesis)',tier:'advanced',min_level:17,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['reflux_rig','filter_set','f07','f02'],materials:{mat_organic:2,mat_acid_base:2,mat_salt_mix:1},rewardMol:205,rewardExp:370,equation:'Ester / Triglyceride + 3NaOH → Glycerol + 3Soap(s)',summary:'Alkaline hydrolysis yielding pearlescent soap curds separated via salting-out filtration.'},
- {id:'aspirin_synthesis',name:'Aspirin Synthesis & Recrystallization',tier:'advanced',min_level:19,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['reflux_rig','prism','f07','hood'],materials:{mat_organic:2,mat_catalyst:2,mat_indicator:1},rewardMol:250,rewardExp:450,equation:'Salicylic acid + (CH₃CO)₂O → Aspirin + CH₃COOH',summary:'Multi-stage reflux esterification and cooling recrystallization yielding needle crystals.'}
+ {id:'flame_test',name:'Flame Test',tier:'simple',min_level:1,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['f06'],materials:{mat_salt_mix:1},rewardMol:18,rewardExp:35,equation:'Na⁺ yellow · Cu²⁺ blue-green · K⁺ lilac · Li⁺ crimson',summary:'Dip wire loop into metal salt solutions and observe characteristic emission flames.'},
+ {id:'filtration',name:'Gravity Filtration',tier:'simple',min_level:1,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['f02','filter_set'],materials:{mat_distilled:1,mat_salt_mix:1},rewardMol:22,rewardExp:42,equation:'Insoluble residue(s) | Filtrate(aq) → clear liquid',summary:'Separate insoluble precipitate from aqueous salt solution through pleated filter paper.'},
+ {id:'ph_indicator',name:'pH & Universal Indicator',tier:'simple',min_level:1,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['f03','f12'],materials:{mat_indicator:1,mat_distilled:1},rewardMol:25,rewardExp:50,equation:'pH 1–3 red · pH 7 emerald · pH 11–14 violet',summary:'Compare a 6-tube rainbow pH spectrum using universal indicator dropper bottles.'},
+ {id:'crystallization',name:'Salt Crystallization',tier:'simple',min_level:5,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['f06','f04'],materials:{mat_salt_mix:1,mat_distilled:1},rewardMol:32,rewardExp:62,equation:'CuSO₄(aq) → CuSO₄·5H₂O(s) blue crystals',summary:'Gently evaporate saturated copper(II) salt solution to grow blue geometric crystals.'},
+ {id:'gas_evolution',name:'Gas Evolution Test (H₂ / CO₂)',tier:'simple',min_level:10,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['f03','f02'],materials:{mat_acid_base:1,mat_carbonate:1},rewardMol:38,rewardExp:75,equation:'CaCO₃(s) + 2HCl(aq) → CaCl₂(aq) + H₂O(l) + CO₂(g)↑',summary:'Evolve colourless gas bubbles into limewater to confirm carbonate or active metal reaction.'},
+ {id:'neutralization',name:'Acid-Base Neutralization',tier:'moderate',min_level:15,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['lamp','f02'],materials:{mat_acid_base:1,mat_indicator:1},rewardMol:48,rewardExp:90,equation:'H⁺(aq) + OH⁻(aq) → H₂O(l)   ΔH < 0',summary:'Balance strong acid and alkali stoichiometrically until indicator reaches neutral emerald.'},
+ {id:'precipitation',name:'Precipitation Analysis',tier:'moderate',min_level:18,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['f03','beakers'],materials:{mat_precipitate:1,mat_salt_mix:1},rewardMol:56,rewardExp:105,equation:'Ag⁺(aq) + I⁻(aq) → AgI(s)↓  |  Ba²⁺ + SO₄²⁻ → BaSO₄(s)↓',summary:'Identify halide and sulphate ions by observing dense white and pale-yellow precipitates.'},
+ {id:'titration',name:'Acid-Base Titration',tier:'moderate',min_level:22,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['titrate','lamp','beakers'],materials:{mat_acid_base:2,mat_indicator:1},rewardMol:66,rewardExp:122,equation:'HCl(aq) + NaOH(aq) → NaCl(aq) + H₂O(l)',summary:'Perform volumetric titration with burette delivery to a persistent pale-pink endpoint.'},
+ {id:'distillation',name:'Fractional Distillation',tier:'moderate',min_level:26,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['prism','f06','lamp'],materials:{mat_organic:2,mat_distilled:1},rewardMol:75,rewardExp:140,equation:'Mixture(l) ⇄ Vapour(g) → Pure distillate(l)',summary:'Separate volatile ethanol fraction using a water-cooled Liebig condenser rig.'},
+ {id:'electrolysis',name:'Electrolysis of Solutions',tier:'moderate',min_level:30,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['electro_cell','f02','f03'],materials:{mat_salt_mix:2,mat_acid_base:1},rewardMol:85,rewardExp:160,equation:'2H₂O(l) → 2H₂(g)↑ (cathode) + O₂(g)↑ (anode)',summary:'Drive redox half-reactions at twin graphite electrodes and collect evolved gases.'},
+ {id:'redox_titration',name:'Redox Titration (KMnO₄)',tier:'advanced',min_level:33,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['titrate','beakers','hood'],materials:{mat_oxidizer:2,mat_acid_base:1},rewardMol:95,rewardExp:180,equation:'MnO₄⁻ + 8H⁺ + 5Fe²⁺ → Mn²⁺ + 5Fe³⁺ + 4H₂O',summary:'Self-indicating permanganate titration flashing deep violet to pale green at endpoint.'},
+ {id:'clock_reaction',name:'Iodine Clock Reaction',tier:'advanced',min_level:36,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['f07','lamp','f02','beakers'],materials:{mat_oxidizer:2,mat_carbonate:1,mat_distilled:1},rewardMol:108,rewardExp:200,equation:'IO₃⁻ + 3HSO₃⁻ → I⁻ + 3SO₄²⁻ + 3H⁺  →  blue-black starch',summary:'Precisely timed paired flasks snapping suddenly from colourless to deep starch-indigo.'},
+ {id:'esterification',name:'Esterification under Reflux',tier:'advanced',min_level:39,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['reflux_rig','lamp','hood'],materials:{mat_organic:2,mat_catalyst:1,mat_distilled:1},rewardMol:120,rewardExp:220,equation:'CH₃COOH + C₂H₅OH ⇌ CH₃COOC₂H₅ + H₂O',summary:'Heat ethanoic acid and ethanol under vertical reflux with conc. H₂SO₄ catalyst.'},
+ {id:'saponification',name:'Saponification (Soap Synthesis)',tier:'advanced',min_level:42,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['reflux_rig','filter_set','f07','f02'],materials:{mat_organic:2,mat_acid_base:2,mat_salt_mix:1},rewardMol:132,rewardExp:240,equation:'Ester / Triglyceride + 3NaOH → Glycerol + 3Soap(s)',summary:'Alkaline hydrolysis yielding pearlescent soap curds separated via salting-out filtration.'},
+ {id:'aspirin_synthesis',name:'Aspirin Synthesis & Recrystallization',tier:'advanced',min_level:46,durationSec:EXPERIMENT_DURATION_SEC,apparatus:['reflux_rig','prism','f07','hood'],materials:{mat_organic:2,mat_catalyst:2,mat_indicator:1},rewardMol:145,rewardExp:260,equation:'Salicylic acid + (CH₃CO)₂O → Aspirin + CH₃COOH',summary:'Multi-stage reflux esterification and cooling recrystallization yielding needle crystals.'}
 ];
 export const EXPERIMENTS_BY_ID=new Map(EXPERIMENTS.map(e=>[e.id,e]));
 
@@ -123,11 +141,11 @@ export const BASIC_PRACTICE_RULES={
  dailyCap:1,
  expByTrial:trial=>{
   const scale=trial<=1?1.0:trial===2?0.6:trial===3?0.35:0.20;
-  return Math.max(1,Math.round(10*scale));
+  return Math.max(1,Math.round(15*scale));
  },
  tokensByTrial:trial=>{
   const scale=trial<=1?1.0:trial===2?0.6:trial===3?0.35:0.20;
-  return Math.max(1,Math.round(5*scale));
+  return Math.max(1,Math.round(6*scale));
  }
 };
 
@@ -517,7 +535,8 @@ export const FUTURE_APPARATUS_NOTES={
  f10:'Prepared for upcoming Rate of Reaction experiments'
 };
 export const BENCH_ITEM_IDS=[
- 'bench','bench_extra','bench_compact_island','bench_modern_glass','bench_pro_executive'
+ 'bench','bench_extra','bench_compact_island','bench_modern_glass','bench_pro_executive',
+ 'bench_oak_double','bench_steel_island','bench_quantum_holo','bench_royal_marble'
 ];
 const BENCH_ITEM_SET=new Set(BENCH_ITEM_IDS);
 export const isBenchItem=itemId=>BENCH_ITEM_SET.has(itemId);
@@ -527,25 +546,41 @@ export const getBenchSlotCount=item=>{
 };
 
 export const SHOP_APPARATUS_IDS=[...APPARATUS_IDS,...FUTURE_APPARATUS_IDS];
-export const SHOP_BENCH_TAP_IDS=['bench_extra','bench_compact_island','bench_modern_glass','bench_pro_executive','stool_swivel_modern','stool_hex_lounge','tap_brass','tap_sensor','tap_copper','tap_crystal','sink'];
+export const SHOP_BENCH_TAP_IDS=[
+ 'bench_extra','bench_compact_island','bench_modern_glass','bench_pro_executive',
+ 'bench_oak_double','bench_steel_island','bench_quantum_holo','bench_royal_marble',
+ 'stool_swivel_modern','stool_hex_lounge','stool_macaron_mint','stool_ergo_tall','stool_velvet_bar',
+ 'tap_brass','tap_sensor','tap_copper','tap_crystal','tap_copper_single','tap_matte_black','tap_marble_twin','tap_astral_fountain','sink'
+];
 
 export const WALL_DECOR_ITEM_IDS=[
  'led_screen','neon_molecule_art',
  'wall_blackboard','wall_whiteboard','wall_clock_classic','wall_clock_modern',
  'wall_clock_digital','wall_timetable','wall_sconce_lamp','wall_neon_light',
  'wall_banner','wall_poster_safety',
- 'wall_poster_periodic','wall_art_molecular','wall_frame_honor','wall_poster_flame'
+ 'wall_poster_periodic','wall_art_molecular','wall_frame_honor','wall_poster_flame',
+ 'wall_safety_wood_sign','wall_organic_chart','wall_orbital_relief','wall_nebula_periodic',
+ 'wall_gear_clock','wall_nordic_clock','wall_neon_flask_sconce','wall_brass_twin_sconce',
+ 'wall_cork_planner','wall_honor_pennant','wall_hex_cubbies','wall_chemist_portrait',
+ 'wall_testtube_vases','wall_smart_4k_display','wall_gold_periodic','wall_holo_galaxy_mural'
 ];
 export const DECOR_ITEM_IDS=[
- 'bench_compact_island','bench_modern_glass','bench_pro_executive','stool_swivel_modern','stool_hex_lounge',
+ 'bench_compact_island','bench_modern_glass','bench_pro_executive',
+ 'bench_oak_double','bench_steel_island','bench_quantum_holo','bench_royal_marble',
+ 'stool_swivel_modern','stool_hex_lounge','stool_macaron_mint','stool_ergo_tall','stool_velvet_bar',
  'furniture_floor_lamp','furniture_computer_desk','furniture_desktop_set','furniture_display_stage',
+ 'furn_steel_trolley','furn_corner_vitrine','furn_reading_table','furn_storage_locker',
+ 'furn_beanbag_lounge','furn_cloud_lamp','furn_banker_lamp','furn_orrery_lamp',
+ 'furn_terrarium_jar','furn_sakura_bonsai','furn_monstera_pot','furn_fiddle_fig',
+ 'furn_mushroom_nightlight','furn_notebook_shelf','furn_vinyl_console',
+ 'furn_coral_aquarium','furn_maglev_globe','furn_crystal_stage',
  'side_table','coffee_table','wall_bookcase','corner_console',
  'led_screen','digital_balance','magnetic_stirrer','smart_spectrometer',
+ 'inst_bino_microscope','inst_water_bath','inst_mini_centrifuge','inst_ph_meter',
+ 'inst_spiral_condenser','inst_diamond_flasks','inst_brass_balance',
+ 'inst_raman_laser','inst_gold_alchemist_tower','inst_cryo_plasma_core',
  'glass_crystal_set','glass_gold_burette','neon_molecule_art','display_cabinet',
- 'wall_blackboard','wall_whiteboard','wall_clock_classic','wall_clock_modern',
- 'wall_clock_digital','wall_timetable','wall_sconce_lamp','wall_neon_light',
- 'wall_banner','wall_poster_safety',
- 'wall_poster_periodic','wall_art_molecular','wall_frame_honor','wall_poster_flame',
+ ...WALL_DECOR_ITEM_IDS,
  'lamp_pendant_stand','lamp_desk_brass','lamp_crystal_orb',
  'decor_neon_dna','decor_plush_chair',
  'decor_goldfish_tank','plant_monstera','plant_bonsai','plant_cactus_trio','plant_hanging_fern'
@@ -555,7 +590,11 @@ export const POWERABLE_ITEM_IDS=[
  'furniture_floor_lamp','furniture_desktop_set','furniture_display_stage',
  'decor_arch_lamp','decor_neon_dna','led_screen','digital_balance',
  'magnetic_stirrer','smart_spectrometer','neon_molecule_art','wall_clock_digital',
- 'wall_sconce_lamp','wall_neon_light','lamp_pendant_stand','lamp_desk_brass','lamp_crystal_orb'
+ 'wall_sconce_lamp','wall_neon_light','lamp_pendant_stand','lamp_desk_brass','lamp_crystal_orb',
+ 'bench_quantum_holo','tap_astral_fountain','furn_cloud_lamp','furn_banker_lamp','furn_orrery_lamp',
+ 'furn_mushroom_nightlight','furn_coral_aquarium','furn_maglev_globe','furn_crystal_stage',
+ 'wall_neon_flask_sconce','wall_brass_twin_sconce','wall_smart_4k_display','wall_holo_galaxy_mural',
+ 'inst_raman_laser','inst_cryo_plasma_core'
 ];
 
 export const STYLE_PACKAGE_SWITCH_PRICE=5;

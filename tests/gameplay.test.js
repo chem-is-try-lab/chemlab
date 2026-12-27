@@ -38,10 +38,10 @@ async function loginAndActivate(app, username, initPwd, newPwd) {
 test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 6h->2h wash, visits, teacher hard Q, basic 5/day', async () => {
   // Pure rule checks
   assert.equal(computeLevel(0), 1);
-  assert.equal(computeLevel(180), 2);
-  assert.equal(computeLevel(9330), 20);
-  assert.equal(computeLevel(99999), 20);
-  assert.deepEqual([1, 2, 4, 5, 9, 10, 19, 20].map(getMaxBenchesForLevel), [1, 2, 2, 3, 3, 4, 4, 5]);
+  assert.equal(computeLevel(270), 2);
+  assert.equal(computeLevel(53260), 50);
+  assert.equal(computeLevel(99999), 50);
+  assert.deepEqual([1, 2, 3, 9, 10, 19, 20, 32, 44].map(getMaxBenchesForLevel), [1, 1, 2, 2, 3, 3, 4, 5, 6]);
   assert.equal(EXPERIMENTS.length, 15);
   assert.equal(EXPERIMENTS.filter((e) => e.tier === 'simple').length, 5);
   assert.equal(EXPERIMENTS.filter((e) => e.tier === 'moderate').length, 5);
@@ -185,8 +185,8 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
       payload: { rev: wRes.rev, choice: q2.answer }
     })).json();
     assert.equal(retryOk.correct, true);
-    assert.equal(retryOk.mol, 6); // 60% of 10 Coins on 2nd try (Basic)
-    assert.equal(retryOk.exp, 12); // 60% of 20 EXP on 2nd try (Basic)
+    assert.equal(retryOk.mol, 7); // 60% of 12 Coins on 2nd try (Basic)
+    assert.equal(retryOk.exp, 18); // 60% of 30 EXP on 2nd try (Basic)
     assert.equal(retryOk.phase, 'done');
     assert.equal(retryOk.extensionChoices,undefined);
     assert.ok(retryOk.explanation);
@@ -211,8 +211,8 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
       payload: { rev: 0, choice: q3.answer }
     })).json();
     assert.equal(firstOk.correct, true);
-    assert.equal(firstOk.mol, 10);
-    assert.equal(firstOk.exp, 20);
+    assert.equal(firstOk.mol, 12);
+    assert.equal(firstOk.exp, 30);
     if (!q3IsMcq) {
       assert.equal(firstOk.phase, 'extension');
       const extOk = (await app.inject({
@@ -237,7 +237,7 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
       assert.equal((await attempt('X')).statusCode,422);
       const result = (await attempt(q3.extension.answer)).json();
       assert.equal(result.correct,true);
-      assert.equal(result.mol,4);
+      assert.equal(result.mol,6);
       assert.equal(result.reference,q3.extension.reference);
       assert.equal((await attempt(q3.extension.answer)).statusCode,409);
     }
@@ -255,8 +255,8 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
     assert.equal(colRes.collected, true);
     assert.equal(colRes.assistCount, 2);
     assert.equal(colRes.bonusPct, 40);
-    assert.equal(colRes.mol, Math.round(12 * 1.4));
-    assert.equal(colRes.exp, Math.round(25 * 1.4));
+    assert.equal(colRes.mol, Math.round(18 * 1.4));
+    assert.equal(colRes.exp, Math.round(35 * 1.4));
 
     // Verify Bunsen burner (f06) stays CLEAN (non-washable!)
     const lsAfterFlame = (await app.inject({ method: 'GET', url: '/api/v1/me/lab-state', headers: { cookie: s1.cookie } })).json();
@@ -337,8 +337,8 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
       headers: s1.headers(),
       payload: { rev: 0, choice: tAnswer }
     })).json();
-    assert.equal(tAns.mol, 13);
-    assert.equal(tAns.exp, 25);
+    assert.equal(tAns.mol, 15);
+    assert.equal(tAns.exp, 38);
     assert.equal(tAns.phase,'extension');
     const bonus = app.mcqBank.getById(tAssistRow.qid).extension;
     const wrongLetter = Object.keys(bonus.choices).find(letter => letter !== bonus.answer);
@@ -350,7 +350,7 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
     assert.equal(failedBonus.mol,0);
     assert.equal(failedBonus.reference,bonus.reference);
     assert.equal(failedBonus.answer,bonus.answer);
-    assert.equal(db.prepare('SELECT visitor_mol FROM experiment_assists WHERE id = ?').get(tAssist.id).visitor_mol,13);
+    assert.equal(db.prepare('SELECT visitor_mol FROM experiment_assists WHERE id = ?').get(tAssist.id).visitor_mol,15);
 
     // 11. Classmate 4-assist stamina cap check on s1 visiting s02..s05, 5th blocked
     const ids = {};
@@ -368,6 +368,7 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
       })).json().id;
     }
 
+    db.prepare("UPDATE students SET level = 5, assist_energy = 4 WHERE username = 's01'").run();
     for (const uname of ['s02', 's03', 's04', 's05']) {
       const v = (await app.inject({ method: 'POST', url: '/api/v1/visits', headers: s1.headers(), payload: { hostId: ids[uname] } })).json();
       const a = (await app.inject({ method: 'POST', url: `/api/v1/visits/${v.id}/assist`, headers: s1.headers(), payload: { benchExpId: benchIds[uname] } })).json();
@@ -400,7 +401,7 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
     seenBasicQids.add(runRow1.qid);
     const bAns1 = (await app.inject({ method: 'POST', url: `/api/v1/practice/basic/${bp1.id}/answer`, headers: s1.headers(), payload: { choice: ans1 } })).json();
     assert.equal(bAns1.correct, true);
-    assert.equal(bAns1.exp, 10);
+    assert.equal(bAns1.exp, 15);
     assert.equal(bAns1.countToday, 1);
     assert.equal(bAns1.dailyCap, 1);
 
@@ -424,14 +425,14 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
     const vGreet = (await app.inject({ method: 'POST', url: '/api/v1/visits', headers: s2.headers(), payload: { hostId: s1Id } })).json();
     const greetRes = await app.inject({ method: 'POST', url: `/api/v1/visits/${vGreet.id}/greet`, headers: s2.headers(), payload: {} });
     assert.equal(greetRes.statusCode, 200);
-    assert.equal(greetRes.json().exp, 4);
+    assert.equal(greetRes.json().exp, 6);
     const greetDup = await app.inject({ method: 'POST', url: `/api/v1/visits/${vGreet.id}/greet`, headers: s2.headers(), payload: {} });
     assert.equal(greetDup.statusCode, 409);
 
     const tGreetVisit = (await app.inject({ method: 'POST', url: '/api/v1/visits', headers: s2.headers(), payload: { hostId: teacherId } })).json();
     const tGreet = await app.inject({ method: 'POST', url: `/api/v1/visits/${tGreetVisit.id}/greet`, headers: s2.headers(), payload: {} });
     assert.equal(tGreet.statusCode, 200);
-    assert.equal(tGreet.json().exp, 4);
+    assert.equal(tGreet.json().exp, 6);
 
     const sendChal = await app.inject({ method: 'POST', url: `/api/v1/visits/${vGreet.id}/challenge-owner`, headers: s2.headers(), payload: {} });
     assert.equal(sendChal.statusCode, 201);
@@ -445,10 +446,11 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
       JSON.parse(db.prepare('SELECT payload FROM questions_sample WHERE qid = ? AND version = ?').get(lcRow.qid, lcRow.version).payload).answer;
     const cAns = (await app.inject({ method: 'POST', url: `/api/v1/challenges/${chalId}/answer`, headers: s1.headers(), payload: { rev: acc.rev, choice: cAnswer } })).json();
     assert.equal(cAns.correct, true);
-    assert.equal(cAns.token, 8);
-    assert.equal(cAns.exp, 14);
+    assert.equal(cAns.token, 10);
+    assert.equal(cAns.exp, 22);
 
-    // 13. Extra bench tiered purchase (Lv.2 -> 25 mol)
+    // 13. Extra bench tiered purchase (Lv.3 -> 30 mol)
+    db.prepare("UPDATE students SET exp = MAX(exp, 600), level = MAX(level, 3), tokens = MAX(tokens, 100) WHERE username = 's01'").run();
     const buyBench = await app.inject({
       method: 'POST',
       url: '/api/v1/me/purchases',
@@ -456,10 +458,10 @@ test('Game Rules: Lv.1-20 progression, bench unlocks, 15 experiments, cupboard, 
       payload: { item_id: 'bench_extra', variant_id: 'bench_extra_1' }
     });
     assert.equal(buyBench.statusCode, 201);
-    assert.equal(buyBench.json().price, 25);
+    assert.equal(buyBench.json().price, 30);
 
     // Prevent placing 3rd bench at Lv.2
-    assert.equal(EXTRA_BENCH_TIERS[1].min_level, 5);
+    assert.equal(EXTRA_BENCH_TIERS[1].min_level, 10);
     assert.equal(Boolean(teacherCred), true);
 
     // 14. All-girl wardrobe (hairStyle, hairColor, coatStyle, coatColor) + legacy spiky -> ponytail

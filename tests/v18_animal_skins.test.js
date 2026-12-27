@@ -28,8 +28,8 @@ test('v24 animal skins: 42 skins with 3 tones, starter 2 random, daily 2 random 
   assert.equal(TIER1_ANIMAL_SKINS.length, 21);
   assert.equal(TIER2_ANIMAL_SKINS.length, 16);
   assert.equal(TOP_TIER_ANIMAL_SKINS.length, 5);
-  for (const s of TIER1_ANIMAL_SKINS) assert.equal(s.price, 30);
-  for (const s of TIER2_ANIMAL_SKINS) assert.equal(s.price, 50);
+  for (const s of TIER1_ANIMAL_SKINS) assert.equal(s.price, 35);
+  for (const s of TIER2_ANIMAL_SKINS) assert.equal(s.price, 75);
   const starterPick = pickStarterAnimalIds(2);
   assert.equal(starterPick.length, 2);
   assert.equal(TIER1_ANIMAL_SKINS.some((s) => s.id === starterPick[0]), true);
@@ -115,8 +115,8 @@ test('v24 animal skins: 42 skins with 3 tones, starter 2 random, daily 2 random 
     });
     assert.equal(equipOk.statusCode, 200);
 
-    // At Lv.20, Dragon can be bought
-    app.db.prepare('UPDATE students SET level = 20 WHERE id = ?').run(s1Id);
+    // At Lv.50, Dragon can be bought
+    app.db.prepare('UPDATE students SET level = 50, tokens = 2500 WHERE id = ?').run(s1Id);
     const buyDragon = await app.inject({
       method: 'POST',
       url: '/api/v1/me/animal-skins/buy',

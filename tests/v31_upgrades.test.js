@@ -50,9 +50,9 @@ test('v31 all benches support experiments, 2x1 dual slots, and level-locked conc
   try {
     const app = await buildApp({ dbPath, now: () => nowSec });
     const h = await hashPassword('pass1234');
-    // Lv.2 student can run 2 concurrent experiments; place a 2x1 bench_modern_glass
+    // Lv.3 student can run 2 concurrent experiments; place a 2x1 bench_modern_glass
     app.db.prepare(
-      "INSERT INTO students(username, password_hash, must_change, onboarding_step, display_name, role, level, exp, tokens) VALUES('s01', ?, 0, 3, 'Alice', 'student', 2, 200, 100)"
+      "INSERT INTO students(username, password_hash, must_change, onboarding_step, display_name, role, level, exp, tokens) VALUES('s01', ?, 0, 3, 'Alice', 'student', 3, 540, 100)"
     ).run(h);
     const s1Id = app.db.prepare("SELECT id FROM students WHERE username = 's01'").get().id;
 

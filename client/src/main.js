@@ -290,11 +290,14 @@ const showToast = (msg, ms) => drawer.showToast(msg, ms);
 
 const SURFACE_HOST_ITEMS = new Set([
   'bench', 'bench_extra', 'bench_compact_island', 'bench_modern_glass', 'bench_pro_executive',
+  'bench_oak_double', 'bench_steel_island', 'bench_quantum_holo', 'bench_royal_marble',
   'furniture_computer_desk', 'furniture_display_stage',
+  'furn_steel_trolley', 'furn_corner_vitrine', 'furn_reading_table', 'furn_storage_locker',
+  'furn_notebook_shelf', 'furn_vinyl_console', 'furn_crystal_stage',
   'titrate', 'f09', 'shelf', 'cabinet', 'cupboard', 'hood', 'f08', 'display_cabinet',
   'side_table', 'coffee_table', 'wall_bookcase', 'corner_console'
 ]);
-const CABINET_MULTI_SURFACE_ITEMS = new Set(['cupboard', 'display_cabinet', 'wall_bookcase', 'shelf', 'cabinet']);
+const CABINET_MULTI_SURFACE_ITEMS = new Set(['cupboard', 'display_cabinet', 'wall_bookcase', 'shelf', 'cabinet', 'furn_corner_vitrine', 'furn_notebook_shelf']);
 
 function is1x1BenchBusy(host) {
   if (!host) return false;
@@ -305,14 +308,25 @@ function is1x1BenchBusy(host) {
 const SURFACE_ONLY_ITEMS = new Set([
   'f03', 'glass_crystal_set', 'glass_gold_burette', 'digital_balance', 'magnetic_stirrer',
   'smart_spectrometer', 'gift_test_tube', 'gift_stationery', 'lim_crystal_flask', 'lim_brass_scope',
-  'lamp_desk_brass', 'lamp_crystal_orb'
+  'lamp_desk_brass', 'lamp_crystal_orb', 'furniture_desktop_set',
+  'inst_bino_microscope', 'inst_water_bath', 'inst_mini_centrifuge', 'inst_ph_meter',
+  'inst_spiral_condenser', 'inst_diamond_flasks', 'inst_brass_balance',
+  'inst_raman_laser', 'inst_gold_alchemist_tower', 'inst_cryo_plasma_core',
+  'furn_banker_lamp', 'furn_orrery_lamp', 'furn_terrarium_jar', 'furn_sakura_bonsai',
+  'furn_mushroom_nightlight', 'furn_maglev_globe'
 ]);
 const WALL_ONLY_ITEMS = new Set(WALL_DECOR_ITEM_IDS);
 const WALL_DECOR_ITEM_SET = new Set(WALL_DECOR_ITEM_IDS);
 const FLOOR_ONLY_ITEMS = new Set([
-  'stool', 'f01', 'sofa', 'decor_plush_chair', 'bench', 'bench_extra', 'titrate',
+  'stool', 'stool_swivel_modern', 'stool_hex_lounge', 'stool_macaron_mint', 'stool_ergo_tall', 'stool_velvet_bar',
+  'f01', 'sofa', 'decor_plush_chair', 'furn_beanbag_lounge',
+  'bench', 'bench_extra', 'bench_compact_island', 'bench_modern_glass', 'bench_pro_executive',
+  'bench_oak_double', 'bench_steel_island', 'bench_quantum_holo', 'bench_royal_marble', 'titrate',
   'cupboard', 'shelf', 'cabinet', 'f08', 'f09', 'tap', 'sink', 'hood', 'display_cabinet',
-  'side_table', 'coffee_table', 'wall_bookcase', 'corner_console', 'lamp_pendant_stand'
+  'tap_copper_single', 'tap_matte_black', 'tap_marble_twin', 'tap_astral_fountain',
+  'furn_steel_trolley', 'furn_corner_vitrine', 'furn_reading_table', 'furn_storage_locker',
+  'furn_notebook_shelf', 'furn_vinyl_console', 'furn_coral_aquarium', 'furn_crystal_stage',
+  'side_table', 'coffee_table', 'wall_bookcase', 'corner_console', 'lamp_pendant_stand', 'furn_cloud_lamp'
 ]);
 const SURFACE_HEIGHTS = {
   bench: 0.80,
@@ -4055,7 +4069,8 @@ function openShopDrawer(initialTab = 'apparatus') {
                   el('span', { class: 'thumb-lv-badge', text: benchMaxed ? 'MAX' : isFutureApp ? 'Future' : `Lv.${effectiveMinLevel}` })
                 ]),
                 el('div', { class: 'card-title-row' }, [
-                  el('strong', { class: 'card-title', text: item.name })
+                  el('strong', { class: 'card-title', text: item.name }),
+                  item.flagship ? el('span', { class: 'flagship-badge', text: 'Flagship' }) : null
                 ]),
                 el('span', { class: 'muted', text: sizeText }),
                 item.variants.length > 1 ? swatchRow : null,

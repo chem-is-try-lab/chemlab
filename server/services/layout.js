@@ -89,21 +89,33 @@ function validatePose(pose) {
 
 const SURFACE_HOST_ITEMS = new Set([
   'bench', 'bench_extra', 'bench_compact_island', 'bench_modern_glass', 'bench_pro_executive',
+  'bench_oak_double', 'bench_steel_island', 'bench_quantum_holo', 'bench_royal_marble',
   'titrate', 'f09', 'shelf', 'cabinet', 'cupboard', 'hood', 'f08', 'display_cabinet',
   'side_table', 'coffee_table', 'wall_bookcase', 'corner_console',
-  'furniture_computer_desk', 'furniture_display_stage'
+  'furniture_computer_desk', 'furniture_display_stage',
+  'furn_steel_trolley', 'furn_corner_vitrine', 'furn_reading_table', 'furn_storage_locker',
+  'furn_notebook_shelf', 'furn_vinyl_console', 'furn_crystal_stage'
 ]);
 const SURFACE_ONLY_ITEMS = new Set([
   'f03', 'glass_crystal_set', 'glass_gold_burette', 'digital_balance', 'magnetic_stirrer',
   'smart_spectrometer', 'gift_test_tube', 'gift_stationery', 'lim_crystal_flask', 'lim_brass_scope',
-  'lamp_desk_brass', 'lamp_crystal_orb', 'furniture_desktop_set'
+  'lamp_desk_brass', 'lamp_crystal_orb', 'furniture_desktop_set',
+  'inst_bino_microscope', 'inst_water_bath', 'inst_mini_centrifuge', 'inst_ph_meter',
+  'inst_spiral_condenser', 'inst_diamond_flasks', 'inst_brass_balance',
+  'inst_raman_laser', 'inst_gold_alchemist_tower', 'inst_cryo_plasma_core',
+  'furn_banker_lamp', 'furn_orrery_lamp', 'furn_terrarium_jar', 'furn_sakura_bonsai',
+  'furn_mushroom_nightlight', 'furn_maglev_globe'
 ]);
 const WALL_ONLY_ITEMS = new Set([
   'led_screen', 'neon_molecule_art',
   'wall_blackboard', 'wall_whiteboard', 'wall_clock_classic', 'wall_clock_modern',
   'wall_clock_digital', 'wall_timetable', 'wall_sconce_lamp', 'wall_neon_light',
   'wall_banner', 'wall_poster_safety',
-  'wall_poster_periodic', 'wall_art_molecular', 'wall_frame_honor', 'wall_poster_flame'
+  'wall_poster_periodic', 'wall_art_molecular', 'wall_frame_honor', 'wall_poster_flame',
+  'wall_safety_wood_sign', 'wall_organic_chart', 'wall_orbital_relief', 'wall_nebula_periodic',
+  'wall_gear_clock', 'wall_nordic_clock', 'wall_neon_flask_sconce', 'wall_brass_twin_sconce',
+  'wall_cork_planner', 'wall_honor_pennant', 'wall_hex_cubbies', 'wall_chemist_portrait',
+  'wall_testtube_vases', 'wall_smart_4k_display', 'wall_gold_periodic', 'wall_holo_galaxy_mural'
 ]);
 const FLOOR_ONLY_ITEMS = new Set([
   'stool', 'stool_swivel_modern', 'stool_hex_lounge', 'f01', 'sofa', 'decor_plush_chair',
@@ -529,12 +541,12 @@ export function validateLabPlacements(db, studentId, { theme_id, placements, she
     }
   }
 
-  const stuRow = db.prepare('SELECT level FROM students WHERE id = ?').get(studentId);
+  const stuRow = db.prepare('SELECT level, role FROM students WHERE id = ?').get(studentId);
   const maxBenches = getMaxBenchesForLevel(stuRow?.level ?? 1);
   const placedBenchCount = parsedItems.filter(
     ({ inv, layer }) => layer === 'floor' && (inv.item_id === 'bench' || inv.item_id === 'bench_extra')
   ).length;
-  if (placedBenchCount > maxBenches) {
+  if (stuRow?.role !== 'teacher' && placedBenchCount > maxBenches) {
     throw new ApiError(409, 'BENCH_LIMIT_EXCEEDED', { maxBenches, level: stuRow?.level ?? 1 });
   }
 

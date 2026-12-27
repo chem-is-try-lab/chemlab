@@ -253,7 +253,7 @@ export function migrate(db) {
             display_name TEXT NOT NULL CHECK(length(display_name) BETWEEN 1 AND 24),
             role TEXT NOT NULL DEFAULT 'student' CHECK(role IN('student','teacher')),
             free_items_claimed INTEGER NOT NULL DEFAULT 0 CHECK(free_items_claimed BETWEEN 0 AND 4),
-            level INTEGER NOT NULL DEFAULT 1 CHECK(level BETWEEN 1 AND 20),
+            level INTEGER NOT NULL DEFAULT 1 CHECK(level BETWEEN 1 AND 50),
             exp INTEGER NOT NULL DEFAULT 0 CHECK(exp>=0), tokens INTEGER NOT NULL DEFAULT 0 CHECK(tokens>=0),
             avatar TEXT NOT NULL DEFAULT '{}' CHECK(json_type(avatar)='object'), avatar_rev INTEGER NOT NULL DEFAULT 0
           ) STRICT;
@@ -270,7 +270,7 @@ export function migrate(db) {
         db.exec(`
           CREATE TABLE catalog_items_new(
             item_id TEXT PRIMARY KEY,name TEXT NOT NULL,kind TEXT NOT NULL CHECK(kind IN('starter','furniture','wear','theme','skill')),
-            min_level INTEGER NOT NULL CHECK(min_level BETWEEN 1 AND 20),price INTEGER NOT NULL CHECK(price>=0),
+            min_level INTEGER NOT NULL CHECK(min_level BETWEEN 1 AND 50),price INTEGER NOT NULL CHECK(price>=0),
             is_free INTEGER NOT NULL CHECK(is_free IN(0,1)), w INTEGER NOT NULL CHECK(w BETWEEN 1 AND 8),
             d INTEGER NOT NULL CHECK(d BETWEEN 1 AND 8),height_tier TEXT NOT NULL CHECK(height_tier IN('L','M','H')),
             slot TEXT,glb_url TEXT, CHECK((price>0 AND is_free=0 AND kind!='starter') OR
@@ -608,7 +608,7 @@ export function migrate(db) {
           display_name TEXT NOT NULL CHECK(length(display_name) BETWEEN 1 AND 24),
           role TEXT NOT NULL DEFAULT 'student' CHECK(role IN('student','teacher')),
           free_items_claimed INTEGER NOT NULL DEFAULT 0 CHECK(free_items_claimed BETWEEN 0 AND 2),
-          level INTEGER NOT NULL DEFAULT 1 CHECK(level BETWEEN 1 AND 20),
+          level INTEGER NOT NULL DEFAULT 1 CHECK(level BETWEEN 1 AND 50),
           exp INTEGER NOT NULL DEFAULT 0 CHECK(exp>=0),tokens INTEGER NOT NULL DEFAULT 0 CHECK(tokens>=0),
           avatar TEXT NOT NULL DEFAULT '{}' CHECK(json_type(avatar)='object'), avatar_rev INTEGER NOT NULL DEFAULT 0
         ) STRICT;
@@ -625,7 +625,7 @@ export function migrate(db) {
       db.exec(`
         CREATE TABLE catalog_items_v10(
           item_id TEXT PRIMARY KEY,name TEXT NOT NULL,kind TEXT NOT NULL CHECK(kind IN('starter','furniture','wear','theme','skill')),
-          min_level INTEGER NOT NULL CHECK(min_level BETWEEN 1 AND 20),price INTEGER NOT NULL CHECK(price>=0),
+          min_level INTEGER NOT NULL CHECK(min_level BETWEEN 1 AND 50),price INTEGER NOT NULL CHECK(price>=0),
           is_free INTEGER NOT NULL CHECK(is_free IN(0,1)), w INTEGER NOT NULL CHECK(w BETWEEN 1 AND 8),
           d INTEGER NOT NULL CHECK(d BETWEEN 1 AND 8),height_tier TEXT NOT NULL CHECK(height_tier IN('L','M','H')),
           slot TEXT,glb_url TEXT, CHECK((kind='starter' AND price=0 AND is_free=0) OR

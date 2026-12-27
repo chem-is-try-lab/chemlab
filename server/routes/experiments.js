@@ -19,27 +19,35 @@ import {
   TAP_WASH_SPECS,
   getBenchSlotCount,
   getMaxBenchesForLevel,
+  getMaxEnergyForLevel,
   isBenchItem,
   isWashableApparatus
 } from '../../config/gameConfig.js';
 
-export const ASSIST_MAX_ENERGY = 4;
+export const ASSIST_MAX_ENERGY = 3;
 export const ASSIST_REGEN_SEC = 1800;
 export const TEACHER_CHALLENGE_COOLDOWN_SEC = 7200;
 
 export function syncAssistEnergy(db, studentId, now) {
   const row = db
-    .prepare('SELECT assist_energy, assist_energy_updated_at FROM students WHERE id = ?')
+    .prepare('SELECT level, assist_energy, assist_energy_updated_at FROM students WHERE id = ?')
     .get(studentId);
   if (!row) return { energy: 0, max: ASSIST_MAX_ENERGY, nextSec: 0 };
-  let energy = Number(row.assist_energy ?? ASSIST_MAX_ENERGY);
+  const maxEnergy = getMaxEnergyForLevel(Number(row.level || 1));
+  let energy = Number(row.assist_energy ?? maxEnergy);
   let updatedAt = Number(row.assist_energy_updated_at ?? 0);
+  if (updatedAt === 0 && energy > maxEnergy) {
+    energy = maxEnergy;
+    db.prepare('UPDATE students SET assist_energy = ?, assist_energy_updated_at = ? WHERE id = ?')
+      .run(energy, now, studentId);
+    return { energy, max: maxEnergy, nextSec: 0 };
+  }
 
-  if (energy >= ASSIST_MAX_ENERGY) {
+  if (energy >= maxEnergy) {
     if (updatedAt !== now) {
       db.prepare('UPDATE students SET assist_energy_updated_at = ? WHERE id = ?').run(now, studentId);
     }
-    return { energy, max: ASSIST_MAX_ENERGY, nextSec: 0 };
+    return { energy, max: maxEnergy, nextSec: 0 };
   }
 
   if (updatedAt <= 0 || updatedAt > now) {
@@ -50,13 +58,13 @@ export function syncAssistEnergy(db, studentId, now) {
   const elapsed = Math.max(0, now - updatedAt);
   const gained = Math.floor(elapsed / ASSIST_REGEN_SEC);
   if (gained > 0) {
-    energy = Math.min(ASSIST_MAX_ENERGY, energy + gained);
-    updatedAt = energy >= ASSIST_MAX_ENERGY ? now : updatedAt + gained * ASSIST_REGEN_SEC;
+    energy = Math.min(maxEnergy, energy + gained);
+    updatedAt = energy >= maxEnergy ? now : updatedAt + gained * ASSIST_REGEN_SEC;
     db.prepare('UPDATE students SET assist_energy = ?, assist_energy_updated_at = ? WHERE id = ?')
       .run(energy, updatedAt, studentId);
   }
-  const nextSec = energy >= ASSIST_MAX_ENERGY ? 0 : Math.max(0, ASSIST_REGEN_SEC - (now - updatedAt));
-  return { energy, max: ASSIST_MAX_ENERGY, nextSec };
+  const nextSec = energy >= maxEnergy ? 0 : Math.max(0, ASSIST_REGEN_SEC - (now - updatedAt));
+  return { energy, max: maxEnergy, nextSec };
 }
 
 function consumeDoubleRewardCharge(db, studentId) {
@@ -398,7 +406,7 @@ export default async function experimentRoutes(fastify) {
           const nextTier = EXTRA_BENCH_TIERS.find((t) => t.slot === maxConcurrent + 1);
           throw new ApiError(409, 'EXPERIMENT_SLOT_LEVEL_LOCKED', {
             maxActive: maxConcurrent,
-            nextLevel: nextTier?.min_level || 20
+            nextLevel: nextTier?.min_level || 50
           });
         }
 
@@ -734,13 +742,13 @@ export default async function experimentRoutes(fastify) {
       { studentId: auth.user.id, key, method: req.method, path: req.url, body: req.body ?? {} },
       (db) => {
         const st = syncAssistEnergy(db, auth.user.id, now);
-        if (st.energy >= ASSIST_MAX_ENERGY) {
+        if (st.energy >= st.max) {
           throw new ApiError(409, 'ASSIST_ENERGY_FULL');
         }
         const cost = Math.max(1, Math.min(3, Math.ceil(st.nextSec / 600)));
         const balance = creditStudent(db, auth.user.id, `assist_refill:${now}`, -cost, 0, now);
         const newEnergy = st.energy + 1;
-        const newUpdatedAt = newEnergy >= ASSIST_MAX_ENERGY ? now : undefined;
+        const newUpdatedAt = newEnergy >= st.max ? now : undefined;
         if (newUpdatedAt !== undefined) {
           db.prepare('UPDATE students SET assist_energy = ?, assist_energy_updated_at = ? WHERE id = ?')
             .run(newEnergy, newUpdatedAt, auth.user.id);
@@ -786,11 +794,11 @@ export default async function experimentRoutes(fastify) {
 
         if (itemId === 'skill_assist_energy') {
           const st = syncAssistEnergy(db, auth.user.id, now);
-          const nextEnergy = Math.min(6, st.energy + 2);
+          const nextEnergy = Math.min(st.max + 2, st.energy + 2);
           db.prepare('UPDATE students SET assist_energy = ? WHERE id = ?').run(nextEnergy, auth.user.id);
           return {
             status: 200,
-            body: { ok: true, itemId, assistEnergy: nextEnergy, max: ASSIST_MAX_ENERGY }
+            body: { ok: true, itemId, assistEnergy: nextEnergy, max: st.max }
           };
         }
         db.prepare('UPDATE students SET double_reward_charges = double_reward_charges + 1 WHERE id = ?')
@@ -1270,12 +1278,13 @@ export default async function experimentRoutes(fastify) {
 
         const consumeClassmateEnergy = () => {
           if (isTeacherHost) return;
+          const curSt = syncAssistEnergy(db, auth.user.id, now);
           db.prepare(
             `UPDATE students
              SET assist_energy = assist_energy - 1,
                  assist_energy_updated_at = CASE WHEN assist_energy >= ? THEN ? ELSE assist_energy_updated_at END
              WHERE id = ? AND assist_energy >= 1`
-          ).run(ASSIST_MAX_ENERGY, now, auth.user.id);
+          ).run(curSt.max, now, auth.user.id);
         };
 
         // Prefer verified ASTRA 6.3 Chemistry MCQ bank (keyed items, zero drafts)

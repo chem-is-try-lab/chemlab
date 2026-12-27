@@ -1,6 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {LIMITED_GIFT_ITEM_SET} from '../config/gameConfig.js';
 export const items=JSON.parse(readFileSync(new URL('../config/catalog.json',import.meta.url)));
+export const FLAGSHIP_ITEM_SET=new Set(items.filter(i=>i.flagship).map(i=>i.item_id));
 export function syncCatalog(db){
  db.exec('BEGIN IMMEDIATE');
  try{
