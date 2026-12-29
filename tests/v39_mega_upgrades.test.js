@@ -144,12 +144,12 @@ test('v39: 7-item mega upgrade (bonus gift modal+claim, 06:00 HKT Today\'s Speci
     assert.ok(tc2Ans.exp > 0);
 
     // ── Item 6: 2-length cabinet supports 8 surface items with surfaceSlot ──
-    const cabBuy = await app.inject({ method: 'POST', url: '/api/v1/me/purchases', headers: hdr1(), payload: { item_id: 'furn_cabinet_oak_wide', variant_id: 'furn_cabinet_oak_wide_1' } });
+    const cabBuy = await app.inject({ method: 'POST', url: '/api/v1/me/purchases', headers: hdr1(), payload: { item_id: 'furn_cabinet_mint_curio', variant_id: 'furn_cabinet_mint_curio_1' } });
     assert.equal(cabBuy.statusCode, 201);
     const cabInvId = cabBuy.json().id;
     const decorIds = [];
     for (let k = 0; k < 8; k++) {
-      const dbuy = await app.inject({ method: 'POST', url: '/api/v1/me/purchases', headers: hdr1(), payload: { item_id: 'furn_decor_ceramic_vase', variant_id: 'furn_decor_ceramic_vase_1' } });
+      const dbuy = await app.inject({ method: 'POST', url: '/api/v1/me/purchases', headers: hdr1(), payload: { item_id: 'furn_test_tube_vase', variant_id: 'furn_test_tube_vase_1' } });
       assert.equal(dbuy.statusCode, 201);
       decorIds.push(dbuy.json().id);
     }
@@ -163,11 +163,11 @@ test('v39: 7-item mega upgrade (bonus gift modal+claim, 06:00 HKT Today\'s Speci
         theme_id: null,
         placements: [
           ...lab2.placements,
-          { id: cabInvId, item_id: 'furn_cabinet_oak_wide', variant_id: 'furn_cabinet_oak_wide_1', x: 3.0, z: 0.2, rotation: 0, w: 2, d: 1 },
+          { id: cabInvId, item_id: 'furn_cabinet_mint_curio', variant_id: 'furn_cabinet_mint_curio_1', x: 3.0, z: 0.2, rotation: 0, w: 2, d: 1 },
           ...decorIds.map((id, idx) => ({
             id,
-            item_id: 'furn_decor_ceramic_vase',
-            variant_id: 'furn_decor_ceramic_vase_1',
+            item_id: 'furn_test_tube_vase',
+            variant_id: 'furn_test_tube_vase_1',
             x: 3.0,
             z: 0.2,
             rotation: 0,
@@ -188,9 +188,9 @@ test('v39: 7-item mega upgrade (bonus gift modal+claim, 06:00 HKT Today\'s Speci
     rmSync(dir, { recursive: true, force: true });
   }
 
-  // ── Item 7: All 288 catalog items have canonical wear slots & valid v39 GLB + PNG files ──
+  // ── Item 7: All 252 catalog items have canonical wear slots & valid v40 GLB + PNG files ──
   const catalog = JSON.parse(readFileSync(new URL('../config/catalog.json', import.meta.url), 'utf8'));
-  assert.ok(catalog.length >= 288);
+  assert.ok(catalog.length >= 252);
   for (const it of catalog) {
     if (it.kind === 'wear') {
       assert.ok(['Head', 'Face', 'Body', 'Back'].includes(it.slot), `wear ${it.item_id} has non-canonical slot ${it.slot}`);

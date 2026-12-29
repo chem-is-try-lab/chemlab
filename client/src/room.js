@@ -3239,6 +3239,53 @@ export class LabRoom {
     this._applyPropPowerState(entry.root, entry.item?.item_id, powerOn);
   }
 
+  triggerPropToyAction(invId) {
+    const entry = this.placedEntries.find((e) => e.placement?.id === invId);
+    if (!entry?.root) return null;
+    const itemId = entry.item?.item_id || '';
+    if (!this._toyAnims) this._toyAnims = [];
+    const basePos = entry.root.position.clone();
+    const baseRotY = entry.root.rotation.y;
+    const baseScale = entry.root.scale.clone();
+
+    // Remove any existing animation on this same entry so it restarts cleanly
+    this._toyAnims = this._toyAnims.filter((a) => a.entry !== entry);
+
+    let fxMesh = null;
+    if (itemId === 'furn_arcade_basketball') {
+      const geo = new T.SphereGeometry(0.08, 12, 10);
+      const mat = new T.MeshStandardMaterial({ color: '#F97316', roughness: 0.45 });
+      fxMesh = new T.Mesh(geo, mat);
+      fxMesh.position.set(basePos.x, basePos.y + 0.82, basePos.z);
+      this.scene.add(fxMesh);
+      this._applyPropPowerState(entry.root, itemId, true);
+    } else if (itemId === 'furn_espresso_station') {
+      const geo = new T.SphereGeometry(0.05, 8, 8);
+      const mat = new T.MeshStandardMaterial({ color: '#F8FAFC', transparent: true, opacity: 0.65 });
+      fxMesh = new T.Mesh(geo, mat);
+      fxMesh.position.set(basePos.x, basePos.y + 0.35, basePos.z);
+      this.scene.add(fxMesh);
+    } else if (itemId === 'furn_cinema_projector') {
+      const nextPower = entry.placement?.powerOn === false;
+      this.setPropPowerState(invId, nextPower);
+    } else if (itemId === 'furn_vinyl_turntable') {
+      const nextPower = entry.placement?.powerOn === false;
+      this.setPropPowerState(invId, nextPower);
+    }
+
+    this._toyAnims.push({
+      entry,
+      itemId,
+      basePos,
+      baseRotY,
+      baseScale,
+      fxMesh,
+      elapsed: 0,
+      duration: 0.9
+    });
+    return itemId;
+  }
+
   setBenchFlame(colorHex = null, durationSec = 0) {
     this.flameResetTimer = durationSec;
     let flamePos = null;
@@ -3624,6 +3671,51 @@ export class LabRoom {
         this.previewGroup.children.forEach((child, idx) => {
           if (idx === 1) child.scale.setScalar(pulse);
         });
+      }
+
+      if (this._toyAnims && this._toyAnims.length > 0) {
+        const nextAnims = [];
+        for (const a of this._toyAnims) {
+          a.elapsed += dt;
+          const t = Math.min(1, a.elapsed / a.duration);
+          const root = a.entry?.root;
+          if (!root || t >= 1) {
+            if (root) {
+              root.position.copy(a.basePos);
+              root.rotation.y = a.baseRotY;
+              root.scale.copy(a.baseScale);
+            }
+            if (a.fxMesh) {
+              this.scene.remove(a.fxMesh);
+              a.fxMesh.geometry?.dispose();
+              a.fxMesh.material?.dispose();
+            }
+            continue;
+          }
+          const env = Math.sin(t * Math.PI);
+          if (a.itemId === 'furn_arcade_basketball') {
+            root.position.y = a.basePos.y + Math.abs(Math.sin(t * Math.PI * 3)) * 0.04 * (1 - t);
+            root.scale.set(a.baseScale.x * (1 + env * 0.04), a.baseScale.y * (1 - env * 0.03), a.baseScale.z * (1 + env * 0.04));
+            if (a.fxMesh) {
+              const arc = Math.sin(t * Math.PI);
+              a.fxMesh.position.set(a.basePos.x, a.basePos.y + 0.85 + arc * 0.72, a.basePos.z + (t - 0.5) * 0.25);
+            }
+          } else if (a.itemId === 'furn_claw_machine' || a.itemId === 'furn_gachapon_machine') {
+            root.rotation.y = a.baseRotY + Math.sin(t * Math.PI * 6) * 0.07 * (1 - t);
+            root.position.y = a.basePos.y + Math.abs(Math.sin(t * Math.PI * 2)) * 0.03;
+          } else if (a.itemId === 'furn_soda_vending_machine' || a.itemId === 'furn_espresso_station') {
+            root.position.x = a.basePos.x + Math.sin(t * Math.PI * 10) * 0.015 * (1 - t);
+            if (a.fxMesh) {
+              a.fxMesh.position.y = a.basePos.y + 0.36 + t * 0.48;
+              a.fxMesh.scale.setScalar(0.8 + t * 1.4);
+              a.fxMesh.material.opacity = 0.65 * (1 - t);
+            }
+          } else {
+            root.scale.set(a.baseScale.x * (1 + env * 0.06), a.baseScale.y * (1 + env * 0.06), a.baseScale.z * (1 + env * 0.06));
+          }
+          nextAnims.push(a);
+        }
+        this._toyAnims = nextAnims;
       }
 
       if (this.selectionPointerGroup?.visible && this.selectionArrow) {

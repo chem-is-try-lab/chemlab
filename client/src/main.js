@@ -296,13 +296,13 @@ const SURFACE_HOST_ITEMS = new Set([
   'bench_oak_double', 'bench_steel_island', 'bench_quantum_holo', 'bench_royal_marble',
   'furniture_computer_desk', 'furniture_display_stage',
   'furn_steel_trolley', 'furn_corner_vitrine', 'furn_reading_table', 'furn_storage_locker',
-  'furn_notebook_shelf', 'furn_vinyl_console', 'furn_crystal_stage',
+  'furn_notebook_shelf', 'furn_vinyl_console', 'furn_crystal_stage', 'furn_emerald_gem_vitrine',
   'titrate', 'f09', 'shelf', 'cabinet', 'cupboard', 'hood', 'f08', 'display_cabinet',
   'side_table', 'coffee_table', 'wall_bookcase', 'corner_console'
 ]);
 const CABINET_MULTI_SURFACE_ITEMS = new Set([
   'cupboard', 'display_cabinet', 'wall_bookcase', 'shelf', 'cabinet',
-  'furn_corner_vitrine', 'furn_notebook_shelf'
+  'furn_corner_vitrine', 'furn_notebook_shelf', 'furn_emerald_gem_vitrine'
 ]);
 const isSurfaceHostItem = (id) => Boolean(id && (
   SURFACE_HOST_ITEMS.has(id) ||
@@ -365,7 +365,10 @@ const SURFACE_ONLY_ITEMS = new Set([
   'inst_spiral_condenser', 'inst_diamond_flasks', 'inst_brass_balance',
   'inst_raman_laser', 'inst_gold_alchemist_tower', 'inst_cryo_plasma_core',
   'furn_banker_lamp', 'furn_orrery_lamp', 'furn_terrarium_jar', 'furn_sakura_bonsai',
-  'furn_mushroom_nightlight', 'furn_maglev_globe'
+  'furn_mushroom_nightlight', 'furn_maglev_globe',
+  'furn_espresso_station', 'furn_lucky_cat_maneki', 'furn_test_tube_vase',
+  'furn_flask_aquarium', 'furn_beaker_pour_over', 'furn_decor_globe_vintage',
+  'furn_plant_camellia_bonsai'
 ]);
 const WALL_ONLY_ITEMS = new Set(WALL_DECOR_ITEM_IDS);
 const WALL_DECOR_ITEM_SET = new Set(WALL_DECOR_ITEM_IDS);
@@ -379,7 +382,11 @@ const FLOOR_ONLY_ITEMS = new Set([
   'tap_copper_single', 'tap_matte_black', 'tap_marble_twin', 'tap_astral_fountain',
   'furn_steel_trolley', 'furn_corner_vitrine', 'furn_reading_table', 'furn_storage_locker',
   'furn_notebook_shelf', 'furn_vinyl_console', 'furn_coral_aquarium', 'furn_crystal_stage',
-  'side_table', 'coffee_table', 'wall_bookcase', 'corner_console', 'lamp_pendant_stand', 'furn_cloud_lamp'
+  'side_table', 'coffee_table', 'wall_bookcase', 'corner_console', 'lamp_pendant_stand', 'furn_cloud_lamp',
+  'furn_soda_vending_machine', 'furn_arcade_basketball', 'furn_claw_machine', 'furn_vinyl_turntable',
+  'furn_cinema_projector', 'furn_gachapon_machine', 'furn_mini_fridge_retro', 'furn_carrom_board_table',
+  'furn_magazine_rack', 'furn_mic_stand_stage', 'furn_guitar_amp_stand', 'furn_hk_red_a_lamp',
+  'furn_hk_postbox_vintage', 'furn_skateboard_rack', 'furn_dna_helix_lamp'
 ]);
 const isFloorOnlyItem = (id) => Boolean(id && (
   FLOOR_ONLY_ITEMS.has(id) ||
@@ -7216,6 +7223,8 @@ function openPowerActionPopover(entry) {
   if (!invId) return;
   document.querySelector('.bench-action-overlay')?.remove();
   const itemName = entry?.item?.name || 'Electronic Item';
+  const itemId = entry?.item?.item_id || '';
+  const toySpec = TOY_INTERACTIVE_ITEMS[itemId] || null;
   let isPoweredOn = entry.placement.powerOn !== false;
   const close = () => ov.remove();
 
@@ -7223,6 +7232,66 @@ function openPowerActionPopover(entry) {
     class: `badge ${isPoweredOn ? 'amber' : ''}`,
     text: isPoweredOn ? 'Power: ON' : 'Power: OFF'
   });
+
+  const actionBtns = [];
+  if (toySpec) {
+    actionBtns.push(
+      el('button', {
+        type: 'button',
+        class: 'btn primary bench-action-main-btn',
+        onClick: () => {
+          triggerToyItemAction(entry);
+          close();
+        }
+      }, [svgIcon('sparkles', 17), ` ${toySpec.label}`])
+    );
+  }
+  actionBtns.push(
+    el('button', {
+      type: 'button',
+      class: `btn ${toySpec ? '' : 'primary bench-action-main-btn'}`,
+      onClick: async () => {
+        sound.playClick();
+        const nextPower = !isPoweredOn;
+        isPoweredOn = nextPower;
+        state.room?.setPropPowerState(invId, nextPower);
+        if (state.lab?.placements) {
+          const nextPlacements = structuredClone(state.lab.placements);
+          const target = nextPlacements.find((p) => p.id === invId);
+          if (target) {
+            if (nextPower) delete target.powerOn;
+            else target.powerOn = false;
+          }
+          try {
+            const res = await api.saveLab({
+              revision: state.lab.revision,
+              theme_id: state.lab.theme_id,
+              placements: nextPlacements,
+              shell_style: state.lab.shell_style || {}
+            });
+            state.lab.revision = res.revision;
+            state.lab.placements = nextPlacements;
+          } catch (err) {
+            showToast(err.message);
+          }
+        }
+        close();
+        showToast(`${itemName} turned ${nextPower ? 'ON' : 'OFF'}`);
+      }
+    }, [
+      svgIcon('zap', 17),
+      isPoweredOn ? ' Turn Off' : ' Turn On'
+    ]),
+    el('button', {
+      type: 'button',
+      class: 'btn move-prominent bench-action-move-btn',
+      onClick: () => {
+        sound.playClick();
+        close();
+        startDirectMovePlacement(invId, itemName);
+      }
+    }, [svgIcon('move', 17), ' Move'])
+  );
 
   const ov = el('div', { class: 'bench-action-overlay', onClick: close }, [
     el('div', { class: 'bench-action-card', onClick: (e) => e.stopPropagation() }, [
@@ -7238,55 +7307,32 @@ function openPowerActionPopover(entry) {
           onClick: close
         }, [svgIcon('x', 16)])
       ]),
-      el('div', { class: 'bench-action-btns' }, [
-        el('button', {
-          type: 'button',
-          class: 'btn primary bench-action-main-btn',
-          onClick: async () => {
-            sound.playClick();
-            const nextPower = !isPoweredOn;
-            isPoweredOn = nextPower;
-            state.room?.setPropPowerState(invId, nextPower);
-            if (state.lab?.placements) {
-              const nextPlacements = structuredClone(state.lab.placements);
-              const target = nextPlacements.find((p) => p.id === invId);
-              if (target) {
-                if (nextPower) delete target.powerOn;
-                else target.powerOn = false;
-              }
-              try {
-                const res = await api.saveLab({
-                  revision: state.lab.revision,
-                  theme_id: state.lab.theme_id,
-                  placements: nextPlacements,
-                  shell_style: state.lab.shell_style || {}
-                });
-                state.lab.revision = res.revision;
-                state.lab.placements = nextPlacements;
-              } catch (err) {
-                showToast(err.message);
-              }
-            }
-            close();
-            showToast(`${itemName} turned ${nextPower ? 'ON' : 'OFF'}`);
-          }
-        }, [
-          svgIcon('zap', 17),
-          isPoweredOn ? ' Turn Off' : ' Turn On'
-        ]),
-        el('button', {
-          type: 'button',
-          class: 'btn move-prominent bench-action-move-btn',
-          onClick: () => {
-            sound.playClick();
-            close();
-            startDirectMovePlacement(invId, itemName);
-          }
-        }, [svgIcon('move', 17), ' Move'])
-      ])
+      el('div', { class: 'bench-action-btns' }, actionBtns)
     ])
   ]);
   document.body.appendChild(ov);
+}
+
+const TOY_INTERACTIVE_ITEMS = {
+  furn_arcade_basketball: { label: 'Shoot Hoop!', msg: 'Swish! +3 Points!', sfx: () => sound.playArcadeBasketball() },
+  furn_claw_machine: { label: 'Play Claw!', msg: 'Grabbing a cute plushie!', sfx: () => sound.playClawMachine() },
+  furn_vinyl_turntable: { label: 'Spin Record', msg: 'Playing lo-fi lab beats!', sfx: () => sound.playVinylChime() },
+  furn_soda_vending_machine: { label: 'Buy Soda', msg: 'Clink! Ice-cold soda!', sfx: () => sound.playVendingMachine() },
+  furn_cinema_projector: { label: 'Toggle Reel', msg: 'Rolling the chemistry reel!', sfx: () => sound.playProjectorClick() },
+  furn_gachapon_machine: { label: 'Spin Crank!', msg: 'Pop! A surprise capsule!', sfx: () => sound.playGachapon() },
+  furn_espresso_station: { label: 'Brew Espresso', msg: 'Fresh espresso shot ready!', sfx: () => sound.playEspressoSteam() }
+};
+
+function triggerToyItemAction(entry) {
+  const invId = entry?.placement?.id;
+  const itemId = entry?.item?.item_id || '';
+  const spec = TOY_INTERACTIVE_ITEMS[itemId];
+  if (!invId || !spec) return false;
+  state.room?.triggerPropToyAction(invId);
+  spec.sfx();
+  state.playerAvatar?.say(spec.msg);
+  showToast(spec.msg);
+  return true;
 }
 
 function openSimpleMovePopover(entry) {
@@ -7294,14 +7340,50 @@ function openSimpleMovePopover(entry) {
   if (!invId) return;
   document.querySelector('.bench-action-overlay')?.remove();
   const itemName = entry?.item?.name || 'Lab Item';
+  const itemId = entry?.item?.item_id || '';
+  const toySpec = TOY_INTERACTIVE_ITEMS[itemId] || null;
   const close = () => ov.remove();
+
+  const btns = [];
+  if (toySpec) {
+    btns.push(
+      el('button', {
+        type: 'button',
+        class: 'btn primary bench-action-main-btn',
+        onClick: () => {
+          triggerToyItemAction(entry);
+          close();
+        }
+      }, [svgIcon('sparkles', 17), ` ${toySpec.label}`])
+    );
+  }
+  btns.push(
+    el('button', {
+      type: 'button',
+      class: 'btn move-prominent bench-action-main-btn',
+      onClick: () => {
+        sound.playClick();
+        close();
+        startDirectMovePlacement(invId, itemName);
+      }
+    }, [svgIcon('move', 17), ' Move']),
+    el('button', {
+      type: 'button',
+      class: 'btn bench-action-move-btn',
+      text: 'Cancel',
+      onClick: () => {
+        sound.playClick();
+        close();
+      }
+    })
+  );
 
   const ov = el('div', { class: 'bench-action-overlay', onClick: close }, [
     el('div', { class: 'bench-action-card', onClick: (e) => e.stopPropagation() }, [
       el('div', { class: 'bench-action-head' }, [
         el('div', { class: 'bench-action-title-wrap' }, [
           el('strong', { text: itemName }),
-          el('span', { class: 'muted', style: 'font-size:12px;', text: 'Tap Move to relocate this item' })
+          el('span', { class: 'muted', style: 'font-size:12px;', text: toySpec ? 'Play or relocate this item' : 'Tap Move to relocate this item' })
         ]),
         el('button', {
           type: 'button',
@@ -7310,26 +7392,7 @@ function openSimpleMovePopover(entry) {
           onClick: close
         }, [svgIcon('x', 16)])
       ]),
-      el('div', { class: 'bench-action-btns' }, [
-        el('button', {
-          type: 'button',
-          class: 'btn move-prominent bench-action-main-btn',
-          onClick: () => {
-            sound.playClick();
-            close();
-            startDirectMovePlacement(invId, itemName);
-          }
-        }, [svgIcon('move', 17), ' Move']),
-        el('button', {
-          type: 'button',
-          class: 'btn bench-action-move-btn',
-          text: 'Cancel',
-          onClick: () => {
-            sound.playClick();
-            close();
-          }
-        })
-      ])
+      el('div', { class: 'bench-action-btns' }, btns)
     ])
   ]);
   document.body.appendChild(ov);
@@ -8592,14 +8655,16 @@ async function initSession() {
           }
         } else if (!state.visiting && POWERABLE_ITEM_SET.has(id)) {
           openPowerActionPopover(entry);
+        } else if (state.visiting && TOY_INTERACTIVE_ITEMS[id]) {
+          triggerToyItemAction(entry);
         } else if (!state.visiting && entry?.placement?.id) {
           openSimpleMovePopover(entry);
-        } else if (id === 'stool' || id === 'f01' || id === 'stool_swivel_modern' || id === 'stool_hex_lounge') {
+        } else if (isStoolItem(id)) {
           const p = entry.root.position;
           state.playerAvatar?.setSitting(true, [p.x, p.z], entry.root.rotation.y, 0.28);
           state.playerAvatar?.say('Sitting at the bench!');
           sound.playPop();
-        } else if (id === 'sofa' || id === 'decor_plush_chair') {
+        } else if (id === 'sofa' || id === 'decor_plush_chair' || id === 'furn_chair_velvet_emerald') {
           const p = entry.root.position;
           const rotY = entry.root.rotation.y;
           const seatOff = 0.08;

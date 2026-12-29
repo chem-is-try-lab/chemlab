@@ -513,6 +513,71 @@ class SoundEngine {
       this._tone(560, 0.09, 'sine', 0.065, 0.08, 740);
     }
   }
+
+  playArcadeBasketball() {
+    this._tone(160, 0.09, 'sine', 0.12, 0, 95);
+    this._tone(520, 0.06, 'triangle', 0.09, 0.10, 680);
+    this._voice(880, 0.16, { type: 'triangle', gain: 0.11, delay: 0.18, harmonic: 0.3 });
+    this._voice(1174.66, 0.22, { type: 'sine', gain: 0.10, delay: 0.25, harmonic: 0.3 });
+  }
+
+  playClawMachine() {
+    const jingle = [523.25, 659.25, 783.99, 659.25, 1046.5];
+    jingle.forEach((f, i) => {
+      this._voice(f, 0.11, { type: 'square', gain: 0.045, delay: i * 0.065, harmonic: 0.2 });
+    });
+    this._tone(240, 0.18, 'sawtooth', 0.035, 0.08, 320);
+  }
+
+  playVendingMachine() {
+    this._voice(1567.98, 0.08, { type: 'sine', gain: 0.09, harmonic: 0.2 });
+    this._voice(2093.0, 0.10, { type: 'sine', gain: 0.08, delay: 0.06 });
+    this._tone(135, 0.14, 'triangle', 0.13, 0.18, 78);
+    this._tone(190, 0.09, 'sine', 0.09, 0.25, 120);
+  }
+
+  playVinylChime() {
+    this._tone(260, 0.04, 'triangle', 0.05, 0, 190);
+    this._voice(440, 0.28, { type: 'sine', gain: 0.09, delay: 0.05, harmonic: 0.3 });
+    this._voice(554.37, 0.28, { type: 'sine', gain: 0.08, delay: 0.11, harmonic: 0.3 });
+    this._voice(659.25, 0.34, { type: 'triangle', gain: 0.08, delay: 0.17, harmonic: 0.35 });
+  }
+
+  playGachapon() {
+    this._tone(420, 0.04, 'triangle', 0.07, 0, 480);
+    this._tone(480, 0.04, 'triangle', 0.07, 0.07, 540);
+    this._tone(540, 0.04, 'triangle', 0.07, 0.14, 620);
+    this._voice(987.77, 0.18, { type: 'sine', gain: 0.11, delay: 0.21, harmonic: 0.35 });
+  }
+
+  playEspressoSteam() {
+    if (!this.ctx || this.muted) return;
+    try {
+      const dur = 0.28;
+      const buf = this.ctx.createBuffer(1, Math.floor(this.ctx.sampleRate * dur), this.ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (data.length * 0.45));
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 3200;
+      const gain = this.ctx.createGain();
+      gain.gain.value = 0.06;
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.ctx.destination);
+      src.start();
+    } catch {
+      // ignore audio context failure
+    }
+    this._voice(1174.66, 0.12, { type: 'sine', gain: 0.07, delay: 0.20 });
+  }
+
+  playProjectorClick() {
+    this._tone(780, 0.035, 'square', 0.045, 0, 420);
+    this._tone(210, 0.20, 'sine', 0.05, 0.04, 240);
+  }
 }
 
 export const sound = new SoundEngine();

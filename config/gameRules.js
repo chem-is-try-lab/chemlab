@@ -630,7 +630,11 @@ export const POWERABLE_ITEM_IDS=[
  'bench_quantum_holo','tap_astral_fountain','furn_cloud_lamp','furn_banker_lamp','furn_orrery_lamp',
  'furn_mushroom_nightlight','furn_coral_aquarium','furn_maglev_globe','furn_crystal_stage',
  'wall_neon_flask_sconce','wall_brass_twin_sconce','wall_smart_4k_display','wall_holo_galaxy_mural',
- 'inst_raman_laser','inst_cryo_plasma_core'
+ 'inst_raman_laser','inst_cryo_plasma_core',
+ 'bench_cyber_holo_desk','furn_soda_vending_machine','furn_arcade_basketball','furn_claw_machine',
+ 'furn_vinyl_turntable','furn_cinema_projector','furn_espresso_station','furn_mini_fridge_retro',
+ 'furn_hk_red_a_lamp','furn_dna_helix_lamp','furn_flask_aquarium','furn_ruby_chandelier_lamp',
+ 'wall_neon_chem_sign','wall_molecular_chandelier'
 ];
 
 export const STYLE_PACKAGE_SWITCH_PRICE=5;
