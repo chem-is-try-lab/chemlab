@@ -42,6 +42,14 @@ function cloneAndTintAnimalGlb(glbScene, tone) {
       else if (cm.name === 'mat_muzzle' && tone?.muzzle) cm.color.set(tone.muzzle);
       else if (cm.name === 'mat_accent' && tone?.accent) cm.color.set(tone.accent);
       else if (cm.name === 'mat_detail' && tone?.detail) cm.color.set(tone.detail);
+      if (tone?.royal) {
+        cm.metalness = Math.max(cm.metalness ?? 0, 0.34);
+        cm.roughness = Math.min(cm.roughness ?? 1, 0.24);
+        if (cm.emissive && (tone.auraColor || tone.base)) {
+          cm.emissive.set(tone.auraColor || tone.base);
+          cm.emissiveIntensity = 0.14;
+        }
+      }
       return cm;
     });
     o.material = Array.isArray(o.material) ? next : next[0];
@@ -52,7 +60,7 @@ function cloneAndTintAnimalGlb(glbScene, tone) {
 function getTone(skinId, toneIdx = '0') {
   const skin = ANIMAL_SKIN_BY_ID.get(skinId);
   if (!skin) return null;
-  const idx = Math.max(0, Math.min(2, Number(toneIdx) || 0));
+  const idx = Math.max(0, Math.min(3, Number(toneIdx) || 0));
   return { skin, tone: skin.tones[idx] || skin.tones[0] };
 }
 
@@ -636,7 +644,7 @@ function makeAuraMat(hex, opacity = 0.55) {
  * Sleek, confident, and non-bulky: slim golden ground rune rings, slender orbital rings,
  * floating crown-arc halo (Lv.20), and silky rising stardust motes.
  */
-export function buildTopTierAuraGroup(skinId) {
+export function buildTopTierAuraGroup(skinId, isRoyal = false, royalColor = null) {
   const tier = TOP_TIER_AURA_LEVEL[skinId] || 0;
   if (!tier) return null;
 
@@ -743,6 +751,68 @@ export function buildTopTierAuraGroup(skinId) {
     m.userData.moteRadius = 0.38 + (i % 3) * 0.07;
     m.userData.moteSpeed = (0.7 + (i % 4) * 0.16) * (i % 2 === 0 ? 1 : -1);
     m.userData.motePhase = (i / moteCount);
+    grp.add(m);
+  }
+
+  if (isRoyal) {
+    const royalTint = royalColor || '#E0F2FE';
+    const prismRing = new T.Mesh(
+      new T.TorusGeometry(0.58 + tier * 0.014, 0.010, 8, 44),
+      makeAuraMat(royalTint, 0.46)
+    );
+    prismRing.position.y = 0.82;
+    prismRing.rotation.set(0.42, -0.45, 0);
+    prismRing.userData.orbitSpeed = 1.15;
+    grp.add(prismRing);
+
+    const starGeo = new T.OctahedronGeometry(0.032, 0);
+    for (const sx of [-0.26, 0.26]) {
+      const sp = new T.Mesh(starGeo, makeAuraMat(royalTint, 0.78));
+      sp.position.set(sx, 1.30, -0.10);
+      sp.userData.bobY = 1.30;
+      sp.userData.orbitSpeed = 1.6;
+      grp.add(sp);
+    }
+  }
+
+  return grp;
+}
+
+/**
+ * Lightweight animated starlight aura for Gift-Box-exclusive Royal Edition animal skins.
+ */
+export function buildRoyalAuraGroup(auraColor = '#FDE047') {
+  const grp = new T.Group();
+  grp.name = 'CustomTopTierAura';
+  grp.userData.royal = true;
+  grp.userData.clock = 0;
+
+  const groundRing = new T.Mesh(
+    new T.TorusGeometry(0.44, 0.011, 8, 40),
+    makeAuraMat(auraColor, 0.52)
+  );
+  groundRing.rotation.x = Math.PI / 2;
+  groundRing.position.y = 0.025;
+  groundRing.userData.spinZ = 0.72;
+  grp.add(groundRing);
+
+  const groundHalo = new T.Mesh(
+    new T.RingGeometry(0.24, 0.44, 32),
+    makeAuraMat(auraColor, 0.14)
+  );
+  groundHalo.rotation.x = -Math.PI / 2;
+  groundHalo.position.y = 0.016;
+  groundHalo.userData.pulseBase = 0.14;
+  grp.add(groundHalo);
+
+  const moteGeo = new T.OctahedronGeometry(0.022, 0);
+  const moteCount = 6;
+  for (let i = 0; i < moteCount; i++) {
+    const m = new T.Mesh(moteGeo, makeAuraMat(i % 2 === 0 ? auraColor : '#FFFFFF', 0.72));
+    m.userData.moteAngle = (i / moteCount) * Math.PI * 2;
+    m.userData.moteRadius = 0.40 + (i % 2) * 0.07;
+    m.userData.moteSpeed = (0.85 + (i % 3) * 0.18) * (i % 2 === 0 ? 1 : -1);
+    m.userData.motePhase = i / moteCount;
     grp.add(m);
   }
 

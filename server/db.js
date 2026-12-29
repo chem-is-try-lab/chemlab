@@ -31,7 +31,7 @@ export function openDatabase(dbPath) {
   if (!hasStudents) {
     db.exec(readFileSync(SCHEMA_PATH, 'utf8'));
     seed(db);
-    db.exec('PRAGMA user_version = 27;');
+    db.exec('PRAGMA user_version = 28;');
   } else {
     migrate(db);
     syncCatalog(db);
@@ -1419,5 +1419,21 @@ export function migrate(db) {
     `);
     db.exec('PRAGMA user_version = 27;');
     version = 27;
+  }
+  if (version < 28) {
+    const hasSkinsTable = db
+      .prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='student_animal_skins'")
+      .get();
+    if (hasSkinsTable) {
+      const cols = db.prepare('PRAGMA table_info(student_animal_skins)').all().map((c) => c.name);
+      if (!cols.includes('royal_unlocked')) {
+        db.exec('ALTER TABLE student_animal_skins ADD COLUMN royal_unlocked INTEGER NOT NULL DEFAULT 0;');
+      }
+      if (!cols.includes('royal_unlocked_at')) {
+        db.exec('ALTER TABLE student_animal_skins ADD COLUMN royal_unlocked_at INTEGER;');
+      }
+    }
+    db.exec('PRAGMA user_version = 28;');
+    version = 28;
   }
 }

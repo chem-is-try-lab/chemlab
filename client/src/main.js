@@ -1311,7 +1311,10 @@ function openBonusGiftModal(gift) {
       triggerCelebration('#10B981');
       close();
       await refreshUserData();
-      showToast(`Claimed Green Gift: ${res.rewardLabel}!`);
+      const royalUnlock = handleRoyalSkinUnlock(res);
+      showToast(royalUnlock
+        ? `👑 ROYAL SKIN UNLOCKED! ${royalUnlock.skinName} — ${royalUnlock.toneName}!`
+        : `Claimed Green Gift: ${res.rewardLabel}!`, royalUnlock ? 5200 : undefined);
     } catch (err) {
       claiming = false;
       claimBtn.disabled = false;
@@ -1354,8 +1357,10 @@ function openGoldenGiftModal() {
       triggerCelebration('#FBBF24');
       close();
       await refreshUserData();
+      const royalUnlock = handleRoyalSkinUnlock(res);
       const extra = res.specialReward ? ` + Limited ${res.specialReward.name}!` : '';
-      showToast(`Golden Gift: +${res.coins} CHEM Coins · +${res.exp} EXP${extra}`);
+      const royalExtra = royalUnlock ? ` 👑 + ROYAL ${royalUnlock.skinName} (${royalUnlock.toneName})!` : '';
+      showToast(`Golden Gift: +${res.coins} CHEM Coins · +${res.exp} EXP${extra}${royalExtra}`, royalUnlock ? 5500 : undefined);
     } catch (err) {
       claiming = false;
       btn.disabled = false;
@@ -3201,16 +3206,20 @@ function renderWardrobeEditor({ body, render, onStageReady, onControllerReady, s
       if (curAnimalSkin !== 'human') {
         const spec = ANIMAL_SKIN_BY_ID.get(curAnimalSkin);
         if (spec) {
-          controlsWrap.appendChild(el('strong', { text: `${spec.name} · Colour Tone (3)` }));
+          const hasRoyal =
+            state.boot?.me?.role === 'teacher' ||
+            (state.boot?.royalAnimalSkins || state.boot?.me?.royalAnimalSkins || []).includes(curAnimalSkin);
+          const visibleTones = spec.tones.filter((t) => !t.royal || hasRoyal);
+          controlsWrap.appendChild(el('strong', { text: `${spec.name} · Colour Tone (${visibleTones.length})` }));
           controlsWrap.appendChild(
-            el('div', { class: 'style-chip-grid' }, spec.tones.map((t) =>
+            el('div', { class: 'style-chip-grid' }, visibleTones.map((t) =>
               el('button', {
-                class: `style-chip ${curAnimalTone === t.id ? 'active' : ''}`,
+                class: `style-chip ${t.royal ? 'royal-tone-chip' : ''} ${curAnimalTone === t.id ? 'active' : ''}`,
                 style: 'display:inline-flex;align-items:center;gap:6px;',
                 onClick: () => updateDraft({ animalTone: t.id })
               }, [
-                el('span', { style: `width:14px;height:14px;border-radius:999px;background:${t.base};border:1px solid rgba(0,0,0,0.25);` }),
-                el('span', { text: t.name })
+                el('span', { style: `width:14px;height:14px;border-radius:999px;background:${t.base};border:1px solid ${t.royal ? '#B45309' : 'rgba(0,0,0,0.25)'};box-shadow:${t.royal ? '0 0 6px ' + (t.auraColor || '#FBBF24') : 'none'};` }),
+                el('span', { text: t.royal ? `👑 ${t.name}` : t.name })
               ])
             ))
           );
@@ -7567,9 +7576,24 @@ function maybeAutoPopDailyGift() {
   }, 450);
 }
 
+function handleRoyalSkinUnlock(res) {
+  const u = res?.royalSkinUnlock || res?.giftBox?.royalSkinUnlock || null;
+  if (!u || !u.skinId) return null;
+  if (state.boot) {
+    if (!Array.isArray(state.boot.royalAnimalSkins)) state.boot.royalAnimalSkins = [];
+    if (!state.boot.royalAnimalSkins.includes(u.skinId)) state.boot.royalAnimalSkins.push(u.skinId);
+    if (state.boot.me) {
+      if (!Array.isArray(state.boot.me.royalAnimalSkins)) state.boot.me.royalAnimalSkins = [];
+      if (!state.boot.me.royalAnimalSkins.includes(u.skinId)) state.boot.me.royalAnimalSkins.push(u.skinId);
+    }
+  }
+  return u;
+}
+
 function openGiftBoxRevealModal(res) {
   const gb = res?.giftBox || null;
-  const isLimited = gb?.rarity === 'limited';
+  const royalUnlock = handleRoyalSkinUnlock(res);
+  const isLimited = gb?.rarity === 'limited' || Boolean(royalUnlock);
   const itemMeta = gb?.itemId ? state.catalogById.get(gb.itemId) : null;
   const thumbUrl = itemMeta ? getItemThumbUrl(itemMeta, gb.variantId) : null;
   const matParts = Object.entries(res?.materialsGranted || {})
@@ -7601,6 +7625,7 @@ function openGiftBoxRevealModal(res) {
         el('span', { class: 'badge' }, [chemCoinIcon(13), ` +${res?.token || 0} Streak`]),
         el('span', { class: 'badge amber', text: `+${res?.exp || 0} EXP` }),
         res?.gift ? el('span', { class: 'badge', text: '+ Hint Card (Day 7)' }) : null,
+        royalUnlock ? el('span', { class: 'badge amber', text: `👑 Royal: ${royalUnlock.skinName} · ${royalUnlock.toneName}` }) : null,
         ...matParts.map((m) => el('span', { class: 'badge', text: m }))
       ]),
       el('button', {

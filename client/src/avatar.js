@@ -18,6 +18,7 @@ import {
   buildAnimalHeadGroup,
   buildAnimalTailGroup,
   buildTopTierAuraGroup,
+  buildRoyalAuraGroup,
   updateTopTierAura
 } from './animalSkins.js';
 
@@ -343,7 +344,7 @@ export function applyAvatarAppearance(root, avatarVariantMap = {}, { highRes = n
   const eyeHex = '#141820'; // Strictly black eyes
   const animalSkinId = avatarVariantMap?.animalSkin && avatarVariantMap.animalSkin !== 'human' ? avatarVariantMap.animalSkin : null;
   const animalSpec = animalSkinId ? ANIMAL_SKIN_BY_ID.get(animalSkinId) : null;
-  const animalToneIdx = Math.max(0, Math.min(2, Number(avatarVariantMap?.animalTone) || 0));
+  const animalToneIdx = Math.max(0, Math.min(3, Number(avatarVariantMap?.animalTone) || 0));
   const animalTone = animalSpec ? (animalSpec.tones[animalToneIdx] || animalSpec.tones[0]) : null;
   const skinHex = animalTone ? animalTone.base : (SKIN_COLOR_HEX[avatarVariantMap?.skinColor] || null);
 
@@ -460,8 +461,12 @@ export function applyAvatarAppearance(root, avatarVariantMap = {}, { highRes = n
     if (aHead) anchor.add(aHead);
     const aTail = buildAnimalTailGroup(animalSkinId, animalToneIdx);
     if (aTail) root.add(aTail);
+    const isRoyalTone = animalToneIdx === 3 || Boolean(animalTone?.royal);
     if (animalSpec.tier === 'top') {
-      const aura = buildTopTierAuraGroup(animalSkinId);
+      const aura = buildTopTierAuraGroup(animalSkinId, isRoyalTone, animalTone?.auraColor);
+      if (aura) root.add(aura);
+    } else if (isRoyalTone) {
+      const aura = buildRoyalAuraGroup(animalTone?.auraColor);
       if (aura) root.add(aura);
     }
     if (handLNode?.parent) {

@@ -3,6 +3,7 @@ import { hkDay, hkDayBounds } from '../services/clock.js';
 import { gradeExtension } from '../services/grading.js';
 import { MCQ_PREFIX } from '../services/mcqBank.js';
 import { ApiError, creditStudent, runIdempotentTx } from '../services/transactions.js';
+import { tryGrantRoyalAnimalSkin } from '../services/royalSkins.js';
 import {
   apparatusToDifficulty,
   computeAssistReward,
@@ -1664,6 +1665,7 @@ export default async function experimentRoutes(fastify) {
           const b = db.prepare('SELECT tokens, exp, level FROM students WHERE id = ?').get(auth.user.id);
           if (b) balance = { tokens: b.tokens, exp: b.exp, level: b.level };
         }
+        const royalSkinUnlock = tryGrantRoyalAnimalSkin(db, auth.user.id, 0.06, now, fastify.royalRollFn);
         return {
           status: 200,
           body: {
@@ -1674,6 +1676,7 @@ export default async function experimentRoutes(fastify) {
             rewardAmount: gift.reward_amount,
             rewardItemId: gift.reward_item_id,
             rewardLabel: gift.reward_label,
+            ...(royalSkinUnlock ? { royalSkinUnlock } : {}),
             balance
           }
         };

@@ -255,6 +255,8 @@ CREATE TABLE student_animal_skins(
  skin_id TEXT NOT NULL,
  acquired_at INTEGER NOT NULL,
  source TEXT NOT NULL DEFAULT 'starter' CHECK(source IN('starter','shop','gift')),
+ royal_unlocked INTEGER NOT NULL DEFAULT 0,
+ royal_unlocked_at INTEGER,
  PRIMARY KEY(student_id,skin_id)
 ) STRICT;
 CREATE TABLE teacher_board_messages(

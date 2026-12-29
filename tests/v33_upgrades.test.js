@@ -21,11 +21,11 @@ test('v33 upgrades: 4-wall high hanging, 4-item cabinet placement, 1x1 busy benc
   assert.ok(duck, 'yellow_duck must exist');
   assert.equal(duck.rarity, 'tier1');
   assert.equal(duck.price, 35);
-  assert.equal(duck.tones.length, 3);
+  assert.equal(duck.tones.length, 4);
   assert.ok(gecko, 'leopard_gecko must exist');
   assert.equal(gecko.rarity, 'tier2');
   assert.equal(gecko.price, 75);
-  assert.equal(gecko.tones.length, 3);
+  assert.equal(gecko.tones.length, 4);
   for (const id of ['yellow_duck', 'leopard_gecko']) {
     for (const t of [0, 1, 2]) {
       assert.equal(existsSync(join(process.cwd(), 'assets', 'thumbnails', 'animals', `${id}_${t}.png`)), true);

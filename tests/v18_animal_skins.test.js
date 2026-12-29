@@ -39,7 +39,7 @@ test('v24 animal skins: 42 skins with 3 tones, starter 2 random, daily 2 random 
   assert.equal(TIER1_ANIMAL_SKINS.some((s) => s.id === shopPick[0]), true);
   assert.equal(TIER2_ANIMAL_SKINS.some((s) => s.id === shopPick[1]), true);
   for (const s of ANIMAL_SKINS) {
-    assert.equal(s.tones.length, 3, `${s.id} must have 3 tones`);
+    assert.equal(s.tones.length, 4, `${s.id} must have 4 tones (3 standard + 1 Royal)`);
   }
 
   const dir = mkdtempSync(join(tmpdir(), 'chemlab-v18-'));

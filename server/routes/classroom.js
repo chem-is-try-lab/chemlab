@@ -282,13 +282,15 @@ export default async function classroomRoutes(fastify) {
       Number(auth.user.teacher_challenge_at || 0) + TEACHER_CHALLENGE_COOLDOWN_SEC - now
     );
     let ownedAnimalSkins = [];
+    let royalAnimalSkins = [];
     let dailyShopAnimals = [];
     let topTierShopAnimals = [];
     if (auth.user.role === 'teacher') {
       ownedAnimalSkins = ANIMAL_SKINS.map((s) => s.id);
+      royalAnimalSkins = ANIMAL_SKINS.map((s) => s.id);
     } else {
       let ownedSkinsRows = fastify.db
-        .prepare('SELECT skin_id, source FROM student_animal_skins WHERE student_id = ? ORDER BY acquired_at ASC, skin_id ASC')
+        .prepare('SELECT skin_id, source, royal_unlocked FROM student_animal_skins WHERE student_id = ? ORDER BY acquired_at ASC, skin_id ASC')
         .all(auth.user.id);
       if (ownedSkinsRows.length === 0) {
         const insSkin = fastify.db.prepare(
@@ -298,10 +300,11 @@ export default async function classroomRoutes(fastify) {
           insSkin.run(auth.user.id, sid, now);
         }
         ownedSkinsRows = fastify.db
-          .prepare('SELECT skin_id, source FROM student_animal_skins WHERE student_id = ? ORDER BY acquired_at ASC, skin_id ASC')
+          .prepare('SELECT skin_id, source, royal_unlocked FROM student_animal_skins WHERE student_id = ? ORDER BY acquired_at ASC, skin_id ASC')
           .all(auth.user.id);
       }
       ownedAnimalSkins = ownedSkinsRows.map((r) => r.skin_id);
+      royalAnimalSkins = ownedSkinsRows.filter((r) => r.royal_unlocked === 1).map((r) => r.skin_id);
       const ownedSet = new Set(ownedAnimalSkins);
       dailyShopAnimals = getDailyShopAnimalIds(auth.user.id, hkShopDay(now), ownedSet);
       topTierShopAnimals = TOP_TIER_ANIMAL_SKINS.map((s) => s.id);
@@ -351,8 +354,10 @@ export default async function classroomRoutes(fastify) {
           daily: dailyShopAnimals,
           topTier: topTierShopAnimals
         },
+        royalAnimalSkins,
         visitorSummary
       },
+      royalAnimalSkins,
       ...cal,
       teacherId: teacherRow?.id ?? null,
       peers,

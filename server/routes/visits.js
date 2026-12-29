@@ -7,6 +7,7 @@ import {
 } from '../http.js';
 import { samplePeers } from './classroom.js';
 import { ApiError, creditStudent, runIdempotentTx } from '../services/transactions.js';
+import { tryGrantRoyalAnimalSkin } from '../services/royalSkins.js';
 import { computeCheerReward } from '../services/rewards.js';
 import { gradeExtension } from '../services/grading.js';
 import { hkDay, hkDayBounds } from '../services/clock.js';
@@ -1284,7 +1285,8 @@ export default async function visitRoutes(fastify) {
           }
         }
 
-        const reward = { coins: bonusCoins, exp: bonusExp, specialReward };
+        const royalSkinUnlock = tryGrantRoyalAnimalSkin(db, auth.user.id, 0.20, now, fastify.royalRollFn);
+        const reward = { coins: bonusCoins, exp: bonusExp, specialReward, ...(royalSkinUnlock ? { royalSkinUnlock } : {}) };
         db.prepare('UPDATE daily_assist_awards SET claimed_at = ?, reward_json = ? WHERE id = ?')
           .run(now, JSON.stringify(reward), award.id);
 

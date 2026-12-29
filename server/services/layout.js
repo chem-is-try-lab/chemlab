@@ -725,7 +725,27 @@ export function validateAvatarSlots(db, studentId, avatar) {
     }
     if (slot === 'animalTone') {
       if (val === null) continue;
-      if (!['0', '1', '2'].includes(String(val))) throw new ApiError(422, 'INVALID_AVATAR');
+      if (!['0', '1', '2', '3'].includes(String(val))) throw new ApiError(422, 'INVALID_AVATAR');
+      if (String(val) === '3' && stuRole !== 'teacher') {
+        let targetSkin = cleaned.animalSkin;
+        if (!targetSkin) {
+          const row = db.prepare('SELECT avatar FROM students WHERE id = ?').get(studentId);
+          try {
+            targetSkin = row?.avatar ? JSON.parse(row.avatar).animalSkin : null;
+          } catch {
+            targetSkin = null;
+          }
+        }
+        if (!targetSkin || targetSkin === 'human') {
+          throw new ApiError(403, 'ROYAL_TONE_NOT_UNLOCKED');
+        }
+        const royalRow = db
+          .prepare('SELECT royal_unlocked FROM student_animal_skins WHERE student_id = ? AND skin_id = ?')
+          .get(studentId, targetSkin);
+        if (!royalRow || royalRow.royal_unlocked !== 1) {
+          throw new ApiError(403, 'ROYAL_TONE_NOT_UNLOCKED');
+        }
+      }
       cleaned.animalTone = String(val);
       continue;
     }

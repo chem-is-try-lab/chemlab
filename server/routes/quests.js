@@ -2,6 +2,7 @@ import { randomInt } from 'node:crypto';
 import { assertAllowedFields, authenticate } from '../http.js';
 import { dayToUtcMs, hkDay, hkPrevDay } from '../services/clock.js';
 import { ApiError, creditStudent, runIdempotentTx } from '../services/transactions.js';
+import { tryGrantRoyalAnimalSkin } from '../services/royalSkins.js';
 import { APPARATUS_IDS, caps, DAILY_GIFT_BOX_POOL, DAILY_GIFT_MATERIALS, streak as STREAK_TABLE } from '../../config/gameConfig.js';
 const APPARATUS_SET = new Set(APPARATUS_IDS);
 
@@ -264,6 +265,11 @@ export default async function questRoutes(fastify) {
           }
         }
 
+        const royalSkinUnlock = tryGrantRoyalAnimalSkin(db, auth.user.id, isGoldenDay ? 0.20 : 0.04, now, fastify.royalRollFn);
+        if (royalSkinUnlock) {
+          giftBox.royalSkinUnlock = royalSkinUnlock;
+        }
+
         return {
           status: 201,
           body: {
@@ -275,6 +281,7 @@ export default async function questRoutes(fastify) {
             ...(gift ? { gift } : {}),
             materialsGranted,
             giftBox,
+            ...(royalSkinUnlock ? { royalSkinUnlock } : {}),
             balance
           }
         };
