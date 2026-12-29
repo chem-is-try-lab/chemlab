@@ -341,5 +341,6 @@ export const api = {
   postTeacherBoard: (body, kind = 'chat') => request('POST', '/teacher-board', { body, kind }),
   deleteTeacherBoard: (id) => request('DELETE', `/teacher-board/${id}`),
   claimGoldenGift: (awardId) => request('POST', '/awards/golden-gift/claim', { awardId }, { idempotent: true }),
+  claimBonusGift: (giftId) => request('POST', '/gifts/bonus/claim', { giftId }, { idempotent: true }),
   devFastForward: () => request('POST', '/dev/fast-forward', {})
 };

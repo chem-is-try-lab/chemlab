@@ -45,6 +45,30 @@ export const TAP_WASH_SPECS={
  tap_crystal:{hours:2,durationSec:2*3600,slots:6,label:'Deionised Twin-Spout Tap'},
  tap_astral_fountain:{hours:1.5,durationSec:5400,slots:8,label:'Astral Crystal Twin-Fountain Sink'}
 };
+export const isTapItem=itemId=>typeof itemId==='string'&&(itemId==='tap'||itemId==='sink'||itemId.startsWith('tap_')||itemId.startsWith('sink_'));
+export const getTapWashSpec=(itemId,minLevel=1)=>{
+ if(itemId&&Object.prototype.hasOwnProperty.call(TAP_WASH_SPECS,itemId)){
+  return{item_id:itemId,...TAP_WASH_SPECS[itemId]};
+ }
+ const lv=Number(minLevel)||1;
+ if(lv>=40)return{item_id:itemId||'tap',hours:1.5,durationSec:5400,slots:8,label:'Master Lab Wash Station'};
+ if(lv>=30)return{item_id:itemId||'tap',hours:2,durationSec:2*3600,slots:6,label:'High-Flow Deionised Sink'};
+ if(lv>=20)return{item_id:itemId||'tap',hours:3,durationSec:3*3600,slots:5,label:'Precision Lab Sink'};
+ if(lv>=10)return{item_id:itemId||'tap',hours:4,durationSec:4*3600,slots:4,label:'Modern Sensor Wash Sink'};
+ if(lv>=5)return{item_id:itemId||'tap',hours:5,durationSec:5*3600,slots:3,label:'Upgraded Lab Sink'};
+ return{item_id:itemId||'tap',...TAP_WASH_SPECS.tap};
+};
+export const isStoolItem=itemId=>typeof itemId==='string'&&(itemId==='stool'||itemId==='f01'||itemId.startsWith('stool_'));
+export const normalizeWearSlot=slot=>{
+ const s=String(slot||'').trim();
+ if(s==='Head'||s==='Face'||s==='Body'||s==='Back')return s;
+ const low=s.toLowerCase();
+ if(low==='hat'||low==='headwear')return 'Head';
+ if(low==='glasses'||low==='goggles'||low==='eyewear')return 'Face';
+ if(low==='pin'||low==='coat'||low==='outfit')return 'Body';
+ if(low==='aura'||low==='wings'||low==='back'||low==='bag')return 'Back';
+ return 'Head';
+};
 
 export const APPARATUS_IDS=[
  'f06','f02','f03','f04','f07','f12','filter_set',
@@ -539,7 +563,7 @@ export const BENCH_ITEM_IDS=[
  'bench_oak_double','bench_steel_island','bench_quantum_holo','bench_royal_marble'
 ];
 const BENCH_ITEM_SET=new Set(BENCH_ITEM_IDS);
-export const isBenchItem=itemId=>BENCH_ITEM_SET.has(itemId);
+export const isBenchItem=itemId=>typeof itemId==='string'&&(itemId==='bench'||itemId.startsWith('bench_'));
 export const getBenchSlotCount=item=>{
  if(!item||!isBenchItem(item.item_id))return 0;
  return Math.max(Number(item.w||1),Number(item.d||1))>=2?2:1;
@@ -549,8 +573,13 @@ export const SHOP_APPARATUS_IDS=[...APPARATUS_IDS,...FUTURE_APPARATUS_IDS];
 export const SHOP_BENCH_TAP_IDS=[
  'bench_extra','bench_compact_island','bench_modern_glass','bench_pro_executive',
  'bench_oak_double','bench_steel_island','bench_quantum_holo','bench_royal_marble',
+ 'bench_walnut_studio','bench_nordic_birch','bench_sage_botanical','bench_cobalt_tech',
+ 'bench_terracotta_prep','bench_ivory_ceramic','bench_bamboo_zen','bench_rosewood_mini','bench_diamond_atelier',
  'stool_swivel_modern','stool_hex_lounge','stool_macaron_mint','stool_ergo_tall','stool_velvet_bar',
- 'tap_brass','tap_sensor','tap_copper','tap_crystal','tap_copper_single','tap_matte_black','tap_marble_twin','tap_astral_fountain','sink'
+ 'stool_walnut_round','stool_pastel_peach','stool_cloud_boucle','stool_cobalt_draft',
+ 'stool_forest_saddle','stool_brass_atelier','stool_lavender_puff','stool_terracotta_kiln','stool_emerald_crown',
+ 'tap_brass','tap_sensor','tap_copper','tap_crystal','tap_copper_single','tap_matte_black','tap_marble_twin','tap_astral_fountain','sink',
+ 'tap_porcelain_farm','tap_emerald_basin','tap_slate_waterfall','tap_rose_gold_spout','tap_obsidian_dual','tap_sapphire_cascade'
 ];
 
 export const WALL_DECOR_ITEM_IDS=[
@@ -562,7 +591,14 @@ export const WALL_DECOR_ITEM_IDS=[
  'wall_safety_wood_sign','wall_organic_chart','wall_orbital_relief','wall_nebula_periodic',
  'wall_gear_clock','wall_nordic_clock','wall_neon_flask_sconce','wall_brass_twin_sconce',
  'wall_cork_planner','wall_honor_pennant','wall_hex_cubbies','wall_chemist_portrait',
- 'wall_testtube_vases','wall_smart_4k_display','wall_gold_periodic','wall_holo_galaxy_mural'
+ 'wall_testtube_vases','wall_smart_4k_display','wall_gold_periodic','wall_holo_galaxy_mural',
+ 'wall_botanical_triptych','wall_arch_brass_mirror','wall_round_oak_mirror','wall_sunburst_clock',
+ 'wall_pastel_pendulum','wall_floating_oak_ledge','wall_brass_display_ledge','wall_macrame_tapestry',
+ 'wall_emerald_tapestry','wall_pearl_sconce','wall_lantern_sconce','wall_neon_crystal_sign',
+ 'wall_neon_coffee_sign','wall_floral_wreath','wall_gold_leaf_frame','wall_ocean_canvas',
+ 'wall_sunset_canvas','wall_gallery_grid_4','wall_pegboard_pastel','wall_cork_moodboard',
+ 'wall_herb_drying_rack','wall_stained_window_art','wall_book_nook_shelf','wall_ribbon_award_board',
+ 'wall_diamond_lattice_art','wall_sapphire_chrono_clock','wall_gold_gem_display_frame'
 ];
 export const DECOR_ITEM_IDS=[
  'bench_compact_island','bench_modern_glass','bench_pro_executive',

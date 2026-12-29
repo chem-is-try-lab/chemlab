@@ -1,8 +1,8 @@
 import { assertAllowedFields, authenticate } from '../http.js';
 import { validateAvatarSlots, validateLabPlacements, validateShellStyle } from '../services/layout.js';
 import { ApiError, creditStudent, runIdempotentTx } from '../services/transactions.js';
-import { hkDay } from '../services/clock.js';
-import { ANIMAL_SKIN_BY_ID, getPermanentShopAnimalIds } from '../../config/animalSkins.js';
+import { hkDay, hkShopDay } from '../services/clock.js';
+import { ANIMAL_SKIN_BY_ID, getDailyShopAnimalIds } from '../../config/animalSkins.js';
 import {
   APPARATUS_IDS,
   EXTRA_BENCH_TIERS,
@@ -801,9 +801,8 @@ export default async function labRoutes(fastify) {
             throw new ApiError(403, 'LEVEL_TOO_LOW', { min_level: skin.min_level });
           }
         } else {
-          const starterSet = new Set(ownedRows.filter((r) => r.source === 'starter').map((r) => r.skin_id));
-          const permanentPicks = getPermanentShopAnimalIds(auth.user.id, starterSet);
-          if (!permanentPicks.includes(skinId)) {
+          const dailyPicks = getDailyShopAnimalIds(auth.user.id, hkShopDay(now), ownedSet);
+          if (!dailyPicks.includes(skinId)) {
             throw new ApiError(403, 'NOT_IN_SHOP');
           }
         }

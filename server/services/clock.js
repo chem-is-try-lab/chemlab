@@ -18,6 +18,13 @@ export function hkDay(unixSec = Math.floor(Date.now() / 1000), zone = DEFAULT_ZO
 }
 
 /**
+ * Daily Shop rotation key (rolls over at 06:00 HKT).
+ */
+export function hkShopDay(unixSec = Math.floor(Date.now() / 1000), zone = DEFAULT_ZONE) {
+  return hkDay(unixSec, zone);
+}
+
+/**
  * Parse YYYY-MM-DD into UTC midnight epoch ms.
  */
 export function dayToUtcMs(dayStr) {

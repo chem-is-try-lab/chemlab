@@ -31,7 +31,7 @@ test('v38: teacher default level 50, migration v26, and classmate/teacher levels
   try {
     const promoted = app.db.prepare("SELECT level FROM students WHERE role = 'teacher'").get();
     assert.equal(promoted.level, 50);
-    assert.equal(app.db.prepare('PRAGMA user_version').get().user_version, 26);
+    assert.ok(app.db.prepare('PRAGMA user_version').get().user_version >= 26);
 
     // Log in as first student (set deterministic password & complete onboarding)
     const testHash = await hashPassword('pass1234');

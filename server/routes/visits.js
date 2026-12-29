@@ -334,15 +334,27 @@ export default async function visitRoutes(fastify) {
 
         const existingRun = db
           .prepare(
-            `SELECT r.id, r.phase, r.rev, q.payload
+            `SELECT r.id, r.qid, r.phase, r.rev, q.payload
              FROM runs r
-             JOIN questions_sample q ON q.qid = r.qid AND q.version = r.version
+             LEFT JOIN questions_sample q ON q.qid = r.qid AND q.version = r.version
              WHERE r.visit_id = ?
              ORDER BY r.id DESC LIMIT 1`
           )
           .get(visitId);
 
         if (existingRun && existingRun.phase !== 'done') {
+          const dcExisting = fastify.dailyChallengeBank?.getById?.(existingRun.qid);
+          if (dcExisting) {
+            return {
+              status: 200,
+              body: {
+                id: existingRun.id,
+                rev: existingRun.rev,
+                phase: 'visit',
+                ...fastify.dailyChallengeBank.toClientPayload(dcExisting)
+              }
+            };
+          }
           const q = JSON.parse(existingRun.payload);
           return {
             status: 200,
@@ -369,6 +381,39 @@ export default async function visitRoutes(fastify) {
           }
         } else if (existingRun && existingRun.phase === 'done') {
           throw new ApiError(409, 'CHALLENGE_ALREADY_COMPLETED');
+        }
+
+        if (isTeacherHost && fastify.dailyChallengeBank?.size > 0) {
+          const seenRuns = db.prepare('SELECT qid FROM runs WHERE student_id = ?').all(auth.user.id);
+          const seenAns = db.prepare("SELECT qid FROM answered_questions WHERE student_id = ? AND qid LIKE 'dc:%'").all(auth.user.id);
+          const excludeIds = new Set([...seenRuns.map((r) => r.qid), ...seenAns.map((r) => r.qid)]);
+          const excludeCoreIds = new Set(
+            [...excludeIds].map((qid) => fastify.dailyChallengeBank.getById(qid)?.coreId).filter(Boolean)
+          );
+          const dcPick = fastify.dailyChallengeBank.pickForChallenge({ excludeIds, excludeCoreIds });
+          if (dcPick) {
+            db.prepare(
+              "INSERT OR IGNORE INTO questions_sample(qid, version, unit, pool, payload) VALUES(?, 1, ?, 'visit', '{}')"
+            ).run(dcPick.qid, dcPick.topic || 'General');
+            const res = db
+              .prepare(
+                `INSERT INTO runs(student_id, qid, version, visit_id, phase, trials, rev, started_at)
+                 VALUES(?, ?, 1, ?, 'visit', 0, 0, ?)`
+              )
+              .run(auth.user.id, dcPick.qid, visitId, now);
+            if (isTeacherHost) {
+              db.prepare('UPDATE students SET teacher_challenge_at = ? WHERE id = ?').run(now, auth.user.id);
+            }
+            return {
+              status: 201,
+              body: {
+                id: Number(res.lastInsertRowid),
+                rev: 0,
+                phase: 'visit',
+                ...fastify.dailyChallengeBank.toClientPayload(dcPick)
+              }
+            };
+          }
         }
 
         const nextQ = db

@@ -31,7 +31,7 @@ export function openDatabase(dbPath) {
   if (!hasStudents) {
     db.exec(readFileSync(SCHEMA_PATH, 'utf8'));
     seed(db);
-    db.exec('PRAGMA user_version = 25;');
+    db.exec('PRAGMA user_version = 27;');
   } else {
     migrate(db);
     syncCatalog(db);
@@ -1399,5 +1399,25 @@ export function migrate(db) {
     db.exec("UPDATE students SET level = 50 WHERE role = 'teacher' AND level < 50;");
     db.exec('PRAGMA user_version = 26;');
     version = 26;
+  }
+  if (version < 27) {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS pending_bonus_gifts(
+        id INTEGER PRIMARY KEY,
+        student_id INTEGER NOT NULL REFERENCES students,
+        source_assist_id INTEGER,
+        title TEXT NOT NULL,
+        reward_type TEXT NOT NULL CHECK(reward_type IN('coins','skill')),
+        reward_item_id TEXT,
+        reward_amount INTEGER NOT NULL DEFAULT 0,
+        reward_label TEXT NOT NULL,
+        message TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        claimed_at INTEGER
+      ) STRICT;
+      CREATE INDEX IF NOT EXISTS pbg_stu_idx ON pending_bonus_gifts(student_id, claimed_at);
+    `);
+    db.exec('PRAGMA user_version = 27;');
+    version = 27;
   }
 }

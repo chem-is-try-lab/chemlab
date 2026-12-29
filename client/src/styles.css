@@ -4646,3 +4646,57 @@ body.visiting-mode .hud-bottom {
   border: 2px solid #f59e0b !important;
   background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%) !important;
 }
+.bonus-gift-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 260;
+  background: rgba(15, 23, 42, 0.56);
+  backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.bonus-gift-card {
+  width: min(390px, 94vw);
+  border-radius: 22px;
+  padding: 20px 18px;
+  background: linear-gradient(160deg, #ecfdf5 0%, #d1fae5 55%, #fef9c3 100%);
+  border: 2.5px solid #10b981;
+  box-shadow: 0 22px 48px rgba(6, 95, 70, 0.34);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  animation: giftPopIn 0.34s cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
+}
+.bonus-gift-card.golden {
+  background: linear-gradient(160deg, #fffbeb 0%, #fef3c7 55%, #fde68a 100%);
+  border-color: #d97706;
+  box-shadow: 0 22px 48px rgba(180, 83, 9, 0.34);
+}
+.bonus-gift-icon-ring {
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 20px rgba(5, 150, 105, 0.35);
+  animation: giftBounce 1.4s ease-in-out infinite;
+}
+.bonus-gift-card.golden .bonus-gift-icon-ring {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  box-shadow: 0 8px 20px rgba(217, 119, 6, 0.35);
+}
+@keyframes giftPopIn {
+  0% { opacity: 0; transform: scale(0.76) translateY(18px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes giftBounce {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-5px) scale(1.06); }
+}

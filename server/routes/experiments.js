@@ -20,7 +20,9 @@ import {
   getBenchSlotCount,
   getMaxBenchesForLevel,
   getMaxEnergyForLevel,
+  getTapWashSpec,
   isBenchItem,
+  isTapItem,
   isWashableApparatus
 } from '../../config/gameConfig.js';
 
@@ -91,14 +93,32 @@ function maybeGrantBonusGift(db, studentId, assistId, now) {
     { type: 'skill', itemId: 'skill_assist_energy', title: 'Lab Espresso Gift', rewardLabel: 'Assist Energy Drink (+2) Card' }
   ];
   const pick = pool[Math.floor(Math.random() * pool.length)];
-  if (pick.type === 'coins') {
-    creditStudent(db, studentId, `assist_gift:${assistId}:${now}`, pick.amount, 0, now);
-  } else {
-    db.prepare("INSERT INTO inventory(student_id, item_id, variant_id, source, acquired_at) VALUES(?, ?, ?, 'gift', ?)")
-      .run(studentId, pick.itemId, `${pick.itemId}_1`, now);
-  }
   const message = ENCOURAGING_GIFT_MESSAGES[Math.floor(Math.random() * ENCOURAGING_GIFT_MESSAGES.length)];
-  return { title: pick.title, rewardLabel: pick.rewardLabel, message };
+  const ins = db
+    .prepare(
+      `INSERT INTO pending_bonus_gifts(student_id, source_assist_id, title, reward_type, reward_item_id, reward_amount, reward_label, message, created_at)
+       VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .run(
+      studentId,
+      assistId,
+      pick.title,
+      pick.type,
+      pick.type === 'skill' ? pick.itemId : null,
+      pick.type === 'coins' ? pick.amount : 0,
+      pick.rewardLabel,
+      message,
+      now
+    );
+  return {
+    id: Number(ins.lastInsertRowid),
+    title: pick.title,
+    rewardType: pick.type,
+    rewardAmount: pick.type === 'coins' ? pick.amount : 0,
+    rewardItemId: pick.type === 'skill' ? pick.itemId : null,
+    rewardLabel: pick.rewardLabel,
+    message
+  };
 }
 
 function publicExtension(resolved) {
@@ -139,9 +159,20 @@ export function completeDueWashes(db, studentId, now) {
 export function getActiveTapSpec(db, studentId) {
   const layout = db.prepare('SELECT placements FROM lab_layouts WHERE student_id = ?').get(studentId);
   const placements = layout ? JSON.parse(layout.placements || '[]') : [];
-  const tapPlacement = placements.find((p) => Object.prototype.hasOwnProperty.call(TAP_WASH_SPECS, p.item_id));
-  const tapId = tapPlacement?.item_id || 'tap';
-  return { item_id: tapId, ...TAP_WASH_SPECS[tapId] };
+  const tapPlacements = placements.filter((p) => isTapItem(p.item_id));
+  if (tapPlacements.length === 0) {
+    return { item_id: 'tap', ...TAP_WASH_SPECS.tap };
+  }
+  let best = null;
+  const catStmt = db.prepare('SELECT min_level FROM catalog_items WHERE item_id = ?');
+  for (const tp of tapPlacements) {
+    const minLv = catStmt.get(tp.item_id)?.min_level ?? 1;
+    const spec = getTapWashSpec(tp.item_id, minLv);
+    if (!best || spec.durationSec < best.durationSec || (spec.durationSec === best.durationSec && spec.slots > best.slots)) {
+      best = spec;
+    }
+  }
+  return best || { item_id: 'tap', ...TAP_WASH_SPECS.tap };
 }
 
 export function getMaterialsMap(db, studentId) {
@@ -1594,6 +1625,56 @@ export default async function experimentRoutes(fastify) {
             ...(resolved.isMcq ? { correct, answer: ext.answer } : {}),
             points: graded.points,
             ...(balance ? { balance } : {})
+          }
+        };
+      }
+    );
+
+    return reply.code(outcome.status).send(outcome.body);
+  });
+
+  // -------- Claim Pending 30% Bonus Green Gift --------
+  fastify.post('/gifts/bonus/claim', async (req, reply) => {
+    const auth = authenticate(fastify.db, req);
+    assertAllowedFields(req.body, ['giftId']);
+    const giftId = Number(req.body?.giftId);
+    if (!Number.isInteger(giftId) || giftId < 1) {
+      throw new ApiError(400, 'INVALID_GIFT_ID');
+    }
+    const key = req.headers['idempotency-key'];
+    const now = fastify.now();
+
+    const outcome = runIdempotentTx(
+      fastify.db,
+      { studentId: auth.user.id, key, method: req.method, path: req.url, body: req.body },
+      (db) => {
+        const gift = db
+          .prepare('SELECT * FROM pending_bonus_gifts WHERE id = ? AND student_id = ?')
+          .get(giftId, auth.user.id);
+        if (!gift) throw new ApiError(404, 'GIFT_NOT_FOUND');
+        if (gift.claimed_at) throw new ApiError(409, 'GIFT_ALREADY_CLAIMED');
+
+        db.prepare('UPDATE pending_bonus_gifts SET claimed_at = ? WHERE id = ?').run(now, giftId);
+        let balance = null;
+        if (gift.reward_type === 'coins' && gift.reward_amount > 0) {
+          balance = creditStudent(db, auth.user.id, `bonus_gift:${giftId}`, gift.reward_amount, 0, now);
+        } else if (gift.reward_type === 'skill' && gift.reward_item_id) {
+          db.prepare("INSERT INTO inventory(student_id, item_id, variant_id, source, acquired_at) VALUES(?, ?, ?, 'gift', ?)")
+            .run(auth.user.id, gift.reward_item_id, `${gift.reward_item_id}_1`, now);
+          const b = db.prepare('SELECT tokens, exp, level FROM students WHERE id = ?').get(auth.user.id);
+          if (b) balance = { tokens: b.tokens, exp: b.exp, level: b.level };
+        }
+        return {
+          status: 200,
+          body: {
+            ok: true,
+            id: gift.id,
+            title: gift.title,
+            rewardType: gift.reward_type,
+            rewardAmount: gift.reward_amount,
+            rewardItemId: gift.reward_item_id,
+            rewardLabel: gift.reward_label,
+            balance
           }
         };
       }

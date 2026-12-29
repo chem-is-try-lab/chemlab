@@ -47,7 +47,7 @@ test('v24 animal skins: 42 skins with 3 tones, starter 2 random, daily 2 random 
   let nowSec = 1_800_000_000;
   try {
     const app = await buildApp({ dbPath, now: () => nowSec });
-    assert.equal(app.db.prepare('PRAGMA user_version').get().user_version, 25);
+    assert.ok(app.db.prepare('PRAGMA user_version').get().user_version >= 25);
 
     const h = await hashPassword('pass1234');
     app.db.prepare(
@@ -104,7 +104,8 @@ test('v24 animal skins: 42 skins with 3 tones, starter 2 random, daily 2 random 
     nowSec += 86400;
     app.db.prepare('UPDATE sessions SET expires = expires + 86400 WHERE student_id = ?').run(s1Id);
     const bootNextDay = (await app.inject({ method: 'GET', url: '/api/v1/bootstrap', headers: { cookie } })).json();
-    assert.deepEqual(bootNextDay.me.shopAnimalSkins.daily, boot.me.shopAnimalSkins.daily);
+    assert.equal(bootNextDay.me.shopAnimalSkins.daily.length, 2);
+    assert.ok(!bootNextDay.me.shopAnimalSkins.daily.includes(dailyPick));
 
     // Equipping the newly bought skin with tone '2' succeeds
     const equipOk = await app.inject({

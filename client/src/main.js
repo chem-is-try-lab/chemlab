@@ -51,6 +51,9 @@ import {
   GREET_REWARD,
   getBenchSlotCount,
   isBenchItem,
+  isStoolItem,
+  isTapItem,
+  normalizeWearSlot,
   HAIR_COLOR_CHOICES,
   HAIR_STYLE_CHOICES,
   LIMITED_GIFT_ITEM_SET,
@@ -297,7 +300,56 @@ const SURFACE_HOST_ITEMS = new Set([
   'titrate', 'f09', 'shelf', 'cabinet', 'cupboard', 'hood', 'f08', 'display_cabinet',
   'side_table', 'coffee_table', 'wall_bookcase', 'corner_console'
 ]);
-const CABINET_MULTI_SURFACE_ITEMS = new Set(['cupboard', 'display_cabinet', 'wall_bookcase', 'shelf', 'cabinet', 'furn_corner_vitrine', 'furn_notebook_shelf']);
+const CABINET_MULTI_SURFACE_ITEMS = new Set([
+  'cupboard', 'display_cabinet', 'wall_bookcase', 'shelf', 'cabinet',
+  'furn_corner_vitrine', 'furn_notebook_shelf'
+]);
+const isSurfaceHostItem = (id) => Boolean(id && (
+  SURFACE_HOST_ITEMS.has(id) ||
+  isBenchItem(id) ||
+  id.startsWith('furn_table_') ||
+  id.startsWith('furn_cabinet_') ||
+  id.startsWith('furn_shelf_') ||
+  id.startsWith('furn_vitrine_') ||
+  id.startsWith('furn_pedestal_')
+));
+const isCabinetMultiSurface = (id) => Boolean(id && (
+  CABINET_MULTI_SURFACE_ITEMS.has(id) ||
+  id.startsWith('furn_cabinet_') ||
+  id.startsWith('furn_shelf_') ||
+  id.startsWith('furn_vitrine_')
+));
+const getCabinetMaxSurface = (host) => {
+  if (!host) return 3;
+  if (isCabinetMultiSurface(host.item_id)) {
+    return Math.max(host.w || 1, host.d || 1) >= 2 ? 8 : 4;
+  }
+  return 3;
+};
+const getSurfaceSlotPreviewExtra = (host, slotIdx = 0) => {
+  if (!host) return { layer: 'floor', surfaceY: 0 };
+  if (host.item_id === 'windowsill') return { layer: 'surface', surfaceY: SURFACE_HEIGHTS.windowsill || 1.1 };
+  const is2LenCab = Math.max(host.w || 1, host.d || 1) >= 2 && isCabinetMultiSurface(host.item_id);
+  const alongX = (host.w || 1) >= (host.d || 1);
+  if (is2LenCab) {
+    const tiers4 = [0.60, 1.02, 1.44, 1.86];
+    const tierIdx = Math.min(tiers4.length - 1, Math.floor(slotIdx / 2));
+    const sideIdx = slotIdx % 2;
+    const spread = (sideIdx - 0.5) * 0.72;
+    return { layer: 'surface', surfaceY: tiers4[tierIdx], dx: alongX ? spread : 0, dz: alongX ? 0 : spread };
+  }
+  const CABINET_TIERS = {
+    cupboard: [0.92, 1.38, 1.88, 1.88],
+    display_cabinet: [0.88, 1.35, 1.84, 1.84],
+    wall_bookcase: [0.76, 1.24, 1.72, 1.72],
+    shelf: [0.84, 1.22, 1.57, 1.57],
+    cabinet: [0.86, 1.24, 1.61, 1.61]
+  };
+  const tiers = CABINET_TIERS[host.item_id];
+  const sy = tiers ? tiers[Math.min(slotIdx, tiers.length - 1)] : (SURFACE_HEIGHTS[host.item_id] ?? 0.80);
+  const spread = ((slotIdx % 2) - 0.5) * 0.44;
+  return { layer: 'surface', surfaceY: sy, dx: alongX ? spread : 0, dz: alongX ? 0 : spread };
+};
 
 function is1x1BenchBusy(host) {
   if (!host) return false;
@@ -317,6 +369,7 @@ const SURFACE_ONLY_ITEMS = new Set([
 ]);
 const WALL_ONLY_ITEMS = new Set(WALL_DECOR_ITEM_IDS);
 const WALL_DECOR_ITEM_SET = new Set(WALL_DECOR_ITEM_IDS);
+const isWallOnlyItem = (id) => Boolean(id && (WALL_ONLY_ITEMS.has(id) || (id.startsWith('wall_') && id !== 'wall_bookcase')));
 const FLOOR_ONLY_ITEMS = new Set([
   'stool', 'stool_swivel_modern', 'stool_hex_lounge', 'stool_macaron_mint', 'stool_ergo_tall', 'stool_velvet_bar',
   'f01', 'sofa', 'decor_plush_chair', 'furn_beanbag_lounge',
@@ -328,6 +381,23 @@ const FLOOR_ONLY_ITEMS = new Set([
   'furn_notebook_shelf', 'furn_vinyl_console', 'furn_coral_aquarium', 'furn_crystal_stage',
   'side_table', 'coffee_table', 'wall_bookcase', 'corner_console', 'lamp_pendant_stand', 'furn_cloud_lamp'
 ]);
+const isFloorOnlyItem = (id) => Boolean(id && (
+  FLOOR_ONLY_ITEMS.has(id) ||
+  isBenchItem(id) ||
+  isTapItem(id) ||
+  isStoolItem(id) ||
+  id.startsWith('furn_cabinet_') ||
+  id.startsWith('furn_shelf_') ||
+  id.startsWith('furn_vitrine_') ||
+  id.startsWith('furn_table_') ||
+  id.startsWith('furn_chair_') ||
+  id.startsWith('furn_pedestal_') ||
+  id === 'furn_diamond_geode_pedestal' ||
+  id === 'furn_ruby_chandelier_lamp' ||
+  id === 'furn_emerald_gem_vitrine' ||
+  id === 'furn_lamp_brass_arc' ||
+  id === 'furn_lamp_paper_lantern'
+));
 const SURFACE_HEIGHTS = {
   bench: 0.80,
   bench_extra: 0.80,
@@ -437,16 +507,16 @@ function validateDraftPlacement(draftPlacements, candidate) {
     const host = draftPlacements.find(
       (p) => p.id === candidate.hostId && (p.layer || 'floor') === 'floor' && SURFACE_HOST_ITEMS.has(p.item_id)
     );
-    if (!host || is1x1BenchBusy(host)) return false;
+    if (!host || !isSurfaceHostItem(host.item_id) || is1x1BenchBusy(host)) return false;
     const count = draftPlacements.filter(
       (p) => p.id !== candidate.id && p.layer === 'surface' && p.hostId === host.id
     ).length;
-    const maxItems = CABINET_MULTI_SURFACE_ITEMS.has(host.item_id) ? 4 : 3;
+    const maxItems = getCabinetMaxSurface(host);
     return count < maxItems;
   }
 
   if (layer === 'wall') {
-    if (!WALL_ONLY_ITEMS.has(item.item_id)) return false;
+    if (!isWallOnlyItem(item.item_id)) return false;
     const face = candidate.wallFace;
     const u = candidate.wallU;
     const y = candidate.wallY;
@@ -468,7 +538,7 @@ function validateDraftPlacement(draftPlacements, candidate) {
     });
   }
 
-  if (SURFACE_ONLY_ITEMS.has(item.item_id) || WALL_ONLY_ITEMS.has(item.item_id)) return false;
+  if (SURFACE_ONLY_ITEMS.has(item.item_id) || isWallOnlyItem(item.item_id)) return false;
 
   const candObb = getPlacementObb(candidate);
   const bounds = obbBounds(candObb);
@@ -514,7 +584,7 @@ function validateDraftPlacement(draftPlacements, candidate) {
 }
 
 function buildPlacementCandidate(inv, item, x, z, rotation, draftPlacements, clientX = null, clientY = null) {
-  if (WALL_ONLY_ITEMS.has(item.item_id)) {
+  if (isWallOnlyItem(item.item_id)) {
     const hit = (clientX !== null && clientY !== null) ? state.room?.pickWallPoint?.(clientX, clientY) : null;
     const { gridW } = getRoomDimensions(state.editDraft?.shell_style || state.lab?.shell_style || {});
     const wallFace = hit?.wallFace || 'back';
@@ -539,7 +609,7 @@ function buildPlacementCandidate(inv, item, x, z, rotation, draftPlacements, cli
       host: null
     };
   }
-  if (!FLOOR_ONLY_ITEMS.has(item.item_id) && item.footprint[0] === 1 && item.footprint[1] === 1 && item.heightTier !== 'H') {
+  if (!isFloorOnlyItem(item.item_id) && item.footprint[0] === 1 && item.footprint[1] === 1 && item.heightTier !== 'H') {
     if (SURFACE_ONLY_ITEMS.has(item.item_id) && x < 1.15 && z >= 1.0 && z <= 7.5) {
       const count = draftPlacements.filter(
         (p) => p.id !== inv.id && p.layer === 'surface' && p.hostId === 'windowsill'
@@ -566,15 +636,29 @@ function buildPlacementCandidate(inv, item, x, z, rotation, draftPlacements, cli
       (p) =>
         p.id !== inv.id &&
         (p.layer || 'floor') === 'floor' &&
-        SURFACE_HOST_ITEMS.has(p.item_id) &&
+        isSurfaceHostItem(p.item_id) &&
         pointInsideObb(x, z, getPlacementObb(p), 0.12)
     );
     if (host && !is1x1BenchBusy(host)) {
-      const count = draftPlacements.filter(
+      const siblings = draftPlacements.filter(
         (p) => p.id !== inv.id && p.layer === 'surface' && p.hostId === host.id
-      ).length;
-      const maxItems = CABINET_MULTI_SURFACE_ITEMS.has(host.item_id) ? 4 : 3;
-      if (count < maxItems) {
+      );
+      const maxItems = getCabinetMaxSurface(host);
+      if (siblings.length < maxItems) {
+        const usedSlots = new Set(siblings.map((s, idx) => (Number.isInteger(s.surfaceSlot) ? s.surfaceSlot : idx)));
+        const freeSlots = [];
+        for (let s = 0; s < maxItems; s++) {
+          if (!usedSlots.has(s)) freeSlots.push(s);
+        }
+        let chosenSlot = freeSlots[0] ?? siblings.length;
+        if (freeSlots.length > 1) {
+          const alongX = (host.w || 1) >= (host.d || 1);
+          const hx = host.x + (host.w || 1) / 2;
+          const hz = host.z + (host.d || 1) / 2;
+          const wantRight = alongX ? x >= hx : z >= hz;
+          const preferred = freeSlots.find((s) => (s % 2 === 1) === wantRight);
+          if (preferred !== undefined) chosenSlot = preferred;
+        }
         return {
           candidate: {
             id: inv.id,
@@ -586,7 +670,8 @@ function buildPlacementCandidate(inv, item, x, z, rotation, draftPlacements, cli
             w: 1,
             d: 1,
             layer: 'surface',
-            hostId: host.id
+            hostId: host.id,
+            surfaceSlot: chosenSlot
           },
           host
         };
@@ -778,6 +863,10 @@ async function refreshUserData() {
   updateHud();
   if (!state.visiting && !state.editMode) {
     await refreshScene();
+    if (boot?.me?.pendingGoldenGift && !boot?.me?.must_change && (boot?.me?.onboarding_step ?? 0) >= 3 && !state.goldenGiftAutoShown) {
+      state.goldenGiftAutoShown = true;
+      setTimeout(() => openGoldenGiftModal(), 450);
+    }
   }
 }
 
@@ -1174,24 +1263,77 @@ function syncTeacherChatSidebar() {
   }
 }
 
+function openBonusGiftModal(gift) {
+  if (!gift) return;
+  document.querySelector('.bonus-gift-overlay')?.remove();
+  const close = () => ov.remove();
+  let claiming = false;
+  const claimBtn = el('button', {
+    class: 'btn primary',
+    style: 'min-height:42px;width:100%;font-weight:900;background:linear-gradient(135deg,#10b981,#059669);',
+    text: 'Claim Green Gift Now!'
+  });
+  const ov = el('div', { class: 'bonus-gift-overlay', onClick: close }, [
+    el('div', { class: 'bonus-gift-card', onClick: (e) => e.stopPropagation() }, [
+      el('div', { class: 'bonus-gift-icon-ring' }, [svgIcon('gift', 30)]),
+      el('div', { class: 'badge green', text: '30% Lucky Assist Bonus!' }),
+      el('strong', { style: 'font-size:18px;color:#064e3b;', text: `Green Gift Box · ${gift.title || 'Bonus Lab Gift'}` }),
+      el('div', { style: 'font-weight:900;font-size:15px;color:#047857;', text: gift.rewardLabel }),
+      el('p', { style: 'margin:0;font-size:13px;color:#065f46;', text: gift.message }),
+      claimBtn,
+      el('button', {
+        class: 'btn',
+        style: 'width:100%;',
+        text: 'Claim Later in Quests',
+        onClick: () => {
+          close();
+          refreshUserData();
+          showToast('Saved Green Gift Box to Quests!');
+        }
+      })
+    ])
+  ]);
+  claimBtn.addEventListener('click', async () => {
+    if (claiming) return;
+    claiming = true;
+    claimBtn.disabled = true;
+    claimBtn.textContent = 'Claiming…';
+    try {
+      const res = await api.claimBonusGift(gift.id);
+      sound.playGiftOpen(true);
+      triggerCelebration('#10B981');
+      close();
+      await refreshUserData();
+      showToast(`Claimed Green Gift: ${res.rewardLabel}!`);
+    } catch (err) {
+      claiming = false;
+      claimBtn.disabled = false;
+      claimBtn.textContent = 'Claim Green Gift Now!';
+      showToast(err.message);
+    }
+  });
+  document.body.appendChild(ov);
+}
+
 function openGoldenGiftModal() {
   const g = state.boot?.me?.pendingGoldenGift;
   if (!g) return;
-  if (document.querySelector('.daily-gift-overlay')) return;
+  if (document.querySelector('.bonus-gift-overlay')) return;
   const close = () => ov.remove();
   let claiming = false;
   const btn = el('button', {
     class: 'btn amber',
-    style: 'min-height:42px;font-weight:900;',
+    style: 'min-height:42px;width:100%;font-weight:900;',
     text: 'Open Golden Star Gift!'
   });
-  const ov = el('div', { class: 'daily-gift-overlay', onClick: close }, [
-    el('div', { class: 'daily-gift-card golden-gift-card', style: 'width:min(380px,94vw);text-align:center;', onClick: (e) => e.stopPropagation() }, [
-      el('div', { class: 'badge amber', style: 'align-self:center;', text: `Daily Most-Assisted Winner (${g.day})` }),
-      el('strong', { style: 'font-size:18px;', text: 'Golden Star Gift Box' }),
-      el('p', { class: 'muted', style: 'margin:0;font-size:13px;', text: `Congratulations! You received ${g.assistCount} classmate assists! Higher chance (35%) for Limited gear + bonus CHEM Coins!` }),
+  const ov = el('div', { class: 'bonus-gift-overlay', onClick: close }, [
+    el('div', { class: 'bonus-gift-card golden', onClick: (e) => e.stopPropagation() }, [
+      el('div', { class: 'bonus-gift-icon-ring' }, [svgIcon('gift', 30)]),
+      el('div', { class: 'badge amber', text: `Daily Most-Assisted Winner (${g.day})` }),
+      el('strong', { style: 'font-size:18px;color:#78350f;', text: 'Golden Star Gift Box' }),
+      el('p', { class: 'muted', style: 'margin:0;font-size:13px;color:#92400e;', text: `Congratulations! You received ${g.assistCount} classmate assists! Higher chance (35%) for Limited gear + bonus CHEM Coins!` }),
       btn,
-      el('button', { class: 'btn', text: 'Later', onClick: close })
+      el('button', { class: 'btn', style: 'width:100%;', text: 'Claim Later in Quests', onClick: close })
     ])
   ]);
   btn.addEventListener('click', async () => {
@@ -1742,7 +1884,7 @@ function updateHud() {
   const basicDone = Math.min(1, state.labState?.basicPractice?.countToday ?? state.boot.me.basicCountToday ?? 0);
   const practiceAlerts = pendingChallenges + (basicDone < 1 ? 1 : 0);
   const freeShopAlerts = Math.max(0, 2 - (me.free_items_claimed || 0));
-  const questAlerts = !me.checkedInToday ? 1 : 0;
+  const questAlerts = (!me.checkedInToday ? 1 : 0) + (me.pendingBonusGifts?.length || 0) + (me.pendingGoldenGift ? 1 : 0);
   const isTeacher = me.role === 'teacher';
   const nav = el('div', { class: 'hud-bottom' }, [
     isTeacher
@@ -2576,9 +2718,7 @@ function openTeacherStatsDrawer() {
 }
 
 // ---------- Shop with Live 3D Model Preview ----------
-const TAP_ITEM_IDS = new Set(['tap', 'tap_brass', 'tap_sensor', 'tap_copper', 'tap_crystal']);
-const isTapItem = (id) => TAP_ITEM_IDS.has(id);
-const isWashStationItem = (id) => TAP_ITEM_IDS.has(id) || id === 'sink';
+const isWashStationItem = (id) => isTapItem(id);
 
 function computeNextStepHints() {
   const hints = [];
@@ -3142,7 +3282,10 @@ function renderWardrobeEditor({ body, render, onStageReady, onControllerReady, s
 
     const accSlots = [['Head', 'Headwear'], ['Face', 'Eyewear'], ['Body', 'Lab Coat & Outfit'], ['Back', 'Back & Aura']];
     for (const [slot, label] of accSlots) {
-      const owned = state.inventory.filter((inv) => state.catalogById.get(inv.item_id)?.slot === slot);
+      const owned = state.inventory.filter((inv) => {
+        const cat = state.catalogById.get(inv.item_id);
+        return cat?.kind === 'wear' && normalizeWearSlot(cat.slot) === slot;
+      });
       controlsWrap.appendChild(el('strong', { text: label }));
       if (owned.length === 0) {
         controlsWrap.appendChild(el('p', { class: 'muted', text: `No ${label.toLowerCase()} owned yet — visit the Shop!` }));
@@ -3303,12 +3446,28 @@ function openShopDrawer(initialTab = 'apparatus') {
     if (subTab === 'exp_apparatus') {
       return sortShopList(visible.filter((i) => SHOP_APPARATUS_SET.has(i.item_id)));
     }
-    if (subTab === 'benches_taps') return sortShopList(visible.filter((i) => SHOP_BENCH_TAP_SET.has(i.item_id)));
+    if (subTab === 'benches_taps') {
+      return sortShopList(visible.filter((i) => (
+        SHOP_BENCH_TAP_SET.has(i.item_id) ||
+        isBenchItem(i.item_id) ||
+        isStoolItem(i.item_id) ||
+        isTapItem(i.item_id)
+      )));
+    }
     if (subTab === 'skills') {
       return sortShopList(visible.filter((i) => i.kind === 'skill' && !['hint', 'formula', 'unit'].includes(i.item_id)));
     }
-    if (subTab === 'furniture') return sortShopList(visible.filter((i) => DECOR_ITEM_SET.has(i.item_id) && !SHOP_APPARATUS_SET.has(i.item_id) && !WALL_DECOR_ITEM_SET.has(i.item_id)));
-    if (subTab === 'wall_items') return sortShopList(visible.filter((i) => WALL_DECOR_ITEM_SET.has(i.item_id)));
+    if (subTab === 'furniture') {
+      return sortShopList(visible.filter((i) => (
+        (DECOR_ITEM_SET.has(i.item_id) || i.item_id.startsWith('furn_')) &&
+        !SHOP_APPARATUS_SET.has(i.item_id) &&
+        !isWallOnlyItem(i.item_id) &&
+        !isBenchItem(i.item_id) &&
+        !isStoolItem(i.item_id) &&
+        !isTapItem(i.item_id)
+      )));
+    }
+    if (subTab === 'wall_items') return sortShopList(visible.filter((i) => isWallOnlyItem(i.item_id)));
     if (subTab === 'wall_floor') {
       return sortShopList(visible.filter(
         (i) => i.kind === 'theme' && (i.variants || []).some((v) => !isVariantOwned(i.item_id, v.variant_id))
@@ -5634,6 +5793,7 @@ function triggerVisitBenchAssist(benchExp) {
       benchExp.assistedByMe = true;
       await refreshScene();
     },
+    onBonusGift: openBonusGiftModal,
     showToast,
     onCelebration: triggerCelebration,
     state
@@ -7915,6 +8075,40 @@ async function openQuestsDrawer(initialTab = 'quests') {
         return;
       }
 
+      if (me.pendingGoldenGift) {
+        body.appendChild(
+          el('div', { class: 'card golden-gift-card' }, [
+            el('div', { class: 'row', style: 'justify-content:space-between;align-items:center;' }, [
+              el('div', {}, [
+                el('strong', { text: `Golden Star Gift Box (${me.pendingGoldenGift.day})` }),
+                el('div', { class: 'muted', text: `Most-Assisted Reward (${me.pendingGoldenGift.assistCount} assists)` })
+              ]),
+              el('button', {
+                class: 'btn amber',
+                text: 'Claim',
+                onClick: () => openGoldenGiftModal()
+              })
+            ])
+          ])
+        );
+      }
+      for (const bg of (me.pendingBonusGifts || [])) {
+        body.appendChild(
+          el('div', { class: 'card', style: 'background:#ECFDF5;border-color:#10B981;' }, [
+            el('div', { class: 'row', style: 'justify-content:space-between;align-items:center;' }, [
+              el('div', {}, [
+                el('strong', { text: `Green Gift Box · ${bg.title}` }),
+                el('div', { class: 'muted', text: bg.rewardLabel })
+              ]),
+              el('button', {
+                class: 'btn primary',
+                text: 'Claim',
+                onClick: () => openBonusGiftModal(bg)
+              })
+            ])
+          ])
+        );
+      }
       body.appendChild(
         el('div', { class: 'card' }, [
           el('div', { class: 'row' }, [
@@ -8463,14 +8657,15 @@ async function initSession() {
           const inv = state.inventory.find((i) => i.id === state.selectedPlacedId);
           if (!inv) return;
           const item = state.catalogById.get(inv.item_id);
-          const { candidate } = buildPlacementCandidate(inv, item, x, z, state.placeRotation, state.editDraft.placements, clientX, clientY);
+          const { candidate, host } = buildPlacementCandidate(inv, item, x, z, state.placeRotation, state.editDraft.placements, clientX, clientY);
           const valid = validateDraftPlacement(state.editDraft.placements, candidate);
           state.room.setSelectedTile(x, z);
           if (candidate.layer === 'wall') {
             state.room.setWallPreview({ ...candidate, span: Math.max(0.7, (item.footprint?.[0] || 1) * 0.85), height: 0.82, valid });
           } else {
             state.room.setWallPreview(null);
-            state.room.showMoveTargetDot(x, z, valid);
+            const extra = host ? getSurfaceSlotPreviewExtra(host, candidate.surfaceSlot ?? 0) : { layer: 'floor', surfaceY: 0 };
+            state.room.showMoveTargetDot(candidate.x + (candidate.w || 1) / 2, candidate.z + (candidate.d || 1) / 2, valid, candidate.w || 1, candidate.d || 1, candidate.rotation || 0, extra);
           }
           return;
         }
@@ -8495,7 +8690,7 @@ async function initSession() {
           candidate.w,
           candidate.d,
           valid,
-          { layer: candidate.layer, surfaceY: host ? (SURFACE_HEIGHTS[host.item_id] ?? 0.80) : 0 }
+          host ? getSurfaceSlotPreviewExtra(host, candidate.surfaceSlot ?? 0) : { layer: candidate.layer, surfaceY: 0 }
         );
       },
       onGridTap: async ({ x, z, clientX = null, clientY = null }) => {

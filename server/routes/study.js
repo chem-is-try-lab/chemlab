@@ -172,7 +172,7 @@ export default async function studyRoutes(fastify) {
           .prepare(
             `SELECT r.*, q.payload
              FROM runs r
-             JOIN questions_sample q ON q.qid = r.qid AND q.version = r.version
+             LEFT JOIN questions_sample q ON q.qid = r.qid AND q.version = r.version
              WHERE r.id = ? AND r.student_id = ?`
           )
           .get(runId, auth.user.id);
@@ -181,7 +181,11 @@ export default async function studyRoutes(fastify) {
         if (run.rev !== rev) throw new ApiError(409, 'STALE_REV', { rev: run.rev, phase: run.phase });
         if (run.phase !== stage) throw new ApiError(422, 'INVALID_STAGE', { phase: run.phase });
 
-        const q = JSON.parse(run.payload);
+        const dc = fastify.dailyChallengeBank?.getById?.(run.qid);
+        const q = dc
+          ? { unit: dc.topic, stem: dc.stem, choices: dc.choices, answer: dc.answer, explanation: dc.explanation }
+          : (run.payload ? JSON.parse(run.payload) : null);
+        if (!q) throw new ApiError(404, 'QUESTION_NOT_FOUND');
         const target = stage === 'concept' ? q.concept : q;
         if (!Object.prototype.hasOwnProperty.call(target.choices, choice)) {
           throw new ApiError(422, 'INVALID_CHOICE');
@@ -299,6 +303,8 @@ export default async function studyRoutes(fastify) {
 
         const visit = db.prepare('SELECT id, host_id FROM visit_logs WHERE id = ?').get(run.visit_id);
         db.prepare('UPDATE visit_logs SET challenge_done = 1 WHERE id = ?').run(visit.id);
+        const host = db.prepare('SELECT role FROM students WHERE id = ?').get(visit.host_id);
+        const isTeacherHost = host?.role === 'teacher';
 
         const today = hkDay(now);
         db.prepare('INSERT OR IGNORE INTO daily_logs(student_id, day) VALUES(?, ?)').run(auth.user.id, today);
@@ -306,12 +312,25 @@ export default async function studyRoutes(fastify) {
           .prepare('SELECT visit_count FROM daily_logs WHERE student_id = ? AND day = ?')
           .get(auth.user.id, today);
 
+        const [maxVisits, , tokGain, expGain] = caps.visit;
+        db.prepare(
+          `INSERT INTO answered_questions(student_id, qid, source_kind, topic, difficulty, apparatus, trials, first_try, xp_awarded, tokens_awarded, answered_at)
+           VALUES(?, ?, ?, ?, 'Basic', 'beaker', 1, 1, ?, ?, ?)`
+        ).run(auth.user.id, run.qid, isTeacherHost ? 'teacher_challenge' : 'visit', q.unit || 'General', expGain, tokGain, now);
+
+        if (isTeacherHost) {
+          const updated = creditStudent(db, auth.user.id, `teacher_chal:${run.id}`, tokGain, expGain, now);
+          return {
+            status: 200,
+            body: { correct: true, phase: 'done', rev: nextRev, exp: expGain, token: tokGain, answer: q.answer, balance: updated }
+          };
+        }
+
         const hostEvent = `visit_day:${today}:${visit.host_id}`;
         const alreadyRewardedHost = db
           .prepare('SELECT 1 FROM ledger WHERE student_id = ? AND event = ?')
           .get(auth.user.id, hostEvent);
 
-        const [maxVisits, , tokGain, expGain] = caps.visit;
         if (!alreadyRewardedHost && daily.visit_count < maxVisits) {
           db.prepare('UPDATE daily_logs SET visit_count = visit_count + 1 WHERE student_id = ? AND day = ?')
             .run(auth.user.id, today);

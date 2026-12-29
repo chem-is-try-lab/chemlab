@@ -13,8 +13,8 @@ import {
 } from '../http.js';
 import { hashPassword, normalizeDisplayName, sha256Hex } from '../services/auth.js';
 import { provisionClassroom } from '../scripts/provision.js';
-import { examCountdown, hkDay, hkPrevDay } from '../services/clock.js';
-import { ANIMAL_SKINS, TOP_TIER_ANIMAL_SKINS, getPermanentShopAnimalIds, pickStarterAnimalIds } from '../../config/animalSkins.js';
+import { examCountdown, hkDay, hkPrevDay, hkShopDay } from '../services/clock.js';
+import { ANIMAL_SKINS, TOP_TIER_ANIMAL_SKINS, getDailyShopAnimalIds, pickStarterAnimalIds } from '../../config/animalSkins.js';
 import { ApiError } from '../services/transactions.js';
 import {
   BASIC_PRACTICE_RULES,
@@ -236,6 +236,24 @@ export default async function classroomRoutes(fastify) {
     const pendingGoldenRow = fastify.db
       .prepare('SELECT id, day, assist_count FROM daily_assist_awards WHERE student_id = ? AND claimed_at IS NULL ORDER BY id DESC LIMIT 1')
       .get(auth.user.id);
+    const pendingBonusGifts = fastify.db
+      .prepare(
+        `SELECT id, title, reward_type, reward_item_id, reward_amount, reward_label, message, created_at
+         FROM pending_bonus_gifts
+         WHERE student_id = ? AND claimed_at IS NULL
+         ORDER BY id DESC LIMIT 10`
+      )
+      .all(auth.user.id)
+      .map((g) => ({
+        id: g.id,
+        title: g.title,
+        rewardType: g.reward_type,
+        rewardItemId: g.reward_item_id,
+        rewardAmount: g.reward_amount,
+        rewardLabel: g.reward_label,
+        message: g.message,
+        createdAt: g.created_at
+      }));
 
     const peers = samplePeers(fastify.db, auth.user.id);
     const visitorSummary = getVisitorSummary(fastify.db, auth.user.id, hkDayStartSec(now));
@@ -284,8 +302,8 @@ export default async function classroomRoutes(fastify) {
           .all(auth.user.id);
       }
       ownedAnimalSkins = ownedSkinsRows.map((r) => r.skin_id);
-      const starterSet = new Set(ownedSkinsRows.filter((r) => r.source === 'starter').map((r) => r.skin_id));
-      dailyShopAnimals = getPermanentShopAnimalIds(auth.user.id, starterSet);
+      const ownedSet = new Set(ownedAnimalSkins);
+      dailyShopAnimals = getDailyShopAnimalIds(auth.user.id, hkShopDay(now), ownedSet);
       topTierShopAnimals = TOP_TIER_ANIMAL_SKINS.map((s) => s.id);
     }
 
@@ -321,6 +339,7 @@ export default async function classroomRoutes(fastify) {
         pendingGoldenGift: pendingGoldenRow
           ? { id: pendingGoldenRow.id, day: pendingGoldenRow.day, assistCount: pendingGoldenRow.assist_count }
           : null,
+        pendingBonusGifts,
         pendingResetCount: pendingResetRow?.n ?? 0,
         assistEnergy: stamina.energy,
         assistEnergyMax: stamina.max,

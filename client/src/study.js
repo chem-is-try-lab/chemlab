@@ -811,6 +811,7 @@ export async function openBenchAssistDrawer({
   isTeacherHost,
   refreshUser,
   onAssistDone,
+  onBonusGift,
   showToast,
   onCelebration,
   state,
@@ -1231,26 +1232,11 @@ export async function openBenchAssistDrawer({
               ]);
               shell.appendChild(feedback);
               if (res.bonusGift) {
-                const giftModal = el('div', {
-                  class: 'card',
-                  style: 'background:linear-gradient(135deg,#ECFDF5,#D1FAE5);border:2px solid #10B981;box-shadow:0 10px 26px rgba(16,185,129,0.28);gap:8px;text-align:center;animation:pulse 0.8s ease;'
-                }, [
-                  el('div', { style: 'display:flex;justify-content:center;align-items:center;width:46px;height:46px;margin:0 auto;border-radius:14px;background:#059669;color:#ffffff;' }, [svgIcon('gift', 24)]),
-                  el('strong', { style: 'color:#065F46;font-size:16px;', text: `Green Gift Box · ${res.bonusGift.title || 'Bonus Lab Gift!'}` }),
-                  el('div', { style: 'font-weight:800;color:#047857;font-size:14px;', text: res.bonusGift.rewardLabel }),
-                  el('p', { style: 'margin:0;font-size:13px;color:#064E3B;', text: res.bonusGift.message }),
-                  el('button', {
-                    class: 'btn primary',
-                    style: 'align-self:center;min-height:36px;padding:6px 18px;background:#059669;',
-                    text: 'Claim Green Gift',
-                    onClick: () => {
-                      giftModal.style.opacity = '0.7';
-                      showToast(`Claimed Green Gift: ${res.bonusGift.rewardLabel}!`);
-                      onCelebration?.('#10B981');
-                    }
-                  })
-                ]);
-                shell.appendChild(giftModal);
+                if (onBonusGift) {
+                  onBonusGift(res.bonusGift);
+                } else {
+                  showToast(`Green Gift Box: ${res.bonusGift.rewardLabel}!`);
+                }
               }
               feedback.scrollIntoView({ block: 'nearest' });
               if (res.correct) { sound.playCorrect(3); onCelebration?.('#FFD464'); }

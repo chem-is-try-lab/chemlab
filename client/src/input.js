@@ -32,7 +32,7 @@ export class RoomInput {
     const gd = this.room.gridD || 10;
     const hw = gw / 2;
     const hd = gd / 2;
-    if (pt.x < -(hw + 0.15) || pt.x > hw + 0.15 || pt.z < -(hd + 0.15) || pt.z > hd + 0.15) return null;
+    if (pt.x < -(hw + 2.5) || pt.x > hw + 2.5 || pt.z < -(hd + 2.5) || pt.z > hd + 2.5) return null;
     const gx = Math.max(0, Math.min(gw, pt.x + hw));
     const gz = Math.max(0, Math.min(gd, pt.z + hd));
     return { x: roundStep(gx), z: roundStep(gz), clientX: e.clientX, clientY: e.clientY };

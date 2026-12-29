@@ -3101,11 +3101,27 @@ export class LabRoom {
               shelf: [0.84, 1.22, 1.57, 1.57],
               cabinet: [0.86, 1.24, 1.61, 1.61]
             };
+            const is2LenCab = Math.max(host.w || 1, host.d || 1) >= 2 && (
+              Boolean(CABINET_TIERS[host.item_id]) ||
+              host.item_id.startsWith('furn_cabinet_') ||
+              host.item_id.startsWith('furn_shelf_') ||
+              host.item_id.startsWith('furn_vitrine_')
+            );
             const siblings = placements.filter((x) => x.layer === 'surface' && x.hostId === p.hostId);
             const idx = Math.max(0, siblings.findIndex((x) => x.id === p.id));
-            const tiers = CABINET_TIERS[host.item_id];
-            const hy = tiers ? tiers[Math.min(idx, tiers.length - 1)] : (SURFACE_HEIGHTS[host.item_id] ?? 0.80);
-            const spread = siblings.length <= 1 ? 0 : ((idx % 2) - 0.5) * 0.44;
+            const slotIdx = Number.isInteger(p.surfaceSlot) ? p.surfaceSlot : idx;
+            let hy = SURFACE_HEIGHTS[host.item_id] ?? 0.80;
+            let spread = siblings.length <= 1 ? 0 : ((idx % 2) - 0.5) * 0.44;
+            if (is2LenCab) {
+              const tiers4 = [0.60, 1.02, 1.44, 1.86];
+              const tierIdx = Math.min(tiers4.length - 1, Math.floor(slotIdx / 2));
+              const sideIdx = slotIdx % 2;
+              hy = tiers4[tierIdx];
+              spread = (sideIdx - 0.5) * 0.72;
+            } else if (CABINET_TIERS[host.item_id]) {
+              const tiers = CABINET_TIERS[host.item_id];
+              hy = tiers[Math.min(slotIdx, tiers.length - 1)];
+            }
             const alongX = host.w >= host.d;
             obj.position.set(hx + (alongX ? spread : 0), hy, hz + (alongX ? 0 : spread));
             obj.rotation.y = (-p.rotation * Math.PI) / 180;
@@ -3335,25 +3351,36 @@ export class LabRoom {
     this.selectionRing.scale.setScalar(scale);
   }
 
-  showMoveTargetDot(x, z, valid = true) {
+  showMoveTargetDot(x, z, valid = true, w = 1, d = 1, rotation = 0, extra = {}) {
     this.clearPreview();
-    const wx = x - this.gridW / 2;
-    const wz = z - this.gridD / 2;
+    const wx = x - this.gridW / 2 + (extra?.dx || 0);
+    const wz = z - this.gridD / 2 + (extra?.dz || 0);
+    const wy = extra?.layer === 'surface' ? (extra.surfaceY ?? 0.82) + 0.015 : 0.036;
     const col = valid ? '#10B981' : '#EF4444';
+    const isSwapped = rotation === 90 || rotation === 270;
+    const baseW = isSwapped ? d : w;
+    const baseD = isSwapped ? w : d;
     const grp = new T.Group();
-    grp.position.set(wx, 0.036, wz);
-    const ring = new T.Mesh(
-      new T.RingGeometry(0.24, 0.34, 28),
-      new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9, side: T.DoubleSide, depthWrite: false })
+    grp.position.set(wx, wy, wz);
+    const padGeo = new T.PlaneGeometry(Math.max(0.42, baseW - 0.06), Math.max(0.42, baseD - 0.06));
+    const pad = new T.Mesh(
+      padGeo,
+      new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.34, side: T.DoubleSide, depthWrite: false })
     );
-    ring.rotation.x = -Math.PI / 2;
+    pad.rotation.x = -Math.PI / 2;
+    const border = new T.LineSegments(
+      new T.EdgesGeometry(padGeo),
+      new T.LineBasicMaterial({ color: col, transparent: true, opacity: 0.95 })
+    );
+    border.rotation.x = -Math.PI / 2;
+    border.position.y = 0.002;
     const dot = new T.Mesh(
       new T.CircleGeometry(0.11, 20),
-      new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85, side: T.DoubleSide, depthWrite: false })
+      new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9, side: T.DoubleSide, depthWrite: false })
     );
     dot.rotation.x = -Math.PI / 2;
-    dot.position.y = 0.002;
-    grp.add(ring, dot);
+    dot.position.y = 0.003;
+    grp.add(pad, border, dot);
     this.previewGroup.add(grp);
   }
 
@@ -3371,7 +3398,7 @@ export class LabRoom {
     const obj = buildModernBenchOrStool(item.item_id, variant?.variantMaterialOverrides || {}) || (await model(item, variant?.variantMaterialOverrides || {}));
     const py = extra?.layer === 'surface' ? (extra.surfaceY ?? 0.80) : 0.02;
     obj.rotation.y = (-rotation * Math.PI) / 180;
-    obj.position.set(x + w / 2 - this.gridW / 2, py, z + d / 2 - this.gridD / 2);
+    obj.position.set(x + w / 2 - this.gridW / 2 + (extra?.dx || 0), py, z + d / 2 - this.gridD / 2 + (extra?.dz || 0));
     obj.traverse((o) => {
       if (!o.isMesh) return;
       for (const mat of [o.material].flat()) {
@@ -3384,13 +3411,21 @@ export class LabRoom {
     const isSwapped = rotation === 90 || rotation === 270;
     const baseW = isSwapped ? d : w;
     const baseD = isSwapped ? w : d;
+    const col = valid ? '#10B981' : '#EF4444';
+    const padGeo = new T.PlaneGeometry(Math.max(0.42, baseW - 0.06), Math.max(0.42, baseD - 0.06));
     const pad = new T.Mesh(
-      new T.PlaneGeometry(Math.max(0.3, baseW - 0.06), Math.max(0.3, baseD - 0.06)),
-      new T.MeshBasicMaterial({ color: valid ? '#2c8a72' : '#d94b3d', transparent: true, opacity: 0.36, depthWrite: false })
+      padGeo,
+      new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.42, side: T.DoubleSide, depthWrite: false })
     );
     pad.rotation.x = -Math.PI / 2;
-    pad.position.set(0, 0.008, 0);
-    obj.add(pad);
+    pad.position.set(0, 0.01, 0);
+    const border = new T.LineSegments(
+      new T.EdgesGeometry(padGeo),
+      new T.LineBasicMaterial({ color: col, transparent: true, opacity: 0.95 })
+    );
+    border.rotation.x = -Math.PI / 2;
+    border.position.set(0, 0.012, 0);
+    obj.add(pad, border);
     this.previewGroup.add(obj);
   }
 

@@ -2,6 +2,7 @@ import { assertAllowedFields } from '../http.js';
 import { ApiError } from './transactions.js';
 import { ANIMAL_SKIN_BY_ID } from '../../config/animalSkins.js';
 import { getPlacementObb, obbBounds, obbIntersects, pointInsideObb } from '../../client/src/pathing.js';
+import { WALL_DECOR_ITEM_IDS, isBenchItem, isStoolItem, isTapItem, normalizeWearSlot } from '../../config/gameRules.js';
 import {
   BROW_STYLE_CHOICES,
   COAT_COLOR_CHOICES,
@@ -106,17 +107,27 @@ const SURFACE_ONLY_ITEMS = new Set([
   'furn_banker_lamp', 'furn_orrery_lamp', 'furn_terrarium_jar', 'furn_sakura_bonsai',
   'furn_mushroom_nightlight', 'furn_maglev_globe'
 ]);
-const WALL_ONLY_ITEMS = new Set([
-  'led_screen', 'neon_molecule_art',
-  'wall_blackboard', 'wall_whiteboard', 'wall_clock_classic', 'wall_clock_modern',
-  'wall_clock_digital', 'wall_timetable', 'wall_sconce_lamp', 'wall_neon_light',
-  'wall_banner', 'wall_poster_safety',
-  'wall_poster_periodic', 'wall_art_molecular', 'wall_frame_honor', 'wall_poster_flame',
-  'wall_safety_wood_sign', 'wall_organic_chart', 'wall_orbital_relief', 'wall_nebula_periodic',
-  'wall_gear_clock', 'wall_nordic_clock', 'wall_neon_flask_sconce', 'wall_brass_twin_sconce',
-  'wall_cork_planner', 'wall_honor_pennant', 'wall_hex_cubbies', 'wall_chemist_portrait',
-  'wall_testtube_vases', 'wall_smart_4k_display', 'wall_gold_periodic', 'wall_holo_galaxy_mural'
-]);
+const WALL_ONLY_ITEMS = new Set(WALL_DECOR_ITEM_IDS);
+const isWallOnlyItem = (id) => WALL_ONLY_ITEMS.has(id) || (typeof id === 'string' && id.startsWith('wall_') && id !== 'wall_bookcase');
+const isFloorOnlyItem = (id) => (
+  FLOOR_ONLY_ITEMS.has(id) ||
+  isBenchItem(id) ||
+  isTapItem(id) ||
+  isStoolItem(id) ||
+  (typeof id === 'string' && (
+    id.startsWith('furn_cabinet_') ||
+    id.startsWith('furn_shelf_') ||
+    id.startsWith('furn_vitrine_') ||
+    id.startsWith('furn_table_') ||
+    id.startsWith('furn_chair_') ||
+    id.startsWith('furn_pedestal_') ||
+    id === 'furn_diamond_geode_pedestal' ||
+    id === 'furn_ruby_chandelier_lamp' ||
+    id === 'furn_emerald_gem_vitrine' ||
+    id === 'furn_lamp_brass_arc' ||
+    id === 'furn_lamp_paper_lantern'
+  ))
+);
 const FLOOR_ONLY_ITEMS = new Set([
   'stool', 'stool_swivel_modern', 'stool_hex_lounge', 'f01', 'sofa', 'decor_plush_chair',
   'bench', 'bench_extra', 'bench_compact_island', 'bench_modern_glass', 'bench_pro_executive', 'titrate',
@@ -330,7 +341,7 @@ export function validateLabPlacements(db, studentId, { theme_id, placements, she
   for (const p of placements) {
     assertAllowedFields(p, [
       'id', 'item_id', 'variant_id', 'x', 'z', 'rotation', 'w', 'd',
-      'layer', 'hostId', 'wallSlot', 'wallFace', 'wallU', 'wallY', 'customFinish', 'powerOn'
+      'layer', 'hostId', 'surfaceSlot', 'wallSlot', 'wallFace', 'wallU', 'wallY', 'customFinish', 'powerOn'
     ]);
     if (p.powerOn !== undefined && typeof p.powerOn !== 'boolean') {
       throw new ApiError(422, 'INVALID_POWER_STATE');
@@ -368,7 +379,7 @@ export function validateLabPlacements(db, studentId, { theme_id, placements, she
   // Pass 1: Validate all continuous freeform floor placements with exact 2D OBB non-overlap
   for (const { p, inv, layer } of parsedItems) {
     if (layer !== 'floor') continue;
-    if (SURFACE_ONLY_ITEMS.has(inv.item_id) || WALL_ONLY_ITEMS.has(inv.item_id)) {
+    if (SURFACE_ONLY_ITEMS.has(inv.item_id) || isWallOnlyItem(inv.item_id)) {
       throw new ApiError(422, 'INVALID_PLACEMENT_LAYER');
     }
     if (typeof p.x !== 'number' || typeof p.z !== 'number' || !Number.isFinite(p.x) || !Number.isFinite(p.z)) {
@@ -427,7 +438,7 @@ export function validateLabPlacements(db, studentId, { theme_id, placements, she
   for (const { p, inv, layer } of parsedItems) {
     if (layer === 'floor') continue;
     if (layer === 'surface') {
-      if (WALL_ONLY_ITEMS.has(inv.item_id) || inv.w !== 1 || inv.d !== 1 || inv.height_tier === 'H' || FLOOR_ONLY_ITEMS.has(inv.item_id)) {
+      if (isWallOnlyItem(inv.item_id) || inv.w !== 1 || inv.d !== 1 || inv.height_tier === 'H' || isFloorOnlyItem(inv.item_id)) {
         throw new ApiError(422, 'ITEM_NOT_SURFACE_ELIGIBLE');
       }
       if (p.hostId === 'windowsill') {
@@ -453,15 +464,31 @@ export function validateLabPlacements(db, studentId, { theme_id, placements, she
         continue;
       }
       const host = floorById.get(p.hostId);
-      if (!host || !SURFACE_HOST_ITEMS.has(host.item_id)) {
+      const isSurfaceHost = host && (
+        SURFACE_HOST_ITEMS.has(host.item_id) ||
+        isBenchItem(host.item_id) ||
+        host.item_id.startsWith('furn_table_') ||
+        host.item_id.startsWith('furn_cabinet_') ||
+        host.item_id.startsWith('furn_shelf_') ||
+        host.item_id.startsWith('furn_vitrine_') ||
+        host.item_id.startsWith('furn_pedestal_')
+      );
+      if (!isSurfaceHost) {
         throw new ApiError(422, 'INVALID_SURFACE_HOST');
       }
-      const maxSurf = ['cupboard', 'display_cabinet', 'wall_bookcase', 'shelf', 'cabinet'].includes(host.item_id) ? 4 : 3;
+      const isMultiCab = [
+        'cupboard', 'display_cabinet', 'wall_bookcase', 'shelf', 'cabinet',
+        'furn_corner_vitrine', 'furn_notebook_shelf'
+      ].includes(host.item_id) ||
+        host.item_id.startsWith('furn_cabinet_') ||
+        host.item_id.startsWith('furn_shelf_') ||
+        host.item_id.startsWith('furn_vitrine_');
+      const maxSurf = isMultiCab ? (Math.max(host.w || 1, host.d || 1) >= 2 ? 8 : 4) : 3;
       const count = surfaceCounts.get(host.id) || 0;
       if (count >= maxSurf) {
         throw new ApiError(422, 'SURFACE_FULL');
       }
-      if (['bench_compact_island'].includes(host.item_id) || (['bench', 'bench_extra', 'bench_modern_glass', 'bench_pro_executive'].includes(host.item_id) && Math.max(host.w || 1, host.d || 1) < 2)) {
+      if (isBenchItem(host.item_id) && Math.max(host.w || 1, host.d || 1) < 2) {
         const busyExp = db
           .prepare("SELECT 1 FROM bench_experiments WHERE student_id = ? AND bench_inv_id = ? AND status = 'running' LIMIT 1")
           .get(studentId, host.id);
@@ -470,6 +497,9 @@ export function validateLabPlacements(db, studentId, { theme_id, placements, she
         }
       }
       surfaceCounts.set(host.id, count + 1);
+      const validSurfaceSlot = Number.isInteger(p.surfaceSlot) && p.surfaceSlot >= 0 && p.surfaceSlot < maxSurf
+        ? p.surfaceSlot
+        : undefined;
       normalized.push({
         id: inv.id,
         item_id: inv.item_id,
@@ -481,11 +511,12 @@ export function validateLabPlacements(db, studentId, { theme_id, placements, she
         d: 1,
         layer: 'surface',
         hostId: host.id,
+        ...(validSurfaceSlot !== undefined ? { surfaceSlot: validSurfaceSlot } : {}),
         ...(p.customFinish ? { customFinish: p.customFinish } : {}),
         ...(p.powerOn === false ? { powerOn: false } : {})
       });
     } else if (layer === 'wall') {
-      if (!WALL_ONLY_ITEMS.has(inv.item_id)) {
+      if (!isWallOnlyItem(inv.item_id)) {
         throw new ApiError(422, 'ITEM_NOT_WALL_ELIGIBLE');
       }
       let wallFace = p.wallFace;
@@ -706,7 +737,7 @@ export function validateAvatarSlots(db, studentId, avatar) {
       throw new ApiError(422, 'INVALID_AVATAR_ITEM');
     }
     const row = invStmt.get(val, studentId);
-    if (!row || row.kind !== 'wear' || row.slot !== slot) {
+    if (!row || row.kind !== 'wear' || normalizeWearSlot(row.slot) !== slot) {
       throw new ApiError(422, 'INVALID_AVATAR_ITEM', { slot });
     }
     cleaned[slot] = val;

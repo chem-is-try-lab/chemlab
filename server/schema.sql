@@ -281,4 +281,18 @@ CREATE TABLE daily_assist_awards(
  UNIQUE(day,student_id)
 ) STRICT;
 CREATE INDEX daa_day_idx ON daily_assist_awards(day);
+CREATE TABLE pending_bonus_gifts(
+ id INTEGER PRIMARY KEY,
+ student_id INTEGER NOT NULL REFERENCES students,
+ source_assist_id INTEGER,
+ title TEXT NOT NULL,
+ reward_type TEXT NOT NULL CHECK(reward_type IN('coins','skill')),
+ reward_item_id TEXT,
+ reward_amount INTEGER NOT NULL DEFAULT 0,
+ reward_label TEXT NOT NULL,
+ message TEXT NOT NULL,
+ created_at INTEGER NOT NULL,
+ claimed_at INTEGER
+) STRICT;
+CREATE INDEX pbg_stu_idx ON pending_bonus_gifts(student_id, claimed_at);
 COMMIT;

@@ -698,6 +698,23 @@ export function getPermanentShopAnimalIds(studentId, starterOwnedSet = new Set()
   return [pickFrom(TIER1_ANIMAL_SKINS), pickFrom(TIER2_ANIMAL_SKINS)].filter(Boolean);
 }
 
-export function getDailyShopAnimalIds(studentId, _hkDayStr, starterOwnedSet = new Set()) {
-  return getPermanentShopAnimalIds(studentId, starterOwnedSet);
+/**
+ * Daily 06:00 HKT per-player random 2 Today's Special animal skins:
+ * 1 unowned Tier 1 + 1 unowned Tier 2, hashed by studentId + dayKey.
+ */
+export function getDailyShopAnimalIds(studentId, hkDayStr, ownedSet = new Set()) {
+  const dayKey = hkDayStr || 'default';
+  const seedStr = `${studentId}:${dayKey}:chemlab-daily-special`;
+  let h = 2166136261;
+  for (let i = 0; i < seedStr.length; i++) {
+    h ^= seedStr.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  const pickFrom = (arr) => {
+    const unowned = arr.filter((s) => !ownedSet.has(s.id)).map((s) => s.id);
+    const pool = unowned.length > 0 ? unowned : arr.map((s) => s.id);
+    h = (Math.imul(h, 1664525) + 1013904223) >>> 0;
+    return pool[h % pool.length];
+  };
+  return [pickFrom(TIER1_ANIMAL_SKINS), pickFrom(TIER2_ANIMAL_SKINS)].filter(Boolean);
 }
