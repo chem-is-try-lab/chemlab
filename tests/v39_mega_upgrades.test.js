@@ -190,7 +190,7 @@ test('v39: 7-item mega upgrade (bonus gift modal+claim, 06:00 HKT Today\'s Speci
 
   // ── Item 7: All 252 catalog items have canonical wear slots & valid v40 GLB + PNG files ──
   const catalog = JSON.parse(readFileSync(new URL('../config/catalog.json', import.meta.url), 'utf8'));
-  assert.ok(catalog.length >= 252);
+  assert.ok(catalog.length >= 336);
   for (const it of catalog) {
     if (it.kind === 'wear') {
       assert.ok(['Head', 'Face', 'Body', 'Back'].includes(it.slot), `wear ${it.item_id} has non-canonical slot ${it.slot}`);

@@ -26,7 +26,7 @@ test('v42: every catalog item & variant has valid GLB + thumbnail, stale items p
     const catRes = await app.inject({ method: 'GET', url: '/api/v1/catalog', headers: { cookie: cookieStr } });
     assert.equal(catRes.statusCode, 200);
     const { items } = catRes.json();
-    assert.equal(items.length, 252);
+    assert.equal(items.length, 336);
     for (const it of items) {
       if (it.glbUrl) {
         assert.ok(existsSync(join(process.cwd(), it.glbUrl)), `Missing GLB: ${it.glbUrl}`);

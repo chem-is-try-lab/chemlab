@@ -17800,5 +17800,4541 @@
         }
       }
     ]
+  },
+  {
+    "item_id": "bench_space_capsule",
+    "name": "Space Capsule Command Bench",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 6,
+    "price": 135,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/bench_space_capsule.glb",
+    "variants": [
+      {
+        "variant_id": "bench_space_capsule_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/bench_space_capsule_bench_space_capsule_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "bench_space_capsule_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/bench_space_capsule_bench_space_capsule_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "bench_space_capsule_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/bench_space_capsule_bench_space_capsule_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "bench_space_capsule_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/bench_space_capsule_bench_space_capsule_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "bench_nebula_crystal_lab",
+    "name": "Nebula Crystal Reactor Bench",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 15,
+    "price": 220,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/bench_nebula_crystal_lab.glb",
+    "variants": [
+      {
+        "variant_id": "bench_nebula_crystal_lab_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/bench_nebula_crystal_lab_bench_nebula_crystal_lab_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "bench_nebula_crystal_lab_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/bench_nebula_crystal_lab_bench_nebula_crystal_lab_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "bench_nebula_crystal_lab_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/bench_nebula_crystal_lab_bench_nebula_crystal_lab_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "bench_nebula_crystal_lab_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/bench_nebula_crystal_lab_bench_nebula_crystal_lab_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "bench_kotatsu_warm",
+    "name": "Japanese Kotatsu Study Bench",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 5,
+    "price": 115,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/bench_kotatsu_warm.glb",
+    "variants": [
+      {
+        "variant_id": "bench_kotatsu_warm_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/bench_kotatsu_warm_bench_kotatsu_warm_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "bench_kotatsu_warm_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/bench_kotatsu_warm_bench_kotatsu_warm_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "bench_kotatsu_warm_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/bench_kotatsu_warm_bench_kotatsu_warm_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "bench_kotatsu_warm_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/bench_kotatsu_warm_bench_kotatsu_warm_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "bench_alchemist_runic",
+    "name": "Runic Alchemist Stone Bench",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 11,
+    "price": 165,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/bench_alchemist_runic.glb",
+    "variants": [
+      {
+        "variant_id": "bench_alchemist_runic_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/bench_alchemist_runic_bench_alchemist_runic_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "bench_alchemist_runic_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/bench_alchemist_runic_bench_alchemist_runic_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "bench_alchemist_runic_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/bench_alchemist_runic_bench_alchemist_runic_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "bench_alchemist_runic_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/bench_alchemist_runic_bench_alchemist_runic_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "bench_lunar_rover_prep",
+    "name": "Lunar Rover Mobile Bench",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 7,
+    "price": 98,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/bench_lunar_rover_prep.glb",
+    "variants": [
+      {
+        "variant_id": "bench_lunar_rover_prep_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/bench_lunar_rover_prep_bench_lunar_rover_prep_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "bench_lunar_rover_prep_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/bench_lunar_rover_prep_bench_lunar_rover_prep_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "bench_lunar_rover_prep_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/bench_lunar_rover_prep_bench_lunar_rover_prep_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "bench_lunar_rover_prep_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/bench_lunar_rover_prep_bench_lunar_rover_prep_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "bench_sushi_hinoki",
+    "name": "Hinoki Sushi Counter Bench",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 4,
+    "price": 82,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/bench_sushi_hinoki.glb",
+    "variants": [
+      {
+        "variant_id": "bench_sushi_hinoki_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/bench_sushi_hinoki_bench_sushi_hinoki_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "bench_sushi_hinoki_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/bench_sushi_hinoki_bench_sushi_hinoki_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "bench_sushi_hinoki_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/bench_sushi_hinoki_bench_sushi_hinoki_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "bench_sushi_hinoki_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/bench_sushi_hinoki_bench_sushi_hinoki_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "bench_starlight_supernova",
+    "name": "Supernova Orbit Atelier Bench",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 42,
+    "price": 2600,
+    "is_free": false,
+    "flagship": true,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/bench_starlight_supernova.glb",
+    "variants": [
+      {
+        "variant_id": "bench_starlight_supernova_1",
+        "name": "Signature Edition",
+        "thumbUrl": "/assets/thumbnails/bench_starlight_supernova_bench_starlight_supernova_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "bench_starlight_supernova_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/bench_starlight_supernova_bench_starlight_supernova_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "bench_starlight_supernova_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/bench_starlight_supernova_bench_starlight_supernova_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "bench_starlight_supernova_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/bench_starlight_supernova_bench_starlight_supernova_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "stool_ufo_hover",
+    "name": "UFO Anti-Gravity Hover Stool",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 8,
+    "price": 86,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/stool_ufo_hover.glb",
+    "variants": [
+      {
+        "variant_id": "stool_ufo_hover_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/stool_ufo_hover_stool_ufo_hover_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "stool_ufo_hover_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/stool_ufo_hover_stool_ufo_hover_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "stool_ufo_hover_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/stool_ufo_hover_stool_ufo_hover_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "stool_ufo_hover_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/stool_ufo_hover_stool_ufo_hover_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "stool_astronaut_pod",
+    "name": "Astronaut Capsule Seat",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 12,
+    "price": 118,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/stool_astronaut_pod.glb",
+    "variants": [
+      {
+        "variant_id": "stool_astronaut_pod_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/stool_astronaut_pod_stool_astronaut_pod_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "stool_astronaut_pod_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/stool_astronaut_pod_stool_astronaut_pod_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "stool_astronaut_pod_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/stool_astronaut_pod_stool_astronaut_pod_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "stool_astronaut_pod_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/stool_astronaut_pod_stool_astronaut_pod_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "stool_planet_saturn",
+    "name": "Saturn Ring Orbit Stool",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 5,
+    "price": 64,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/stool_planet_saturn.glb",
+    "variants": [
+      {
+        "variant_id": "stool_planet_saturn_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/stool_planet_saturn_stool_planet_saturn_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "stool_planet_saturn_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/stool_planet_saturn_stool_planet_saturn_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "stool_planet_saturn_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/stool_planet_saturn_stool_planet_saturn_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "stool_planet_saturn_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/stool_planet_saturn_stool_planet_saturn_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "stool_wizard_toadstool",
+    "name": "Enchanted Toadstool Seat",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 3,
+    "price": 46,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/stool_wizard_toadstool.glb",
+    "variants": [
+      {
+        "variant_id": "stool_wizard_toadstool_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/stool_wizard_toadstool_stool_wizard_toadstool_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "stool_wizard_toadstool_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/stool_wizard_toadstool_stool_wizard_toadstool_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "stool_wizard_toadstool_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/stool_wizard_toadstool_stool_wizard_toadstool_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "stool_wizard_toadstool_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/stool_wizard_toadstool_stool_wizard_toadstool_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "stool_tatami_zaisu",
+    "name": "Japanese Tatami Zaisu Seat",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 2,
+    "price": 36,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/stool_tatami_zaisu.glb",
+    "variants": [
+      {
+        "variant_id": "stool_tatami_zaisu_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/stool_tatami_zaisu_stool_tatami_zaisu_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "stool_tatami_zaisu_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/stool_tatami_zaisu_stool_tatami_zaisu_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "stool_tatami_zaisu_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/stool_tatami_zaisu_stool_tatami_zaisu_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "stool_tatami_zaisu_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/stool_tatami_zaisu_stool_tatami_zaisu_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "stool_surf_barrel",
+    "name": "Tropical Wave Barrel Stool",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 6,
+    "price": 68,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/stool_surf_barrel.glb",
+    "variants": [
+      {
+        "variant_id": "stool_surf_barrel_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/stool_surf_barrel_stool_surf_barrel_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "stool_surf_barrel_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/stool_surf_barrel_stool_surf_barrel_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "stool_surf_barrel_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/stool_surf_barrel_stool_surf_barrel_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "stool_surf_barrel_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/stool_surf_barrel_stool_surf_barrel_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "stool_cosmic_nebula_throne",
+    "name": "Cosmic Nebula Halo Throne",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 34,
+    "price": 1750,
+    "is_free": false,
+    "flagship": true,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/stool_cosmic_nebula_throne.glb",
+    "variants": [
+      {
+        "variant_id": "stool_cosmic_nebula_throne_1",
+        "name": "Signature Edition",
+        "thumbUrl": "/assets/thumbnails/stool_cosmic_nebula_throne_stool_cosmic_nebula_throne_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "stool_cosmic_nebula_throne_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/stool_cosmic_nebula_throne_stool_cosmic_nebula_throne_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "stool_cosmic_nebula_throne_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/stool_cosmic_nebula_throne_stool_cosmic_nebula_throne_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "stool_cosmic_nebula_throne_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/stool_cosmic_nebula_throne_stool_cosmic_nebula_throne_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "tap_cryo_pod_wash",
+    "name": "Cryo-Pod Plasma Wash Sink",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 10,
+    "price": 145,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/tap_cryo_pod_wash.glb",
+    "variants": [
+      {
+        "variant_id": "tap_cryo_pod_wash_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/tap_cryo_pod_wash_tap_cryo_pod_wash_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "tap_cryo_pod_wash_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/tap_cryo_pod_wash_tap_cryo_pod_wash_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "tap_cryo_pod_wash_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/tap_cryo_pod_wash_tap_cryo_pod_wash_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "tap_cryo_pod_wash_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/tap_cryo_pod_wash_tap_cryo_pod_wash_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "tap_lunar_crater_basin",
+    "name": "Lunar Crater Stone Sink",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 14,
+    "price": 185,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/tap_lunar_crater_basin.glb",
+    "variants": [
+      {
+        "variant_id": "tap_lunar_crater_basin_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/tap_lunar_crater_basin_tap_lunar_crater_basin_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "tap_lunar_crater_basin_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/tap_lunar_crater_basin_tap_lunar_crater_basin_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "tap_lunar_crater_basin_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/tap_lunar_crater_basin_tap_lunar_crater_basin_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "tap_lunar_crater_basin_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/tap_lunar_crater_basin_tap_lunar_crater_basin_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "tap_onsen_hinoki_tub",
+    "name": "Japanese Hinoki Onsen Sink",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 6,
+    "price": 110,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/tap_onsen_hinoki_tub.glb",
+    "variants": [
+      {
+        "variant_id": "tap_onsen_hinoki_tub_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/tap_onsen_hinoki_tub_tap_onsen_hinoki_tub_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "tap_onsen_hinoki_tub_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/tap_onsen_hinoki_tub_tap_onsen_hinoki_tub_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "tap_onsen_hinoki_tub_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/tap_onsen_hinoki_tub_tap_onsen_hinoki_tub_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "tap_onsen_hinoki_tub_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/tap_onsen_hinoki_tub_tap_onsen_hinoki_tub_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "tap_alchemy_cauldron_sink",
+    "name": "Alchemist Elixir Basin",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 12,
+    "price": 160,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/tap_alchemy_cauldron_sink.glb",
+    "variants": [
+      {
+        "variant_id": "tap_alchemy_cauldron_sink_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/tap_alchemy_cauldron_sink_tap_alchemy_cauldron_sink_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "tap_alchemy_cauldron_sink_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/tap_alchemy_cauldron_sink_tap_alchemy_cauldron_sink_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "tap_alchemy_cauldron_sink_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/tap_alchemy_cauldron_sink_tap_alchemy_cauldron_sink_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "tap_alchemy_cauldron_sink_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/tap_alchemy_cauldron_sink_tap_alchemy_cauldron_sink_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "tap_tropical_shell_basin",
+    "name": "Tropical Pearl Shell Sink",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 8,
+    "price": 128,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/tap_tropical_shell_basin.glb",
+    "variants": [
+      {
+        "variant_id": "tap_tropical_shell_basin_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/tap_tropical_shell_basin_tap_tropical_shell_basin_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "tap_tropical_shell_basin_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/tap_tropical_shell_basin_tap_tropical_shell_basin_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "tap_tropical_shell_basin_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/tap_tropical_shell_basin_tap_tropical_shell_basin_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "tap_tropical_shell_basin_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/tap_tropical_shell_basin_tap_tropical_shell_basin_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "tap_stardust_galaxy_fountain",
+    "name": "Stardust Galaxy Jewel Sink",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 48,
+    "price": 3400,
+    "is_free": false,
+    "flagship": true,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/tap_stardust_galaxy_fountain.glb",
+    "variants": [
+      {
+        "variant_id": "tap_stardust_galaxy_fountain_1",
+        "name": "Signature Edition",
+        "thumbUrl": "/assets/thumbnails/tap_stardust_galaxy_fountain_tap_stardust_galaxy_fountain_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "tap_stardust_galaxy_fountain_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/tap_stardust_galaxy_fountain_tap_stardust_galaxy_fountain_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "tap_stardust_galaxy_fountain_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/tap_stardust_galaxy_fountain_tap_stardust_galaxy_fountain_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "tap_stardust_galaxy_fountain_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/tap_stardust_galaxy_fountain_tap_stardust_galaxy_fountain_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_rocket_launch_pad",
+    "name": "Mini Rocket Launch Pad",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 12,
+    "price": 185,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "H",
+    "glbUrl": "/assets/models/furn_rocket_launch_pad.glb",
+    "variants": [
+      {
+        "variant_id": "furn_rocket_launch_pad_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_rocket_launch_pad_furn_rocket_launch_pad_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_rocket_launch_pad_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/furn_rocket_launch_pad_furn_rocket_launch_pad_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_rocket_launch_pad_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/furn_rocket_launch_pad_furn_rocket_launch_pad_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_rocket_launch_pad_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_rocket_launch_pad_furn_rocket_launch_pad_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_brass_telescope",
+    "name": "Astronomer Brass Telescope",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 6,
+    "price": 98,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/furn_brass_telescope.glb",
+    "variants": [
+      {
+        "variant_id": "furn_brass_telescope_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_brass_telescope_furn_brass_telescope_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_brass_telescope_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/furn_brass_telescope_furn_brass_telescope_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_brass_telescope_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/furn_brass_telescope_furn_brass_telescope_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_brass_telescope_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_brass_telescope_furn_brass_telescope_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_ufo_abduction_lamp",
+    "name": "UFO Abduction Beam Lamp",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 9,
+    "price": 135,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/furn_ufo_abduction_lamp.glb",
+    "variants": [
+      {
+        "variant_id": "furn_ufo_abduction_lamp_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_ufo_abduction_lamp_furn_ufo_abduction_lamp_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_ufo_abduction_lamp_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/furn_ufo_abduction_lamp_furn_ufo_abduction_lamp_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_ufo_abduction_lamp_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/furn_ufo_abduction_lamp_furn_ufo_abduction_lamp_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_ufo_abduction_lamp_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_ufo_abduction_lamp_furn_ufo_abduction_lamp_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_holo_orrery_table",
+    "name": "Holographic Solar Orrery",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 14,
+    "price": 210,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/furn_holo_orrery_table.glb",
+    "variants": [
+      {
+        "variant_id": "furn_holo_orrery_table_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_holo_orrery_table_furn_holo_orrery_table_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_holo_orrery_table_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/furn_holo_orrery_table_furn_holo_orrery_table_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_holo_orrery_table_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/furn_holo_orrery_table_furn_holo_orrery_table_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_holo_orrery_table_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_holo_orrery_table_furn_holo_orrery_table_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_upright_piano",
+    "name": "Classic Upright Studio Piano",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 11,
+    "price": 175,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "H",
+    "glbUrl": "/assets/models/furn_upright_piano.glb",
+    "variants": [
+      {
+        "variant_id": "furn_upright_piano_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_upright_piano_furn_upright_piano_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_upright_piano_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/furn_upright_piano_furn_upright_piano_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_upright_piano_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/furn_upright_piano_furn_upright_piano_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_upright_piano_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_upright_piano_furn_upright_piano_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_dj_turntable_booth",
+    "name": "Neon DJ Turntable Booth",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 13,
+    "price": 195,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/furn_dj_turntable_booth.glb",
+    "variants": [
+      {
+        "variant_id": "furn_dj_turntable_booth_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_dj_turntable_booth_furn_dj_turntable_booth_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_dj_turntable_booth_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/furn_dj_turntable_booth_furn_dj_turntable_booth_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_dj_turntable_booth_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/furn_dj_turntable_booth_furn_dj_turntable_booth_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_dj_turntable_booth_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_dj_turntable_booth_furn_dj_turntable_booth_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_retro_pinball",
+    "name": "Retro Space Pinball Machine",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 15,
+    "price": 225,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "H",
+    "glbUrl": "/assets/models/furn_retro_pinball.glb",
+    "variants": [
+      {
+        "variant_id": "furn_retro_pinball_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_retro_pinball_furn_retro_pinball_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_retro_pinball_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/furn_retro_pinball_furn_retro_pinball_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_retro_pinball_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/furn_retro_pinball_furn_retro_pinball_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_retro_pinball_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_retro_pinball_furn_retro_pinball_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_popcorn_cart",
+    "name": "Cinema Popcorn Maker Cart",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 7,
+    "price": 115,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/furn_popcorn_cart.glb",
+    "variants": [
+      {
+        "variant_id": "furn_popcorn_cart_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_popcorn_cart_furn_popcorn_cart_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_popcorn_cart_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/furn_popcorn_cart_furn_popcorn_cart_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_popcorn_cart_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/furn_popcorn_cart_furn_popcorn_cart_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_popcorn_cart_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_popcorn_cart_furn_popcorn_cart_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_alchemy_cauldron",
+    "name": "Bubbling Wizard Cauldron",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 10,
+    "price": 148,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/furn_alchemy_cauldron.glb",
+    "variants": [
+      {
+        "variant_id": "furn_alchemy_cauldron_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_alchemy_cauldron_furn_alchemy_cauldron_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_alchemy_cauldron_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/furn_alchemy_cauldron_furn_alchemy_cauldron_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_alchemy_cauldron_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/furn_alchemy_cauldron_furn_alchemy_cauldron_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_alchemy_cauldron_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_alchemy_cauldron_furn_alchemy_cauldron_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_robot_helper_bot",
+    "name": "Astro Lab Helper Robot",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 16,
+    "price": 240,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/furn_robot_helper_bot.glb",
+    "variants": [
+      {
+        "variant_id": "furn_robot_helper_bot_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_robot_helper_bot_furn_robot_helper_bot_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_robot_helper_bot_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/furn_robot_helper_bot_furn_robot_helper_bot_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_robot_helper_bot_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/furn_robot_helper_bot_furn_robot_helper_bot_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_robot_helper_bot_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_robot_helper_bot_furn_robot_helper_bot_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_satellite_dish_mini",
+    "name": "Deep-Space Radar Dish",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 8,
+    "price": 112,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/furn_satellite_dish_mini.glb",
+    "variants": [
+      {
+        "variant_id": "furn_satellite_dish_mini_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_satellite_dish_mini_furn_satellite_dish_mini_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_satellite_dish_mini_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/furn_satellite_dish_mini_furn_satellite_dish_mini_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_satellite_dish_mini_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/furn_satellite_dish_mini_furn_satellite_dish_mini_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_satellite_dish_mini_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_satellite_dish_mini_furn_satellite_dish_mini_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_alien_terrarium_pod",
+    "name": "Alien Flora Bio-Pod",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 9,
+    "price": 126,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/furn_alien_terrarium_pod.glb",
+    "variants": [
+      {
+        "variant_id": "furn_alien_terrarium_pod_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_alien_terrarium_pod_furn_alien_terrarium_pod_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_alien_terrarium_pod_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/furn_alien_terrarium_pod_furn_alien_terrarium_pod_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_alien_terrarium_pod_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/furn_alien_terrarium_pod_furn_alien_terrarium_pod_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_alien_terrarium_pod_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_alien_terrarium_pod_furn_alien_terrarium_pod_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_cryo_specimen_tube",
+    "name": "Cryo Crystal Specimen Tube",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 13,
+    "price": 178,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "H",
+    "glbUrl": "/assets/models/furn_cryo_specimen_tube.glb",
+    "variants": [
+      {
+        "variant_id": "furn_cryo_specimen_tube_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_cryo_specimen_tube_furn_cryo_specimen_tube_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_cryo_specimen_tube_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/furn_cryo_specimen_tube_furn_cryo_specimen_tube_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_cryo_specimen_tube_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/furn_cryo_specimen_tube_furn_cryo_specimen_tube_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_cryo_specimen_tube_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_cryo_specimen_tube_furn_cryo_specimen_tube_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_meteorite_display",
+    "name": "Meteorite Crater Pedestal",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 7,
+    "price": 94,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/furn_meteorite_display.glb",
+    "variants": [
+      {
+        "variant_id": "furn_meteorite_display_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_meteorite_display_furn_meteorite_display_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_meteorite_display_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/furn_meteorite_display_furn_meteorite_display_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_meteorite_display_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/furn_meteorite_display_furn_meteorite_display_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_meteorite_display_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_meteorite_display_furn_meteorite_display_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_astronaut_statue",
+    "name": "Apollo Astronaut Statue",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 11,
+    "price": 152,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/furn_astronaut_statue.glb",
+    "variants": [
+      {
+        "variant_id": "furn_astronaut_statue_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_astronaut_statue_furn_astronaut_statue_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_astronaut_statue_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/furn_astronaut_statue_furn_astronaut_statue_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_astronaut_statue_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/furn_astronaut_statue_furn_astronaut_statue_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_astronaut_statue_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_astronaut_statue_furn_astronaut_statue_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_ramen_stall_cart",
+    "name": "Midnight Ramen Yatai Stall",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 9,
+    "price": 142,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "H",
+    "glbUrl": "/assets/models/furn_ramen_stall_cart.glb",
+    "variants": [
+      {
+        "variant_id": "furn_ramen_stall_cart_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_ramen_stall_cart_furn_ramen_stall_cart_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_ramen_stall_cart_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/furn_ramen_stall_cart_furn_ramen_stall_cart_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_ramen_stall_cart_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/furn_ramen_stall_cart_furn_ramen_stall_cart_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_ramen_stall_cart_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_ramen_stall_cart_furn_ramen_stall_cart_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_hk_fishball_cart",
+    "name": "HK Curry Fishball Cart",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 8,
+    "price": 132,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/furn_hk_fishball_cart.glb",
+    "variants": [
+      {
+        "variant_id": "furn_hk_fishball_cart_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_hk_fishball_cart_furn_hk_fishball_cart_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_hk_fishball_cart_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/furn_hk_fishball_cart_furn_hk_fishball_cart_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_hk_fishball_cart_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/furn_hk_fishball_cart_furn_hk_fishball_cart_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_hk_fishball_cart_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_hk_fishball_cart_furn_hk_fishball_cart_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_shaved_ice_machine",
+    "name": "Retro Kakigori Ice Maker",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 4,
+    "price": 68,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/furn_shaved_ice_machine.glb",
+    "variants": [
+      {
+        "variant_id": "furn_shaved_ice_machine_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_shaved_ice_machine_furn_shaved_ice_machine_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_shaved_ice_machine_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/furn_shaved_ice_machine_furn_shaved_ice_machine_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_shaved_ice_machine_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/furn_shaved_ice_machine_furn_shaved_ice_machine_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_shaved_ice_machine_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_shaved_ice_machine_furn_shaved_ice_machine_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_daruma_tower",
+    "name": "Lucky Twin Daruma Dolls",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 3,
+    "price": 48,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/furn_daruma_tower.glb",
+    "variants": [
+      {
+        "variant_id": "furn_daruma_tower_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_daruma_tower_furn_daruma_tower_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_daruma_tower_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/furn_daruma_tower_furn_daruma_tower_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_daruma_tower_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/furn_daruma_tower_furn_daruma_tower_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_daruma_tower_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_daruma_tower_furn_daruma_tower_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_mini_torii_garden",
+    "name": "Zen Torii Gate Garden",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 6,
+    "price": 88,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/furn_mini_torii_garden.glb",
+    "variants": [
+      {
+        "variant_id": "furn_mini_torii_garden_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_mini_torii_garden_furn_mini_torii_garden_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_mini_torii_garden_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/furn_mini_torii_garden_furn_mini_torii_garden_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_mini_torii_garden_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/furn_mini_torii_garden_furn_mini_torii_garden_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_mini_torii_garden_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_mini_torii_garden_furn_mini_torii_garden_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_crystal_ball_stand",
+    "name": "Mystic Fortune Crystal Ball",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 7,
+    "price": 96,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/furn_crystal_ball_stand.glb",
+    "variants": [
+      {
+        "variant_id": "furn_crystal_ball_stand_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_crystal_ball_stand_furn_crystal_ball_stand_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_crystal_ball_stand_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/furn_crystal_ball_stand_furn_crystal_ball_stand_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_crystal_ball_stand_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/furn_crystal_ball_stand_furn_crystal_ball_stand_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_crystal_ball_stand_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_crystal_ball_stand_furn_crystal_ball_stand_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_floating_spellbooks",
+    "name": "Levitating Grimoire Stack",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 10,
+    "price": 138,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/furn_floating_spellbooks.glb",
+    "variants": [
+      {
+        "variant_id": "furn_floating_spellbooks_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_floating_spellbooks_furn_floating_spellbooks_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_floating_spellbooks_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/furn_floating_spellbooks_furn_floating_spellbooks_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_floating_spellbooks_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/furn_floating_spellbooks_furn_floating_spellbooks_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_floating_spellbooks_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_floating_spellbooks_furn_floating_spellbooks_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_dragon_egg_nest",
+    "name": "Emerald Dragon Egg Nest",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 14,
+    "price": 198,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/furn_dragon_egg_nest.glb",
+    "variants": [
+      {
+        "variant_id": "furn_dragon_egg_nest_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_dragon_egg_nest_furn_dragon_egg_nest_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_dragon_egg_nest_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/furn_dragon_egg_nest_furn_dragon_egg_nest_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_dragon_egg_nest_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/furn_dragon_egg_nest_furn_dragon_egg_nest_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_dragon_egg_nest_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_dragon_egg_nest_furn_dragon_egg_nest_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_treasure_chest_gold",
+    "name": "Pirate Gold Treasure Chest",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 12,
+    "price": 168,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/furn_treasure_chest_gold.glb",
+    "variants": [
+      {
+        "variant_id": "furn_treasure_chest_gold_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_treasure_chest_gold_furn_treasure_chest_gold_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_treasure_chest_gold_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/furn_treasure_chest_gold_furn_treasure_chest_gold_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_treasure_chest_gold_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/furn_treasure_chest_gold_furn_treasure_chest_gold_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_treasure_chest_gold_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_treasure_chest_gold_furn_treasure_chest_gold_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_pool_billiard_table",
+    "name": "Tournament Billiard Table",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 13,
+    "price": 190,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/furn_pool_billiard_table.glb",
+    "variants": [
+      {
+        "variant_id": "furn_pool_billiard_table_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_pool_billiard_table_furn_pool_billiard_table_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_pool_billiard_table_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/furn_pool_billiard_table_furn_pool_billiard_table_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_pool_billiard_table_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/furn_pool_billiard_table_furn_pool_billiard_table_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_pool_billiard_table_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_pool_billiard_table_furn_pool_billiard_table_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_drum_kit_stage",
+    "name": "Rock Band Acoustic Drum Kit",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 12,
+    "price": 180,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/furn_drum_kit_stage.glb",
+    "variants": [
+      {
+        "variant_id": "furn_drum_kit_stage_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_drum_kit_stage_furn_drum_kit_stage_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_drum_kit_stage_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/furn_drum_kit_stage_furn_drum_kit_stage_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_drum_kit_stage_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/furn_drum_kit_stage_furn_drum_kit_stage_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_drum_kit_stage_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_drum_kit_stage_furn_drum_kit_stage_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_boxing_punch_bag",
+    "name": "Pro Boxing Heavy Bag",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 5,
+    "price": 76,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "H",
+    "glbUrl": "/assets/models/furn_boxing_punch_bag.glb",
+    "variants": [
+      {
+        "variant_id": "furn_boxing_punch_bag_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_boxing_punch_bag_furn_boxing_punch_bag_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_boxing_punch_bag_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/furn_boxing_punch_bag_furn_boxing_punch_bag_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_boxing_punch_bag_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/furn_boxing_punch_bag_furn_boxing_punch_bag_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_boxing_punch_bag_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_boxing_punch_bag_furn_boxing_punch_bag_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_cat_tree_tower",
+    "name": "Cozy Cat Condo Tower",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 4,
+    "price": 72,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/furn_cat_tree_tower.glb",
+    "variants": [
+      {
+        "variant_id": "furn_cat_tree_tower_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_cat_tree_tower_furn_cat_tree_tower_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_cat_tree_tower_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/furn_cat_tree_tower_furn_cat_tree_tower_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_cat_tree_tower_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/furn_cat_tree_tower_furn_cat_tree_tower_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_cat_tree_tower_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_cat_tree_tower_furn_cat_tree_tower_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_camping_tent_cozy",
+    "name": "Starlight Camping Tent",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 8,
+    "price": 124,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/furn_camping_tent_cozy.glb",
+    "variants": [
+      {
+        "variant_id": "furn_camping_tent_cozy_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_camping_tent_cozy_furn_camping_tent_cozy_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_camping_tent_cozy_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/furn_camping_tent_cozy_furn_camping_tent_cozy_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_camping_tent_cozy_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/furn_camping_tent_cozy_furn_camping_tent_cozy_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_camping_tent_cozy_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_camping_tent_cozy_furn_camping_tent_cozy_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_glass_greenhouse",
+    "name": "Botanical Glass Conservatory",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 15,
+    "price": 215,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "H",
+    "glbUrl": "/assets/models/furn_glass_greenhouse.glb",
+    "variants": [
+      {
+        "variant_id": "furn_glass_greenhouse_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_glass_greenhouse_furn_glass_greenhouse_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_glass_greenhouse_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/furn_glass_greenhouse_furn_glass_greenhouse_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_glass_greenhouse_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/furn_glass_greenhouse_furn_glass_greenhouse_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_glass_greenhouse_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_glass_greenhouse_furn_glass_greenhouse_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_ice_cream_cart",
+    "name": "Pastel Gelato Street Cart",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 6,
+    "price": 95,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/furn_ice_cream_cart.glb",
+    "variants": [
+      {
+        "variant_id": "furn_ice_cream_cart_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/furn_ice_cream_cart_furn_ice_cream_cart_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_ice_cream_cart_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/furn_ice_cream_cart_furn_ice_cream_cart_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_ice_cream_cart_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/furn_ice_cream_cart_furn_ice_cream_cart_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_ice_cream_cart_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_ice_cream_cart_furn_ice_cream_cart_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_galaxy_portal_arch",
+    "name": "Stargate Galaxy Portal Arch",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 44,
+    "price": 2950,
+    "is_free": false,
+    "flagship": true,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "H",
+    "glbUrl": "/assets/models/furn_galaxy_portal_arch.glb",
+    "variants": [
+      {
+        "variant_id": "furn_galaxy_portal_arch_1",
+        "name": "Signature Edition",
+        "thumbUrl": "/assets/thumbnails/furn_galaxy_portal_arch_furn_galaxy_portal_arch_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_galaxy_portal_arch_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/furn_galaxy_portal_arch_furn_galaxy_portal_arch_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_galaxy_portal_arch_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/furn_galaxy_portal_arch_furn_galaxy_portal_arch_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_galaxy_portal_arch_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_galaxy_portal_arch_furn_galaxy_portal_arch_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_crystal_grand_piano",
+    "name": "Diamond Crystal Grand Piano",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 40,
+    "price": 2500,
+    "is_free": false,
+    "flagship": true,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/furn_crystal_grand_piano.glb",
+    "variants": [
+      {
+        "variant_id": "furn_crystal_grand_piano_1",
+        "name": "Signature Edition",
+        "thumbUrl": "/assets/thumbnails/furn_crystal_grand_piano_furn_crystal_grand_piano_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_crystal_grand_piano_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/furn_crystal_grand_piano_furn_crystal_grand_piano_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_crystal_grand_piano_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/furn_crystal_grand_piano_furn_crystal_grand_piano_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_crystal_grand_piano_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_crystal_grand_piano_furn_crystal_grand_piano_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "furn_celestial_armillary",
+    "name": "Celestial Gold Armillary",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 47,
+    "price": 3250,
+    "is_free": false,
+    "flagship": true,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/furn_celestial_armillary.glb",
+    "variants": [
+      {
+        "variant_id": "furn_celestial_armillary_1",
+        "name": "Signature Edition",
+        "thumbUrl": "/assets/thumbnails/furn_celestial_armillary_furn_celestial_armillary_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "furn_celestial_armillary_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/furn_celestial_armillary_furn_celestial_armillary_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_celestial_armillary_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/furn_celestial_armillary_furn_celestial_armillary_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "furn_celestial_armillary_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/furn_celestial_armillary_furn_celestial_armillary_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_space_porthole",
+    "name": "Spaceship Planet Porthole",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 6,
+    "price": 86,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/wall_space_porthole.glb",
+    "variants": [
+      {
+        "variant_id": "wall_space_porthole_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wall_space_porthole_wall_space_porthole_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wall_space_porthole_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/wall_space_porthole_wall_space_porthole_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_space_porthole_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/wall_space_porthole_wall_space_porthole_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_space_porthole_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wall_space_porthole_wall_space_porthole_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_constellation_map",
+    "name": "Glowing Constellation Chart",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 5,
+    "price": 74,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/wall_constellation_map.glb",
+    "variants": [
+      {
+        "variant_id": "wall_constellation_map_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wall_constellation_map_wall_constellation_map_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wall_constellation_map_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/wall_constellation_map_wall_constellation_map_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_constellation_map_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/wall_constellation_map_wall_constellation_map_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_constellation_map_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wall_constellation_map_wall_constellation_map_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_solar_system_relief",
+    "name": "3D Solar System Wall Relief",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 9,
+    "price": 118,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/wall_solar_system_relief.glb",
+    "variants": [
+      {
+        "variant_id": "wall_solar_system_relief_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wall_solar_system_relief_wall_solar_system_relief_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wall_solar_system_relief_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/wall_solar_system_relief_wall_solar_system_relief_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_solar_system_relief_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/wall_solar_system_relief_wall_solar_system_relief_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_solar_system_relief_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wall_solar_system_relief_wall_solar_system_relief_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_neon_ufo_sign",
+    "name": "Neon UFO Abduction Sign",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 8,
+    "price": 108,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/wall_neon_ufo_sign.glb",
+    "variants": [
+      {
+        "variant_id": "wall_neon_ufo_sign_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wall_neon_ufo_sign_wall_neon_ufo_sign_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wall_neon_ufo_sign_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/wall_neon_ufo_sign_wall_neon_ufo_sign_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_neon_ufo_sign_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/wall_neon_ufo_sign_wall_neon_ufo_sign_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_neon_ufo_sign_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wall_neon_ufo_sign_wall_neon_ufo_sign_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_cyber_hud_screen",
+    "name": "Sci-Fi Cyber HUD Monitor",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 11,
+    "price": 136,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/wall_cyber_hud_screen.glb",
+    "variants": [
+      {
+        "variant_id": "wall_cyber_hud_screen_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wall_cyber_hud_screen_wall_cyber_hud_screen_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wall_cyber_hud_screen_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/wall_cyber_hud_screen_wall_cyber_hud_screen_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_cyber_hud_screen_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/wall_cyber_hud_screen_wall_cyber_hud_screen_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_cyber_hud_screen_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wall_cyber_hud_screen_wall_cyber_hud_screen_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_ukiyo_wave_frame",
+    "name": "Ukiyo-e Great Wave Frame",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 7,
+    "price": 94,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/wall_ukiyo_wave_frame.glb",
+    "variants": [
+      {
+        "variant_id": "wall_ukiyo_wave_frame_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wall_ukiyo_wave_frame_wall_ukiyo_wave_frame_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wall_ukiyo_wave_frame_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/wall_ukiyo_wave_frame_wall_ukiyo_wave_frame_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_ukiyo_wave_frame_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/wall_ukiyo_wave_frame_wall_ukiyo_wave_frame_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_ukiyo_wave_frame_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wall_ukiyo_wave_frame_wall_ukiyo_wave_frame_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_katana_display_rack",
+    "name": "Twin Samurai Katana Rack",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 10,
+    "price": 128,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/wall_katana_display_rack.glb",
+    "variants": [
+      {
+        "variant_id": "wall_katana_display_rack_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wall_katana_display_rack_wall_katana_display_rack_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wall_katana_display_rack_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/wall_katana_display_rack_wall_katana_display_rack_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_katana_display_rack_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/wall_katana_display_rack_wall_katana_display_rack_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_katana_display_rack_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wall_katana_display_rack_wall_katana_display_rack_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_neon_ramen_sign",
+    "name": "Neon Midnight Ramen Sign",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 6,
+    "price": 88,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/wall_neon_ramen_sign.glb",
+    "variants": [
+      {
+        "variant_id": "wall_neon_ramen_sign_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wall_neon_ramen_sign_wall_neon_ramen_sign_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wall_neon_ramen_sign_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/wall_neon_ramen_sign_wall_neon_ramen_sign_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_neon_ramen_sign_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/wall_neon_ramen_sign_wall_neon_ramen_sign_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_neon_ramen_sign_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wall_neon_ramen_sign_wall_neon_ramen_sign_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_magic_potion_shelf",
+    "name": "Alchemist Potion Wall Shelf",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 5,
+    "price": 76,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/wall_magic_potion_shelf.glb",
+    "variants": [
+      {
+        "variant_id": "wall_magic_potion_shelf_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wall_magic_potion_shelf_wall_magic_potion_shelf_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wall_magic_potion_shelf_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/wall_magic_potion_shelf_wall_magic_potion_shelf_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_magic_potion_shelf_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/wall_magic_potion_shelf_wall_magic_potion_shelf_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_magic_potion_shelf_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wall_magic_potion_shelf_wall_magic_potion_shelf_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_medieval_shield_crest",
+    "name": "Royal Knight Shield Crest",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 8,
+    "price": 102,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/wall_medieval_shield_crest.glb",
+    "variants": [
+      {
+        "variant_id": "wall_medieval_shield_crest_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wall_medieval_shield_crest_wall_medieval_shield_crest_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wall_medieval_shield_crest_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/wall_medieval_shield_crest_wall_medieval_shield_crest_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_medieval_shield_crest_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/wall_medieval_shield_crest_wall_medieval_shield_crest_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_medieval_shield_crest_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wall_medieval_shield_crest_wall_medieval_shield_crest_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_surfboard_tropical",
+    "name": "Tropical Wave Surfboard",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 4,
+    "price": 62,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/wall_surfboard_tropical.glb",
+    "variants": [
+      {
+        "variant_id": "wall_surfboard_tropical_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wall_surfboard_tropical_wall_surfboard_tropical_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wall_surfboard_tropical_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/wall_surfboard_tropical_wall_surfboard_tropical_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_surfboard_tropical_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/wall_surfboard_tropical_wall_surfboard_tropical_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_surfboard_tropical_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wall_surfboard_tropical_wall_surfboard_tropical_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_neon_music_note",
+    "name": "Neon Eighth-Note Wall Sign",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 5,
+    "price": 72,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/wall_neon_music_note.glb",
+    "variants": [
+      {
+        "variant_id": "wall_neon_music_note_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wall_neon_music_note_wall_neon_music_note_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wall_neon_music_note_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/wall_neon_music_note_wall_neon_music_note_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_neon_music_note_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/wall_neon_music_note_wall_neon_music_note_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_neon_music_note_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wall_neon_music_note_wall_neon_music_note_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_bicycle_rack_mount",
+    "name": "Wall-Mounted Road Bicycle",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 9,
+    "price": 115,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/wall_bicycle_rack_mount.glb",
+    "variants": [
+      {
+        "variant_id": "wall_bicycle_rack_mount_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wall_bicycle_rack_mount_wall_bicycle_rack_mount_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wall_bicycle_rack_mount_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/wall_bicycle_rack_mount_wall_bicycle_rack_mount_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_bicycle_rack_mount_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/wall_bicycle_rack_mount_wall_bicycle_rack_mount_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_bicycle_rack_mount_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wall_bicycle_rack_mount_wall_bicycle_rack_mount_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_supernova_gem_mirror",
+    "name": "Supernova Diamond Mirror",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 38,
+    "price": 2150,
+    "is_free": false,
+    "flagship": true,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/wall_supernova_gem_mirror.glb",
+    "variants": [
+      {
+        "variant_id": "wall_supernova_gem_mirror_1",
+        "name": "Signature Edition",
+        "thumbUrl": "/assets/thumbnails/wall_supernova_gem_mirror_wall_supernova_gem_mirror_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wall_supernova_gem_mirror_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/wall_supernova_gem_mirror_wall_supernova_gem_mirror_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_supernova_gem_mirror_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/wall_supernova_gem_mirror_wall_supernova_gem_mirror_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_supernova_gem_mirror_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wall_supernova_gem_mirror_wall_supernova_gem_mirror_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_stardust_portal_window",
+    "name": "Stardust Galaxy Wall Window",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 45,
+    "price": 3100,
+    "is_free": false,
+    "flagship": true,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/wall_stardust_portal_window.glb",
+    "variants": [
+      {
+        "variant_id": "wall_stardust_portal_window_1",
+        "name": "Signature Edition",
+        "thumbUrl": "/assets/thumbnails/wall_stardust_portal_window_wall_stardust_portal_window_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wall_stardust_portal_window_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/wall_stardust_portal_window_wall_stardust_portal_window_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_stardust_portal_window_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/wall_stardust_portal_window_wall_stardust_portal_window_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_stardust_portal_window_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wall_stardust_portal_window_wall_stardust_portal_window_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wall_imperial_crown_crest",
+    "name": "Imperial Emerald Crown Crest",
+    "kind": "furniture",
+    "slot": null,
+    "min_level": 49,
+    "price": 3500,
+    "is_free": false,
+    "flagship": true,
+    "footprint": [
+      2,
+      1
+    ],
+    "heightTier": "M",
+    "glbUrl": "/assets/models/wall_imperial_crown_crest.glb",
+    "variants": [
+      {
+        "variant_id": "wall_imperial_crown_crest_1",
+        "name": "Signature Edition",
+        "thumbUrl": "/assets/thumbnails/wall_imperial_crown_crest_wall_imperial_crown_crest_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wall_imperial_crown_crest_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/wall_imperial_crown_crest_wall_imperial_crown_crest_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_imperial_crown_crest_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/wall_imperial_crown_crest_wall_imperial_crown_crest_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wall_imperial_crown_crest_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wall_imperial_crown_crest_wall_imperial_crown_crest_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wear_alien_antenna_band",
+    "name": "Martian Glow Antenna Band",
+    "kind": "wear",
+    "slot": "Head",
+    "min_level": 2,
+    "price": 34,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/wear_alien_antenna_band.glb",
+    "variants": [
+      {
+        "variant_id": "wear_alien_antenna_band_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wear_alien_antenna_band_wear_alien_antenna_band_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wear_alien_antenna_band_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/wear_alien_antenna_band_wear_alien_antenna_band_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_alien_antenna_band_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/wear_alien_antenna_band_wear_alien_antenna_band_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_alien_antenna_band_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wear_alien_antenna_band_wear_alien_antenna_band_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wear_saturn_halo_crown",
+    "name": "Saturn Orbit Halo Crown",
+    "kind": "wear",
+    "slot": "Head",
+    "min_level": 7,
+    "price": 84,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/wear_saturn_halo_crown.glb",
+    "variants": [
+      {
+        "variant_id": "wear_saturn_halo_crown_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wear_saturn_halo_crown_wear_saturn_halo_crown_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wear_saturn_halo_crown_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/wear_saturn_halo_crown_wear_saturn_halo_crown_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_saturn_halo_crown_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/wear_saturn_halo_crown_wear_saturn_halo_crown_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_saturn_halo_crown_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wear_saturn_halo_crown_wear_saturn_halo_crown_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wear_cyber_visor_pink",
+    "name": "Neon Cyber Pink Visor",
+    "kind": "wear",
+    "slot": "Face",
+    "min_level": 9,
+    "price": 108,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/wear_cyber_visor_pink.glb",
+    "variants": [
+      {
+        "variant_id": "wear_cyber_visor_pink_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wear_cyber_visor_pink_wear_cyber_visor_pink_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wear_cyber_visor_pink_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/wear_cyber_visor_pink_wear_cyber_visor_pink_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_cyber_visor_pink_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/wear_cyber_visor_pink_wear_cyber_visor_pink_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_cyber_visor_pink_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wear_cyber_visor_pink_wear_cyber_visor_pink_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wear_wizard_pointed_hat",
+    "name": "Starry Wizard Pointed Hat",
+    "kind": "wear",
+    "slot": "Head",
+    "min_level": 5,
+    "price": 62,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/wear_wizard_pointed_hat.glb",
+    "variants": [
+      {
+        "variant_id": "wear_wizard_pointed_hat_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wear_wizard_pointed_hat_wear_wizard_pointed_hat_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wear_wizard_pointed_hat_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/wear_wizard_pointed_hat_wear_wizard_pointed_hat_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_wizard_pointed_hat_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/wear_wizard_pointed_hat_wear_wizard_pointed_hat_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_wizard_pointed_hat_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wear_wizard_pointed_hat_wear_wizard_pointed_hat_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wear_kitsune_fox_mask",
+    "name": "Festival Kitsune Fox Mask",
+    "kind": "wear",
+    "slot": "Head",
+    "min_level": 8,
+    "price": 96,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/wear_kitsune_fox_mask.glb",
+    "variants": [
+      {
+        "variant_id": "wear_kitsune_fox_mask_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wear_kitsune_fox_mask_wear_kitsune_fox_mask_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wear_kitsune_fox_mask_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/wear_kitsune_fox_mask_wear_kitsune_fox_mask_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_kitsune_fox_mask_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/wear_kitsune_fox_mask_wear_kitsune_fox_mask_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_kitsune_fox_mask_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wear_kitsune_fox_mask_wear_kitsune_fox_mask_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wear_elf_ear_cuffs",
+    "name": "Elven Gold Ear Cuffs",
+    "kind": "wear",
+    "slot": "Head",
+    "min_level": 4,
+    "price": 52,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/wear_elf_ear_cuffs.glb",
+    "variants": [
+      {
+        "variant_id": "wear_elf_ear_cuffs_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wear_elf_ear_cuffs_wear_elf_ear_cuffs_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wear_elf_ear_cuffs_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/wear_elf_ear_cuffs_wear_elf_ear_cuffs_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_elf_ear_cuffs_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/wear_elf_ear_cuffs_wear_elf_ear_cuffs_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_elf_ear_cuffs_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wear_elf_ear_cuffs_wear_elf_ear_cuffs_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wear_snorkel_goggles",
+    "name": "Ocean Snorkel & Goggles",
+    "kind": "wear",
+    "slot": "Face",
+    "min_level": 3,
+    "price": 42,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/wear_snorkel_goggles.glb",
+    "variants": [
+      {
+        "variant_id": "wear_snorkel_goggles_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wear_snorkel_goggles_wear_snorkel_goggles_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wear_snorkel_goggles_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/wear_snorkel_goggles_wear_snorkel_goggles_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_snorkel_goggles_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/wear_snorkel_goggles_wear_snorkel_goggles_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_snorkel_goggles_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wear_snorkel_goggles_wear_snorkel_goggles_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wear_disco_shades",
+    "name": "Retro Disco Party Shades",
+    "kind": "wear",
+    "slot": "Face",
+    "min_level": 4,
+    "price": 48,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/wear_disco_shades.glb",
+    "variants": [
+      {
+        "variant_id": "wear_disco_shades_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wear_disco_shades_wear_disco_shades_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wear_disco_shades_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/wear_disco_shades_wear_disco_shades_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_disco_shades_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/wear_disco_shades_wear_disco_shades_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_disco_shades_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wear_disco_shades_wear_disco_shades_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wear_hologram_wings_cyber",
+    "name": "Cyber Hologram Light Wings",
+    "kind": "wear",
+    "slot": "Back",
+    "min_level": 13,
+    "price": 158,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/wear_hologram_wings_cyber.glb",
+    "variants": [
+      {
+        "variant_id": "wear_hologram_wings_cyber_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wear_hologram_wings_cyber_wear_hologram_wings_cyber_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wear_hologram_wings_cyber_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/wear_hologram_wings_cyber_wear_hologram_wings_cyber_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_hologram_wings_cyber_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/wear_hologram_wings_cyber_wear_hologram_wings_cyber_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_hologram_wings_cyber_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wear_hologram_wings_cyber_wear_hologram_wings_cyber_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wear_guitar_strap_back",
+    "name": "Rockstar Electric Guitar",
+    "kind": "wear",
+    "slot": "Back",
+    "min_level": 8,
+    "price": 94,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/wear_guitar_strap_back.glb",
+    "variants": [
+      {
+        "variant_id": "wear_guitar_strap_back_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wear_guitar_strap_back_wear_guitar_strap_back_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wear_guitar_strap_back_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/wear_guitar_strap_back_wear_guitar_strap_back_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_guitar_strap_back_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/wear_guitar_strap_back_wear_guitar_strap_back_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_guitar_strap_back_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wear_guitar_strap_back_wear_guitar_strap_back_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wear_magic_broom_back",
+    "name": "Enchanted Flying Broom",
+    "kind": "wear",
+    "slot": "Back",
+    "min_level": 10,
+    "price": 118,
+    "is_free": false,
+    "flagship": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/wear_magic_broom_back.glb",
+    "variants": [
+      {
+        "variant_id": "wear_magic_broom_back_1",
+        "name": "Standard Finish",
+        "thumbUrl": "/assets/thumbnails/wear_magic_broom_back_wear_magic_broom_back_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wear_magic_broom_back_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/wear_magic_broom_back_wear_magic_broom_back_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_magic_broom_back_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/wear_magic_broom_back_wear_magic_broom_back_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_magic_broom_back_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wear_magic_broom_back_wear_magic_broom_back_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wear_supernova_crown",
+    "name": "Supernova Diamond Crown",
+    "kind": "wear",
+    "slot": "Head",
+    "min_level": 43,
+    "price": 2650,
+    "is_free": false,
+    "flagship": true,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/wear_supernova_crown.glb",
+    "variants": [
+      {
+        "variant_id": "wear_supernova_crown_1",
+        "name": "Signature Edition",
+        "thumbUrl": "/assets/thumbnails/wear_supernova_crown_wear_supernova_crown_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wear_supernova_crown_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/wear_supernova_crown_wear_supernova_crown_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_supernova_crown_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/wear_supernova_crown_wear_supernova_crown_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_supernova_crown_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wear_supernova_crown_wear_supernova_crown_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wear_nebula_star_monocle",
+    "name": "Nebula Amethyst Monocle",
+    "kind": "wear",
+    "slot": "Face",
+    "min_level": 35,
+    "price": 1850,
+    "is_free": false,
+    "flagship": true,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/wear_nebula_star_monocle.glb",
+    "variants": [
+      {
+        "variant_id": "wear_nebula_star_monocle_1",
+        "name": "Signature Edition",
+        "thumbUrl": "/assets/thumbnails/wear_nebula_star_monocle_wear_nebula_star_monocle_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wear_nebula_star_monocle_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/wear_nebula_star_monocle_wear_nebula_star_monocle_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_nebula_star_monocle_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/wear_nebula_star_monocle_wear_nebula_star_monocle_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_nebula_star_monocle_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wear_nebula_star_monocle_wear_nebula_star_monocle_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "item_id": "wear_phoenix_crystal_wings",
+    "name": "Phoenix Crystal Star Wings",
+    "kind": "wear",
+    "slot": "Back",
+    "min_level": 50,
+    "price": 3800,
+    "is_free": false,
+    "flagship": true,
+    "footprint": [
+      1,
+      1
+    ],
+    "heightTier": "L",
+    "glbUrl": "/assets/models/wear_phoenix_crystal_wings.glb",
+    "variants": [
+      {
+        "variant_id": "wear_phoenix_crystal_wings_1",
+        "name": "Signature Edition",
+        "thumbUrl": "/assets/thumbnails/wear_phoenix_crystal_wings_wear_phoenix_crystal_wings_1.png",
+        "variantMaterialOverrides": {}
+      },
+      {
+        "variant_id": "wear_phoenix_crystal_wings_2",
+        "name": "Rose Quartz Edition",
+        "thumbUrl": "/assets/thumbnails/wear_phoenix_crystal_wings_wear_phoenix_crystal_wings_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#BE123C"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_phoenix_crystal_wings_3",
+        "name": "Sapphire Edition",
+        "thumbUrl": "/assets/thumbnails/wear_phoenix_crystal_wings_wear_phoenix_crystal_wings_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#1D4ED8"
+          }
+        }
+      },
+      {
+        "variant_id": "wear_phoenix_crystal_wings_4",
+        "name": "Emerald Edition",
+        "thumbUrl": "/assets/thumbnails/wear_phoenix_crystal_wings_wear_phoenix_crystal_wings_1.png",
+        "variantMaterialOverrides": {
+          "mat_primary": {
+            "color": "#047857"
+          }
+        }
+      }
+    ]
   }
 ]

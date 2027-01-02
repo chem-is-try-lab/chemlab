@@ -634,7 +634,18 @@ export const POWERABLE_ITEM_IDS=[
  'bench_cyber_holo_desk','furn_soda_vending_machine','furn_arcade_basketball','furn_claw_machine',
  'furn_vinyl_turntable','furn_cinema_projector','furn_espresso_station','furn_mini_fridge_retro',
  'furn_hk_red_a_lamp','furn_dna_helix_lamp','furn_flask_aquarium','furn_ruby_chandelier_lamp',
- 'wall_neon_chem_sign','wall_molecular_chandelier'
+ 'wall_neon_chem_sign','wall_molecular_chandelier',
+ 'bench_nebula_crystal_lab','bench_alchemist_runic','bench_starlight_supernova',
+ 'stool_ufo_hover','tap_cryo_pod_wash','tap_stardust_galaxy_fountain',
+ 'furn_rocket_launch_pad','furn_ufo_abduction_lamp','furn_holo_orrery_table',
+ 'furn_dj_turntable_booth','furn_retro_pinball','furn_popcorn_cart',
+ 'furn_alchemy_cauldron','furn_robot_helper_bot','furn_satellite_dish_mini',
+ 'furn_alien_terrarium_pod','furn_cryo_specimen_tube','furn_ramen_stall_cart',
+ 'furn_crystal_ball_stand','furn_floating_spellbooks','furn_dragon_egg_nest',
+ 'furn_camping_tent_cozy','furn_galaxy_portal_arch','furn_celestial_armillary',
+ 'wall_space_porthole','wall_constellation_map','wall_neon_ufo_sign',
+ 'wall_cyber_hud_screen','wall_neon_ramen_sign','wall_neon_music_note',
+ 'wall_supernova_gem_mirror','wall_stardust_portal_window'
 ];
 
 export const STYLE_PACKAGE_SWITCH_PRICE=5;

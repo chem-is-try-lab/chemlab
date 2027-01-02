@@ -3268,9 +3268,22 @@ export class LabRoom {
     } else if (itemId === 'furn_cinema_projector') {
       const nextPower = entry.placement?.powerOn === false;
       this.setPropPowerState(invId, nextPower);
-    } else if (itemId === 'furn_vinyl_turntable') {
+    } else if (itemId === 'furn_vinyl_turntable' || itemId === 'furn_dj_turntable_booth') {
       const nextPower = entry.placement?.powerOn === false;
       this.setPropPowerState(invId, nextPower);
+    } else if (itemId === 'furn_rocket_launch_pad') {
+      const geo = new T.SphereGeometry(0.11, 10, 8);
+      const mat = new T.MeshStandardMaterial({ color: '#F97316', emissive: '#F97316', emissiveIntensity: 1.8, transparent: true, opacity: 0.85 });
+      fxMesh = new T.Mesh(geo, mat);
+      fxMesh.position.set(basePos.x, basePos.y + 0.14, basePos.z);
+      this.scene.add(fxMesh);
+    } else if (itemId === 'furn_alchemy_cauldron' || itemId === 'furn_popcorn_cart') {
+      const col = itemId === 'furn_alchemy_cauldron' ? '#A855F7' : '#FEF08A';
+      const geo = new T.SphereGeometry(0.06, 8, 8);
+      const mat = new T.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 1.2, transparent: true, opacity: 0.8 });
+      fxMesh = new T.Mesh(geo, mat);
+      fxMesh.position.set(basePos.x, basePos.y + 0.72, basePos.z);
+      this.scene.add(fxMesh);
     }
 
     this._toyAnims.push({
@@ -3710,6 +3723,24 @@ export class LabRoom {
               a.fxMesh.scale.setScalar(0.8 + t * 1.4);
               a.fxMesh.material.opacity = 0.65 * (1 - t);
             }
+          } else if (a.itemId === 'furn_rocket_launch_pad') {
+            root.position.y = a.basePos.y + Math.sin(t * Math.PI) * 0.22;
+            root.position.x = a.basePos.x + Math.sin(t * Math.PI * 12) * 0.014 * (1 - t);
+            if (a.fxMesh) {
+              a.fxMesh.scale.setScalar(1.0 + Math.sin(t * Math.PI) * 1.6);
+              a.fxMesh.material.opacity = 0.85 * (1 - t);
+            }
+          } else if (a.itemId === 'furn_alchemy_cauldron' || a.itemId === 'furn_popcorn_cart') {
+            root.position.y = a.basePos.y + Math.abs(Math.sin(t * Math.PI * 4)) * 0.035 * (1 - t);
+            if (a.fxMesh) {
+              a.fxMesh.position.y = a.basePos.y + 0.72 + t * 0.55;
+              a.fxMesh.material.opacity = 0.85 * (1 - t);
+            }
+          } else if (a.itemId === 'furn_holo_orrery_table' || a.itemId === 'furn_ufo_abduction_lamp' || a.itemId === 'furn_robot_helper_bot') {
+            root.rotation.y = a.baseRotY + Math.sin(t * Math.PI * 2) * 0.35;
+            root.position.y = a.basePos.y + Math.sin(t * Math.PI) * 0.06;
+          } else if (a.itemId === 'furn_retro_pinball' || a.itemId === 'furn_upright_piano' || a.itemId === 'furn_dj_turntable_booth' || a.itemId === 'furn_brass_telescope') {
+            root.scale.set(a.baseScale.x * (1 + env * 0.06), a.baseScale.y * (1 - env * 0.03), a.baseScale.z * (1 + env * 0.06));
           } else {
             root.scale.set(a.baseScale.x * (1 + env * 0.06), a.baseScale.y * (1 + env * 0.06), a.baseScale.z * (1 + env * 0.06));
           }

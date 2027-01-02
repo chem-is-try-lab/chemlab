@@ -578,6 +578,60 @@ class SoundEngine {
     this._tone(780, 0.035, 'square', 0.045, 0, 420);
     this._tone(210, 0.20, 'sine', 0.05, 0.04, 240);
   }
+
+  playRocketLaunch() {
+    this._tone(120, 0.34, 'sawtooth', 0.055, 0, 420);
+    this._voice(523.25, 0.14, { type: 'triangle', gain: 0.09, delay: 0.12 });
+    this._voice(783.99, 0.22, { type: 'sine', gain: 0.09, delay: 0.20 });
+  }
+
+  playSpaceChime() {
+    [659.25, 987.77, 1318.51, 1567.98].forEach((f, i) => {
+      this._voice(f, 0.24, { type: 'sine', gain: 0.085, delay: i * 0.06, harmonic: 0.35 });
+    });
+  }
+
+  playUfoWarble() {
+    this._tone(420, 0.14, 'sine', 0.085, 0, 680);
+    this._tone(680, 0.14, 'sine', 0.085, 0.12, 420);
+    this._tone(480, 0.18, 'triangle', 0.08, 0.24, 880);
+  }
+
+  playPianoArpeggio() {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      this._voice(f, 0.22, { type: 'triangle', gain: 0.095, delay: i * 0.07, harmonic: 0.3 });
+    });
+  }
+
+  playDjScratch() {
+    this._tone(280, 0.06, 'sawtooth', 0.05, 0, 520);
+    this._tone(520, 0.06, 'sawtooth', 0.05, 0.07, 220);
+    this._voice(440, 0.14, { type: 'triangle', gain: 0.09, delay: 0.14 });
+  }
+
+  playPinballBumper() {
+    this._voice(880, 0.08, { type: 'square', gain: 0.045, harmonic: 0.2 });
+    this._voice(1174.66, 0.08, { type: 'square', gain: 0.045, delay: 0.06 });
+    this._voice(1567.98, 0.14, { type: 'triangle', gain: 0.09, delay: 0.12 });
+  }
+
+  playPopcornPop() {
+    this._tone(620, 0.04, 'triangle', 0.08, 0, 920);
+    this._tone(740, 0.04, 'triangle', 0.08, 0.08, 1080);
+    this._tone(680, 0.05, 'triangle', 0.08, 0.16, 1200);
+  }
+
+  playMagicBubble() {
+    this._tone(340, 0.09, 'sine', 0.085, 0, 620);
+    this._tone(460, 0.10, 'sine', 0.085, 0.09, 860);
+    this._voice(1046.5, 0.20, { type: 'sine', gain: 0.08, delay: 0.18 });
+  }
+
+  playRobotBeep() {
+    this._voice(987.77, 0.07, { type: 'square', gain: 0.04 });
+    this._voice(1318.51, 0.09, { type: 'square', gain: 0.04, delay: 0.09 });
+    this._voice(1567.98, 0.12, { type: 'triangle', gain: 0.07, delay: 0.18 });
+  }
 }
 
 export const sound = new SoundEngine();

@@ -42,9 +42,9 @@ test('v36 Lv.50 60-day economy, level-scaled Energy 3->10, and +67 new 3D Shop i
   // 3. Catalog + 67 new 3D GLBs & PNGs + 15 Flagships
   const rawCat = JSON.parse(readFileSync(join(process.cwd(), 'config', 'catalog.json'), 'utf8'));
   const items = Array.isArray(rawCat) ? rawCat : rawCat.items;
-  assert.equal(items.length, 252);
+  assert.equal(items.length, 336);
   const flagships = items.filter((i) => i.flagship === true);
-  assert.equal(flagships.length, 27);
+  assert.equal(flagships.length, 39);
   for (const f of flagships) {
     assert.equal(existsSync(join(process.cwd(), 'assets', 'models', `${f.item_id}.glb`)), true);
     assert.equal(existsSync(join(process.cwd(), 'assets', 'thumbnails', `${f.item_id}_${f.item_id}_1.png`)), true);
@@ -134,7 +134,7 @@ test('v36 non-destructive migration upgrades legacy user_version=24 DB (BETWEEN 
     const db = openDatabase(dbPath);
     try {
       const catCount = db.prepare('SELECT COUNT(*) AS n FROM catalog_items').get().n;
-      assert.equal(catCount, 252);
+      assert.equal(catCount, 336);
       const fountain = db.prepare("SELECT min_level FROM catalog_items WHERE item_id = 'tap_astral_fountain'").get();
       assert.equal(fountain.min_level, 48);
 

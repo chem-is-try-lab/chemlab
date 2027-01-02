@@ -368,7 +368,9 @@ const SURFACE_ONLY_ITEMS = new Set([
   'furn_mushroom_nightlight', 'furn_maglev_globe',
   'furn_espresso_station', 'furn_lucky_cat_maneki', 'furn_test_tube_vase',
   'furn_flask_aquarium', 'furn_beaker_pour_over', 'furn_decor_globe_vintage',
-  'furn_plant_camellia_bonsai'
+  'furn_plant_camellia_bonsai',
+  'furn_alien_terrarium_pod', 'furn_shaved_ice_machine', 'furn_daruma_tower',
+  'furn_mini_torii_garden', 'furn_crystal_ball_stand', 'furn_dragon_egg_nest'
 ]);
 const WALL_ONLY_ITEMS = new Set(WALL_DECOR_ITEM_IDS);
 const WALL_DECOR_ITEM_SET = new Set(WALL_DECOR_ITEM_IDS);
@@ -386,7 +388,17 @@ const FLOOR_ONLY_ITEMS = new Set([
   'furn_soda_vending_machine', 'furn_arcade_basketball', 'furn_claw_machine', 'furn_vinyl_turntable',
   'furn_cinema_projector', 'furn_gachapon_machine', 'furn_mini_fridge_retro', 'furn_carrom_board_table',
   'furn_magazine_rack', 'furn_mic_stand_stage', 'furn_guitar_amp_stand', 'furn_hk_red_a_lamp',
-  'furn_hk_postbox_vintage', 'furn_skateboard_rack', 'furn_dna_helix_lamp'
+  'furn_hk_postbox_vintage', 'furn_skateboard_rack', 'furn_dna_helix_lamp',
+  'furn_rocket_launch_pad', 'furn_brass_telescope', 'furn_ufo_abduction_lamp',
+  'furn_holo_orrery_table', 'furn_upright_piano', 'furn_dj_turntable_booth',
+  'furn_retro_pinball', 'furn_popcorn_cart', 'furn_alchemy_cauldron',
+  'furn_robot_helper_bot', 'furn_satellite_dish_mini', 'furn_cryo_specimen_tube',
+  'furn_meteorite_display', 'furn_astronaut_statue', 'furn_ramen_stall_cart',
+  'furn_hk_fishball_cart', 'furn_floating_spellbooks', 'furn_treasure_chest_gold',
+  'furn_pool_billiard_table', 'furn_drum_kit_stage', 'furn_boxing_punch_bag',
+  'furn_cat_tree_tower', 'furn_camping_tent_cozy', 'furn_glass_greenhouse',
+  'furn_ice_cream_cart', 'furn_galaxy_portal_arch', 'furn_crystal_grand_piano',
+  'furn_celestial_armillary'
 ]);
 const isFloorOnlyItem = (id) => Boolean(id && (
   FLOOR_ONLY_ITEMS.has(id) ||
@@ -7341,7 +7353,17 @@ const TOY_INTERACTIVE_ITEMS = {
   furn_soda_vending_machine: { label: 'Buy Soda', msg: 'Clink! Ice-cold soda!', sfx: () => sound.playVendingMachine() },
   furn_cinema_projector: { label: 'Toggle Reel', msg: 'Rolling the chemistry reel!', sfx: () => sound.playProjectorClick() },
   furn_gachapon_machine: { label: 'Spin Crank!', msg: 'Pop! A surprise capsule!', sfx: () => sound.playGachapon() },
-  furn_espresso_station: { label: 'Brew Espresso', msg: 'Fresh espresso shot ready!', sfx: () => sound.playEspressoSteam() }
+  furn_espresso_station: { label: 'Brew Espresso', msg: 'Fresh espresso shot ready!', sfx: () => sound.playEspressoSteam() },
+  furn_rocket_launch_pad: { label: 'Launch Rocket!', msg: '3..2..1.. Liftoff!', sfx: () => sound.playRocketLaunch() },
+  furn_brass_telescope: { label: 'Stargaze', msg: 'Spotted a distant nebula!', sfx: () => sound.playSpaceChime() },
+  furn_ufo_abduction_lamp: { label: 'Beam Up!', msg: 'Alien tractor beam engaged!', sfx: () => sound.playUfoWarble() },
+  furn_holo_orrery_table: { label: 'Orbit Planets', msg: 'Solar system in motion!', sfx: () => sound.playSpaceChime() },
+  furn_upright_piano: { label: 'Play Piano', msg: 'Playing a cheerful melody!', sfx: () => sound.playPianoArpeggio() },
+  furn_dj_turntable_booth: { label: 'Drop Beat!', msg: 'DJ remix in the lab!', sfx: () => sound.playDjScratch() },
+  furn_retro_pinball: { label: 'Play Pinball!', msg: 'Tilt-free high score!', sfx: () => sound.playPinballBumper() },
+  furn_popcorn_cart: { label: 'Pop Corn!', msg: 'Fresh buttery popcorn!', sfx: () => sound.playPopcornPop() },
+  furn_alchemy_cauldron: { label: 'Stir Brew!', msg: 'Mystic potion bubbling!', sfx: () => sound.playMagicBubble() },
+  furn_robot_helper_bot: { label: 'Beep Boop!', msg: 'Astro Bot ready to assist!', sfx: () => sound.playRobotBeep() }
 };
 
 function triggerToyItemAction(entry) {
