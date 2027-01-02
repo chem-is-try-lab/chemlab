@@ -14,7 +14,7 @@ import {
 import { hashPassword, normalizeDisplayName, sha256Hex } from '../services/auth.js';
 import { provisionClassroom } from '../scripts/provision.js';
 import { examCountdown, hkDay, hkPrevDay, hkShopDay } from '../services/clock.js';
-import { ANIMAL_SKINS, TOP_TIER_ANIMAL_SKINS, getDailyShopAnimalIds, pickStarterAnimalIds } from '../../config/animalSkins.js';
+import { ANIMAL_SKINS, ANIMAL_SKIN_BY_ID, TOP_TIER_ANIMAL_SKINS, getDailyShopAnimalIds, pickStarterAnimalIds } from '../../config/animalSkins.js';
 import { ApiError } from '../services/transactions.js';
 import {
   BASIC_PRACTICE_RULES,
@@ -285,12 +285,14 @@ export default async function classroomRoutes(fastify) {
     let royalAnimalSkins = [];
     let dailyShopAnimals = [];
     let topTierShopAnimals = [];
+    let dailyBoughtToday = false;
+    let dailyBoughtSkinId = null;
     if (auth.user.role === 'teacher') {
       ownedAnimalSkins = ANIMAL_SKINS.map((s) => s.id);
       royalAnimalSkins = ANIMAL_SKINS.map((s) => s.id);
     } else {
       let ownedSkinsRows = fastify.db
-        .prepare('SELECT skin_id, source, royal_unlocked FROM student_animal_skins WHERE student_id = ? ORDER BY acquired_at ASC, skin_id ASC')
+        .prepare('SELECT skin_id, source, acquired_at, royal_unlocked FROM student_animal_skins WHERE student_id = ? ORDER BY acquired_at ASC, skin_id ASC')
         .all(auth.user.id);
       if (ownedSkinsRows.length === 0) {
         const insSkin = fastify.db.prepare(
@@ -300,13 +302,33 @@ export default async function classroomRoutes(fastify) {
           insSkin.run(auth.user.id, sid, now);
         }
         ownedSkinsRows = fastify.db
-          .prepare('SELECT skin_id, source, royal_unlocked FROM student_animal_skins WHERE student_id = ? ORDER BY acquired_at ASC, skin_id ASC')
+          .prepare('SELECT skin_id, source, acquired_at, royal_unlocked FROM student_animal_skins WHERE student_id = ? ORDER BY acquired_at ASC, skin_id ASC')
           .all(auth.user.id);
       }
       ownedAnimalSkins = ownedSkinsRows.map((r) => r.skin_id);
       royalAnimalSkins = ownedSkinsRows.filter((r) => r.royal_unlocked === 1).map((r) => r.skin_id);
-      const ownedSet = new Set(ownedAnimalSkins);
-      dailyShopAnimals = getDailyShopAnimalIds(auth.user.id, hkShopDay(now), ownedSet);
+      const todayShopDay = hkShopDay(now);
+      const boughtTodayRow = ownedSkinsRows.find(
+        (r) =>
+          r.source === 'shop' &&
+          hkShopDay(r.acquired_at) === todayShopDay &&
+          ANIMAL_SKIN_BY_ID.get(r.skin_id)?.tier !== 'top'
+      );
+      dailyBoughtToday = Boolean(boughtTodayRow);
+      dailyBoughtSkinId = boughtTodayRow?.skin_id || null;
+      const ownedBeforeTodaySet = new Set(
+        ownedSkinsRows
+          .filter(
+            (r) =>
+              !(
+                r.source === 'shop' &&
+                hkShopDay(r.acquired_at) === todayShopDay &&
+                ANIMAL_SKIN_BY_ID.get(r.skin_id)?.tier !== 'top'
+              )
+          )
+          .map((r) => r.skin_id)
+      );
+      dailyShopAnimals = getDailyShopAnimalIds(auth.user.id, todayShopDay, ownedBeforeTodaySet);
       topTierShopAnimals = TOP_TIER_ANIMAL_SKINS.map((s) => s.id);
     }
 
@@ -352,7 +374,9 @@ export default async function classroomRoutes(fastify) {
         ownedAnimalSkins,
         shopAnimalSkins: {
           daily: dailyShopAnimals,
-          topTier: topTierShopAnimals
+          topTier: topTierShopAnimals,
+          dailyBoughtToday,
+          dailyBoughtSkinId
         },
         royalAnimalSkins,
         visitorSummary

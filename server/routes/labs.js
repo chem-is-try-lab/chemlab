@@ -18,7 +18,7 @@ import {
   getRoomDimensions
 } from '../../config/gameConfig.js';
 import { STARTER_LABS_BY_ID } from '../../config/starterLabs.js';
-import { FLAGSHIP_ITEM_SET } from '../catalog.js';
+import { ACTIVE_CATALOG_ID_SET, FLAGSHIP_ITEM_SET, VARIANT_THUMB_MAP } from '../catalog.js';
 import { getPlacementObb, obbBounds, obbIntersects } from '../../client/src/pathing.js';
 
 const APPARATUS_SET = new Set(APPARATUS_IDS);
@@ -39,26 +39,29 @@ export default async function labRoutes(fastify) {
       byItem.get(v.item_id).push({
         variant_id: v.variant_id,
         name: v.name,
+        thumbUrl: VARIANT_THUMB_MAP.get(v.variant_id) || null,
         variantMaterialOverrides: JSON.parse(v.overrides)
       });
     }
 
     return {
-      items: items.map((i) => ({
-        item_id: i.item_id,
-        name: i.name,
-        kind: i.kind,
-        min_level: i.min_level,
-        price: i.price,
-        is_free: i.is_free === 1,
-        footprint: [i.w, i.d],
-        heightTier: i.height_tier,
-        slot: i.slot,
-        glbUrl: i.glb_url,
-        limitedOnly: LIMITED_GIFT_ITEM_SET.has(i.item_id),
-        flagship: FLAGSHIP_ITEM_SET.has(i.item_id),
-        variants: byItem.get(i.item_id) || []
-      }))
+      items: items
+        .filter((i) => ACTIVE_CATALOG_ID_SET.has(i.item_id))
+        .map((i) => ({
+          item_id: i.item_id,
+          name: i.name,
+          kind: i.kind,
+          min_level: i.min_level,
+          price: i.price,
+          is_free: i.is_free === 1,
+          footprint: [i.w, i.d],
+          heightTier: i.height_tier,
+          slot: i.slot,
+          glbUrl: i.glb_url,
+          limitedOnly: LIMITED_GIFT_ITEM_SET.has(i.item_id),
+          flagship: FLAGSHIP_ITEM_SET.has(i.item_id),
+          variants: byItem.get(i.item_id) || []
+        }))
     };
   });
 
@@ -789,7 +792,7 @@ export default async function labRoutes(fastify) {
       (db) => {
         const stu = db.prepare('SELECT level, tokens FROM students WHERE id = ?').get(auth.user.id);
         const ownedRows = db
-          .prepare('SELECT skin_id, source FROM student_animal_skins WHERE student_id = ?')
+          .prepare('SELECT skin_id, source, acquired_at FROM student_animal_skins WHERE student_id = ?')
           .all(auth.user.id);
         const ownedSet = new Set(ownedRows.map((r) => r.skin_id));
 
@@ -801,7 +804,17 @@ export default async function labRoutes(fastify) {
             throw new ApiError(403, 'LEVEL_TOO_LOW', { min_level: skin.min_level });
           }
         } else {
-          const dailyPicks = getDailyShopAnimalIds(auth.user.id, hkShopDay(now), ownedSet);
+          const todayShopDay = hkShopDay(now);
+          const boughtTodayRow = ownedRows.find(
+            (r) =>
+              r.source === 'shop' &&
+              hkShopDay(r.acquired_at) === todayShopDay &&
+              ANIMAL_SKIN_BY_ID.get(r.skin_id)?.tier !== 'top'
+          );
+          if (boughtTodayRow) {
+            throw new ApiError(409, 'DAILY_SPECIAL_LIMIT_REACHED');
+          }
+          const dailyPicks = getDailyShopAnimalIds(auth.user.id, todayShopDay, ownedSet);
           if (!dailyPicks.includes(skinId)) {
             throw new ApiError(403, 'NOT_IN_SHOP');
           }

@@ -489,7 +489,11 @@ function getItemThumbUrl(item, variantId) {
   if (!item.glbUrl) {
     return makeProceduralItemThumbSvg(item, vid);
   }
-  return `/assets/thumbnails/${encodeURIComponent(item.item_id)}_${encodeURIComponent(vid)}.png?v=37`;
+  const vObj = (item.variants || []).find((v) => v.variant_id === vid) || item.variants?.[0];
+  if (vObj?.thumbUrl) {
+    return vObj.thumbUrl.includes('?') ? vObj.thumbUrl : `${vObj.thumbUrl}?v=42`;
+  }
+  return `/assets/thumbnails/${encodeURIComponent(item.item_id)}_${encodeURIComponent(vid)}.png?v=42`;
 }
 
 const ENTRANCE_OBB = getPlacementObb({ x: 9, z: 9, w: 1, d: 1, rotation: 0 });
@@ -3739,7 +3743,8 @@ function openShopDrawer(initialTab = 'apparatus') {
             updateSkinPreview(previewSkinId, previewToneIdx);
           });
 
-          const renderSkinSection = (heading, ids, badgeText = null) => {
+          const dailyBoughtToday = Boolean(me.shopAnimalSkins?.dailyBoughtToday);
+          const renderSkinSection = (heading, ids, badgeText = null, isDailySection = false) => {
             body.appendChild(el('strong', { style: 'margin-top:6px;', text: heading }));
             const sGrid = el('div', { class: 'grid-cards' });
             for (const sid of ids) {
@@ -3748,8 +3753,10 @@ function openShopDrawer(initialTab = 'apparatus') {
               const isOwned = ownedSet.has(sid);
               const locked = me.level < spec.min_level;
               const cantAfford = me.tokens < spec.price;
+              const dailyLocked = isDailySection && dailyBoughtToday && !isOwned;
               const thumbImg = el('img', { class: 'item-thumb', src: renderAnimal3DThumb(sid, '0'), alt: spec.name });
               const tierCls = spec.tier === 'top' ? `top-tier-skin top-tier-${spec.preciousMetal || 'gold'}` : spec.rarity === 'tier2' ? 'tier2-silver-skin' : '';
+              const shopTones = spec.tones.filter((t) => !t.royal);
               sGrid.appendChild(
                 el('div', {
                   class: `card ${isOwned ? 'selected' : ''} ${tierCls}`,
@@ -3769,7 +3776,7 @@ function openShopDrawer(initialTab = 'apparatus') {
                         text: badgeText
                       })
                     : null,
-                  el('div', { class: 'row', style: 'gap:4px;justify-content:center;margin:2px 0;' }, spec.tones.map((t, tIdx) =>
+                  el('div', { class: 'row', style: 'gap:4px;justify-content:center;margin:2px 0;' }, shopTones.map((t, tIdx) =>
                     el('button', {
                       type: 'button',
                       title: t.name,
@@ -3782,8 +3789,8 @@ function openShopDrawer(initialTab = 'apparatus') {
                     })
                   )),
                   el('button', {
-                    class: `btn ${isOwned ? '' : 'amber'}`,
-                    disabled: isOwned || locked || cantAfford,
+                    class: `btn ${isOwned || dailyLocked ? '' : 'amber'}`,
+                    disabled: isOwned || locked || cantAfford || dailyLocked,
                     onClick: async (ev) => {
                       ev.stopPropagation();
                       try {
@@ -3796,15 +3803,20 @@ function openShopDrawer(initialTab = 'apparatus') {
                         showToast(err.message);
                       }
                     }
-                  }, isOwned ? 'Owned' : locked ? `Needs Lv.${spec.min_level}` : priceChildren('Buy · ', spec.price))
+                  }, isOwned ? 'Owned' : dailyLocked ? 'Next Day 06:00' : locked ? `Needs Lv.${spec.min_level}` : priceChildren('Buy · ', spec.price))
                 ])
               );
             }
             body.appendChild(sGrid);
           };
 
-          renderSkinSection('Today’s Special', dailyIds, 'Today’s Special');
-          renderSkinSection('Precious Skin', topIds, 'Precious Skin');
+          renderSkinSection(
+            dailyBoughtToday ? 'Today’s Special · Purchased Today (Next at 06:00)' : 'Today’s Special (1 purchase/day)',
+            dailyIds,
+            'Today’s Special',
+            true
+          );
+          renderSkinSection('Precious Skin', topIds, 'Precious Skin', false);
           return;
         }
 

@@ -113,8 +113,8 @@ test('v41: all 46 animal skins have a 4th Royal Edition tone, DB v28 migration, 
     legacy.exec(`
       CREATE TABLE students(id INTEGER PRIMARY KEY, username TEXT UNIQUE, password_hash TEXT, role TEXT DEFAULT 'student', level INTEGER DEFAULT 1, exp INTEGER DEFAULT 0, tokens INTEGER DEFAULT 0, must_change INTEGER DEFAULT 0, free_items_claimed INTEGER DEFAULT 0, avatar_json TEXT DEFAULT '{}', avatar_rev INTEGER DEFAULT 1, onboarding_step INTEGER DEFAULT 0, display_name TEXT DEFAULT '', class_id TEXT DEFAULT 'default', created_at INTEGER DEFAULT 0);
       CREATE TABLE student_animal_skins(student_id INTEGER NOT NULL, skin_id TEXT NOT NULL, acquired_at INTEGER NOT NULL, source TEXT NOT NULL DEFAULT 'starter', PRIMARY KEY(student_id, skin_id));
-      CREATE TABLE catalog_items(item_id TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL, slot TEXT, min_level INTEGER NOT NULL DEFAULT 1, price INTEGER NOT NULL DEFAULT 0, is_free INTEGER NOT NULL DEFAULT 0, flagship INTEGER NOT NULL DEFAULT 0, footprint_json TEXT NOT NULL DEFAULT '[1,1]', height_tier TEXT NOT NULL DEFAULT 'M', glb_url TEXT NOT NULL DEFAULT '');
-      CREATE TABLE item_variants(variant_id TEXT PRIMARY KEY, item_id TEXT NOT NULL, name TEXT NOT NULL, overrides_json TEXT NOT NULL DEFAULT '{}');
+      CREATE TABLE catalog_items(item_id TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL, min_level INTEGER NOT NULL DEFAULT 1, price INTEGER NOT NULL DEFAULT 0, is_free INTEGER NOT NULL DEFAULT 0, w INTEGER NOT NULL DEFAULT 1, d INTEGER NOT NULL DEFAULT 1, height_tier TEXT NOT NULL DEFAULT 'M', slot TEXT, glb_url TEXT);
+      CREATE TABLE item_variants(variant_id TEXT PRIMARY KEY, item_id TEXT NOT NULL, name TEXT NOT NULL, overrides TEXT NOT NULL DEFAULT '{}');
       PRAGMA user_version = 27;
     `);
     legacy.close();

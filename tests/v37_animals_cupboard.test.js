@@ -42,8 +42,8 @@ test('v37: 4 new animal skins (Unicorn Top Tier Lv.42, Pug Tier 2, Lobster & Squ
   const modelsJs = readFileSync(join(process.cwd(), 'client', 'models.js'), 'utf8');
   const mainJs = readFileSync(join(process.cwd(), 'client', 'src', 'main.js'), 'utf8');
   const animalsJs = readFileSync(join(process.cwd(), 'client', 'src', 'animalSkins.js'), 'utf8');
-  assert.equal(modelsJs.includes('?v=37'), true);
-  assert.equal(mainJs.includes('?v=37'), true);
+  assert.equal(modelsJs.includes('?v=42'), true);
+  assert.equal(mainJs.includes('?v=42'), true);
   assert.equal(animalsJs.includes('?v=38'), true);
 
   // Verify /api/v1/bootstrap returns all 6 Precious Skins including unicorn

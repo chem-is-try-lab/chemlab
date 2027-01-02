@@ -203,7 +203,7 @@ export async function model({ item_id, glbUrl, footprint = [1, 1], actor = false
   let root;
   const effectiveGlbUrl = variantMaterialOverrides?.glbUrl || glbUrl;
   if (effectiveGlbUrl) {
-    const versionedUrl = effectiveGlbUrl.includes('?') ? effectiveGlbUrl : `${effectiveGlbUrl}?v=37`;
+    const versionedUrl = effectiveGlbUrl.includes('?') ? effectiveGlbUrl : `${effectiveGlbUrl}?v=42`;
     try {
       if (!cache.has(versionedUrl)) cache.set(versionedUrl, loader.loadAsync(versionedUrl));
       const asset = await cache.get(versionedUrl);
